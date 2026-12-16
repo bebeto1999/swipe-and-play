@@ -19,7 +19,7 @@ Every signed-in account with a handle whose profile is not hidden or removed, wi
 | Kind | What it is | The game |
 | --- | --- | --- |
 | **Run** (`source` `run`) | The player's run of a game (the keeper's last seconds, as before), up to 15 s. | Required: the run's game. ANY published, visible game, not only the player's own. |
-| **Video** (`source` `import`) | A video from the camera or the gallery, re-recorded by the app at 480x854, at most its first 15 s (the same pipeline as Part 3's "From my phone"). | Optional. |
+| **Video** (`source` `import`) | A video from the camera or the gallery, re-recorded by the app at 720x1280 (480x854 until 2026-12-15), at most its first 15 s (the same pipeline as Part 3's "From my phone"). | Optional. |
 | **Photo** (`source` `photo`, new) | One picture from the camera or the gallery. No video, no music, no face bubble. Shown for 5 s. | Optional. |
 
 - **The game tag** can be any published, visible game (its creator not hidden). With no game, the viewer shows no Play button.

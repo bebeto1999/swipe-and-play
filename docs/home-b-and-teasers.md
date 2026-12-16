@@ -129,7 +129,7 @@ user imports."
 - **The maker gets a third way to fill the clip,** next to "My last run" and "Play to record": **"From my phone"**. It
   opens the phone's file picker for a video (`accept="video/*"`). The teaser stays about one of the creator's own
   published games: the game picker, the sticker, Play <game> and the rules are unchanged.
-- **The app makes the upload small before sending.** It plays the chosen video once and re-records it at 480x854 (9:16,
+- **The app makes the upload small before sending.** It plays the chosen video once and re-records it at 720x1280 (480x854 until 2026-12-15; 9:16,
   cover-cropped, like the run clip) with MediaRecorder from a canvas, at most the first 15 s. If the video is shorter
   than 3 s, it's refused with a plain line. The result must fit the existing clip piece's caps
   (`TEASER_MEDIA_RULES.clip`), so a phone's 40 MB original never goes over mobile data.

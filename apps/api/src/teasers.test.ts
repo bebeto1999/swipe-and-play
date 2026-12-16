@@ -220,7 +220,7 @@ describe('POST /api/teasers (Part 2)', () => {
     const huge = await call(post(form([CLIP]), `token-${USER}`, { 'content-length': String(20 * 1024 * 1024) }));
     expect(huge.status).toBe(413);
     expect(fetchImpl).not.toHaveBeenCalled();
-    const big = pad([...WEBM.subarray(0, 16)], 6 * 1024 * 1024 + 1);
+    const big = pad([...WEBM.subarray(0, 16)], 8.5 * 1024 * 1024 + 1);
     expect(await (await call(post(form([['clip', big, 'video/webm']])))).json()).toEqual({ error: 'too-big' });
   });
 

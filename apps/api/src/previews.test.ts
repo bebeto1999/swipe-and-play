@@ -184,7 +184,7 @@ describe('POST /api/reviews/<id>/preview (part 5b)', () => {
 
   it('caps the request and each piece (413), before the session for a declared size', async () => {
     const { call, fetchImpl } = setup();
-    const huge = await call(post(form(gameOnly(), [GAME]), REVIEW, `token-${USER}`, { 'content-length': String(40 * 1024 * 1024) }));
+    const huge = await call(post(form(gameOnly(), [GAME]), REVIEW, `token-${USER}`, { 'content-length': String(60 * 1024 * 1024) }));
     expect(huge.status).toBe(413);
     expect(fetchImpl).not.toHaveBeenCalled();
     const bigFace = pad([...WEBM.subarray(0, 16)], 4 * 1024 * 1024 + 1);

@@ -51,7 +51,7 @@ import { STORY_TRIES_TEXT, storyLimitReached, storyLimitText, storyPostProblemTe
  *   above the keyboard while the caption is typed (`shell/keyboard.ts`).
  *
  * What is sent (`POST /api/teasers`, docs/stories.md 2.3): a photo the app made small (`storyPhoto.ts`: upright, 1920 at
- * most, a JPEG under 1.5 MB) as `source` `photo`; a video through the import (`importVideo.ts`: 480x854, its first 15 s)
+ * most, a JPEG under 1.5 MB) as `source` `photo`; a video through the import (`importVideo.ts`: 720x1280, its first 15 s)
  * as `source` `import`, its own sound only from 16; a run as before, its game the run's. Each refusal says its own line
  * (`storyPostProblemText`); a caption that did not pass (422) keeps the story so it can be sent again with other words.
  *

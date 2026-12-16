@@ -8,16 +8,16 @@ import { IMPORT_TYPES_SILENT, IMPORT_TYPES_SOUND, closeImport, coverRect, import
 afterEach(() => vi.unstubAllGlobals());
 
 describe('importing a video (Part 3)', () => {
-  it('crops to cover 480x854 from the middle: a landscape video loses its sides, a tall one its top and bottom', () => {
+  it('crops to cover 720x1280 from the middle: a landscape video loses its sides, a tall one its top and bottom', () => {
     const wide = coverRect(1920, 1080);
     expect(wide.sh).toBeCloseTo(1080);
-    expect(wide.sw).toBeCloseTo((1080 * 480) / 854);
+    expect(wide.sw).toBeCloseTo((1080 * 720) / 1280);
     expect(wide.sx).toBeCloseTo((1920 - wide.sw) / 2);
     expect(wide.sy).toBe(0);
     const tall = coverRect(1080, 2400);
     expect(tall.sw).toBeCloseTo(1080);
-    expect(tall.sy).toBeCloseTo((2400 - (1080 * 854) / 480) / 2);
-    expect(coverRect(480, 854)).toEqual({ sx: 0, sy: 0, sw: 480, sh: 854 });
+    expect(tall.sy).toBeCloseTo((2400 - (1080 * 1280) / 720) / 2);
+    expect(coverRect(720, 1280)).toEqual({ sx: 0, sy: 0, sw: 720, sh: 1280 });
     expect(coverRect(0, 0).sw).toBe(0);
   });
 

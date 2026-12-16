@@ -21,7 +21,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { STORY_CATEGORIES, STORY_FLAG_AT, STORY_PERSON_AT, STORY_PHOTO_AT, STORY_REPEAT_AT, STORY_REPEAT_FRAMES, storyFlag, storyFlagText, type StoryFrame, type StoryScores } from '@sap/api/src/screen';
-import { TEASER_PHOTO_OUTPUT, teaserClockText, teaserPhotoFit, teaserPhotoInfo } from '@sap/shared/teasers';
+import { TEASER_PHOTO_CHECK, teaserClockText, teaserPhotoFit, teaserPhotoInfo } from '@sap/shared/teasers';
 import { photoArgs, probe, type Ffmpeg } from './previewMedia';
 import type { ScreenPhoto } from './review';
 import type { ScreenStory } from './storyScreen';
@@ -67,8 +67,9 @@ export async function storyCheck(file: string, deps: StoryCheckDeps): Promise<St
     const pictures: Array<{ file: string; bytes: Uint8Array; atMs: number | null }> = [];
     const info = teaserPhotoInfo(bytes);
     if (info) {
-      const size = teaserPhotoFit(info.width, info.height);
-      if (info.type === 'image/webp' && size.width === info.width && size.height === info.height && bytes.length <= TEASER_PHOTO_OUTPUT.maxBytes) {
+      // What the review job screens: a copy inside TEASER_PHOTO_CHECK (the stored picture may be bigger since 2026-12-15).
+      const size = teaserPhotoFit(info.width, info.height, TEASER_PHOTO_CHECK);
+      if (info.type === 'image/webp' && size.width === info.width && size.height === info.height) {
         pictures.push({ file: path.basename(file), bytes, atMs: null });
         print(`story check: ${file} (a WebP picture of ${info.width}x${info.height}, sent as it is)`);
       } else {

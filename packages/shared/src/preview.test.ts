@@ -72,6 +72,8 @@ describe('the edit list check', () => {
     expect(codes(checkPreviewEdit({ ...e, version: 2 }, { band: 'adult' }))).toContain('version');
     expect(codes(checkPreviewEdit({ ...e, layout: 'split' }, { band: 'adult' }))).toContain('layout');
     expect(codes(checkPreviewEdit({ ...e, canvas: { width: 1080, height: 1920, fps: 30 } }, { band: 'adult' }))).toContain('canvas');
+    // A game maker page loaded before 2026-12-15 still writes the old canvas: read as today's (every place on it is a fraction).
+    expect(codes(checkPreviewEdit({ ...e, canvas: { width: 480, height: 854, fps: 30 } }, { band: 'adult' }))).not.toContain('canvas');
     expect(codes(checkPreviewEdit({ ...e, game: { ...beforeAfter().game, inMs: 1.5 } }, { band: 'adult' }))).toContain('shape');
     expect(codes(checkPreviewEdit({ ...e, game: { ...beforeAfter().game, outMs: 3_000 } }, { band: 'adult' }))).toContain('shape');
     expect(codes(checkPreviewEdit({ ...e, music: { id: 'upbeat', volume: 2, offsetMs: 0 } }, { band: 'adult' }))).toContain('shape');
@@ -257,6 +259,8 @@ describe('part 5b: the server side of the contract', () => {
     expect(PREVIEW_RETRY).toEqual({ firstMinutes: 10, secondMinutes: 60, dailyAtUtc: '00:05', windowHours: 48 });
     expect(PREVIEW_STATUSES).toContain('waiting');
     expect(PREVIEW_UPLOADS_PER_DAY).toBe(3);
-    expect(PREVIEW_OUTPUT.maxBytes).toBeLessThanOrEqual(2.5 * 1024 * 1024);
+    // The owner's word of 2026-12-15 ("the best quality even if that will impact storage"): at most 7 MB (it was 2.5 MB).
+    expect(PREVIEW_OUTPUT.maxBytes).toBeLessThanOrEqual(7 * 1024 * 1024);
+    expect(PREVIEW_CANVAS).toEqual({ width: 720, height: 1280, fps: 30 });
   });
 });

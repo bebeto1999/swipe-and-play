@@ -39,7 +39,7 @@ The limits hold as the creator edits; there is no "invalid" state to fix later.
 | One face clip | up to 10 s; a piece at least 0.5 s; at most 4 pieces |
 | The voice-over | up to 20 s, never past the end of the preview |
 | The song | never runs out before the preview ends (`offsetMs + duration <= track length`) |
-| Output | 480×854 (9:16), 30 fps; the last 400 ms fade out (all sound) |
+| Output | 720×1280 (9:16; 480×854 until 2026-12-15), 30 fps; the last 400 ms fade out (all sound) |
 
 ## Who gets the face and voice (the age rule)
 
@@ -131,7 +131,7 @@ Run `checkPreviewEdit(edit, { band, media })` from `@sap/shared/preview` on what
 - `music.id` one of `PREVIEW_MUSIC`, and `offsetMs + duration` within the track. The server uses its **own copy** of the track, checked against the listed `sha256`, never a file from the client;
 - the review id belongs to the caller.
 
-It should then screen the face frames and the speech (voice-over and face clips) as the owner's safety rules say, assemble the video at 480×854 and 30 fps with the fades, and store it.
+It should then screen the face frames and the speech (voice-over and face clips) as the owner's safety rules say, assemble the video at 720×1280 (480×854 until 2026-12-15) and 30 fps with the fades, and store it.
 
 ## The music library
 

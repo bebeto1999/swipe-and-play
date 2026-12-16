@@ -12,7 +12,7 @@ import { IMPORT_TYPES_SILENT, IMPORT_TYPES_SOUND } from './importVideo';
  *   fallback. The maker never ends on a camera that cannot open.
  * - The microphone is asked with the camera only for 16 and over (a video's own sound is theirs alone); when the pair is
  *   refused the camera is asked alone, so a photo and a silent video still work.
- * - A video is recorded as the camera gives it and then goes through the import (`importVideo.ts`: 480x854, 15 s), as a
+ * - A video is recorded as the camera gives it and then goes through the import (`importVideo.ts`: 720x1280, 15 s), as a
  *   video from the gallery does: what is sent is always the app's own small re-record.
  */
 

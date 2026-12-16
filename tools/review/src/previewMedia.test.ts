@@ -74,7 +74,7 @@ describe('the preview made with ffmpeg (part 5b)', () => {
     expect(() => readProbe('nothing here')).toThrow('no length');
   });
 
-  it('before and after: 480x854, 30 fps, H.264 main and AAC, faststart, the length of the edit, under the size cap', async () => {
+  it('before and after: 720x1280, 30 fps, H.264 main and AAC, faststart, the length of the edit, under the size cap', async () => {
     const out = at('before-after.mp4');
     await ffmpeg(renderArgs(beforeAfter(), files, out));
     const bytes = readFileSync(out);
@@ -83,13 +83,13 @@ describe('the preview made with ffmpeg (part 5b)', () => {
     expect(bytes.indexOf('moov')).toBeGreaterThan(0);
     expect(bytes.indexOf('moov')).toBeLessThan(bytes.indexOf('mdat'));
     const log = await ffmpeg(['-hide_banner', '-nostdin', '-i', out, '-f', 'null', '-']);
-    expect(log).toMatch(/Video: h264 \(Main\)[^\n]*yuv420p[^\n]*480x854[^\n]*30 fps/);
+    expect(log).toMatch(/Video: h264 \(Main\)[^\n]*yuv420p[^\n]*720x1280[^\n]*30 fps/);
     expect(log).toMatch(/Audio: aac \(LC\)[^\n]*48000 Hz, mono/);
     expect(readProbe(log).ms).toBeGreaterThanOrEqual(10_900);
     expect(readProbe(log).ms).toBeLessThanOrEqual(11_100);
     // The face (testsrc, mirrored) fills the first 3 s; the game (testsrc2) the rest: they differ at the same spot.
-    const face = await pixel(out, 1_500, 240, 427);
-    const game = await pixel(out, 6_000, 240, 427);
+    const face = await pixel(out, 1_500, 360, 640);
+    const game = await pixel(out, 6_000, 360, 640);
     expect(face).not.toEqual(game);
   });
 
@@ -150,7 +150,7 @@ describe('the preview made with ffmpeg (part 5b)', () => {
     const poster = readFileSync(at('poster.webp'));
     expect(poster.subarray(8, 12).toString()).toBe('WEBP');
     expect(poster.length).toBeLessThan(PREVIEW_OUTPUT.posterMaxBytes);
-    expect(await ffmpeg(['-hide_banner', '-nostdin', '-i', at('poster.webp'), '-f', 'null', '-'])).toMatch(/480x854/);
+    expect(await ffmpeg(['-hide_banner', '-nostdin', '-i', at('poster.webp'), '-f', 'null', '-'])).toMatch(/720x1280/);
   });
 
   it('a story photo\u2019s command: the decoder named by the sniffed type only, no rotation by metadata, one frame, every metadata field and chapter dropped', () => {

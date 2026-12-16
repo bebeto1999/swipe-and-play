@@ -4,7 +4,7 @@ import { MOMENT_MEDIA_RULES } from './moments';
 import { PREVIEW_MUSIC } from './preview';
 import {
   TEASER_CAPTION_MAX, TEASER_FILE_KEY, TEASER_FORM_FIELDS, TEASER_GAME_STICKERS, TEASER_IMPORT, TEASER_KINDS, TEASER_MEDIA_RULES, TEASER_MUSIC_IDS, TEASER_OPENS_CONSTRAINT, TEASER_OPENS_PER_DAY, TEASER_OUTPUT,
-  TEASER_PHOTO_OUTPUT, TEASER_PHOTO_PIECE, TEASER_PHOTO_RULES, TEASER_REFUSAL_RULES, TEASER_SOURCES, TEASER_STICKER_NAMES, TEASER_STICKERS, TEASER_SUGGEST, TEASER_UPLOAD_ERRORS, TEASER_UPLOAD_MAX_BYTES, TEASERS_PER_DAY,
+  TEASER_PHOTO_CHECK, TEASER_PHOTO_OUTPUT, TEASER_PHOTO_PIECE, TEASER_PHOTO_RULES, TEASER_REFUSAL_RULES, TEASER_SOURCES, TEASER_STICKER_NAMES, TEASER_STICKERS, TEASER_SUGGEST, TEASER_UPLOAD_ERRORS, TEASER_UPLOAD_MAX_BYTES, TEASERS_PER_DAY,
   normalizeTeaserCaption, parseHomeStories, parseHomeTeasers, parseRefusalDetail, parseStoryRow, parseStoryStatus, parseTeaserFields,
   parseTeaserRow, parseTeaserStatus, reportedTeaser, teaserCaptionProblem, teaserClockText, teaserDroppedText, teaserKindOf, teaserMusicUrl, teaserPhotoFit, teaserPhotoInfo, teaserPhotoProblem, teaserPieceKey,
   teaserPosterKey, teaserRefusalDetailText, teaserRefusedText, teaserReportTarget, teaserScoreText, teaserStickerNeedsGame, teaserStickerText, teaserVideoKey,
@@ -211,13 +211,17 @@ describe('stories (2026-12-11): the contract', () => {
     expect(teaserPhotoProblem(new Uint8Array(64))).toBe('type');
   });
 
-  it('stores a photo inside 720x1280: the aspect kept, never cropped, never made bigger', () => {
-    expect(TEASER_PHOTO_OUTPUT).toEqual({ maxWidth: 720, maxHeight: 1280, maxBytes: 307_200 });
-    expect(teaserPhotoFit(1080, 1920)).toEqual({ width: 720, height: 1280 });
-    expect(teaserPhotoFit(1920, 1080)).toEqual({ width: 720, height: 405 });
-    expect(teaserPhotoFit(1000, 1000)).toEqual({ width: 720, height: 720 });
+  it('stores a photo inside 1080x1920 (2026-12-15; 720x1280 before): the aspect kept, never cropped, never made bigger', () => {
+    expect(TEASER_PHOTO_OUTPUT).toEqual({ maxWidth: 1080, maxHeight: 1920, maxBytes: 716_800 });
+    expect(teaserPhotoFit(1080, 1920)).toEqual({ width: 1080, height: 1920 });
+    expect(teaserPhotoFit(1920, 1080)).toEqual({ width: 1080, height: 608 });
+    expect(teaserPhotoFit(1500, 1500)).toEqual({ width: 1080, height: 1080 });
     expect(teaserPhotoFit(400, 300)).toEqual({ width: 400, height: 300 });
-    expect(teaserPhotoFit(600, 1920)).toEqual({ width: 400, height: 1280 });
+    expect(teaserPhotoFit(900, 2880)).toEqual({ width: 600, height: 1920 });
+    // The picture check still sees a copy inside 720x1280, the size it always saw.
+    expect(TEASER_PHOTO_CHECK).toEqual({ maxWidth: 720, maxHeight: 1280 });
+    expect(teaserPhotoFit(1080, 1920, TEASER_PHOTO_CHECK)).toEqual({ width: 720, height: 1280 });
+    expect(teaserPhotoFit(1920, 1080, TEASER_PHOTO_CHECK)).toEqual({ width: 720, height: 405 });
   });
 
   it('a story row: a video as before, a photo with its picture and no video, the game and the caption optional', () => {

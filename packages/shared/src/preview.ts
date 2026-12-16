@@ -12,8 +12,13 @@
 /** The edit list's version; a server refuses any other. */
 export const PREVIEW_EDIT_VERSION = 1;
 
-/** The output video: today's card clips' size (480x854, 9:16) at 30 frames a second. */
-export const PREVIEW_CANVAS = { width: 480, height: 854, fps: 30 } as const;
+/**
+ * The output video: 720x1280 (9:16) at 30 frames a second. Picture quality (the owner, 2026-12-15: "the best quality even
+ * if that will impact storage"): it was 480x854, which a phone's 1080 px wide screen stretched more than twice.
+ */
+export const PREVIEW_CANVAS = { width: 720, height: 1280, fps: 30 } as const;
+/** The canvas a Studio page loaded before 2026-12-15 still writes in its edit list: read as today's (every place on it is a fraction). */
+export const PREVIEW_CANVAS_BEFORE = { width: 480, height: 854, fps: 30 } as const;
 export type PreviewCanvas = { width: number; height: number; fps: number };
 
 /** The owner's limits, in milliseconds. */
@@ -165,12 +170,13 @@ export type PreviewMediaKind = (typeof PREVIEW_MEDIA_KINDS)[number];
  * from older Firefox).
  */
 export const PREVIEW_MEDIA_RULES: Record<PreviewMediaKind, { types: readonly string[]; maxBytes: number; maxMs: number }> = {
-  game: { types: ['video/webm', 'video/mp4'], maxBytes: 12 * 1024 * 1024, maxMs: PREVIEW_LIMITS.takeMaxMs },
+  // Picture quality (2026-12-15): a take is up to 720 px wide at 3 Mb/s now (60 s: about 23 MB), so 24 MB (it was 12 MB).
+  game: { types: ['video/webm', 'video/mp4'], maxBytes: 24 * 1024 * 1024, maxMs: PREVIEW_LIMITS.takeMaxMs },
   face: { types: ['video/webm', 'video/mp4'], maxBytes: 4 * 1024 * 1024, maxMs: PREVIEW_LIMITS.faceClipMaxMs },
   voice: { types: ['audio/webm', 'audio/mp4', 'audio/ogg'], maxBytes: 1024 * 1024, maxMs: PREVIEW_LIMITS.voiceMaxMs },
 };
 /** Everything one preview may send, the edit list included. */
-export const PREVIEW_UPLOAD_MAX_BYTES = 12 * 1024 * 1024 + 4 * 4 * 1024 * 1024 + 1024 * 1024 + 64 * 1024;
+export const PREVIEW_UPLOAD_MAX_BYTES = 24 * 1024 * 1024 + 4 * 4 * 1024 * 1024 + 1024 * 1024 + 64 * 1024;
 
 /** A media name in an upload: `game`, `face-0` .. `face-3`, `voice`. */
 export const PREVIEW_MEDIA_NAME = /^(game|face-[0-3]|voice)$/;
@@ -226,7 +232,8 @@ export function checkPreviewEdit(raw: unknown, opts: PreviewCheckOptions): { ok:
   if (e.version !== PREVIEW_EDIT_VERSION) add('version');
   if (!(PREVIEW_LAYOUTS as readonly unknown[]).includes(e.layout)) add('layout');
   const c = e.canvas;
-  if (!isObj(c) || c.width !== PREVIEW_CANVAS.width || c.height !== PREVIEW_CANVAS.height || c.fps !== PREVIEW_CANVAS.fps) add('canvas');
+  const isCanvas = (k: PreviewCanvas) => isObj(c) && c.width === k.width && c.height === k.height && c.fps === k.fps;
+  if (!isCanvas(PREVIEW_CANVAS) && !isCanvas(PREVIEW_CANVAS_BEFORE)) add('canvas');
   const g = e.game;
   const pieceOk = (p: unknown): p is { media: string; inMs: number; outMs: number; atMs: number } =>
     isObj(p) && typeof p.media === 'string' && p.media.length > 0 && p.media.length <= 64 && isMs(p.inMs) && isMs(p.outMs) && isMs(p.atMs) && p.outMs > p.inMs;
@@ -373,11 +380,12 @@ export const PREVIEW_RETRY = { firstMinutes: 10, secondMinutes: 60, dailyAtUtc: 
 export const PREVIEW_FORM_OVERHEAD_BYTES = 64 * 1024;
 
 /**
- * The video the worker makes (480x854, 30 fps, H.264 main and AAC, faststart): players' data matters (the owner: about
- * 1 MB for 20 s), so it aims at about 0.5 to 0.9 Mb/s and is never kept over `maxBytes`. The poster is one WebP frame
- * of the game band.
+ * The video the worker makes (720x1280, 30 fps, H.264 main and AAC, faststart). Until 2026-12-15 players' data came
+ * first (the owner then: about 1 MB for 20 s; 480x854 at 0.5 to 0.9 Mb/s); the owner's word since: "the best quality even
+ * if that will impact storage", so it aims at up to 2.5 Mb/s (20 s: at most about 6.4 MB) and is never kept over
+ * `maxBytes`. The poster is one WebP frame of the game band.
  */
-export const PREVIEW_OUTPUT = { maxBytes: 2.5 * 1024 * 1024, posterMaxBytes: 150 * 1024, audioKbps: 64, videoMaxKbps: 900 } as const;
+export const PREVIEW_OUTPUT = { maxBytes: 7 * 1024 * 1024, posterMaxBytes: 300 * 1024, audioKbps: 64, videoMaxKbps: 2500 } as const;
 
 /**
  * Where a raw piece waits for the worker: beside the review's zip under `reviews/<user>/` (the same path the zips take

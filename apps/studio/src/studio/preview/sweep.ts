@@ -1,5 +1,5 @@
 /**
- * At start: the preview data (takes up to 12 MB each) of projects that are gone is let go. Kept: every saved game,
+ * At start: the preview data (takes up to 24 MB each since 2026-12-15) of projects that are gone is let go. Kept: every saved game,
  * the draft slot's game and the open game. A draft closed without saving, or an unchanged example dropped by a
  * reload, leaves nothing behind.
  */

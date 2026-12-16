@@ -16,7 +16,7 @@
  * A sticker is DATA the viewer draws over the video, never burned in; "Beat my score" reads the creator's live best.
  *
  * Part 3 (the owner's last add of 2026-12-10, supabase/migrations/20261210120000_teasers_more.sql): the clip may also be a
- * video the creator chooses from their phone (`source` `import`), re-recorded by the app at 480x854, at most the first
+ * video the creator chooses from their phone (`source` `import`), re-recorded by the app at 720x1280, at most the first
  * 15 s (`TEASER_IMPORT`); its own sound is kept only from 16 (`sound`), then mixed under the music and checked like a
  * voice. And a new player (a guest, or an account following fewer than 5 creators) gets suggested creators in the circles
  * row (`TeaserCreator.suggested`, 16 and over only; `TEASER_SUGGEST`).
@@ -126,7 +126,9 @@ export const TEASER_PIECE_NAME = /^(clip|face)$/;
  * clip plays once (at most 15 s), 16 and over only. Both together stay well under the web server's body limit.
  */
 export const TEASER_MEDIA_RULES: Record<TeaserPieceName, { types: readonly string[]; maxBytes: number; minMs: number; maxMs: number }> = {
-  clip: { types: ['video/webm', 'video/mp4'], maxBytes: 6 * 1024 * 1024, minMs: 2_000, maxMs: 21_000 },
+  // Picture quality (2026-12-15): the clip is up to 720 px wide now (the keeper's 2.5 Mb/s for at most 21 s, the import's
+  // 2.8 Mb/s for 15 s: under 7 MB), so 8.5 MB (it was 6 MB) as a moment's; with the face, under the web server's 15 MB.
+  clip: { types: ['video/webm', 'video/mp4'], maxBytes: 8.5 * 1024 * 1024, minMs: 2_000, maxMs: 21_000 },
   face: { types: ['video/webm', 'video/mp4'], maxBytes: 6 * 1024 * 1024, minMs: 500, maxMs: 15_500 },
 };
 /** The whole request: both pieces and the form's own bytes. */
@@ -150,8 +152,11 @@ export const TEASER_PHOTO_RULES = { types: TEASER_PHOTO_TYPES as readonly string
 /**
  * What the review job stores for a photo story: a WebP that fits inside `maxWidth` x `maxHeight` (the aspect kept, never
  * cropped, never made bigger), every metadata field stripped (the place it was taken above all), at most `maxBytes`.
+ * Picture quality (2026-12-15): inside 1080x1920 and at most 700 KB (it was 720x1280 and 300 KB). The picture CHECK
+ * still sees a copy inside `TEASER_PHOTO_CHECK` (the size it always saw), so a photo costs the same to check.
  */
-export const TEASER_PHOTO_OUTPUT = { maxWidth: 720, maxHeight: 1280, maxBytes: 300 * 1024 } as const;
+export const TEASER_PHOTO_OUTPUT = { maxWidth: 1080, maxHeight: 1920, maxBytes: 700 * 1024 } as const;
+export const TEASER_PHOTO_CHECK = { maxWidth: 720, maxHeight: 1280 } as const;
 
 const u16be = (b: Uint8Array, at: number): number => ((b[at] ?? 0) << 8) | (b[at + 1] ?? 0);
 const u32be = (b: Uint8Array, at: number): number => (((b[at] ?? 0) << 24) | ((b[at + 1] ?? 0) << 16) | ((b[at + 2] ?? 0) << 8) | (b[at + 3] ?? 0)) >>> 0;
@@ -211,8 +216,8 @@ export function teaserPhotoProblem(bytes: Uint8Array): 'empty' | 'too-big' | 'ty
 }
 
 /** The size a photo is stored at: inside `TEASER_PHOTO_OUTPUT`, the aspect kept, never bigger than it was (whole pixels). */
-export function teaserPhotoFit(width: number, height: number): { width: number; height: number } {
-  const scale = Math.min(1, TEASER_PHOTO_OUTPUT.maxWidth / width, TEASER_PHOTO_OUTPUT.maxHeight / height);
+export function teaserPhotoFit(width: number, height: number, inside: { maxWidth: number; maxHeight: number } = TEASER_PHOTO_OUTPUT): { width: number; height: number } {
+  const scale = Math.min(1, inside.maxWidth / width, inside.maxHeight / height);
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
@@ -248,12 +253,13 @@ export const teaserKindOf = (source: TeaserSource): TeaserKind => (source === 'p
 export const TEASER_PHOTO_SHOW_MS = 5_000;
 
 /**
- * The app's re-record of an imported video (apps/web/src/teasers/importVideo.ts): played once and drawn on a 480x854 canvas
+ * The app's re-record of an imported video (apps/web/src/teasers/importVideo.ts): played once and drawn on a 720x1280 canvas
  * (9:16, cover-cropped), recorded with MediaRecorder at `fps`, at most the first `maxMs`; shorter than `minMs`: refused
  * with a plain line. The bit rates keep 15 s well under the clip piece's cap (`TEASER_MEDIA_RULES.clip.maxBytes`), so a
- * phone's 40 MB original never goes over mobile data.
+ * phone's 40 MB original never goes over mobile data. Picture quality (2026-12-15): 720x1280 at 2.8 Mb/s (it was
+ * 480x854 at 1 Mb/s): 15 s is about 5.4 MB; the worker makes it again at up to 2.5 Mb/s.
  */
-export const TEASER_IMPORT = { width: 480, height: 854, fps: 30, minMs: 3_000, maxMs: 15_000, videoBps: 1_000_000, audioBps: 64_000 } as const;
+export const TEASER_IMPORT = { width: 720, height: 1280, fps: 30, minMs: 3_000, maxMs: 15_000, videoBps: 2_800_000, audioBps: 64_000 } as const;
 
 // ---------- suggested creators (Part 3) ----------
 
@@ -395,12 +401,12 @@ export const TEASER_FILE_KEY = new RegExp(`^teasers/${UUID_TEXT}/${UUID_TEXT}\\.
 // ---------- the worker's video ----------
 
 /**
- * The video the worker makes: 480x854 (9:16), 30 fps, H.264 main and AAC, faststart; the LAST `playMs` of the clip (all
- * of it when shorter), full frame; the face in the bubble's corner from its start when there is one; the game's sound,
+ * The video the worker makes: 720x1280 (9:16; 480x854 until 2026-12-15), 30 fps, H.264 main and AAC, faststart; the LAST
+ * `playMs` of the clip (all of it when shorter), full frame; the face in the bubble's corner from its start when there is one; the game's sound,
  * the music under it and the voice over both; the last 400 ms faded; at most `maxMs` and `maxBytes`. A WebP poster from
  * the gameplay alone.
  */
-export const TEASER_OUTPUT = { width: 480, height: 854, fps: 30, playMs: 15_000, maxMs: 15_000, maxBytes: 2_097_152, posterMaxBytes: 150 * 1024, audioKbps: 64, videoMaxKbps: 850 } as const;
+export const TEASER_OUTPUT = { width: 720, height: 1280, fps: 30, playMs: 15_000, maxMs: 15_000, maxBytes: 5_242_880, posterMaxBytes: 300 * 1024, audioKbps: 64, videoMaxKbps: 2500 } as const;
 
 // ---------- where a teaser stands ----------
 

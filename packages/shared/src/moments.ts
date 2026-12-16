@@ -57,14 +57,24 @@ export const MOMENT_KEEP = {
   /** Each recorder's life before it is restarted; a clip is at most this long (plus a frame or two). */
   segmentMs: 20_000,
   /**
-   * 24 fps at most 360 px wide (2026-12-10, for low-end phones): 360 x 640 at 24 fps is 45% of the pixels a second of
-   * 480 x 854 at 30, and most of those phones are 360 CSS px wide anyway. The worker scales it up to 480 x 854 (on a busy
-   * test picture its SSIM to the source is 0.95, against 0.97 from a 480 px keep; 320 px drops to 0.92).
+   * Picture quality (the owner, 2026-12-15: "the best quality even if that will impact storage"): 30 fps, up to 720 px
+   * wide (the screen's own pixels, no longer its CSS width) at 2.5 Mb/s on a strong phone. `MOMENT_KEEP_PICTURES` has
+   * the lighter pictures for the others; the worker scales every one to 720 x 1280.
    */
-  fps: 24,
-  maxWidth: 360,
-  videoBps: 600_000,
+  fps: 30,
+  maxWidth: 720,
+  videoBps: 2_500_000,
   audioBps: 64_000,
+} as const;
+/**
+ * The keep's picture by the phone (the keeper's `keepPicture`: `navigator.deviceMemory` of 8 GB, or 6 cores where the
+ * browser does not say its memory: `full`; 4 GB or 4 cores: `mid`; else `light`, the keep's numbers of 2026-12-10 for
+ * low-end phones: 24 fps, 360 px, 0.6 Mb/s).
+ */
+export const MOMENT_KEEP_PICTURES = {
+  full: { fps: MOMENT_KEEP.fps, maxWidth: MOMENT_KEEP.maxWidth, videoBps: MOMENT_KEEP.videoBps },
+  mid: { fps: 30, maxWidth: 540, videoBps: 1_500_000 },
+  light: { fps: 24, maxWidth: 360, videoBps: 600_000 },
 } as const;
 
 /**
@@ -106,7 +116,8 @@ export const MOMENT_PIECE_NAME = /^(clip|face)$/;
  * while the clip plays once, 16 and over only.
  */
 export const MOMENT_MEDIA_RULES: Record<MomentPieceName, { types: readonly string[]; maxBytes: number; minMs: number; maxMs: number }> = {
-  clip: { types: ['video/webm', 'video/mp4'], maxBytes: 6 * 1024 * 1024, minMs: 2_000, maxMs: 21_000 },
+  // Picture quality (2026-12-15): a kept clip is up to 720 px wide at 2.5 Mb/s now (21 s: under 7 MB), so 8.5 MB (it was 6).
+  clip: { types: ['video/webm', 'video/mp4'], maxBytes: 8.5 * 1024 * 1024, minMs: 2_000, maxMs: 21_000 },
   face: { types: ['video/webm', 'video/mp4'], maxBytes: 4 * 1024 * 1024, minMs: 500, maxMs: 10_500 },
 };
 /** The whole request: both pieces and the form's own bytes. */
@@ -166,11 +177,11 @@ export const MOMENT_FILE_KEY = new RegExp(`^moments/${UUID_TEXT}/${UUID_TEXT}\\.
 // ---------- the worker's video ----------
 
 /**
- * The video the worker makes: 480x854 (9:16), 30 fps, H.264 main and AAC, faststart; the LAST `playMs` of the clip (all
+ * The video the worker makes: 720x1280 (9:16; 480x854 until 2026-12-15), 30 fps, H.264 main and AAC, faststart; the LAST `playMs` of the clip (all
  * of it when shorter), full frame (cover), the face in the bubble's corner from its start when there is one, the game's
  * sound mixed with the voice, the last 400 ms faded; at most `maxMs` and `maxBytes`. A WebP poster from the gameplay.
  */
-export const MOMENT_OUTPUT = { width: 480, height: 854, fps: 30, playMs: 10_000, maxMs: 12_000, maxBytes: 1_572_864, posterMaxBytes: 150 * 1024, audioKbps: 64, videoMaxKbps: 850 } as const;
+export const MOMENT_OUTPUT = { width: 720, height: 1280, fps: 30, playMs: 10_000, maxMs: 12_000, maxBytes: 4_194_304, posterMaxBytes: 300 * 1024, audioKbps: 64, videoMaxKbps: 2500 } as const;
 
 // ---------- where a moment stands ----------
 

@@ -5,13 +5,15 @@
  * Every request to the bucket's origin from the feed's own document (the card's clip and poster, the
  * grid's posters) is answered CacheFirst from `sap-media`: the keys are
  * content-hashed, so a cached object is never stale. The cache is capped (`MEDIA_CACHE_MAX_ENTRIES`
- * newest entries, a 30-day age limit, emptied first when the origin runs out of quota); with every clip
- * under its 600 KB budget and a picture under 20 KB, the catalog's preview set fits in a few MB.
+ * newest entries, a 30-day age limit, emptied first when the origin runs out of quota). A house clip is under its
+ * 600 KB budget and a picture under 20 KB; since the picture quality round (2026-12-15) a Studio game's preview is up
+ * to 7 MB and a story up to 5 MB (2.5 MB and 2 MB before), so a full cache can reach tens of MB; the browser's quota
+ * purge stays the backstop.
  *
  * Only readable responses are kept (status 200): the card asks for its clip and posters with
  * `crossOrigin="anonymous"` (`src/media/media.ts` `mediaCrossOrigin`), so they are CORS responses the
  * worker can store at their size and slice. A `<video>` asks for byte ranges: a range request the cache
- * cannot answer is fetched WHOLE (`wholeFile`: a clip is at most 600 KB) so the full 200 is stored, and
+ * cannot answer is fetched WHOLE (`wholeFile`; the 200 streams to the player while it is stored) so the full 200 is stored, and
  * the later ranges are cut from it (`rangeRequests`). The game frames load from the game origin, which
  * this worker does not control: the player's own requests use the HTTP cache (the objects are
  * `immutable` for a year).

@@ -18,7 +18,7 @@ import { Unavailable, readProfile, rpcAs, verifyCaller, type Caller, type Supaba
  * Supabase session. Moments' function (moments.ts) is the pattern, step by step.
  *
  * Part 3 (20261210120000_teasers_more.sql): the clip may be a video the creator chose from their phone (`source=import`,
- * re-recorded by the app at 480x854, at most 15 s), its own sound kept (`sound=yes`) only from 16.
+ * re-recorded by the app at 720x1280, at most 15 s), its own sound kept (`sound=yes`) only from 16.
  *
  * `POST /api/teasers` (multipart: `clip`, optionally `face`; the fields `game`, `sticker`, `music`, `corner`, `mirror`,
  * `consent`, `clipMs`, `faceMs`, and Part 3's `source` and `sound`), checked in this order BEFORE anything is stored:

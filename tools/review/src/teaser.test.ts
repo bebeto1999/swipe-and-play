@@ -1,6 +1,6 @@
 /**
  * Part 2 of docs/home-b-and-teasers.md: the review job makes and screens a creator's teaser, with the network faked and
- * ffmpeg real (the repo's ffmpeg-static): a 15 s render with a face and a track (480x854, the bubble, the music under the
+ * ffmpeg real (the repo's ffmpeg-static): a 15 s render with a face and a track (720x1280, the bubble, the music under the
  * voice), a render with the game and music only (a teen), flagged frames and words, a temporary failure, the dropped and
  * never-closed endings, our track missing on the server; the daily sweep; and the queue's order (reviews, previews,
  * teasers, moments).
@@ -131,6 +131,9 @@ async function fakes(
     },
     screen: async (photo) => {
       screened.push(photo.file);
+      const seen = teaserPhotoInfo(photo.bytes);
+      // 2026-12-15: the check sees a picture inside 720x1280, whatever size is stored.
+      if (seen) expect(seen.width <= 720 && seen.height <= 1280, `${seen.width}x${seen.height}`).toBe(true);
       expect(photo.mime).toBe('image/webp');
       return { ...CLEAN, ...(await options.screen?.(screened.length)) };
     },
@@ -173,7 +176,7 @@ describe('a teaser as an edit list', () => {
 });
 
 describe('the review job makes a teaser (Part 2)', () => {
-  it('a pass with a face and a track: a real 480x854 render of the last 15 s, screened, up under teasers/<user>/, live; the pieces deleted', async () => {
+  it('a pass with a face and a track: a real 720x1280 render of the last 15 s, screened, up under teasers/<user>/, live; the pieces deleted', async () => {
     const f = await fakes();
     expect(await teaserOne(f.deps)).toEqual({ idle: false, id: TEASER, verdict: 'live', reason: null });
     const made = f.finished[0]!;
@@ -195,7 +198,7 @@ describe('the review job makes a teaser (Part 2)', () => {
     const out = path.join(dir, 'made-face.mp4');
     writeFileSync(out, f.objects.get(media.video)!);
     const info = await ffmpeg(['-hide_banner', '-nostdin', '-i', out, '-f', 'null', '-']);
-    expect(info).toMatch(/Video: h264[^\n]*480x854/);
+    expect(info).toMatch(/Video: h264[^\n]*720x1280/);
     expect(info).toMatch(/Audio: aac/);
     const read = await probe(ffmpeg, out);
     expect(read.ms).toBeGreaterThanOrEqual(14_900);
@@ -338,7 +341,7 @@ describe('the review job makes a teaser (Part 2)', () => {
 describe('a photo story (stories, 2026-12-11)', () => {
   const stored = (f: Awaited<ReturnType<typeof fakes>>) => f.objects.get((f.finished[0]!.media as MadeTeaserPhoto).poster)!;
 
-  it('a phone photo about no game: re-encoded as WebP inside 720x1280 (no crop), ONE check, stored at the poster\u2019s key, live; no video, nothing heard', async () => {
+  it('a phone photo about no game: re-encoded as WebP inside 1080x1920 (no crop), ONE check (of a 720x1280 copy), stored at the poster\u2019s key, live; no video, nothing heard', async () => {
     const f = await fakes({ game: null }, { photo: { bytes: raw.jpg!, type: 'image/jpeg' } });
     expect(await teaserOne(f.deps)).toEqual({ idle: false, id: TEASER, verdict: 'live', reason: null });
     const made = f.finished[0]!;
@@ -348,11 +351,11 @@ describe('a photo story (stories, 2026-12-11)', () => {
     expect(f.heard).toEqual([]);
     expect(f.deleted).toEqual(f.pieceKeys);
     const picture = stored(f);
-    // 1080x1920 fits 720x1280 exactly; at most 300 KB.
-    expect(teaserPhotoInfo(picture)).toEqual({ type: 'image/webp', width: 720, height: 1280 });
+    // 1080x1920 is kept at its size (2026-12-15; it was made 720x1280); at most 700 KB.
+    expect(teaserPhotoInfo(picture)).toEqual({ type: 'image/webp', width: 1080, height: 1920 });
     expect(picture.length).toBeLessThanOrEqual(TEASER_PHOTO_OUTPUT.maxBytes);
     expect((made.media as MadeTeaserPhoto).posterBytes).toBe(picture.length);
-    expect(f.logs.at(-1)).toMatch(/live until 2026-12-11T12:00:00Z \(no game, a photo of 720x1280, \d+ bytes\)/);
+    expect(f.logs.at(-1)).toMatch(/live until 2026-12-11T12:00:00Z \(no game, a photo of 1080x1920, \d+ bytes\)/);
   }, 120_000);
 
   it('every metadata field is left behind: the place a photo was taken never reaches the stored picture (EXIF in a JPEG, text in a PNG)', async () => {
@@ -368,14 +371,14 @@ describe('a photo story (stories, 2026-12-11)', () => {
       expect(chunks.length).toBeGreaterThan(0);
       for (const chunk of ['EXIF', 'XMP ', 'ICCP']) expect(chunks, photo.type).not.toContain(chunk);
     }
-    // A landscape photo keeps its shape (1600x900 -> 720x405), a small one is never made bigger (400x300 stays).
+    // A landscape photo keeps its shape (1600x900 -> 1080x608), a small one is never made bigger (400x300 stays).
     const wide = await fakes({}, { photo: { bytes: raw.png!, type: 'image/png' } });
     await teaserOne(wide.deps);
-    expect(teaserPhotoInfo(stored(wide))).toEqual({ type: 'image/webp', width: 720, height: 405 });
+    expect(teaserPhotoInfo(stored(wide))).toEqual({ type: 'image/webp', width: 1080, height: 608 });
     const small = await fakes({}, { photo: { bytes: raw.webp!, type: 'image/webp' } });
     await teaserOne(small.deps);
     expect(teaserPhotoInfo(stored(small))).toEqual({ type: 'image/webp', width: 400, height: 300 });
-    expect(wide.logs.at(-1)).toMatch(/paintgrab, a photo of 720x405/);
+    expect(wide.logs.at(-1)).toMatch(/paintgrab, a photo of 1080x608/);
   }, 120_000);
 
   it('one picture, as strict as a profile photo: a photo at 0.2 passes, at 0.25 and at 0.5 refuses (no "where": a photo); friends in a photo pass from 16; under 16 a real person refuses', async () => {

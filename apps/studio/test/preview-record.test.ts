@@ -7,7 +7,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PREVIEW_LIMITS, PREVIEW_MEDIA_RULES, PREVIEW_MUSIC } from '@sap/shared/preview';
-import { ownPicture, pickRecordType, RECORD_MAX_BYTES, RECORD_MAX_MS, recordSize } from '@sap/mminer/play/record-play';
+import { ownPicture, pickRecordType, RECORD_MAX_BYTES, RECORD_MAX_MS, RECORD_MAX_WIDTH, recordSize } from '@sap/mminer/play/record-play';
 import { FACE_MAX_MS, FACE_TYPES, pickType, VOICE_TYPES } from '@/studio/preview/capture';
 import { recordProblemWords } from '@/studio/preview/record-words';
 
@@ -35,11 +35,17 @@ describe('recording the play test', () => {
     expect(pickType((t) => t === 'audio/mp4', VOICE_TYPES)).toBe('audio/mp4');
   });
 
-  it('records portrait at the frame\'s shape, at most 480 wide, even sides', () => {
+  it('records portrait at the frame\'s shape, at most 720 wide (480 before 2026-12-15), at the screen\'s own pixels, even sides', () => {
     expect(recordSize(375, 812)).toEqual({ width: 376, height: 812 });
     expect(recordSize(390, 844)).toEqual({ width: 390, height: 844 });
-    expect(recordSize(1080, 2340)).toEqual({ width: 480, height: 1040 });
+    expect(recordSize(1080, 2340)).toEqual({ width: 720, height: 1560 });
     expect(recordSize(0, 0)).toEqual({ width: 390, height: 844 });
+    // A phone 390 CSS px wide at 3 device pixels each: 720 wide, no longer 390.
+    expect(recordSize(390, 844, RECORD_MAX_WIDTH, 3)).toEqual({ width: 720, height: 1558 });
+    expect(recordSize(390, 844, RECORD_MAX_WIDTH, 1.5)).toEqual({ width: 586, height: 1266 });
+    // The run-clip keeper's light picture stays 360 wide on any screen.
+    expect(recordSize(390, 844, 360, 3)).toEqual({ width: 360, height: 780 });
+    expect(RECORD_MAX_WIDTH).toBe(720);
   });
 
   it('draws only pictures that keep the canvas origin-clean', () => {

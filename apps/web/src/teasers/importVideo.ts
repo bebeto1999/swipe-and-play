@@ -5,7 +5,7 @@ import { readHead, type TakenClip } from '../game/clip';
 
 /**
  * Part 3 of docs/home-b-and-teasers.md, "Import a video as a teaser": the maker's "From my phone". The creator picks a
- * video from their phone; the app plays it once and re-records it at 480x854 (9:16, cover-cropped like the run clip) with
+ * video from their phone; the app plays it once and re-records it at 720x1280 (9:16, cover-cropped like the run clip; 480x854 until 2026-12-15) with
  * MediaRecorder from a canvas, at most its first 15 s (`TEASER_IMPORT`), so a phone's 40 MB original never goes over
  * mobile data: what is sent is a clip like a run's, within `TEASER_MEDIA_RULES.clip`, whose first bytes are checked as
  * a run's are. Shorter than 3 s: refused with a plain line.
@@ -135,7 +135,7 @@ const once = (target: EventTarget, ok: string[], bad: string[], ms: number): Pro
   });
 
 /**
- * Plays the chosen video once in `host` (the maker's stage) and re-records its first 15 s at 480x854. Answers the clip
+ * Plays the chosen video once in `host` (the maker's stage) and re-records its first 15 s at 720x1280. Answers the clip
  * (`sound`: its own sound is in it) or why not. The session is used once and closed here.
  */
 export async function importVideo(session: ImportSession, file: Blob, host: HTMLElement | null): Promise<ImportAnswer> {

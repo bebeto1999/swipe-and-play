@@ -9,7 +9,7 @@
  *    the creator's band NOW (a face or a voice only 16 and over, with consent); each piece unsealed with the upload's
  *    key, its real container sniffed, decoded to its end (its real length); `checkPreviewEdit` with those; our own copy
  *    of the music, checked by its sha256.
- * 3. Made with ffmpeg (previewMedia.ts): 480x854, 30 fps, H.264 main and AAC, faststart, at most
+ * 3. Made with ffmpeg (previewMedia.ts): 720x1280 (480x854 until 2026-12-15), 30 fps, H.264 main and AAC, faststart, at most
  *    `PREVIEW_OUTPUT.maxBytes`; a WebP poster from the game band.
  * 4. Screened: the poster and the frames of the FINAL video (one a second, two more in each face piece) through the
  *    picture check; the speech (the face clips' sound and the voice-over, never the music) through Workers AI Whisper and
@@ -38,7 +38,7 @@ import {
   PREVIEW_OUTPUT, checkPreviewEdit, mediaKindOf, musicGain, previewPieceKey, previewTrack, sniffedType, unsealPiece,
   type PreviewMediaInfo, type PreviewRefusal,
 } from '@sap/shared/preview';
-import { QUALITY, frameMoments, frameTimes, framesArgs, posterArgs, posterTime, probe, renderArgs, speechArgs, type Ffmpeg, type Probe, type RenderFiles, type RenderPiece } from './previewMedia';
+import { POSTER_QUALITY, QUALITY, frameMoments, frameTimes, framesArgs, posterArgs, posterTime, probe, renderArgs, speechArgs, type Ffmpeg, type Probe, type RenderFiles, type RenderPiece } from './previewMedia';
 import type { Bucket, MadePreview, PreviewJobs, Transcribe } from './services';
 import { screenStoryPictures, transcriptRefusal, type ScreenStory, type StoryPicture } from './storyScreen';
 import { TemporaryError, isTemporary } from './temporary';
@@ -60,8 +60,6 @@ export interface PreviewDeps {
 /** A made preview's files never change: a new preview is new keys. */
 export const PREVIEW_FILE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
-/** The poster's WebP quality, and the lower one tried when it comes out over `PREVIEW_OUTPUT.posterMaxBytes`. */
-const POSTER_QUALITY = [70, 45] as const;
 const EXT: Record<string, string> = { 'video/webm': 'webm', 'video/mp4': 'mp4', 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg' };
 
 class Refused extends Error {

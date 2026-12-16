@@ -14,7 +14,7 @@ import { COMMENT_FLAGS, COMMENT_LIKES_PER_DAY, COMMENT_MAX, COMMENT_REPORTS_PER_
 import { PUBLISH_ATTEMPT_REASONS, PUBLISH_LIMIT_CONSTRAINT, PUBLISHES_PER_DAY } from '@sap/shared';
 import { BEST_JUMP_FACTOR, BEST_JUMP_RANK, BEST_MIN_SECONDS, BEST_REPORT_ANSWERS, BEST_REPORTS_PER_DAY, BEST_REPORTS_TO_HIDE, BEST_RUN_SLACK_MINUTES, BEST_RUN_WINDOW_MAX_MINUTES, BEST_RUN_WINDOW_MINUTES, RECORD_CLAIMS_PER_DAY, RECORD_REASONS } from '@sap/shared';
 import { DESCRIPTION_LINES_MAX, DESCRIPTION_MAX, STUDIO_GAME_ID_PATTERN } from '@sap/shared';
-import { PREVIEW_LATE_MINUTES, PREVIEW_LIMIT_CONSTRAINT, PREVIEW_MEDIA_RULES, PREVIEW_OUTPUT, PREVIEW_REFUSALS, PREVIEW_UPLOADS_PER_DAY } from '@sap/shared/preview';
+import { PREVIEW_LATE_MINUTES, PREVIEW_LIMIT_CONSTRAINT, PREVIEW_MEDIA_RULES, PREVIEW_OUTPUT, PREVIEW_REFUSALS, PREVIEW_UPLOAD_MAX_BYTES, PREVIEW_UPLOADS_PER_DAY } from '@sap/shared/preview';
 import { HOME_MOMENT_EVERY, MOMENT_CLAIM_FRESH_MINUTES, MOMENT_CORNERS, MOMENT_KINDS, MOMENT_LIKES_PER_DAY, MOMENT_LIMIT_CONSTRAINT, MOMENT_MEDIA_RULES, MOMENT_OUTPUT, MOMENT_REFUSALS, MOMENT_STATUSES, MOMENT_UPLOAD_MAX_BYTES, MOMENTS_PER_DAY } from '@sap/shared/moments';
 import { TEASER_CAPTION_MAX, TEASER_CHECK_HOURS, TEASER_CORNERS, TEASER_LIMIT_CONSTRAINT, TEASER_LIVE_HOURS, TEASER_MEDIA_RULES, TEASER_MUSIC_IDS, TEASER_OPENS_CONSTRAINT, TEASER_OPENS_PER_DAY, TEASER_OUTPUT, TEASER_PHOTO_OUTPUT, TEASER_PHOTO_PIECE, TEASER_PHOTO_RULES, TEASER_REFUSALS, TEASER_SOURCES, TEASER_STICKERS, TEASER_SUGGEST, TEASER_SWEEP_AFTER_HOURS, TEASER_UPLOAD_MAX_BYTES, TEASERS_PER_DAY } from '@sap/shared/teasers';
 import { PROFILE_BIO_LINES_MAX, PROFILE_BIO_MAX, PROFILE_NAME_MAX, PROFILE_TEXTS_PER_DAY, PROFILE_TEXT_FLAGS } from '@sap/shared';
@@ -29,6 +29,16 @@ import { ADVICE_MIN_PLAYERS } from '../create/reactions';
 const DIR = join(__dirname, '..', '..', '..', '..', 'supabase', 'migrations');
 const files = readdirSync(DIR).filter((name) => name.endsWith('.sql')).sort();
 const sql = files.map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n');
+
+/**
+ * The size limits each migration was written with, before 20261215010000_picture_quality.sql raised them (the owner,
+ * 2026-12-15: "the best quality even if that will impact storage"). The earlier tests read the earlier files as they
+ * are; the picture quality test checks that the raise lands on @sap/shared's numbers of today.
+ */
+const BEFORE_QUALITY = {
+  previewGame: 12_582_912, previewVideo: 2_621_440, momentVideo: 1_572_864, teaserVideo: 2_097_152, poster: 153_600, photo: 307_200,
+  clip: 6_291_456, momentUpload: 10_551_296, teaserUpload: 12_648_448,
+} as const;
 
 /** The quoted values of the `in (...)` check on `column`, or of the `array[...]` after it. */
 function listAfter(marker: RegExp): string[] {
@@ -916,8 +926,9 @@ describe('v1.2 step 3: template variants on the server', () => {
     // B's shelves (Part 1: new functions and a new table only), and the teasers' Part 3 (re-makes only teaser functions).
     // The house account (2026-12-11) re-makes the view public.creators with one more condition and no other change
     // (every column, in order: tested with that file below). Game updates (2026-12-14) re-make only the reviews'
-    // open_review, my_reviews and finish_review (tested with that file below): nothing of the profile.
-    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql', '20261210130000_house_teasers.sql', '20261211010000_stories.sql', '20261211020000_house_account.sql', '20261214010000_game_updates.sql'].includes(name))).toEqual([]);
+    // open_review, my_reviews and finish_review (tested with that file below): nothing of the profile. Picture quality
+    // (2026-12-15) changes only size numbers in six media functions and in the media tables' checks (tested below).
+    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql', '20261210130000_house_teasers.sql', '20261211010000_stories.sql', '20261211020000_house_account.sql', '20261214010000_game_updates.sql', '20261215010000_picture_quality.sql'].includes(name))).toEqual([]);
     // The shapes: @sap/shared's numbers, in the columns and in the calls' check.
     for (const text of [file, body(file, 'create or replace function private.profile_texts_ok(')]) {
       expect(text).toMatch(new RegExp(`char_length\\((?:p_)?(?:display_)?name\\) between 1 and ${PROFILE_NAME_MAX}`));
@@ -1055,7 +1066,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(open).toContain(`constraint = '${PREVIEW_LIMIT_CONSTRAINT}'`);
     expect(open).toMatch(/preview limit: at most % previews a day per creator'[\s\S]*?errcode = 'check_violation'/);
     // The pieces' caps and types are the contract's.
-    expect(open).toContain(`v_bytes between 1 and ${PREVIEW_MEDIA_RULES.game.maxBytes}`);
+    expect(open).toContain(`v_bytes between 1 and ${BEFORE_QUALITY.previewGame}`);
     expect(open).toContain(`v_bytes between 1 and ${PREVIEW_MEDIA_RULES.face.maxBytes}`);
     expect(open).toContain(`v_bytes between 1 and ${PREVIEW_MEDIA_RULES.voice.maxBytes}`);
     expect(open).toContain("'/previews/' || v_id::text || '/' || (e.value ->> 'name') || '.sealed'");
@@ -1067,7 +1078,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     }
     const reasons = /reason text check \(reason is null or reason in \(([^)]*)\)\)/.exec(file)?.[1] ?? '';
     expect([...reasons.matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...PREVIEW_REFUSALS]);
-    expect(body('create or replace function public.finish_preview(')).toContain(`v_video_bytes not between 1 and ${PREVIEW_OUTPUT.maxBytes}`);
+    expect(body('create or replace function public.finish_preview(')).toContain(`v_video_bytes not between 1 and ${BEFORE_QUALITY.previewVideo}`);
     // A game leaving published drops its preview (removed, pulled by a report, held).
     expect(file).toContain("for each row when (old.status = 'published' and new.status is distinct from 'published')");
     for (const fn of ['private.games_preview_hide()', 'private.restore_preview(text)']) expect(file).toContain(`revoke all on function ${fn} from public, anon, authenticated;`);
@@ -1209,10 +1220,10 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(list(/reason text check \(reason is null or reason in \(([^)]*)\)\)/)).toEqual([...MOMENT_REFUSALS]);
     expect(list(/status text not null default 'uploading' check \(status in \(([^)]*)\)\)/)).toEqual(['uploading', ...MOMENT_STATUSES, 'review']);
     expect(list(/corner text check \(corner is null or corner in \(([^)]*)\)\)/)).toEqual([...MOMENT_CORNERS]);
-    expect(file).toContain(`video_bytes integer check (video_bytes is null or video_bytes between 1 and ${MOMENT_OUTPUT.maxBytes})`);
-    expect(file).toContain(`poster_bytes integer check (poster_bytes is null or poster_bytes between 1 and ${MOMENT_OUTPUT.posterMaxBytes})`);
+    expect(file).toContain(`video_bytes integer check (video_bytes is null or video_bytes between 1 and ${BEFORE_QUALITY.momentVideo})`);
+    expect(file).toContain(`poster_bytes integer check (poster_bytes is null or poster_bytes between 1 and ${BEFORE_QUALITY.poster})`);
     expect(file).toContain(`duration_ms integer check (duration_ms is null or duration_ms between 1 and ${MOMENT_OUTPUT.maxMs})`);
-    expect(file).toContain(`upload_bytes integer not null check (upload_bytes between 1 and ${MOMENT_UPLOAD_MAX_BYTES})`);
+    expect(file).toContain(`upload_bytes integer not null check (upload_bytes between 1 and ${BEFORE_QUALITY.momentUpload})`);
     expect(file).toContain(String.raw`video ~ ('^moments/' || user_id::text || '/' || id::text || '\.[0-9a-f]{8}\.mp4$')`);
     expect(file).toContain(String.raw`poster ~ ('^moments/' || user_id::text || '/' || id::text || '\.[0-9a-f]{8}\.webp$')`);
     expect(file).toContain("constraint moment_jobs_sealed_while_open check (status in ('uploading', 'queued', 'making', 'waiting') or seal is null)");
@@ -1245,9 +1256,9 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(open).toContain(`v_fresh constant interval := interval '${MOMENT_CLAIM_FRESH_MINUTES} minutes';`);
     expect(open).toContain(`constraint = '${MOMENT_LIMIT_CONSTRAINT}'`);
     expect(open).toMatch(/'moment limit: at most % moments a day per player'[\s\S]*?errcode = 'check_violation'/);
-    expect(open).toContain(`v_bytes between 1 and ${MOMENT_MEDIA_RULES.clip.maxBytes}`);
+    expect(open).toContain(`v_bytes between 1 and ${BEFORE_QUALITY.clip}`);
     expect(open).toContain(`v_bytes between 1 and ${MOMENT_MEDIA_RULES.face.maxBytes}`);
-    expect(open).toContain(`v_total not between 1 and ${MOMENT_UPLOAD_MAX_BYTES}`);
+    expect(open).toContain(`v_total not between 1 and ${BEFORE_QUALITY.momentUpload}`);
     expect(open).toContain(`v_type in (${MOMENT_MEDIA_RULES.clip.types.map((type) => `'${type}'`).join(', ')})`);
     expect(open).toContain(`v_type in (${MOMENT_MEDIA_RULES.face.types.map((type) => `'${type}'`).join(', ')})`);
     expect(open).toContain("'reviews/' || v_user::text || '/moments/' || v_id::text || '/' || (e.value ->> 'name') || '.sealed'");
@@ -1264,8 +1275,8 @@ describe('v1.2 step 3: template variants on the server', () => {
       expect(body(file, `create or replace function ${fn.slice(0, fn.indexOf('(') + 1)}`)).toContain('if not private.review_job_secret_ok(p_secret) then');
     }
     const finish = body(file, 'create or replace function public.finish_moment(');
-    expect(finish).toContain(`v_video_bytes not between 1 and ${MOMENT_OUTPUT.maxBytes}`);
-    expect(finish).toContain(`v_poster_bytes not between 1 and ${MOMENT_OUTPUT.posterMaxBytes}`);
+    expect(finish).toContain(`v_video_bytes not between 1 and ${BEFORE_QUALITY.momentVideo}`);
+    expect(finish).toContain(`v_poster_bytes not between 1 and ${BEFORE_QUALITY.poster}`);
     expect(finish).toContain(`v_ms not between 1 and ${MOMENT_OUTPUT.maxMs}`);
     expect(finish).toContain(String.raw`v_video !~ ('^moments/' || v_user::text || '/' || p_id::text || '\.[0-9a-f]{8}\.mp4$')`);
     const retry = (text: string) => text.slice(text.indexOf("if v_verdict = 'retry' then"), text.indexOf('if v_next > v_since + v_window then'));
@@ -1373,10 +1384,10 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(list(/music text check \(music is null or music in \(([^)]*)\)\)/)).toEqual([...TEASER_MUSIC_IDS]);
     expect(list(/reason text check \(reason is null or reason in \(([^)]*)\)\)/)).toEqual([...TEASER_REFUSALS]);
     expect(list(/corner text check \(corner is null or corner in \(([^)]*)\)\)/)).toEqual([...TEASER_CORNERS]);
-    expect(file).toContain(`video_bytes integer check (video_bytes is null or video_bytes between 1 and ${TEASER_OUTPUT.maxBytes})`);
-    expect(file).toContain(`poster_bytes integer check (poster_bytes is null or poster_bytes between 1 and ${TEASER_OUTPUT.posterMaxBytes})`);
+    expect(file).toContain(`video_bytes integer check (video_bytes is null or video_bytes between 1 and ${BEFORE_QUALITY.teaserVideo})`);
+    expect(file).toContain(`poster_bytes integer check (poster_bytes is null or poster_bytes between 1 and ${BEFORE_QUALITY.poster})`);
     expect(file).toContain(`duration_ms integer check (duration_ms is null or duration_ms between 1 and ${TEASER_OUTPUT.maxMs})`);
-    expect(file).toContain(`upload_bytes integer not null check (upload_bytes between 1 and ${TEASER_UPLOAD_MAX_BYTES})`);
+    expect(file).toContain(`upload_bytes integer not null check (upload_bytes between 1 and ${BEFORE_QUALITY.teaserUpload})`);
     expect(file).toContain(`constraint teasers_ends_a_day_after check (ends_at is null or ends_at = live_at + interval '${TEASER_LIVE_HOURS} hours')`);
     expect(file).toContain(String.raw`video ~ ('^teasers/' || user_id::text || '/' || id::text || '\.[0-9a-f]{8}\.mp4$')`);
     expect(file).toContain(String.raw`poster ~ ('^teasers/' || user_id::text || '/' || id::text || '\.[0-9a-f]{8}\.webp$')`);
@@ -1403,8 +1414,8 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(open).toContain('g.id = v_game and g.submitted_by = v_user and g.status = \'published\' and not g.creator_hidden');
     expect(open).toContain('v_limit constant integer := 3;');
     expect(open).toContain(`constraint = '${TEASER_LIMIT_CONSTRAINT}'`);
-    expect(open).toContain(`v_bytes between 1 and ${TEASER_MEDIA_RULES.clip.maxBytes}`);
-    expect(open).toContain(`v_total not between 1 and ${TEASER_UPLOAD_MAX_BYTES}`);
+    expect(open).toContain(`v_bytes between 1 and ${BEFORE_QUALITY.clip}`);
+    expect(open).toContain(`v_total not between 1 and ${BEFORE_QUALITY.teaserUpload}`);
     expect(open).toContain(`(p_upload ->> 'sticker') not in (${TEASER_STICKERS.slice(0, 4).map((s) => `'${s}'`).join(', ')})`);
     expect(open).toContain(`(p_upload ->> 'music') not in (${TEASER_MUSIC_IDS.map((s) => `'${s}'`).join(', ')})`);
     expect(open).toContain("'reviews/' || v_user::text || '/teasers/' || v_id::text || '/' || (e.value ->> 'name') || '.sealed'");
@@ -1422,7 +1433,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(claim).toContain(`v_window constant interval := interval '${TEASER_CHECK_HOURS} hours';`);
     expect(claim).toContain("update private.teaser_jobs j set ending = 'time'");
     const finish = body(file, 'create or replace function public.finish_teaser(');
-    expect(finish).toContain(`v_video_bytes not between 1 and ${TEASER_OUTPUT.maxBytes}`);
+    expect(finish).toContain(`v_video_bytes not between 1 and ${BEFORE_QUALITY.teaserVideo}`);
     expect(finish).toContain(`v_ms not between 1 and ${TEASER_OUTPUT.maxMs}`);
     expect(finish).toContain(String.raw`v_video !~ ('^teasers/' || v_user::text || '/' || p_id::text || '\.[0-9a-f]{8}\.mp4$')`);
     expect(finish).toContain(`v_live constant interval := interval '${TEASER_LIVE_HOURS} hours';`);
@@ -1629,7 +1640,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(quoted(/add constraint teasers_source_known check \(source in \(([^)]*)\)\)/.exec(file)?.[1])).toEqual([...TEASER_SOURCES]);
     expect(file).toContain("add constraint teasers_run_keeps_sound check (source <> 'run' or clip_sound);");
     expect(file).toContain(`add constraint teasers_caption_shape check (caption is null or (char_length(caption) between 1 and ${TEASER_CAPTION_MAX} and caption = btrim(caption)));`);
-    expect(file).toContain(`poster_bytes between 1 and (case when source = 'photo' then ${TEASER_PHOTO_OUTPUT.maxBytes} else ${TEASER_OUTPUT.posterMaxBytes} end)`);
+    expect(file).toContain(`poster_bytes between 1 and (case when source = 'photo' then ${BEFORE_QUALITY.photo} else ${BEFORE_QUALITY.poster} end)`);
     expect(file).toContain("add constraint teasers_photo_is_a_picture check (source <> 'photo' or (video is null and video_bytes is null and duration_ms is null and music is null and not has_face and not clip_sound));");
     expect(file).toContain("(swept_at is not null or (poster is not null and (video is not null or source = 'photo')))");
     for (const table of ['public.teasers', 'public.moments']) {
@@ -1673,7 +1684,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(open).toContain("if v_sticker = 'beat-my-score' and v_game is null then");
     expect(open).toContain("if v_game is null and v_source = 'run' then");
     expect(open).toContain(`(v_source = 'photo' and v_name = '${TEASER_PHOTO_PIECE}' and v_type in (${TEASER_PHOTO_RULES.types.map((s) => `'${s}'`).join(', ')}) and v_bytes between 1 and ${TEASER_PHOTO_RULES.maxBytes})`);
-    expect(open).toContain(`(v_source <> 'photo' and v_name = 'clip' and v_type in ('video/webm', 'video/mp4') and v_bytes between 1 and ${TEASER_MEDIA_RULES.clip.maxBytes})`);
+    expect(open).toContain(`(v_source <> 'photo' and v_name = 'clip' and v_type in ('video/webm', 'video/mp4') and v_bytes between 1 and ${BEFORE_QUALITY.clip})`);
     expect(open).toContain("if v_source = 'photo' and v_sound then");
     expect(open).toContain("if v_source = 'photo' and v_music is not null then");
     expect(open).toContain(`char_length(v_caption) not between 1 and ${TEASER_CAPTION_MAX} or v_caption <> btrim(v_caption)`);
@@ -1708,8 +1719,8 @@ describe('v1.2 step 3: template variants on the server', () => {
     }
     const finish = body(file, 'create or replace function public.finish_teaser(');
     expect(finish).toContain("if v_verdict = 'live' and v_source = 'photo' then");
-    expect(finish).toContain(`v_poster_bytes not between 1 and ${TEASER_PHOTO_OUTPUT.maxBytes}`);
-    expect(finish).toContain(`v_poster_bytes not between 1 and ${TEASER_OUTPUT.posterMaxBytes}`);
+    expect(finish).toContain(`v_poster_bytes not between 1 and ${BEFORE_QUALITY.photo}`);
+    expect(finish).toContain(`v_poster_bytes not between 1 and ${BEFORE_QUALITY.poster}`);
     expect(finish.match(/update private\.teaser_opens o set counted = false where o\.teaser = p_id and o\.counted;/g)?.length).toBe(2);
     expect(finish).toContain("elsif (v_game is null and v_source = 'run')");
     // 6. The reads: the caller's status with the contract's two limits and the refusal; the circles keep every line and
@@ -1817,8 +1828,9 @@ describe('v1.2 step 3: template variants on the server', () => {
     /** The lines of the function as it was before this file that this file's text does not have. */
     const gone = (marker: string) => { const now = new Set(lines(body(file, marker))); return lines(body(before, marker)).filter((line) => !now.has(line)); };
     expect(file).toContain('NOT APPLIED');
-    // It is the last migration, and the last word on the three functions it re-makes (and on no other).
-    expect(files.at(-1)).toBe('20261214010000_game_updates.sql');
+    // The last word on the three functions it re-makes (and on no other): picture quality, after it, touches none of them.
+    expect(files.filter((name) => name > '20261214010000_game_updates.sql')).toEqual(['20261215010000_picture_quality.sql']);
+    expect(readFileSync(join(DIR, '20261215010000_picture_quality.sql'), 'utf8')).not.toMatch(/open_review|my_reviews|finish_review/);
     expect([...file.matchAll(/^create or replace function ([a-z_.]+)\(/gm)].map((m) => m[1])).toEqual(['public.open_review', 'public.my_reviews', 'public.finish_review']);
     expect(file).not.toMatch(/^create (table|or replace view|trigger|policy)/m);
 
@@ -1947,5 +1959,66 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(feed).toContain("if v_pick is null and not v_protect and v_pos = any (v_explore) then");
     const key = /create or replace function private\.variant_key\([\s\S]*?\n\$\$;/.exec(variants)?.[0] ?? '';
     expect(key).toContain("private.order_key(p_source, p_template) || case when coalesce(p_variant, '') <> '' then ':' || p_variant else '' end");
+  });
+  it('picture quality (20261215010000_picture_quality.sql, NOT APPLIED): each limit raised to @sap/shared\'s number of today, in the latest version of each function, each change found exactly once; the table checks re-made with them', () => {
+    const file = readFileSync(join(DIR, '20261215010000_picture_quality.sql'), 'utf8');
+    const unquote = (text: string) => text.replace(/''/g, "'");
+    // The migration's own list of changes, in its order: [function, the text as it is, the text it becomes].
+    const changes = [...file.matchAll(/\['(public\.[a-z_]+\([^)]*\))',\s*'((?:[^']|'')*)',\s*'((?:[^']|'')*)'\]/g)].map((m) => ({ fn: m[1]!, from: unquote(m[2]!), to: unquote(m[3]!) }));
+    expect(changes.length).toBe(20);
+    const count = (text: string, part: string) => text.split(part).length - 1;
+    // What the database does: the latest definition of each function (every migration before this one), each change
+    // applied where it is found exactly once and its result is not there yet.
+    const earlier = files.filter((name) => name < '20261215010000').map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n');
+    const now = new Map<string, string>();
+    for (const { fn, from, to } of changes) {
+      const name = fn.slice(0, fn.indexOf('('));
+      const text = now.get(name) ?? [...earlier.matchAll(new RegExp(`create or replace function ${name.replace('.', '\\.')}\\([\\s\\S]*?\\n\\$\\$;`, 'g'))].at(-1)?.[0] ?? '';
+      expect(count(text, from), `${name}: ${from}`).toBe(1);
+      expect(count(text, to), `${name}: ${to}`).toBe(0);
+      now.set(name, text.replace(from, to));
+    }
+    const fn = (name: string) => now.get(`public.${name}`) ?? '';
+    expect(fn('open_preview')).toContain(`(v_name = 'game' and v_type in ('video/webm', 'video/mp4') and v_bytes between 1 and ${PREVIEW_MEDIA_RULES.game.maxBytes})`);
+    const previewTotal = Number(/v_total not between 1 and (\d+)/.exec(fn('open_preview'))?.[1]);
+    expect(previewTotal).toBeGreaterThanOrEqual(PREVIEW_UPLOAD_MAX_BYTES);
+    expect(fn('finish_preview')).toContain(`v_video_bytes not between 1 and ${PREVIEW_OUTPUT.maxBytes}`);
+    expect(fn('finish_preview')).toContain(`v_poster_bytes not between 1 and ${PREVIEW_OUTPUT.posterMaxBytes}`);
+    expect(fn('open_moment')).toContain(`(v_name = 'clip' and v_type in ('video/webm', 'video/mp4') and v_bytes between 1 and ${MOMENT_MEDIA_RULES.clip.maxBytes})`);
+    expect(fn('open_moment')).toContain(`(v_name = 'face' and v_type in ('video/webm', 'video/mp4') and v_bytes between 1 and ${MOMENT_MEDIA_RULES.face.maxBytes})`);
+    expect(fn('open_moment')).toContain(`v_total not between 1 and ${MOMENT_UPLOAD_MAX_BYTES}`);
+    expect(fn('finish_moment')).toContain(`v_video_bytes not between 1 and ${MOMENT_OUTPUT.maxBytes}`);
+    expect(fn('finish_moment')).toContain(`v_poster_bytes not between 1 and ${MOMENT_OUTPUT.posterMaxBytes}`);
+    expect(fn('finish_moment')).toContain(`v_ms not between 1 and ${MOMENT_OUTPUT.maxMs}`);
+    expect(fn('open_teaser')).toContain(`(v_source <> 'photo' and v_name = 'clip' and v_type in ('video/webm', 'video/mp4') and v_bytes between 1 and ${TEASER_MEDIA_RULES.clip.maxBytes})`);
+    expect(fn('open_teaser')).toContain(`(v_source = 'photo' and v_name = '${TEASER_PHOTO_PIECE}' and v_type in (${TEASER_PHOTO_RULES.types.map((t) => `'${t}'`).join(', ')}) and v_bytes between 1 and ${TEASER_PHOTO_RULES.maxBytes})`);
+    expect(fn('open_teaser')).toContain(`v_total not between 1 and ${TEASER_UPLOAD_MAX_BYTES}`);
+    expect(fn('finish_teaser')).toContain(`v_poster_bytes not between 1 and ${TEASER_PHOTO_OUTPUT.maxBytes} then`);
+    expect(fn('finish_teaser')).toContain(`v_video_bytes not between 1 and ${TEASER_OUTPUT.maxBytes}`);
+    expect(fn('finish_teaser')).toContain(`v_poster_bytes not between 1 and ${TEASER_OUTPUT.posterMaxBytes}`);
+    expect(fn('finish_teaser')).toContain(`v_ms not between 1 and ${TEASER_OUTPUT.maxMs}`);
+    // Nothing of the old numbers is left in the size checks (6 MB stays a story's face and 1.5 MB a photo as sent: their
+    // lines are checked above).
+    for (const name of now.keys()) expect(now.get(name), name).not.toMatch(/between 1 and (12582912|31457280|2621440|153600|10551296|2097152|12648448)\b/);
+    // The table checks, re-made by name with the same numbers.
+    const checks = [...file.matchAll(/\['((?:public|private)\.[a-z_]+)', '([a-z_]+)', '(\d+)', '((?:[^']|'')*)', '([a-z_]+)'\]/g)].map((m) => ({ table: m[1]!, column: m[2]!, old: Number(m[3]), check: unquote(m[4]!), name: m[5]! }));
+    expect(checks.map((c) => `${c.table}.${c.column}`)).toEqual(['private.preview_jobs.upload_bytes', 'private.preview_jobs.video_bytes', 'private.preview_jobs.poster_bytes', 'public.moments.video_bytes', 'public.moments.poster_bytes', 'private.moment_jobs.upload_bytes', 'public.teasers.video_bytes', 'public.teasers.poster_bytes', 'private.teaser_jobs.upload_bytes']);
+    const check = (table: string, column: string) => checks.find((c) => c.table === table && c.column === column)?.check;
+    expect(Number(/between 1 and (\d+)/.exec(check('private.preview_jobs', 'upload_bytes') ?? '')?.[1])).toBe(previewTotal);
+    expect(check('private.preview_jobs', 'video_bytes')).toBe(`video_bytes is null or video_bytes between 1 and ${PREVIEW_OUTPUT.maxBytes}`);
+    expect(check('private.preview_jobs', 'poster_bytes')).toBe(`poster_bytes is null or poster_bytes between 1 and ${PREVIEW_OUTPUT.posterMaxBytes}`);
+    expect(check('public.moments', 'video_bytes')).toBe(`video_bytes is null or video_bytes between 1 and ${MOMENT_OUTPUT.maxBytes}`);
+    expect(check('public.moments', 'poster_bytes')).toBe(`poster_bytes is null or poster_bytes between 1 and ${MOMENT_OUTPUT.posterMaxBytes}`);
+    expect(check('private.moment_jobs', 'upload_bytes')).toBe(`upload_bytes between 1 and ${MOMENT_UPLOAD_MAX_BYTES}`);
+    expect(check('public.teasers', 'video_bytes')).toBe(`video_bytes is null or video_bytes between 1 and ${TEASER_OUTPUT.maxBytes}`);
+    expect(check('public.teasers', 'poster_bytes')).toBe(`poster_bytes is null or poster_bytes between 1 and (case when source = 'photo' then ${TEASER_PHOTO_OUTPUT.maxBytes} else ${TEASER_OUTPUT.posterMaxBytes} end)`);
+    expect(check('private.teaser_jobs', 'upload_bytes')).toBe(`upload_bytes between 1 and ${TEASER_UPLOAD_MAX_BYTES}`);
+    // Each old number is the one the earlier migrations wrote for that column.
+    for (const c of checks) expect(earlier, `${c.table}.${c.column}`).toMatch(new RegExp(`${c.column}[^\\n]*between 1 and[^\\n]*\\b${c.old}\\b`));
+    // Raises only: every new number at least the old one.
+    expect(PREVIEW_MEDIA_RULES.game.maxBytes).toBeGreaterThanOrEqual(BEFORE_QUALITY.previewGame);
+    expect(MOMENT_MEDIA_RULES.clip.maxBytes).toBe(TEASER_MEDIA_RULES.clip.maxBytes);
+    expect(MOMENT_MEDIA_RULES.clip.maxBytes).toBeGreaterThanOrEqual(BEFORE_QUALITY.clip);
+    expect(TEASER_PHOTO_OUTPUT.maxBytes).toBeGreaterThanOrEqual(BEFORE_QUALITY.photo);
   });
 });

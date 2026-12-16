@@ -102,12 +102,12 @@ export interface CatalogEntry {
   description?: string;
   /**
    * Part 5b (2026-12-09): a Studio game's preview video, the bucket key the creator's preview editor uploaded and the
-   * worker checked (`public.games.preview_video`: `creator/<id>/preview.<hash8>.mp4`, H.264 and AAC, 480x854, at most
-   * ~2.5 MB). Kept only when it reads as this game's own (`studioGames.ts` `studioMediaKey`). The card plays it before
+   * worker checked (`public.games.preview_video`: `creator/<id>/preview.<hash8>.mp4`, H.264 and AAC, 720x1280 (480x854 until 2026-12-15), at most
+   * 7 MB (~2.5 MB until 2026-12-15)). Kept only when it reads as this game's own (`studioGames.ts` `studioMediaKey`). The card plays it before
    * Tap to play (`media/PreviewMedia.tsx`); its URL is made when drawn (`media/media.ts` `mediaKeyUrl`: on the media origin).
    */
   previewVideo?: string;
-  /** Part 5b: that preview's poster, the bucket key (`public.games.preview_poster`: `creator/<id>/poster.<hash8>.webp`, 480x854). */
+  /** Part 5b: that preview's poster, the bucket key (`public.games.preview_poster`: `creator/<id>/poster.<hash8>.webp`, 720x1280). */
   poster?: string;
 }
 

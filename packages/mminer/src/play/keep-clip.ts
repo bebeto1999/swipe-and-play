@@ -40,7 +40,26 @@ import { paintHud } from './snapshots';
  * Swipe And Play's `MOMENT_KEEP` (`@sap/shared/moments`; mMiner has no `@sap/shared`, so apps/studio/test/moment-keep.test.ts
  * holds the two equal).
  */
-export const KEEP = { windowMs: 10_000, segmentMs: 20_000, fps: 24, maxWidth: 360, videoBps: 600_000, audioBps: 64_000 } as const;
+export const KEEP = { windowMs: 10_000, segmentMs: 20_000, fps: 30, maxWidth: 720, videoBps: 2_500_000, audioBps: 64_000 } as const;
+/**
+ * The picture by the phone (`MOMENT_KEEP_PICTURES`): `KEEP`'s own on a strong one; less on a middling one; the numbers the
+ * keep had until 2026-12-15 on a weak one. The adaptive stop (`PaceWatch`) still ends the keeping when the game slows.
+ */
+export const KEEP_PICTURES = {
+  full: { fps: KEEP.fps, maxWidth: KEEP.maxWidth, videoBps: KEEP.videoBps },
+  mid: { fps: 30, maxWidth: 540, videoBps: 1_500_000 },
+  light: { fps: 24, maxWidth: 360, videoBps: 600_000 },
+} as const;
+export type KeepPicture = { readonly fps: number; readonly maxWidth: number; readonly videoBps: number };
+/** `navigator.deviceMemory` (GB; Chromium only: 0.25 to 8) decides when it is there, else the cores (Safari, Firefox). */
+export const KEEP_DEVICE = { fullMemoryGb: 8, midMemoryGb: 4, fullCores: 6, midCores: 4 } as const;
+export function keepPicture(nav: { deviceMemory?: number; hardwareConcurrency?: number } | null | undefined): KeepPicture {
+  const memory = nav?.deviceMemory;
+  if (typeof memory === 'number' && memory > 0) return memory >= KEEP_DEVICE.fullMemoryGb ? KEEP_PICTURES.full : memory >= KEEP_DEVICE.midMemoryGb ? KEEP_PICTURES.mid : KEEP_PICTURES.light;
+  const cores = nav?.hardwareConcurrency;
+  if (typeof cores === 'number' && cores > 0) return cores >= KEEP_DEVICE.fullCores ? KEEP_PICTURES.full : cores >= KEEP_DEVICE.midCores ? KEEP_PICTURES.mid : KEEP_PICTURES.light;
+  return KEEP_PICTURES.light;
+}
 /** The adaptive stop (`PaceWatch`). */
 export const KEEP_PACE = { minFps: 50, slowMs: 3_000, windowMs: 500, minWindows: 3, gapMs: 5_000, graceMs: 1_000, longTasks: 6, longTaskSpanMs: 3_000 } as const;
 /** `@sap/shared/moments` `KEEP_SLOW_EVENT`: the `sap:event` the keeper posts when it stops for the game's pace. */
@@ -368,7 +387,8 @@ export function openPageSource(win: KeeperWindow, frame?: (at: number) => void):
   const canvas = mm?.canvas ?? largestCanvas(doc);
   if (!canvas) return { problem: 'no-game' };
   const box = (mm?.container ?? canvas).getBoundingClientRect();
-  const { width, height } = recordSize(box.width, box.height, KEEP.maxWidth);
+  const picture = keepPicture(win.navigator as Navigator & { deviceMemory?: number });
+  const { width, height } = recordSize(box.width, box.height, picture.maxWidth, win.devicePixelRatio);
   const out = doc.createElement('canvas');
   out.width = width; out.height = height;
   const ctx = out.getContext('2d');
@@ -404,8 +424,8 @@ export function openPageSource(win: KeeperWindow, frame?: (at: number) => void):
   draw();
   if (!readable(out)) return { problem: 'tainted' };
 
-  // The stream takes a frame when the keeper hands one over (`requestFrame`), so the copy is made at KEEP.fps only; a
-  // browser without it captures at KEEP.fps on its own.
+  // The stream takes a frame when the keeper hands one over (`requestFrame`), so the copy is made at the picture's fps
+  // only; a browser without it captures at that rate on its own.
   let stream: MediaStream;
   let video: MediaStreamTrack | undefined;
   let request: (() => void) | null = null;
@@ -416,7 +436,7 @@ export function openPageSource(win: KeeperWindow, frame?: (at: number) => void):
     if (track && typeof track.requestFrame === 'function') request = () => track.requestFrame!();
     else {
       for (const t of stream.getTracks()) t.stop();
-      stream = out.captureStream(KEEP.fps);
+      stream = out.captureStream(picture.fps);
       video = stream.getVideoTracks()[0];
     }
   } catch {
@@ -425,8 +445,8 @@ export function openPageSource(win: KeeperWindow, frame?: (at: number) => void):
   if (!video) return { problem: 'unsupported' };
 
   // Painting: the engine's frames, or each animation frame for any other game; every frame is told to the keeper (its
-  // pace), one in about 60 / KEEP.fps is copied. `due` steps by the period, so the copies average KEEP.fps exactly.
-  const period = 1000 / KEEP.fps;
+  // pace), one in about 60 / fps is copied. `due` steps by the period, so the copies average the picture's fps exactly.
+  const period = 1000 / picture.fps;
   const slack = period / 5;
   let due = 0;
   let closed = false;
@@ -476,7 +496,7 @@ export function openPageSource(win: KeeperWindow, frame?: (at: number) => void):
       if (!mime) return null;
       let rec: MediaRecorder;
       try {
-        rec = new win.MediaRecorder(own, { mimeType: mime, videoBitsPerSecond: KEEP.videoBps, ...(withSound ? { audioBitsPerSecond: KEEP.audioBps } : {}) });
+        rec = new win.MediaRecorder(own, { mimeType: mime, videoBitsPerSecond: picture.videoBps, ...(withSound ? { audioBitsPerSecond: KEEP.audioBps } : {}) });
       } catch {
         return null;
       }

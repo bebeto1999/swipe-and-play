@@ -5,7 +5,7 @@
  * bookworm's ffmpeg 5.1, ffmpeg-static's 6.1).
  *
  * - `probe`: a piece decoded to the end (MediaRecorder's WebM carries no length): its real length, video, sound.
- * - `renderArgs`: the 480x854, 30 fps H.264 main + AAC video with faststart, as the edit list says: the game band cut
+ * - `renderArgs`: the 720x1280, 30 fps H.264 main + AAC video with faststart, as the edit list says: the game band cut
  *   and fitted (cover or contain); before-and-after (the pieces one after another, in time order) or the bubble (each
  *   face piece in a circle with a white ring in the chosen corner, over the game); the face mirrored when the piece
  *   says so; the game's sound, the face clips' and the voice-over at their volumes and places, our music from its
@@ -101,7 +101,7 @@ const FPS = PREVIEW_CANVAS.fps;
 export const BUBBLE_PX = Math.round((PREVIEW_BUBBLE.diameter * W) / 2) * 2;
 export const BUBBLE_MARGIN_PX = Math.round(PREVIEW_BUBBLE.margin * W);
 /** The ring around the face, as the Studio's player draws it (3 px of white). */
-const RING_PX = 3;
+const RING_PX = Math.max(3, Math.round(W / 160));
 
 const sec = (ms: number): string => (Math.max(0, ms) / 1000).toFixed(3);
 const span = (p: { inMs: number; outMs: number }): number => p.outMs - p.inMs;
@@ -153,7 +153,14 @@ export interface Quality {
   crf: number;
   maxKbps: number;
 }
-export const QUALITY: readonly Quality[] = [{ crf: 27, maxKbps: 900 }, { crf: 32, maxKbps: 550 }];
+/**
+ * Picture quality (the owner, 2026-12-15: "the best quality even if that will impact storage"): 720x1280 at crf 21 and at
+ * most 2.5 Mb/s, then crf 26 at 1.5 Mb/s when the first comes out over the cap (it was 480x854 at crf 27 / 0.9 Mb/s and
+ * crf 32 / 0.55 Mb/s).
+ */
+export const QUALITY: readonly Quality[] = [{ crf: 21, maxKbps: 2500 }, { crf: 26, maxKbps: 1500 }];
+/** A poster's WebP quality, and the lower ones tried while it comes out over its cap (it was 70, then 45). */
+export const POSTER_QUALITY = [82, 65, 45] as const;
 
 /** ffmpeg's arguments for the final video. */
 export function renderArgs(edit: PreviewEdit, files: RenderFiles, out: string, quality: Quality = QUALITY[0]!): string[] {

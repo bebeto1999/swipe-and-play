@@ -26,11 +26,12 @@ import { paintHud } from './snapshots';
 
 export const RECORD_MAX_MS = 60_000;
 export const RECORD_FPS = 30;
-export const RECORD_VIDEO_BPS = 1_200_000;
+/** Picture quality (2026-12-15): 3 Mb/s at up to 720 px wide (it was 1.2 Mb/s at up to 480). */
+export const RECORD_VIDEO_BPS = 3_000_000;
 export const RECORD_AUDIO_BPS = 64_000;
 /** Swipe & Play's PREVIEW_MEDIA_RULES.game.maxBytes (@sap/shared/preview; apps/studio/test/preview-record.test.ts holds them equal). */
-export const RECORD_MAX_BYTES = 12 * 1024 * 1024;
-export const RECORD_MAX_WIDTH = 480;
+export const RECORD_MAX_BYTES = 24 * 1024 * 1024;
+export const RECORD_MAX_WIDTH = 720;
 export const RECORD_HUD_MS = 200;
 
 /** With sound first, VP9 before VP8, WebM before MP4 (Safari records MP4 only). */
@@ -45,10 +46,14 @@ export function pickRecordType(supported: (type: string) => boolean, sound: bool
   return null;
 }
 
-/** The recording's size: the frame's shape, at most `maxWidth` wide, both sides even (video encoders want that). */
-export function recordSize(cssWidth: number, cssHeight: number, maxWidth = RECORD_MAX_WIDTH): { width: number; height: number } {
+/**
+ * The recording's size: the frame's shape, at most `maxWidth` wide, both sides even (video encoders want that). `dpr`:
+ * the screen's device pixels per CSS pixel. The game draws at device pixels, so the recording takes them too, up to
+ * `maxWidth` (until 2026-12-15 it stopped at the CSS width: a 390 px wide phone recorded 390 px however sharp its screen).
+ */
+export function recordSize(cssWidth: number, cssHeight: number, maxWidth = RECORD_MAX_WIDTH, dpr = 1): { width: number; height: number } {
   const w = Math.max(2, cssWidth || 390), h = Math.max(2, cssHeight || 844);
-  const width = Math.min(maxWidth, Math.round(w));
+  const width = Math.min(maxWidth, Math.round(w * (Number.isFinite(dpr) && dpr > 1 ? dpr : 1)));
   const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
   return { width: even(width), height: even((width * h) / w) };
 }
@@ -79,7 +84,7 @@ export function startRecording(game: Game, opts: RecordOptions): { stop: () => v
   if (typeof MediaRecorder === 'undefined' || typeof HTMLCanvasElement.prototype.captureStream !== 'function') return { problem: 'unsupported' };
   if (!game?.canvas || !game.app) return { problem: 'no-game' };
   const box = game.canvas.getBoundingClientRect();
-  const { width, height } = recordSize(box.width, box.height);
+  const { width, height } = recordSize(box.width, box.height, RECORD_MAX_WIDTH, typeof window === 'undefined' ? 1 : window.devicePixelRatio);
   const out = document.createElement('canvas');
   out.width = width; out.height = height;
   const ctx = out.getContext('2d');

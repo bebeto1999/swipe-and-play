@@ -1,6 +1,6 @@
 /**
  * Part 6: the review job makes and screens a player's moment, with the network faked and ffmpeg real (the repo's
- * ffmpeg-static): a render with and without a face (480x854, the last 10 s, the bubble, the sound), a pass that goes up
+ * ffmpeg-static): a render with and without a face (720x1280, the last 10 s, the bubble, the sound), a pass that goes up
  * under moments/<user>/ and live, a flagged frame, a flagged transcript, a temporary failure that waits with its pieces
  * kept, a teen's face, a moment deleted while it was made; and the queue's order (reviews, previews, moments).
  */
@@ -114,7 +114,7 @@ describe('a moment as an edit list', () => {
 });
 
 describe('the review job makes a moment (part 6)', () => {
-  it('a pass with a face: a real 480x854 render of the last 10 s with the bubble and the sound, screened, up under moments/<user>/, live; the pieces deleted', async () => {
+  it('a pass with a face: a real 720x1280 render of the last 10 s with the bubble and the sound, screened, up under moments/<user>/, live; the pieces deleted', async () => {
     const f = await fakes();
     expect(await momentOne(f.deps)).toEqual({ idle: false, id: MOMENT, verdict: 'live', reason: null });
     const made = f.finished[0]!;
@@ -132,11 +132,11 @@ describe('the review job makes a moment (part 6)', () => {
     expect(f.screened[0]).toBe('poster.webp');
     expect(f.heard).toHaveLength(1);
     expect(f.deleted.sort()).toEqual([...f.pieceKeys].sort());
-    // The made video read back: H.264 and AAC, 480x854, 10 s.
+    // The made video read back: H.264 and AAC, 720x1280, 10 s.
     const out = path.join(dir, 'made-face.mp4');
     writeFileSync(out, f.objects.get(made.media!.video)!);
     const info = await ffmpeg(['-hide_banner', '-nostdin', '-i', out, '-f', 'null', '-']);
-    expect(info).toMatch(/Video: h264[^\n]*480x854/);
+    expect(info).toMatch(/Video: h264[^\n]*720x1280/);
     expect(info).toMatch(/Audio: aac/);
     const read = await probe(ffmpeg, out);
     expect(read.ms).toBeGreaterThanOrEqual(9_900);
@@ -152,7 +152,7 @@ describe('the review job makes a moment (part 6)', () => {
     const media = f.finished[0]!.media!;
     const out = path.join(dir, 'made-alone.mp4');
     writeFileSync(out, f.objects.get(media.video)!);
-    expect(await ffmpeg(['-hide_banner', '-nostdin', '-i', out, '-f', 'null', '-'])).toMatch(/Video: h264[^\n]*480x854/);
+    expect(await ffmpeg(['-hide_banner', '-nostdin', '-i', out, '-f', 'null', '-'])).toMatch(/Video: h264[^\n]*720x1280/);
     // The bubble's corner differs between the two renders: one frame from each at the bubble's place.
     const face = path.join(dir, 'made-face.mp4');
     const crop = async (file: string) => {

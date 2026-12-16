@@ -6,7 +6,8 @@
  */
 export const FACE_TYPES = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4'];
 export const VOICE_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
-export const FACE_VIDEO_BPS = 1_000_000;
+/** Picture quality (2026-12-15): 2 Mb/s (it was 1 Mb/s): a face fills the whole 720x1280 frame in a preview's cut layout. */
+export const FACE_VIDEO_BPS = 2_000_000;
 export const AUDIO_BPS = 64_000;
 
 /** The first type the browser records, or null. */

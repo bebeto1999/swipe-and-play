@@ -9,7 +9,7 @@
  *    player's band NOW (a face, with its voice, only 16 and over, with consent); each piece unsealed with the upload's
  *    key, its real container sniffed, decoded to its end (its real length, within `MOMENT_MEDIA_RULES`). The clip came
  *    from a game's frame, which may be a creator's code: nothing in it is believed until it decodes and is screened.
- * 3. Made with ffmpeg (previewMedia.ts `renderArgs`): 480x854, 30 fps, H.264 main and AAC, faststart; the LAST 10 s of the
+ * 3. Made with ffmpeg (previewMedia.ts `renderArgs`): 720x1280 (480x854 until 2026-12-15), 30 fps, H.264 main and AAC, faststart; the LAST 10 s of the
  *    clip (all of it when shorter), full frame (cover); the face in the bubble in the chosen corner from its start,
  *    mirrored when the player saw themself so; the game's sound mixed with the voice; the last 400 ms faded; at most
  *    `MOMENT_OUTPUT.maxBytes` (a second pass at a lower rate). A WebP poster from the gameplay alone (never the face).
@@ -36,7 +36,7 @@ import {
   MOMENT_CORNERS, MOMENT_MEDIA_RULES, MOMENT_OUTPUT, momentPieceKey, momentPosterKey, momentVideoKey, type MomentCorner, type MomentRefusal,
 } from '@sap/shared/moments';
 import { PREVIEW_CANVAS, sniffedType, unsealPiece, type PreviewEdit } from '@sap/shared/preview';
-import { QUALITY, frameMoments, frameTimes, framesArgs, probe, renderArgs, speechArgs, type Ffmpeg, type Probe, type RenderFiles, type RenderPiece } from './previewMedia';
+import { POSTER_QUALITY, QUALITY, frameMoments, frameTimes, framesArgs, probe, renderArgs, speechArgs, type Ffmpeg, type Probe, type RenderFiles, type RenderPiece } from './previewMedia';
 import { MomentGone, type Bucket, type MadeMoment, type MomentJobs, type Transcribe } from './services';
 import { screenStoryPictures, transcriptRefusal, type RefusalDetail, type ScreenStory, type StoryPicture } from './storyScreen';
 import { isTemporary } from './temporary';
@@ -55,7 +55,6 @@ export interface MomentDeps {
 
 /** A made moment's files never change: a new moment is new keys. */
 export const MOMENT_FILE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
-const POSTER_QUALITY = [70, 45] as const;
 /** The game's own sound under the voice when there is a face; all of it without one. */
 export const MOMENT_GAME_VOLUME = { withFace: 0.6, alone: 1 } as const;
 const EXT: Record<string, string> = { 'video/webm': 'webm', 'video/mp4': 'mp4' };
@@ -90,7 +89,7 @@ export function momentEdit(clipMs: number, face: { ms: number; mirror: boolean; 
   };
 }
 
-/** The poster: a WebP frame of the gameplay alone (the clip itself, never the face), cover 480x854, at `atMs` of the clip. */
+/** The poster: a WebP frame of the gameplay alone (the clip itself, never the face), cover 720x1280, at `atMs` of the clip. */
 export function momentPosterArgs(clip: string, atMs: number, out: string, quality = 70): string[] {
   const { width: w, height: h } = MOMENT_OUTPUT;
   return [

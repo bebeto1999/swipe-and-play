@@ -9,7 +9,7 @@
  * 2. Checked again, never trusting the upload: the pieces at the places the upload function made; the age rule from the
  *    creator's band NOW (a face, with its voice, only 16 and over, with consent); each piece unsealed with the upload's key,
  *    its real container sniffed, decoded to its end (its real length, within `TEASER_MEDIA_RULES`).
- * 3. Made with ffmpeg (previewMedia.ts `renderArgs`): 480x854 (9:16), 30 fps, H.264 main and AAC, faststart; the LAST 15 s
+ * 3. Made with ffmpeg (previewMedia.ts `renderArgs`): 720x1280 (9:16; 480x854 until 2026-12-15), 30 fps, H.264 main and AAC, faststart; the LAST 15 s
  *    of the clip (all of it when shorter), full frame; the face in the bubble in the chosen corner from its start, mirrored
  *    when the creator saw themself so; our own copy of the chosen track (checked by its sha256) mixed UNDER the voice and
  *    the game's sound (`TEASER_MIX`); the last 400 ms faded; at most `TEASER_OUTPUT.maxBytes`. A WebP poster from the
@@ -25,7 +25,7 @@
  * it was made (`finish_teaser` P0002, `TeaserGone`) leaves nothing behind.
  *
  * Part 3 (20261210120000_teasers_more.sql): the clip may be a video imported from the creator's phone (`source` `import`,
- * re-recorded by the app at 480x854, at most 15 s): its FIRST 15 s are used. Its own sound is kept only when the database
+ * re-recorded by the app at 720x1280, at most 15 s): its FIRST 15 s are used. Its own sound is kept only when the database
  * says so (`clip_sound`, 16 and over: refused `age` otherwise, as the upload function and open_teaser refuse it), then at a
  * voice's level with the music under it (`TEASER_MIX.import*`), and heard by Whisper and the word filter like a voice,
  * mixed with the face's when there is one (one call); otherwise stripped (the video and the music only). A teen's import
@@ -54,13 +54,13 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
-  TEASER_CORNERS, TEASER_MEDIA_RULES, TEASER_OUTPUT, TEASER_PHOTO_OUTPUT, TEASER_PHOTO_PIECE, TEASER_SWEEP_BATCH, TEASERS_PREFIX, isTeaserMusic, teaserPhotoFit, teaserPhotoInfo,
+  TEASER_CORNERS, TEASER_MEDIA_RULES, TEASER_OUTPUT, TEASER_PHOTO_CHECK, TEASER_PHOTO_OUTPUT, TEASER_PHOTO_PIECE, TEASER_SWEEP_BATCH, TEASERS_PREFIX, isTeaserMusic, teaserPhotoFit, teaserPhotoInfo,
   teaserPhotoProblem, teaserPieceKey, teaserPosterKey, teaserVideoKey,
   type TeaserCorner, type TeaserRefusal, type TeaserSource,
 } from '@sap/shared/teasers';
 import { PREVIEW_CANVAS, musicGain, previewTrack, sniffedType, unsealPiece, type PreviewEdit } from '@sap/shared/preview';
 import { momentPosterArgs } from './moment';
-import { QUALITY, frameMoments, frameTimes, framesArgs, photoArgs, probe, renderArgs, speechArgs, type Ffmpeg, type Probe, type RenderFiles, type RenderPiece } from './previewMedia';
+import { POSTER_QUALITY, QUALITY, frameMoments, frameTimes, framesArgs, photoArgs, probe, renderArgs, speechArgs, type Ffmpeg, type Probe, type RenderFiles, type RenderPiece } from './previewMedia';
 import { TeaserGone, type Bucket, type MadeTeaser, type MadeTeaserPhoto, type TeaserJobs, type Transcribe } from './services';
 import { screenStoryPictures, transcriptRefusal, type RefusalDetail, type ScreenStory, type StoryPicture } from './storyScreen';
 import { TemporaryError, isTemporary } from './temporary';
@@ -80,7 +80,6 @@ export interface TeaserDeps {
 
 /** A made teaser's files never change: a new teaser is new keys. */
 export const TEASER_FILE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
-const POSTER_QUALITY = [70, 45] as const;
 /**
  * The mix: the voice at full level; the music under it (and under the game) with a face, a little higher without; the
  * game's own sound lower under a voice or a track, all of it alone. Part 3: an imported video's own sound (kept from 16)
@@ -90,7 +89,7 @@ export const TEASER_MIX = { gameWithFace: 0.45, gameWithMusic: 0.6, gameAlone: 1
 const EXT: Record<string, string> = { 'video/webm': 'webm', 'video/mp4': 'mp4' };
 const PHOTO_EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 /** A photo story's WebP quality, and the lower ones tried while it comes out over `TEASER_PHOTO_OUTPUT.maxBytes`. */
-export const PHOTO_QUALITY = [82, 70, 55, 40] as const;
+export const PHOTO_QUALITY = [88, 78, 65, 50] as const;
 
 class Refused extends Error {
   /** `detail`: which rule fired, where in the video and the number (a picture or a word refusal), kept on the row. */
@@ -258,7 +257,7 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
       if (info.type !== piece.type) throw new Refused('media', `photo is not ${piece.type}`);
       const file = at(`photo.${PHOTO_EXT[info.type] ?? 'bin'}`);
       writeFileSync(file, bytes);
-      // Re-encoded: WebP inside 720x1280 (no crop, never bigger), every metadata field left behind, at most 300 KB.
+      // Re-encoded: WebP inside 1080x1920 (no crop, never bigger), every metadata field left behind, at most 700 KB.
       const size = teaserPhotoFit(info.width, info.height);
       let picture: Uint8Array | null = null;
       for (const quality of PHOTO_QUALITY) {
@@ -281,8 +280,16 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
       const chunks = webpChunks(picture);
       if (!stored || stored.type !== 'image/webp' || stored.width > TEASER_PHOTO_OUTPUT.maxWidth || stored.height > TEASER_PHOTO_OUTPUT.maxHeight) return await close('error', 'check', 'the photo did not come out as asked');
       if (chunks.includes('EXIF') || chunks.includes('XMP ')) return await close('error', 'check', 'the photo kept metadata');
-      // Screened: that one picture, by the story rules (alone, so 0.25 as a profile photo; under 16 no real person).
-      const flagged = await screenStoryPictures(deps.screen, [{ file: 'photo.webp', bytes: picture, atMs: null, alone: true }], band === 'adult');
+      // Screened: that one picture, by the story rules (alone, so 0.25 as a profile photo; under 16 no real person). The
+      // check sees a copy inside TEASER_PHOTO_CHECK (the size it saw before the stored picture grew): the same picture,
+      // the same cost.
+      const checkSize = teaserPhotoFit(info.width, info.height, TEASER_PHOTO_CHECK);
+      let seen = picture;
+      if (checkSize.width < stored.width || checkSize.height < stored.height) {
+        await deps.ffmpeg(photoArgs(file, info.type, at('check.webp'), checkSize, 82));
+        seen = new Uint8Array(readFileSync(at('check.webp')));
+      }
+      const flagged = await screenStoryPictures(deps.screen, [{ file: 'photo.webp', bytes: seen, atMs: null, alone: true }], band === 'adult');
       if (flagged) throw new Refused('picture', flagged.note, flagged.detail);
       // Up at the poster's key (a photo has no video), then live for 24 hours.
       const key = teaserPosterKey(job.user, job.id, sha256(picture).slice(0, 8));

@@ -16,7 +16,7 @@ import { skipWelcome, welcomed } from './helpers/welcome';
 //   tap is a photo, held it is a video), the phone's gallery (a picture or a video), the session's last run; then the
 //   preview with Text (a caption, 16 and over), Sticker, Music (a clip), Tag a game (optional), Face (16 and over, a clip).
 //   No game is needed. A picture is made small by the app (a JPEG, 1920 on its longest side at most); a video is played
-//   once and re-recorded at 480x854 (the catalog's Meldrop preview stands in for the phone's video: a 7 s H.264 MP4).
+//   once and re-recorded at 720x1280 (the catalog's Meldrop preview stands in for the phone's video: a 7 s H.264 MP4).
 // - Under 16: no caption field and no face control at all, the line that says no people, a video without its own sound.
 // - Five a day, fifteen tries: the maker says which one is reached.
 // - Every signed-in account with a handle: "Share to my story" after a run of ANY game (here the house's Meldrop, played by
@@ -328,13 +328,13 @@ async function photoFromGallery(page: Page, sheet: Locator) {
   await expect(photo).toBeVisible({ timeout: READY_BUDGET_MS });
   await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1440);
 }
-/** A video from the gallery: it plays once on the stage while it is re-recorded (7 s), then is on the preview at 480x854. */
+/** A video from the gallery: it plays once on the stage while it is re-recorded (7 s), then is on the preview at 720x1280. */
 async function videoFromGallery(page: Page, sheet: Locator) {
   await fromGallery(page, sheet, VIDEO_PATH);
   await expect(sheet.getByTestId('story-importing')).toHaveText('Getting your video ready…', { timeout: READY_BUDGET_MS });
   const clip = sheet.getByTestId('story-clip');
   await expect(clip).toBeVisible({ timeout: 20_000 });
-  await expect.poll(() => clip.evaluate((v: HTMLVideoElement) => [v.readyState >= 2, v.videoWidth, v.videoHeight])).toEqual([true, 480, 854]);
+  await expect.poll(() => clip.evaluate((v: HTMLVideoElement) => [v.readyState >= 2, v.videoWidth, v.videoHeight])).toEqual([true, 720, 1280]);
   await expect(clip).toHaveAttribute('aria-label', 'Your video');
 }
 const shareStory = async (sheet: Locator) => {
@@ -490,7 +490,7 @@ test.describe('the maker: the camera, the gallery, a photo', () => {
     await expect(sheet.getByTestId('story-importing')).toBeVisible({ timeout: READY_BUDGET_MS });
     const clip = sheet.getByTestId('story-clip');
     await expect(clip).toBeVisible({ timeout: 30_000 });
-    await expect.poll(() => clip.evaluate((v: HTMLVideoElement) => [v.readyState >= 2, v.videoWidth, v.videoHeight])).toEqual([true, 480, 854]);
+    await expect.poll(() => clip.evaluate((v: HTMLVideoElement) => [v.readyState >= 2, v.videoWidth, v.videoHeight])).toEqual([true, 720, 1280]);
     expect(await toolNames(sheet)).toEqual(['Text', 'Sticker', 'Music', 'Tag a game', 'Face']);
     await shareStory(sheet);
     const [posted] = await posts(page);
