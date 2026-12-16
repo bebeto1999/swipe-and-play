@@ -41,7 +41,7 @@ export const REVIEW_POLL_MS = 10_000;
 export const REVIEW_STATUSES = ['uploading', 'queued', 'reviewing', 'published', 'refused', 'error'] as const;
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
 /** Swipe & Play's REVIEW_REASONS. */
-export const REVIEW_REASONS = ['build', 'title', 'words', 'name', 'picture', 'face', 'person', 'account'] as const;
+export const REVIEW_REASONS = ['build', 'title', 'words', 'name', 'picture', 'face', 'person', 'account', 'voice', 'remix'] as const;
 export type ReviewReason = (typeof REVIEW_REASONS)[number];
 export interface ReviewRefusal { reason: ReviewReason; text?: string }
 
@@ -284,6 +284,9 @@ export function reasonWords(r: ReviewRefusal): string {
     case 'face': return 'Face photos are for players 16 and over. Remove the face picture in Assets.';
     case 'person': return t ? `A picture of a real person (${t}). Under 16, use drawn or library art instead.` : 'A picture of a real person. Under 16, use drawn or library art instead.';
     case 'account': return 'This account may not publish right now.';
+    // Remix (2026-12-16).
+    case 'voice': return t ? `A recorded sound did not pass the check: ${t}. Record it again in your own words, or take it off.` : 'A recorded sound did not pass the check. Record it again, or take it off.';
+    case 'remix': return t ?? 'A remix needs something of you: your face, your voice or your words.';
   }
 }
 

@@ -31,6 +31,13 @@ export interface SapReviewPicture {
 
 export interface SapReviewText { where: string; text: string }
 
+/** A sound recorded in the player's own voice (a remix, 2026-12-16): the review listens to it (16 and over, its words). */
+export interface SapReviewSound {
+  file: string;
+  sha256: string;
+  slot: 'jump' | 'start' | 'end';
+}
+
 export interface SapReviewManifest {
   version: 1;
   id: string;
@@ -38,6 +45,8 @@ export interface SapReviewManifest {
   pictures: SapReviewPicture[];
   texts: SapReviewText[];
   scriptStrings: SapReviewText[];
+  /** A remix's recorded sounds; absent when there are none. */
+  voices?: SapReviewSound[];
 }
 
 export interface SapReviewOptions {
@@ -57,7 +66,22 @@ export async function sapReviewManifest(project: Project, opts: SapReviewOptions
     pictures: await picturesOf(p, opts),
     texts: textsOf(p),
     scriptStrings: scriptStringsOf(p),
+    ...(await voicesOf(p, opts)),
   };
+}
+
+/** A remix's recorded sounds in the build (only files it ships). */
+async function voicesOf(p: Project, opts: SapReviewOptions): Promise<{ voices?: SapReviewSound[] }> {
+  const used = usedAssetIds(p);
+  const voices: SapReviewSound[] = [];
+  for (const slot of ['jump', 'start', 'end'] as const) {
+    const id = p.remix?.sounds?.[slot];
+    const a = id ? p.assets.find((x) => x.id === id) : undefined;
+    const bytes = a ? opts.assets[a.id] : undefined;
+    if (!a || !bytes || !used.has(a.id)) continue;
+    voices.push({ file: assetPath(a), sha256: await sha256Hex(bytes), slot });
+  }
+  return voices.length ? { voices } : {};
 }
 
 /** sha256 of bytes as lower-case hex (Web Crypto: the studio and Node alike). */
@@ -83,6 +107,9 @@ async function picturesOf(p: Project, opts: SapReviewOptions): Promise<SapReview
   }
   for (const sc of p.screens) for (const e of sc.elements) mark(e.image, 'image');
   mark(p.settings.icon, 'icon');
+  // A remix's face photo is a face wherever it is worn (a sticker on a sprite, too); a drawn face is a picture like any other.
+  const remixFace = p.remix?.face ? p.assets.find((a) => a.id === p.remix!.face) : undefined;
+  if (remixFace && remixFace.meta.drawn !== true) mark(remixFace.id, 'face');
   const out: SapReviewPicture[] = [];
   for (const a of p.assets) {
     const bytes = opts.assets[a.id];
@@ -108,6 +135,7 @@ function textsOf(p: Project): SapReviewText[] {
     out.push({ where, text: t });
   };
   add('title', p.name);
+  add('remix line', p.remix?.line);
   for (const sc of p.screens) for (const e of sc.elements) add(`screen ${sc.name} · ${e.type}`, e.text);
   for (const s of p.scenes) {
     for (const o of s.objects) add(`scene ${s.name} · ${o.name} (text)`, o.text?.text);

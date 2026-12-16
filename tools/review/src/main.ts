@@ -87,6 +87,7 @@ export function depsFrom(settings: Settings, log: (line: string) => void, previe
     bucket,
     inputs: siteInputs({ web: settings.SAP_WEB_ORIGIN, games: settings.SAP_GAMES_ORIGIN }),
     screen,
+    listen: transcribe,
     log,
     ...(previews.on
       ? { previews: { jobs: supabasePreviewJobs(jobOptions), bucket, screen: story, transcribe, ffmpeg: ffmpegAt(previews.ffmpeg), musicDir: previews.musicDir, log } }

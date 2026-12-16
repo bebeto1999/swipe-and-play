@@ -1,6 +1,10 @@
 import { useId, type MouseEvent } from 'react';
 import { SubBack } from '../shell/SubBack';
-import { ChevronRightIcon, PlusIcon, UploadIcon } from '../feed/icons';
+import { ChevronRightIcon, PlusIcon, RemixIcon, UploadIcon } from '../feed/icons';
+import { REMIX_WORDS } from '@sap/shared/remix';
+import { pictureUrls, type CatalogEntry } from '../catalog/catalog';
+import { remixUrl } from '../catalog/remix';
+import { creatorLabel } from '../social/CreatorLine';
 import type { GameActions } from './gameActions';
 import type { ReactionsSource } from './reactions';
 import { createUrl } from './route';
@@ -50,6 +54,11 @@ export interface CreateRootProps {
   reactions?: ReactionsSource | null;
   /** 2026-12-16: Hide, Show again and Delete on each of Your games' cards; none: the cards show no actions. */
   gameActions?: GameActions | null;
+  /**
+   * Remix, rethought (2026-12-16): games the player liked that can be remixed, newest like first (at most `LIKED_MAX`), for
+   * "Remix a game you liked" (an account's); none or empty: the section is left out.
+   */
+  liked?: readonly CatalogEntry[];
   /** A way back from the root (its name); with `onBack`. The app passes none (the root is the + Create tab's). */
   backLabel?: string;
   onBack?: () => void;
@@ -63,7 +72,11 @@ const inPlace = (event: MouseEvent, act: () => void) => {
   act();
 };
 
-export function CreateRoot({ backLabel, onBack, onSubmit, maker = 'guest', onSignIn, reactions = null, gameActions = null }: CreateRootProps) {
+/** How many liked games "Remix a game you liked" shows. */
+export const LIKED_MAX = 6;
+
+export function CreateRoot({ backLabel, onBack, onSubmit, maker = 'guest', onSignIn, reactions = null, gameActions = null, liked = [] }: CreateRootProps) {
+  const likedId = useId();
   const titleId = useId();
   const submitId = useId();
   const lineId = useId();
@@ -110,6 +123,35 @@ export function CreateRoot({ backLabel, onBack, onSubmit, maker = 'guest', onSig
               <ChevronRightIcon className="create__door-chevron" width={18} height={18} strokeWidth={2.4} />
             </div>
           </section>
+          {/* Remix, rethought (2026-12-16): put yourself in a game you liked; each tile opens the studio's remix screen. */}
+          {maker === 'account' && liked.length ? (
+            <section className="create__section create__remix" aria-labelledby={likedId} data-testid="create-remix">
+              <h3 className="create__section-title" id={likedId}>
+                {REMIX_WORDS.createTitle}
+              </h3>
+              <p className="create__door-line">{REMIX_WORDS.createLine}</p>
+              <ul className="create__remix-row" role="list">
+                {liked.slice(0, LIKED_MAX).map((game) => {
+                  const picture = pictureUrls(game)[0];
+                  return (
+                    <li key={game.id} className="create__remix-item">
+                      <a className="create__remix-tile" href={remixUrl(game.id)} data-testid="create-remix-game" data-game={game.id} aria-label={`Remix ${game.title}`}>
+                        <span className="create__remix-picture" aria-hidden="true">
+                          {picture ? <img src={picture} alt="" loading="lazy" decoding="async" /> : null}
+                        </span>
+                        <span className="create__remix-title">{game.title}</span>
+                        <span className="create__remix-maker">{game.creatorHandle ? creatorLabel(game.creatorHandle) : game.creator}</span>
+                        <span className="create__remix-pill" aria-hidden="true">
+                          <RemixIcon width={14} height={14} strokeWidth={2.4} />
+                          {REMIX_WORDS.button}
+                        </span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ) : null}
           {/* The polish plan, point 4: an account's games, how players react and what to try next. */}
           {/* The polish plan, point 5 (2026-12-09): this week's challenge, for everyone (WeeklyChallenge.tsx). */}
           <WeeklyChallenge />

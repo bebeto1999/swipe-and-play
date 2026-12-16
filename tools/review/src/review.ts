@@ -31,7 +31,10 @@ import { verifySapBuild, type SapPhoto, type SapVerifyOptions } from '@sap/mmine
 import { endsRuns, type SapListing } from '@sap/mminer/export/swipeandplay';
 import { CATEGORIES, DESCRIPTION_PROBLEM_TEXT, MOODS, REVIEW_REASONS_MAX, REVIEW_REASON_TEXT_MAX, descriptionProblems, tidyDescription, type ReviewReason, type ReviewRefusal } from '@sap/shared';
 import { nameProblems } from '@sap/shared/names';
+import { VOICE_MAX_BYTES, VOICE_MAX_MS, parseRemixListing, remixHasYou, remixTitleBase, type RemixListing } from '@sap/shared/remix';
+import { wavMs } from '@sap/shared/wav';
 import { CONTACT_ASKS, OTHER_APPS, screenWords } from '@sap/api/src/commentFilter';
+import { transcriptRefusal } from './storyScreen';
 
 /** The publisher's age band as `profiles.age_band` holds it, read by the job when it claims the review. */
 export type Band = 'adult' | 'teen';
@@ -49,13 +52,18 @@ export type ScreenPhoto = (photo: SapPhoto) => Promise<PhotoScreen>;
 /** What the review needs besides the build: the game origin's SDK, the library's hashes, the hosted engines. */
 export type ReviewInputs = Pick<SapVerifyOptions, 'sdk' | 'library' | 'runtimes'>;
 
+/** What was said in a recorded sound (a 16 kHz mono WAV); throws when the speech model cannot answer. */
+export type ListenVoice = (wav: Uint8Array) => Promise<string>;
+
 export interface ReviewOptions extends ReviewInputs {
   band: Band;
   screen: ScreenPhoto;
+  /** A remix's recorded sounds are listened to (2026-12-16). Without it a remix with sounds ends in `error`, never published unheard. */
+  listen?: ListenVoice;
 }
 
 export type ReviewOutcome =
-  | { verdict: 'published'; title: string; listing: SapListing; files: Record<string, Uint8Array>; readiness: ReadinessRecord | null }
+  | { verdict: 'published'; title: string; listing: SapListing; files: Record<string, Uint8Array>; readiness: ReadinessRecord | null; remix?: RemixListing }
   | { verdict: 'refused'; title: string | null; reasons: ReviewRefusal[] }
   | { verdict: 'error'; title: string | null; message: string };
 
@@ -184,7 +192,11 @@ export async function reviewBuild(files: Record<string, Uint8Array>, opts: Revie
   const reasons: ReviewRefusal[] = verified.problems.map((problem) => ({ reason: 'build' as ReviewReason, text: problem.text }));
   if (manifest) {
     const listed = readListing(files);
-    reasons.push(...listingReasons(manifest.title, listed), ...wordReasons(manifest.title, manifest.texts, manifest.scriptStrings, listedDescription(listed)));
+    // A remix's name may end with " with @<the remixer's handle>": screened without it (finish_review checks the handle).
+    const isRemix = listed?.remix !== undefined;
+    const shown = isRemix ? remixTitleBase(manifest.title) : manifest.title;
+    const texts = isRemix ? manifest.texts.filter((t) => t.where !== 'title') : manifest.texts;
+    reasons.push(...listingReasons(manifest.title, listed), ...wordReasons(shown, texts, manifest.scriptStrings, listedDescription(listed)));
   }
   // 2026-12-14: a game must have an end (the Studio requires it before Publish; checked again here on the build's own project).
   if (verified.ok && verified.project && !endsRuns(verified.project)) reasons.push({ reason: 'build', text: NO_END_TEXT });
@@ -213,8 +225,42 @@ export async function reviewBuild(files: Record<string, Uint8Array>, opts: Revie
 
   const listing = readListing(files);
   if (!listing) return { verdict: 'refused', title, reasons: [{ reason: 'build', text: 'swipeandplay.json is missing or not JSON.' }] };
-  return { verdict: 'published', title: manifest.title, listing, files, readiness: readinessOf(verified.project, files) };
+
+  // A remix (2026-12-16): something of the player in it, and every sound in their own voice heard and checked.
+  let remix: RemixListing | undefined;
+  if (listing.remix !== undefined) {
+    const read = parseRemixListing(listing.remix);
+    if (!read) return { verdict: 'refused', title, reasons: [{ reason: 'remix', text: REMIX_UNREAD_TEXT }] };
+    remix = read;
+    if (!remixHasYou(read)) reasons.push({ reason: 'remix', text: REMIX_EMPTY_TEXT });
+    for (const voice of manifest.voices ?? []) {
+      const where = VOICE_WHERE[voice.slot];
+      if (opts.band !== 'adult') { reasons.push({ reason: 'voice', text: where }); continue; }
+      const bytes = files[voice.file];
+      if (!bytes || !voice.file.endsWith('.wav') || bytes.byteLength > VOICE_MAX_BYTES || wavMs(bytes) === 0 || wavMs(bytes) > VOICE_MAX_MS + 150) {
+        reasons.push({ reason: 'build', text: `${VOICE_TOO_LONG_TEXT} (${where})` });
+        continue;
+      }
+      if (!opts.listen) return { verdict: 'error', title, message: 'The voice check is not set up here.' };
+      let said: string;
+      try {
+        said = await opts.listen(bytes);
+      } catch (error) {
+        return { verdict: 'error', title, message: `The voice check could not answer: ${error instanceof Error ? error.message : String(error)}` };
+      }
+      if (transcriptRefusal(said)) reasons.push({ reason: 'voice', text: where });
+    }
+    if (reasons.length) return { verdict: 'refused', title, reasons: tidyReasons(reasons) };
+  }
+  return { verdict: 'published', title: manifest.title, listing, files, readiness: readinessOf(verified.project, files), ...(remix ? { remix } : {}) };
 }
+
+/** What the player reads about a remix the review refused (the Studio shows the reason's text). */
+export const REMIX_EMPTY_TEXT = 'A remix needs something of you: your face, your voice or your words.';
+export const REMIX_UNREAD_TEXT = 'This remix could not be read. Open the game again from the feed and remix it again.';
+export const VOICE_TOO_LONG_TEXT = 'A recorded sound is longer than 2 seconds';
+/** Where a refused sound is, in the player's words. */
+export const VOICE_WHERE: Record<'jump' | 'start' | 'end', string> = { jump: 'the jump sound', start: 'the sound at the start', end: 'the sound at the end' };
 
 /**
  * The published game's readiness: the studio's checklist on the project the build carries, with the build's real bytes

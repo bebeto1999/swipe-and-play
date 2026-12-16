@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HOUSE_AVATAR, HOUSE_HANDLE } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { Face } from '../identity/Face';
-import { ChevronRightIcon } from './icons';
+import { ChevronRightIcon, RemixIcon } from './icons';
+import { REMIX_WORDS } from '@sap/shared/remix';
 import { VerifiedBadge } from '../identity/VerifiedBadge';
 import { useCreatorFace, type FacesStore } from '../social/faces';
 import { FollowPill, creatorLabel, useFollows, type CreatorActions } from '../social/CreatorLine';
@@ -23,6 +24,10 @@ import { FollowPill, creatorLabel, useFollows, type CreatorActions } from '../so
  *   actions side by side: Play again (for the eye: the result's quiet Play again stays the keyboard's and a screen reader's,
  *   so there is one Play again to hear), or what the card puts in its place. The house's games: "Made by Swipe And Play"
  *   with its mark, no Follow. Compact on purpose (the owner's 2026-12-11 feedback: it ran under the result panel).
+ *
+ * Remix, rethought (the owner, 2026-12-16): on a game made in the studio the end card's row also holds "Remix this game", the
+ * one red pill (the rail's fifth button's colour), with its line under the row ("Put your face and your voice in it. @maker
+ * stays credited."). Play again keeps its quiet ghost look beside it, so the red stays the remix's alone.
  *
  * Teen rules hold through the face (`faces.ts`: the server sends a photo for 16 and over only; a teen is the handle and the
  * drawn avatar), and neither card shows a count.
@@ -99,15 +104,43 @@ export interface MadeByEndProps {
    * again still play again. Shown alone when the end card has nothing to show (a game without a handle).
    */
   lead?: ReactNode;
+  /** Remix, rethought: "Remix this game" in the row (a game made in the studio); none: no remix pill. */
+  onRemix?: () => void;
+  /** The maker the remix credits (the original's, for a remix), for the line under the row. */
+  remixCredit?: string | null;
+}
+
+/** The end card's red pill and its line (Remix, rethought). */
+function RemixPill({ onRemix }: { onRemix: () => void }) {
+  return (
+    <button type="button" className="btn btn--primary made-by-end__remix" data-testid="end-remix" onClick={onRemix}>
+      <RemixIcon width={18} height={18} strokeWidth={2.2} />
+      <span>{REMIX_WORDS.endButton}</span>
+    </button>
+  );
 }
 
 /** The end card under the result: who made it (the row opens their page), Follow, then Play again or the card's offers. Nothing for a game without a handle. */
-export function MadeByEnd({ entry, actions, onPlayAgain, faces, lead }: MadeByEndProps) {
+export function MadeByEnd({ entry, actions, onPlayAgain, faces, lead, onRemix, remixCredit }: MadeByEndProps) {
   const handle = entry.creatorHandle;
   const house = handle === HOUSE_HANDLE;
   const face = useCreatorFace(handle, entry.creatorAvatar, faces);
   useFollows(actions?.follows);
-  if (!handle || !face) return lead ? <div className="made-by-end__lead">{lead}</div> : null;
+  const remixLine = onRemix ? (
+    <p className="made-by-end__remix-line" data-testid="end-remix-line">
+      {REMIX_WORDS.endLine(remixCredit === undefined ? (handle && handle !== HOUSE_HANDLE ? handle : null) : remixCredit)}
+    </p>
+  ) : null;
+  if (!handle || !face) {
+    if (!lead && !onRemix) return null;
+    return (
+      <div className="made-by-end__lead">
+        {lead}
+        {onRemix ? <RemixPill onRemix={onRemix} /> : null}
+        {remixLine}
+      </div>
+    );
+  }
   const label = creatorLabel(handle);
   const own = actions?.account?.handle === handle;
   const who = (
@@ -143,7 +176,9 @@ export function MadeByEnd({ entry, actions, onPlayAgain, faces, lead }: MadeByEn
             {PLAY_AGAIN}
           </button>
         )}
+        {onRemix ? <RemixPill onRemix={onRemix} /> : null}
       </div>
+      {remixLine}
     </section>
   );
 }

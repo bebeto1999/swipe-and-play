@@ -342,7 +342,10 @@ describe('the reviews migration spells the shared names (packages/shared/src/rev
 
   it('the statuses, the reasons, their limits, the daily limit, the stale time, the size and the key', () => {
     expect(list(/status text not null default 'uploading' check \(status in \(([^)]*)\)\)/)).toEqual([...REVIEW_STATUSES]);
-    expect(list(/v_known constant text\[\] := array\[([^\]]*)\]/)).toEqual([...REVIEW_REASONS]);
+    // Remix, rethought (2026-12-16): 'voice' and 'remix' joined in 20261216020000_remix.sql, whose list is the one in force.
+    expect(list(/v_known constant text\[\] := array\[([^\]]*)\]/)).toEqual(REVIEW_REASONS.slice(0, 8));
+    const remixSql = readFileSync(join(__dirname, '..', '..', '..', 'supabase', 'migrations', '20261216020000_remix.sql'), 'utf8');
+    expect([...(/v_known constant text\[\] := array\[([^\]]*)\]/.exec(remixSql)?.[1] ?? '').matchAll(/'([^']+)'/g)].map((m) => m[1])).toEqual([...REVIEW_REASONS]);
     expect(sql).toContain(`jsonb_array_length(reasons) <= ${REVIEW_REASONS_MAX})`);
     expect(sql).toContain(`continue when jsonb_array_length(v_out) >= ${REVIEW_REASONS_MAX};`);
     expect(sql).toContain(`, ${REVIEW_REASON_TEXT_MAX})), '')`);

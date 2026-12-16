@@ -1,6 +1,6 @@
 import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Mode } from '@sap/shared/bridge';
-import { GAME_WON_TITLE, NEW_RECORD, OVER_WORDS_EVENT, RECORD_FELL_TITLE, type RecordLadder, challengeOutcome, parseOverWords, clipSources, flag, isChallengeTarget, moodLabel, recordTargetLabel, type Challenge, type ChallengeOutcome, type ClipSource, type OverWords, type RewardKind } from '@sap/shared';
+import { GAME_WON_TITLE, HOUSE_HANDLE, NEW_RECORD, OVER_WORDS_EVENT, RECORD_FELL_TITLE, type RecordLadder, challengeOutcome, parseOverWords, clipSources, flag, isChallengeTarget, moodLabel, recordTargetLabel, type Challenge, type ChallengeOutcome, type ClipSource, type OverWords, type RewardKind } from '@sap/shared';
 import { AdBreak } from '../ads/AdBreak';
 import { trackAd, useAds, type Ads } from '../ads/ads';
 import type { AdResult } from '../ads/provider';
@@ -13,7 +13,9 @@ import type { Tracker } from '../events/track';
 import { GameHost, type GameHostError, type GameHostHandle, type GameHostState, type GameOverResult, type HostMode } from '../game/GameHost';
 import { perf as appPerf, type ExitReason, type Perf, type PreviewKind } from '../perf/perf';
 import { appHistory, type HistoryStore, type RunOutcome } from '../profile/history';
-import { ActionRail, ShareNoteRegion } from '../social/ActionRail';
+import { ActionRail, ShareNoteRegion, remixFrom } from '../social/ActionRail';
+import { canRemix, playRemixSound, remixLookFilter } from '../catalog/remix';
+import { GAMES_ORIGIN } from '../game/origin';
 import { CHALLENGE_A_FRIEND, CHALLENGE_BACK, canChallenge, outcomeLine, sendChallenge, targetLabel } from '../social/challengeLink';
 import { appChallenges, type ChallengesStore } from '../social/challenges';
 import { appReactions, type ReactionsStore } from '../social/reactions';
@@ -21,6 +23,7 @@ import { browserShareEnv, type ShareEnv } from '../social/share';
 import { CreatorContext, CreatorLine } from '../social/CreatorLine';
 import { CardCaption } from './CardCaption';
 import { MadeByEnd, MadeByTitle, useTitleCard } from './MadeBy';
+import { RemixLines } from './RemixLines';
 import { CrownTag, RecordResult, RecordTag } from '../records/RecordTag';
 import { appRecords, type RecordSource } from '../records/source';
 import { useCardRecord } from '../records/useCardRecord';
@@ -982,6 +985,8 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
     history.started(entry.id);
     if (replay && active) setRestartTick((t) => t + 1);
     else setMode('play');
+    // Remix, rethought: the remix's own sound for the start of a run (straight from the tap: a phone lets it play).
+    if (sound) playRemixSound(entry, 'start', gamesOrigin ?? GAMES_ORIGIN);
   };
   /** Resume after the handle or Escape: the same run goes on (`sap:resume`), nothing is written. */
   const resume = () => {
@@ -1217,6 +1222,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
             loading="eager"
             title={entry.title}
             gamesOrigin={gamesOrigin}
+            filter={remixLookFilter(entry.remix?.look) || undefined}
             onStateChange={(next) => {
               setHostState(next);
               if (next !== 'error') setError(null);
@@ -1242,6 +1248,8 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
             onOver={(over) => {
               setResult(over);
               setScore(over.score);
+              // Remix, rethought: the remix's own sound for the end of a run (its maker's voice), with the Sound setting.
+              if (mode === 'play' && sound) playRemixSound(entry, 'end', gamesOrigin ?? GAMES_ORIGIN);
               if (mode === 'play') {
                 runScore.current = over.score;
                 scores.report(over.score);
@@ -1490,6 +1498,8 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
           </h2>
           {/* 2026-12-09: the game's description under the title, like an Instagram caption ("… more" opens a long one). */}
           <CardCaption text={entry.description} />
+          {/* Remix, rethought (2026-12-16): a remix's credit and voice, or the "N remixes" pill (RemixLines.tsx); not over a result. */}
+          {phase === 'over' && result ? null : <RemixLines entry={entry} />}
           {/* Part 4b: on the end state the "Made by" end card takes the creator line's place, under the result and beside the
               rail, never over the score or the record (Follow, More from them, Play again). */}
           {/* Part 6: "Share my run" in the end card, in Play again's place, after a run the server kept as a best, a record or a
@@ -1499,6 +1509,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
               entry={entry}
               actions={creatorActions}
               onPlayAgain={play}
+              {...(canRemix(entry) ? { onRemix: () => remixFrom(entry.id, creatorActions), ...(entry.remix ? { remixCredit: entry.remix.credit?.handle && entry.remix.credit.handle !== HOUSE_HANDLE ? entry.remix.credit.handle : null } : {}) } : {})}
               lead={
                 (momentOffer && runClip) || teaserOffer ? (
                   <>
@@ -1584,6 +1595,13 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
               <p className="card__result-line">
                 <strong className="card__figure">{figureOf(result.score)}</strong> points in {result.seconds} s
               </p>
+              {entry.remix?.line ? (
+                // Remix, rethought: the line the remix's maker wrote for the end of a run, in their name.
+                <p className="card__remix-said" data-testid="remix-line">
+                  <span className="card__remix-quote">“{entry.remix.line}”</span>
+                  {entry.creatorHandle ? <span className="card__remix-by"> @{entry.creatorHandle}</span> : null}
+                </p>
+              ) : null}
               {newsLines.length ? (
                 // The fix after step 25: what the game's paper said, here instead (the deck's win, step 21's progress news).
                 <ul className="card__news" data-testid="over-news">

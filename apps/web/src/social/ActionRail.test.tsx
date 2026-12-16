@@ -1,14 +1,16 @@
 import { StrictMode } from 'react';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { keyTarget } from '../feed/Feed';
 import { labels, named, testTracker } from '../test/events';
-import { ActionRail, SIDE_ACTIONS } from './ActionRail';
+import { ActionRail, SIDE_ACTIONS, remixFrom } from './ActionRail';
 import { ShareContext, type ShareRequest } from './ShareSheet';
 import { createReactionsStore, type ReactionsStore } from './reactions';
 import { LINK_COPIED, SHARE_NOTE_MS, shareUrl, type ShareEnv } from './share';
 import { createCountsCache } from './counts';
 import type { SocialSource } from './creators';
+import { CreatorContext, type CreatorActions } from './CreatorLine';
+import { createFollowsStore } from './follows';
 
 // The card's side rail (step 29) on its own: the toggles, their events, Share's routes and its note. v2.0 step 24: icon-only;
 // since the owner's request of 2026-12-09 Instagram's order: Like, Share (its sheet: the link, and Challenge a friend with a
@@ -36,8 +38,9 @@ describe('ActionRail (step 29): Like and Save', () => {
   it('are toggles with a pressed state, in the rail’s order, with no counts', () => {
     const { button } = mount();
     const rail = screen.getByRole('list', { name: 'Actions' });
-    expect(within(rail).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(SIDE_ACTIONS.map((a) => a.label));
-    expect(SIDE_ACTIONS.map((a) => a.label)).toEqual(['Like', 'Share', 'Save', 'More']);
+    // A game that cannot be remixed (no build of ours): no Remix.
+    expect(within(rail).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(SIDE_ACTIONS.filter((a) => a.id !== 'remix').map((a) => a.label));
+    expect(SIDE_ACTIONS.map((a) => a.label)).toEqual(['Like', 'Share', 'Save', 'Remix', 'More']);
     expect(rail.textContent, 'icon-only: no words on the rail').toBe('');
     expect(button('Like').getAttribute('aria-pressed')).toBe('false');
     expect(button('Save').getAttribute('aria-pressed')).toBe('false');
@@ -270,8 +273,59 @@ describe('the rail’s real counts (v1.1 step 3; from the first event since 2026
   });
 });
 
+describe('ActionRail (Remix, rethought, 2026-12-16): the fifth button', () => {
+  const rail = (entry: Record<string, unknown>, creators: CreatorActions | null, onRemix?: () => void) =>
+    render(
+      <CreatorContext.Provider value={creators}>
+        <ActionRail entry={{ ...ENTRY, ...entry }} reactions={createReactionsStore({ storage: null, owner: () => 'guest-1' })} events={testTracker()} shareEnv={{}} soonId="soon" {...(onRemix ? { onRemix } : {})} />
+      </CreatorContext.Provider>,
+    );
+  const creatorsFor = (account: CreatorActions['account']) => ({ follows: createFollowsStore({ storage: null }), account, open: vi.fn(), signIn: vi.fn() }) satisfies CreatorActions;
+
+  it('on a game made in the studio: Remix after Save, before More, the one round in red with its word under it', () => {
+    rail({ build: '/u/u-a0a0a0a0a0a0/' }, creatorsFor({ handle: 'awa' }));
+    const list = screen.getByRole('list', { name: 'Actions' });
+    expect(within(list).getAllByRole('button').map((b) => b.getAttribute('data-action'))).toEqual(['like', 'share', 'save', 'remix', 'more']);
+    const remix = screen.getByTestId('rail-remix');
+    expect(remix.getAttribute('aria-label')).toBe('Remix this game');
+    expect(remix.textContent).toBe('Remix');
+    expect(remix.querySelector('.rail__icon--remix')).not.toBeNull();
+  });
+
+  it('a house game built in the studio has it; the two that were not, and a game without a build of ours, do not', () => {
+    for (const [build, shown] of [['/builds/followme/', true], ['/builds/meldrop/', false], ['/builds/pop-parade/', false], [undefined, false], ['https://elsewhere.example/g/', false]] as const) {
+      const { unmount } = rail(build ? { build } : {}, creatorsFor({}));
+      expect(screen.queryByTestId('rail-remix') !== null, String(build)).toBe(shown);
+      unmount();
+    }
+  });
+
+  it('an account goes to the studio’s remix screen; a guest is asked to sign in', () => {
+    const assign = vi.fn();
+    remixFrom('u-a0a0a0a0a0a0', creatorsFor({ handle: 'awa' }), assign);
+    expect(assign).toHaveBeenCalledWith('/studio/#/remix/u-a0a0a0a0a0a0');
+    remixFrom('followme', null, assign);
+    expect(assign).toHaveBeenLastCalledWith('/studio/#/remix/followme');
+    const guest = creatorsFor(null);
+    remixFrom('followme', guest, assign);
+    expect(guest.signIn).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledTimes(2);
+    // On the rail: the same name, and the tap asks to sign in.
+    rail({ build: '/builds/followme/' }, guest);
+    expect(screen.getByTestId('rail-remix').getAttribute('aria-label'), 'one name for everyone: the feed has no "Sign in" of its own').toBe('Remix this game');
+    act(() => screen.getByTestId('rail-remix').click());
+    expect(guest.signIn).toHaveBeenCalledTimes(2);
+    // The rail's own way when given (tests, the dev routes).
+    const onRemix = vi.fn();
+    cleanup();
+    rail({ build: '/builds/followme/' }, guest, onRemix);
+    act(() => screen.getByTestId('rail-remix').click());
+    expect(onRemix).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('ActionRail (v2.0 step 24): More', () => {
-  it('More opens Report (Remix went with Studio); Report opens the app’s sheet and closes More; Escape and a tap outside close it', () => {
+  it('More opens Report (Remix is the rail’s own fifth button since 2026-12-16); Report opens the app’s sheet and closes More; Escape and a tap outside close it', () => {
     const onReport = vi.fn();
     const reactions = createReactionsStore({ storage: null, owner: () => 'guest-1' });
     const entry = { ...ENTRY, source: 'engine' as const, url: '/catalog/dune-dash.json', creator: 'Swipe And Play' };

@@ -498,6 +498,28 @@ export function FaceIcon(props: IconProps) {
   );
 }
 
+/** Remix, rethought (2026-12-16): a microphone ("Voice: @them" on a remix that carries its maker's voice). */
+export function MicIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+    </Icon>
+  );
+}
+
+/** Remix, rethought (2026-12-16): a face with a spark, "put yourself in it" (the rail's fifth button, the end card's Remix this game). */
+export function RemixIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M19.4 12.6A8 8 0 1 1 11.4 4" />
+      <path d="M8.5 14.3s1.3 1.7 3.5 1.7 3.5-1.7 3.5-1.7" />
+      <path d="M9 10h.01M15 10h.01" />
+      <path d="M18 2.5v5M15.5 5h5" />
+    </Icon>
+  );
+}
+
 /** Part 2 (teasers): a kept run, the maker's My last run (a clip with a play mark). */
 export function ClipIcon(props: IconProps) {
   return (

@@ -10,7 +10,8 @@ import type { SapListing } from '@sap/mminer/export/swipeandplay';
 import { momentOne, type MomentDeps } from './moment';
 import { previewOne, type PreviewDeps } from './preview';
 import { teaserOne, teaserSweep, type TeaserDeps } from './teaser';
-import { reviewBuild, type Band, type ReviewInputs, type ScreenPhoto } from './review';
+import type { RemixListing } from '@sap/shared/remix';
+import { reviewBuild, type Band, type ListenVoice, type ReviewInputs, type ScreenPhoto } from './review';
 import type { Bucket, FinishedReview, GameFields, Jobs } from './services';
 
 export interface WorkerDeps {
@@ -18,6 +19,8 @@ export interface WorkerDeps {
   bucket: Bucket;
   inputs: (files: Record<string, Uint8Array>) => Promise<ReviewInputs>;
   screen: ScreenPhoto;
+  /** A remix's recorded sounds are listened to (2026-12-16): the speech model. */
+  listen?: ListenVoice;
   log: (line: string) => void;
   /** Part 5b: the previews made once the review queue is empty (left out: none are made). */
   previews?: PreviewDeps;
@@ -47,7 +50,7 @@ export const GAME_FILE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
  * and its readiness when the review worked it out (`{score, passed, checks: [{id, ok}]}`, stored as `games.readiness`;
  * supabase/migrations/20261209030000_readiness.sql: advice only, finish_review stores null for one it cannot read).
  */
-export function gameFields(title: string, listing: SapListing, readiness: ReadinessRecord | null = null): GameFields {
+export function gameFields(title: string, listing: SapListing, readiness: ReadinessRecord | null = null, remix: RemixListing | null = null): GameFields {
   const description = typeof listing.description === 'string' && listing.description ? listing.description : null;
   return {
     title,
@@ -57,6 +60,10 @@ export function gameFields(title: string, listing: SapListing, readiness: Readin
     handleMode: listing.needsVerticalInput === true,
     ...(description ? { description } : {}),
     ...(readiness ? { readiness } : {}),
+    // A remix (2026-12-16; supabase/migrations/20261216020000_remix.sql): the game it was made from and the player's
+    // additions. Never optional: a database that does not take it yet ends the review in error (the player can send
+    // it again), so a remix is never published without its credit.
+    ...(remix ? { remix } : {}),
   };
 }
 
@@ -146,7 +153,7 @@ export async function reviewOne(deps: WorkerDeps): Promise<OneResult> {
     const unzipped = unzipBuild(zip);
     if ('refusal' in unzipped) return await done('refused', [unzipped.refusal], null, unzipped.refusal.text ?? '');
     const files = unzipped.files;
-    const outcome = await reviewBuild(files, { ...(await deps.inputs(files)), band: job.band, screen: deps.screen });
+    const outcome = await reviewBuild(files, { ...(await deps.inputs(files)), band: job.band, screen: deps.screen, ...(deps.listen ? { listen: deps.listen } : {}) });
     if (outcome.verdict === 'refused') return await done('refused', outcome.reasons, outcome.title === null ? null : { title: outcome.title }, outcome.reasons.map((r) => r.reason).join(', '));
     if (outcome.verdict === 'error') return await done('error', [], outcome.title === null ? null : { title: outcome.title }, outcome.message);
     // This build's own folder: a new game's id, or (an update, 2026-12-14) where the updated game's build_url will point.
@@ -160,7 +167,7 @@ export async function reviewOne(deps: WorkerDeps): Promise<OneResult> {
     }
     // finish_review checks the account again (one that may no longer publish ends `refused`, account) and, for an
     // update, the game it replaces (held since the upload: `refused`, build; gone: published as a new game).
-    const finished = await finishPublished(deps, job.id, gameFields(outcome.title, outcome.listing, outcome.readiness));
+    const finished = await finishPublished(deps, job.id, gameFields(outcome.title, outcome.listing, outcome.readiness, outcome.remix ?? null));
     if (finished.status !== 'published') {
       await takeBack();
       deps.log(`review ${job.id}: ${finished.status} (not published at the finish: the account, or the game it updates)`);

@@ -12,6 +12,8 @@
     "./preview": "./src/preview.ts",
     "./moments": "./src/moments.ts",
     "./teasers": "./src/teasers.ts",
-    "./capture": "./src/capture.ts"
+    "./capture": "./src/capture.ts",
+    "./remix": "./src/remix.ts",
+    "./wav": "./src/wav.ts"
   }
 }

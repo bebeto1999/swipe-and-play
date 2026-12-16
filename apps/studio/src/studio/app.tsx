@@ -21,6 +21,7 @@ import { PolishScreen } from './screens/Polish';
 import { ScreenEditor } from './screens/ScreenEditor';
 import { CreateWithAIScreen } from './screens/CreateWithAI';
 import { PreviewEditorScreen } from './screens/PreviewEditor';
+import { RemixScreen } from './screens/Remix';
 import { aiHealth } from '@/ai/client';
 import { restoreLastProject } from './session';
 import { Coach } from './coach';
@@ -33,7 +34,8 @@ export function App() {
   const r = route.value;
   const p = project.value;
 
-  useEffect(() => { void aiHealth(); void restoreLastProject(); }, []);
+  // A remix (opened from the app) settles the last game itself before it opens the copy (screens/Remix.tsx).
+  useEffect(() => { void aiHealth(); if (route.peek().screen !== 'remix') void restoreLastProject(); }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -45,7 +47,7 @@ export function App() {
   }, []);
 
   let body;
-  if (!p && r.screen !== 'games' && r.screen !== 'help' && r.screen !== 'settings' && r.screen !== 'create') {
+  if (!p && r.screen !== 'games' && r.screen !== 'help' && r.screen !== 'settings' && r.screen !== 'create' && r.screen !== 'remix') {
     body = <GamesScreen />;
   } else {
     switch (r.screen) {
@@ -68,6 +70,7 @@ export function App() {
       case 'screen': body = <ScreenEditor screenId={r.id} />; break;
       case 'create': body = <CreateWithAIScreen />; break;
       case 'preview': body = <PreviewEditorScreen />; break;
+      case 'remix': body = <RemixScreen gameId={r.id ?? ''} />; break;
       default: body = <GamesScreen />;
     }
   }
@@ -75,7 +78,7 @@ export function App() {
   return (
     <div class="mm-column">
       {body}
-      {p && r.screen !== 'create' ? <Coach /> : null}
+      {p && r.screen !== 'create' && r.screen !== 'remix' ? <Coach /> : null}
       {tabs ? <TabBar /> : null}
       <ChangeSheet />
       <SavePrompt />

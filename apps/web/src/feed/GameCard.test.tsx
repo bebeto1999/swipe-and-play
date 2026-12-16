@@ -108,14 +108,15 @@ describe('GameCard: the chrome', () => {
     const { card } = mount({ reactions });
     const rail = within(card).getByRole('list', { name: 'Actions' });
     const buttons = within(rail).getAllByRole('button');
-    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(SIDE_ACTIONS.map((a) => a.label));
-    expect(SIDE_ACTIONS.map((a) => a.label)).toEqual(['Like', 'Share', 'Save', 'More']);
+    // Remix, rethought (2026-12-16): a house game built in the studio has the fifth button, Remix, whose word is the rail's one.
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Like', 'Share', 'Save', 'Remix this game', 'More']);
+    expect(SIDE_ACTIONS.map((a) => a.label)).toEqual(['Like', 'Share', 'Save', 'Remix', 'More']);
     for (const button of buttons) {
       expect(button.hasAttribute('disabled')).toBe(false); // focusable: visible focus is part of the step
       expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-      expect(button.textContent, 'icon-only').toBe('');
+      expect(button.textContent, 'icon-only, but Remix').toBe(button.getAttribute('data-action') === 'remix' ? 'Remix' : '');
     }
-    const [like, share, save, more] = buttons;
+    const [like, share, save, , more] = buttons;
     expect(like?.getAttribute('aria-pressed')).toBe('false');
     expect(save?.getAttribute('aria-pressed')).toBe('false');
     expect(share?.hasAttribute('aria-pressed'), 'Share is an action, not a toggle').toBe(false);

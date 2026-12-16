@@ -7,7 +7,12 @@ import { useAccount } from '../identity/useAccount';
 import { deeperState } from '../shell/history';
 import { appCloud } from '../supabase/cloud';
 import { appReactionsSource } from './appReactions';
-import { CreateRoot } from './CreateRoot';
+import { CreateRoot, LIKED_MAX } from './CreateRoot';
+import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
+import { canRemix } from '../catalog/remix';
+import { isStudioGameId } from '../catalog/studioGames';
+import { appReactions } from '../social/reactions';
+import { appStudioCatalog } from '../supabase/studioGamesSource';
 import type { ReactionsSource } from './reactions';
 import { appGameActions } from './appGameActions';
 import type { GameActions } from './gameActions';
@@ -54,9 +59,14 @@ export interface CreateProps {
   /** 2026-12-16: Hide, Show again and Delete on Your games' cards; omitted, the app's (`appGameActions`). */
   gameActions?: GameActions | null;
   now?: () => number;
+  /**
+   * Remix, rethought (2026-12-16): the games the player liked that can be remixed ("Remix a game you liked"); the app's by
+   * default (`useLikedRemixable`: the likes on this device, the catalog's games); tests pass theirs.
+   */
+  liked?: readonly CatalogEntry[];
 }
 
-export function Create({ backLabel, onBack, seedAllowed = false, now = Date.now, accounts: accountsProp, submissions: submissionsProp, submitAccess: submitAccessProp, onSignIn, reactions: reactionsProp, gameActions: gameActionsProp }: CreateProps) {
+export function Create({ backLabel, onBack, seedAllowed = false, now = Date.now, accounts: accountsProp, submissions: submissionsProp, submitAccess: submitAccessProp, onSignIn, reactions: reactionsProp, gameActions: gameActionsProp, liked: likedProp }: CreateProps) {
   const [view, setView] = useState<CreateView>(() => createViewOf(window.location.search));
 
   // Who may upload: a signed-in account whose profile says 16 and over. The band the device keeps is read again from
@@ -88,6 +98,8 @@ export function Create({ backLabel, onBack, seedAllowed = false, now = Date.now,
   const [reactions] = useState<ReactionsSource | null>(() => (reactionsProp === undefined ? appReactionsSource({ seedAllowed }) : reactionsProp));
   // 2026-12-16: what the creator may do with each of those games.
   const [gameActions] = useState<GameActions | null>(() => (gameActionsProp === undefined ? appGameActions({ seedAllowed }) : gameActionsProp));
+  const likedFound = useLikedRemixable(likedProp === undefined && account.kind === 'account');
+  const liked = likedProp ?? likedFound;
   const uploadAccess: SubmitAccess = submitAccessProp ?? submitAccess(account.kind === 'account' && serverBand ? { ...account, band: serverBand } : account);
 
   // Back and forward between the Create screens.
@@ -124,9 +136,37 @@ export function Create({ backLabel, onBack, seedAllowed = false, now = Date.now,
           {...(onSignIn ? { onSignIn } : {})}
           reactions={reactions}
           gameActions={gameActions}
+          liked={liked}
         />
       ) : null}
       {view.kind === 'submit' ? <Submit access={uploadAccess} api={submissions} onBack={() => back({ kind: 'home' })} now={now} /> : null}
     </div>
   );
+}
+
+/**
+ * Remix, rethought: the games the player liked (this device's likes, an account's synced ones, newest first) that can be
+ * remixed, from the catalog (the house games and the newest Studio games; an older liked Studio game is read by its id).
+ * Asked only when `on` (an account on Create's root); none while the catalog loads or when it cannot be read.
+ */
+export function useLikedRemixable(on: boolean): CatalogEntry[] {
+  const [games, setGames] = useState<CatalogEntry[]>([]);
+  useEffect(() => {
+    if (!on) return;
+    const ids = appReactions()
+      .list('like')
+      .map((like) => like.game);
+    if (!ids.length) return;
+    const controller = new AbortController();
+    void (async () => {
+      const index = await loadCatalogIndex(controller.signal);
+      const byId = new Map(index.games.map((game) => [game.id, game]));
+      const missing = ids.filter((id) => !byId.has(id) && isStudioGameId(id)).slice(0, LIKED_MAX * 2);
+      if (missing.length) for (const game of (await appStudioCatalog()?.byIds(missing)) ?? []) byId.set(game.id, game);
+      if (controller.signal.aborted) return;
+      setGames(ids.flatMap((id) => (byId.get(id) && canRemix(byId.get(id)!) ? [byId.get(id)!] : [])).slice(0, LIKED_MAX));
+    })().catch(() => undefined);
+    return () => controller.abort();
+  }, [on]);
+  return games;
 }

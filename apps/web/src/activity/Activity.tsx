@@ -16,7 +16,8 @@ import { ProfileRow, dayLabel } from '../profile/Profile';
 import { formatScore } from '../social/challengeLink';
 import { appChallenges, receivedOutcome, type ChallengeRecord, type ChallengesStore } from '../social/challenges';
 import type { ReactionsStore } from '../social/reactions';
-import { appSocial, type CreatorActivityRow, type SocialSource } from '../social/creators';
+import { appSocial, type CreatorActivityRow, type RemixAlert, type SocialSource } from '../social/creators';
+import { REMIX_WORDS } from '@sap/shared/remix';
 import { useChallenges } from '../social/useChallenges';
 import { appAccounts } from '../identity/appAccounts';
 import type { Accounts } from '../identity/account';
@@ -144,6 +145,30 @@ export interface CrownItem {
 }
 
 /** The crown alerts whose games are listed, newest first, each with its line. */
+/** Remix, rethought (2026-12-16): the section of remixes of the player's games, and each row's words. */
+export const ACTIVITY_REMIXES = 'Remixes';
+export const remixLine = (alert: Pick<RemixAlert, 'byHandle' | 'title'>): string => `${alert.byHandle ? `@${alert.byHandle}` : 'Someone'} ${REMIX_WORDS.activity(alert.title)}`;
+
+export interface RemixItem {
+  entry: CatalogEntry;
+  alert: RemixAlert;
+  line: string;
+}
+
+/** The remixes whose games could be read (the remix itself: the row opens it), newest first, each remix once. */
+export function remixItems(alerts: readonly RemixAlert[], games: readonly CatalogEntry[]): RemixItem[] {
+  const byId = new Map(games.map((game) => [game.id, game]));
+  const seen = new Set<string>();
+  return alerts
+    .flatMap((alert) => {
+      const entry = byId.get(alert.remix);
+      if (!entry || seen.has(alert.remix)) return [];
+      seen.add(alert.remix);
+      return [{ entry, alert, line: remixLine(alert) }];
+    })
+    .sort((a, b) => b.alert.at - a.alert.at);
+}
+
 export function crownItems(alerts: readonly CrownAlert[], games: readonly CatalogEntry[]): CrownItem[] {
   const byId = new Map(games.map((game) => [game.id, game]));
   return alerts
@@ -224,6 +249,8 @@ export function Activity({ games, studio, social, profile: profileProp, accounts
   const [lookup, setLookup] = useState<Lookup>(() => (games ? { status: 'found', games } : { status: 'loading' }));
   const [crowns, setCrowns] = useState<CrownAlert[]>([]);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
+  // Remix, rethought: who put themselves in the player's games.
+  const [remixes, setRemixes] = useState<RemixAlert[]>([]);
   // Part 6: the player's moments of the last 14 days and what became of them (none for a guest or without the server).
   const momentActions = useContext(MomentsContext);
   const [moments, setMoments] = useState<MomentRecent[]>([]);
@@ -250,6 +277,7 @@ export function Activity({ games, studio, social, profile: profileProp, accounts
       .then((rows) => {
         if (!on) return;
         setCrowns(rows.filter((row): row is CrownAlert => row.kind === 'crown'));
+        setRemixes(rows.filter((row): row is RemixAlert => row.kind === 'remix'));
         // Part 4b: the creator's milestones (one row per kind, step and game).
         const seen = new Set<string>();
         setMilestones(
@@ -294,7 +322,7 @@ export function Activity({ games, studio, social, profile: profileProp, accounts
   }, [teaserActions, signedIn]);
   // The merge with mMiner: a challenge (or a lost crown) on a Studio game older than the newest the catalog carries still lists it.
   const challenges = useChallenges(rest.challenges ?? appChallenges());
-  const named = [...challenges.list().map((record) => record.game), ...crowns.map((alert) => alert.game), ...milestones.flatMap((m) => (m.game ? [m.game] : [])), ...moments.map((m) => m.game), ...teasers.flatMap((t) => (t.game ? [t.game] : []))];
+  const named = [...challenges.list().map((record) => record.game), ...crowns.map((alert) => alert.game), ...milestones.flatMap((m) => (m.game ? [m.game] : [])), ...moments.map((m) => m.game), ...teasers.flatMap((t) => (t.game ? [t.game] : [])), ...remixes.map((r) => r.remix)];
   const listed = useStudioGames(lookup.status === 'found' ? lookup.games : null, named, studio);
 
   useEffect(() => {
@@ -320,13 +348,15 @@ export function Activity({ games, studio, social, profile: profileProp, accounts
       </p>
     );
   }
-  return <ActivityView games={listed ?? lookup.games} crowns={crowns} milestones={milestones} moments={moments} teasers={teasers} me={me} {...rest} />;
+  return <ActivityView games={listed ?? lookup.games} crowns={crowns} remixes={remixes} milestones={milestones} moments={moments} teasers={teasers} me={me} {...rest} />;
 }
 
 export interface ActivityViewProps extends Omit<ActivityProps, 'games' | 'studio' | 'social' | 'profile' | 'accounts'> {
   games: CatalogEntry[];
   /** Weekly crowns: the crowns the player lost (the server's), newest first. */
   crowns?: readonly CrownAlert[];
+  /** Remix, rethought: the remixes of the player's games (the server's), newest first. */
+  remixes?: readonly RemixAlert[];
   /** Part 4b: the creator's milestones (the server's), newest first. */
   milestones?: readonly Milestone[];
   /** Part 6: the player's moments (the server's), newest first. */
@@ -440,7 +470,7 @@ export function milestoneItems(milestones: readonly Milestone[], games: readonly
 const gamePicture = (entry: CatalogEntry | null): string | null => (entry ? (pictureUrls(entry)[0] ?? (entry.poster ? mediaKeyUrl(entry.poster) : null)) : null);
 
 /** The list over a loaded catalog, and the player over it when a row is open. */
-export function ActivityView({ games: published, crowns = [], milestones = [], moments = [], teasers = [], me, challenges: challengesProp, reports, reactions, history, events: eventsProp, perf = appPerf, gamesOrigin, paused = false, now = Date.now, share, fileShare, makePicture }: ActivityViewProps) {
+export function ActivityView({ games: published, crowns = [], remixes = [], milestones = [], moments = [], teasers = [], me, challenges: challengesProp, reports, reactions, history, events: eventsProp, perf = appPerf, gamesOrigin, paused = false, now = Date.now, share, fileShare, makePicture }: ActivityViewProps) {
   // A game reported on this device is left out (and an open one closes).
   const games = useVisibleGames(published, reports ?? appReports());
   const challenges = useChallenges(challengesProp ?? appChallenges());
@@ -453,6 +483,8 @@ export function ActivityView({ games: published, crowns = [], milestones = [], m
   const opened = openId === null ? null : (games.find((game) => game.id === openId) ?? null);
   const items = activityItems(challenges.list(), games);
   const lost = crownItems(crowns, games);
+  const remixesId = useId();
+  const remixed = remixItems(remixes, games);
   const reached = milestoneItems(milestones, games);
   const milestonesId = useId();
   const momentsId = useId();
@@ -466,7 +498,7 @@ export function ActivityView({ games: published, crowns = [], milestones = [], m
   const busy = useRef(false);
   const sent = items.some((item) => item.record.kind === 'sent');
   const today = now();
-  const empty = items.length === 0 && lost.length === 0 && reached.length === 0 && posted.length === 0 && teased.length === 0;
+  const empty = items.length === 0 && lost.length === 0 && remixed.length === 0 && reached.length === 0 && posted.length === 0 && teased.length === 0;
 
   /**
    * A milestone's Share: 16 and over, the picture's sheet; under 16 (or an unknown band) the plain link, never a picture with
@@ -650,6 +682,33 @@ export function ActivityView({ games: published, crowns = [], milestones = [], m
                 <p className="activity__note" role="status" data-testid="milestone-note">
                   {note}
                 </p>
+              </section>
+            ) : null}
+
+            {remixed.length ? (
+              // Remix, rethought: somebody put themselves in one of the player's games; the row opens their remix.
+              <section className="activity__section" aria-labelledby={remixesId} data-testid="activity-remixes">
+                <h3 className="activity__section-title" id={remixesId}>
+                  {ACTIVITY_REMIXES}
+                </h3>
+                <ol className="profile__history" role="list" aria-labelledby={remixesId}>
+                  {remixed.map(({ entry, alert, line }, i) => (
+                    <li key={`remix:${alert.remix}`} className="profile__row-item" data-game={entry.id} data-kind="remix">
+                      <ProfileRow
+                        entry={entry}
+                        line={line}
+                        at={alert.at}
+                        today={today}
+                        eager={i < 6}
+                        testId="activity-remix"
+                        onOpen={(row) => {
+                          setDare(null);
+                          open(entry.id, row);
+                        }}
+                      />
+                    </li>
+                  ))}
+                </ol>
               </section>
             ) : null}
 

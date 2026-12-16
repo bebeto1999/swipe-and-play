@@ -78,6 +78,9 @@ function accountClient(): Promise<SupabaseClient> | null {
   return client;
 }
 
+/** Swipe & Play's database as the signed-in player reads it (row level security), or null without accounts (Remix, 2026-12-16). */
+export const accountDb = (): Promise<SupabaseClient> | null => accountClient();
+
 /** True inside Swipe & Play (the studio has accounts). */
 export const accountsOn = (): boolean => accountClient() !== null;
 

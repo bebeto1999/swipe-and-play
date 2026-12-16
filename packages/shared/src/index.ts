@@ -33,6 +33,8 @@ export * from './descriptions';
 export * from './profiles';
 // Part 4b (2026-12-09, "fame Phase 1"): a creator's milestones (100, 1,000, 10,000 plays or followers): the words and the codec.
 export * from './milestones';
+// Remix, rethought (2026-12-16): put yourself in a game (face, voice, words, a look); the original creator stays credited.
+export * from './remix';
 // v2.0 step 9: the trademark-name check is its own door, `@sap/shared/names` (names.ts with names-list.ts and
 // names-allow.ts), never this index: the main bundle and the player must not host the list.
 

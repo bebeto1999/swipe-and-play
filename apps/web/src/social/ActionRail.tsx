@@ -2,7 +2,10 @@ import { useContext, useEffect, useId, useRef, useState, type ComponentType, typ
 import { flag } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import type { Tracker } from '../events/track';
-import { CommentIcon, FlagIcon, HeartIcon, MoreIcon, PlaneIcon, SaveIcon } from '../feed/icons';
+import { CommentIcon, FlagIcon, HeartIcon, MoreIcon, PlaneIcon, RemixIcon, SaveIcon } from '../feed/icons';
+import { REMIX_WORDS } from '@sap/shared/remix';
+import { canRemix, remixUrl } from '../catalog/remix';
+import { CreatorContext } from './CreatorLine';
 import { appReducesMotion, systemReducesMotion } from '../settings/motion';
 import { COMMENT_COPY, CommentsContext, type CommentCounts, type CommentsActions } from './comments';
 import { HeartBurst, likeBuzz } from './HeartBurst';
@@ -32,16 +35,21 @@ import { useShareNote } from './useShareNote';
  * `share`) and, when the card has a score to beat (`challengeTarget`: this run's score on the result, else the player's best
  * on the game), Challenge a friend (`onChallenge`: a challenge link through Share's route, tracked as `challenge {act: 'sent'}`).
  *
- * More (step 24): a disclosure (`aria-expanded`) that opens a small panel beside the rail (Afterglow: the sheet colour) with Remix (v2.0 step 22's
- * door: behind the catalog gate, dimmed with its reason when the maker said no) and Report (step 32: the app's report sheet;
- * without the app's sheet the focusable "Coming soon" placeholder). Report is TWO taps from every card (More, then Report).
+ * Remix (Remix, rethought, the owner's decisions of 2026-12-16): the rail's FIFTH button, after Save, shown and never
+ * hidden, the one round in the remix red (`--color-accent`) with its word under it. On every game made in the studio
+ * (`catalog/remix.ts` `canRemix`: a Studio game, or a house game built with it): an account goes to the studio's remix screen
+ * (`/studio/#/remix/<id>`), a guest is asked to sign in (the same button and name for both: the feed carries no "Sign in" of its own).
+ *
+ * More (step 24): a disclosure (`aria-expanded`) that opens a small panel beside the rail (Afterglow: the sheet colour) with
+ * Report (step 32: the app's report sheet; without the app's sheet the focusable "Coming soon" placeholder). Report is TWO
+ * taps from every card (More, then Report).
  * A tap outside, Escape, or the card going into play closes it.
  *
  * v1.1 step 6 (`soctap`): a like that lands bursts a heart around the icon and buzzes a phone briefly (`HeartBurst.tsx`;
  * neither under reduced motion).
  */
 export interface SideAction {
-  id: 'like' | 'share' | 'save' | 'more';
+  id: 'like' | 'share' | 'save' | 'remix' | 'more';
   label: string;
   Icon: ComponentType;
 }
@@ -52,21 +60,36 @@ export const RAIL_COPY = {
   more: 'More',
   moreFor: (title: string) => `More for ${title}`,
   report: 'Report',
+  remix: REMIX_WORDS.button,
+  remixFor: 'Remix this game',
 } as const;
 
-/** The rail, in order (Comment joins after Like for a viewer of 16 and over). Since 2026-12-09, Instagram's: Like, Share, Save, More. */
+/**
+ * The rail, in order (Comment joins after Like for a viewer of 16 and over). Since 2026-12-09, Instagram's: Like, Share, Save,
+ * More; since 2026-12-16 Remix after Save on a game that can be remixed.
+ */
 export const SIDE_ACTIONS: readonly SideAction[] = [
   { id: 'like', label: 'Like', Icon: HeartIcon },
   { id: 'share', label: RAIL_COPY.share, Icon: PlaneIcon },
   { id: 'save', label: 'Save', Icon: SaveIcon },
+  { id: 'remix', label: RAIL_COPY.remix, Icon: RemixIcon },
   { id: 'more', label: RAIL_COPY.more, Icon: MoreIcon },
 ];
+
+/** The Remix button's way: an account to the studio's remix screen, a guest to Sign in. */
+export function remixFrom(id: string, actions: { account: unknown; signIn(): void } | null, assign: (url: string) => void = (url) => window.location.assign(url)): void {
+  if (actions && !actions.account) {
+    actions.signIn();
+    return;
+  }
+  assign(remixUrl(id));
+}
 
 /** A count under a sticker: the number while it is above 0, else none (the icon alone). */
 const shownCount = (value: number | null | undefined): number | null => (typeof value === 'number' && value > 0 ? value : null);
 
 export interface ActionRailProps {
-  entry: Pick<CatalogEntry, 'id' | 'title' | 'template'> & Partial<Pick<CatalogEntry, 'source' | 'creator' | 'url'>> & { creatorHandle?: string | undefined };
+  entry: Pick<CatalogEntry, 'id' | 'title' | 'template'> & Partial<Pick<CatalogEntry, 'source' | 'creator' | 'url' | 'build'>> & { creatorHandle?: string | undefined };
   reactions: ReactionsStore;
   events: Tracker;
   /** The browser's share and copy abilities; the page's own by default (tests pass fakes). */
@@ -95,12 +118,15 @@ export interface ActionRailProps {
   comments?: CommentsActions | null;
   /** v2.0 step 24: the chrome is out of the way (the game plays, a grace, a break): More closes. */
   quiet?: boolean;
+  /** Remix: what the Remix button does (the app's way by default, `remixFrom`; tests pass theirs). */
+  onRemix?: () => void;
 }
 
 type Pops = Record<ReactionKind, number>;
 
 
-export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote, challengeTarget, onChallenge, onReport, counts: countsProp, reducedMotion, comments: commentsProp, quiet = false }: ActionRailProps) {
+export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote, challengeTarget, onChallenge, onReport, counts: countsProp, reducedMotion, comments: commentsProp, quiet = false, onRemix }: ActionRailProps) {
+  const creators = useContext(CreatorContext);
   const store = useReactions(reactions);
   const counts = useGameCounts(entry.id, countsProp ?? appCounts());
   const fromApp = useContext(CommentsContext);
@@ -242,6 +268,31 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
           ),
         });
       }
+      continue;
+    }
+    if (id === 'remix') {
+      // Remix, rethought: the fifth button, in red, its word under it; only on a game made in the studio.
+      if (!canRemix(entry)) continue;
+      items.push({
+        key: id,
+        node: (
+          <button
+            type="button"
+            className="rail__btn rail__btn--remix"
+            aria-label={RAIL_COPY.remixFor}
+            data-action={id}
+            data-testid="rail-remix"
+            onClick={() => (onRemix ? onRemix() : remixFrom(entry.id, creators))}
+          >
+            <span className="rail__icon rail__icon--remix">
+              <Icon />
+            </span>
+            <span className="rail__count rail__word" aria-hidden="true">
+              {label}
+            </span>
+          </button>
+        ),
+      });
       continue;
     }
     if (id === 'share') {

@@ -110,7 +110,23 @@ export interface CreatorGameRow {
 export type CreatorActivityRow =
   | ({ kind: 'record'; game: string; title: string; byHandle: string | null; score: number; at: number } & ByFace)
   | ({ kind: 'crown'; game: string; title: string; crown: CrownLost; byHandle: string | null; at: number } & ByFace)
-  | { kind: 'milestone'; milestone: Milestone; at: number };
+  | { kind: 'milestone'; milestone: Milestone; at: number }
+  | RemixAlert;
+
+/**
+ * Remix, rethought (2026-12-16, `20261216020000_remix.sql`): somebody put themselves in one of the player's games. The
+ * server names the ORIGINAL (`game`, `title`: a remix of a remix still credits it), the remix itself (`remix`, its title) and
+ * who made it; the row opens the remix.
+ */
+export interface RemixAlert {
+  kind: 'remix';
+  game: string;
+  title: string;
+  remix: string;
+  remixTitle: string;
+  byHandle: string | null;
+  at: number;
+}
 
 /**
  * Faces everywhere (part 4b, `20261210080000_milestones.sql`): who took a record or a crown, as `records_for` names them: the
@@ -192,7 +208,7 @@ function profileFields(json: Record<string, unknown>): Partial<CreatorPageData> 
   };
 }
 
-/** v2.0 step 30: `public.my_creator_activity`'s rows, the ones that read (a row of another shape or kind, `remix` included, is left out), newest first. */
+/** v2.0 step 30: `public.my_creator_activity`'s rows, the ones that read (a row of another shape or kind is left out), newest first. Since 2026-12-16 a `remix` row reads again (Remix, rethought). */
 export function parseCreatorActivity(json: unknown): CreatorActivityRow[] {
   if (!Array.isArray(json)) return [];
   const when = (value: unknown): number | null => {
@@ -221,6 +237,9 @@ export function parseCreatorActivity(json: unknown): CreatorActivityRow[] {
       if (row.kind === 'record' && typeof row.score === 'number' && Number.isFinite(row.score)) {
         const byHandle = handle(row.by_handle);
         return [{ kind: 'record', game: row.game, title: row.title, byHandle, ...face(byHandle, row), score: row.score, at }];
+      }
+      if (row.kind === 'remix' && typeof row.remix === 'string' && typeof row.remix_title === 'string') {
+        return [{ kind: 'remix', game: row.game, title: row.title, remix: row.remix, remixTitle: row.remix_title, byHandle: handle(row.by_handle), at }];
       }
       if (row.kind === 'crown' && typeof row.crown === 'string' && CROWNS_LOST.includes(row.crown)) {
         const byHandle = handle(row.by_handle);

@@ -570,8 +570,28 @@ export interface Project {
   settings: ProjectSettings;
   /** Example id this project was opened from, if any. */
   example?: string;
+  /** This game is a remix of a game in the feed (Remix, 2026-12-16: src/remix/remix.ts). */
+  remix?: RemixInfo;
   createdAt: number;
   updatedAt: number;
+}
+
+/**
+ * What a remix was made from, and what the player put of themselves in it (src/remix/remix.ts). The objects a remix
+ * adds (the face sticker, the voice sounds) carry the tag 'remix'; a remix of a remix starts without them.
+ */
+export interface RemixInfo {
+  /** The game it was made from (its id in the feed: u-… for a Studio game, the house game's id). */
+  of: string;
+  /** The line the feed shows when a run ends ("Beat me if you can!"). */
+  line?: string;
+  /** A colour filter the feed lays over the game (@sap/shared REMIX_LOOKS). */
+  look?: string;
+  /** The face picture's asset id, and the object wearing it. */
+  face?: string;
+  faceOn?: string;
+  /** Recorded sounds by slot (jump, start, end): audio asset ids. */
+  sounds?: Partial<Record<'jump' | 'start' | 'end', string>>;
 }
 
 // ---------- Helpers ----------

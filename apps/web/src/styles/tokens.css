@@ -18,6 +18,8 @@
   --color-text: #F6F1FF; --color-text-2: #D9D0E6; --color-muted: #B9AECB; --color-faint: rgba(246, 241, 255, 0.62); --color-quiet: rgba(246, 241, 255, 0.45);
   /* The one action, and the two marks. */
   --color-accent: #FF6A4D; --color-accent-hover: #FF8166; --color-accent-ink: #1A0B07;
+  /* Remix, rethought (2026-12-16): the soft ring round the remix red (the rail's fifth button, the end card's pill). */
+  --color-accent-ring: rgba(255, 106, 77, 0.28); --color-accent-wash: rgba(255, 106, 77, 0.12);
   --color-info: #7EE0FF; --color-info-ink: #0E0A14; --color-win: #6EDC8C; --color-win-ink: #0E0A14; --color-win-line: rgba(110, 220, 140, 0.55);
   /* Glass: white at a low alpha over the ground or a game, on a hairline. 1 rests, 2 a control, 3 a chip on a game, 4 pressed. */
   --color-glass-1: rgba(255, 255, 255, 0.06); --color-glass-2: rgba(255, 255, 255, 0.1); --color-glass-3: rgba(255, 255, 255, 0.14); --color-glass-4: rgba(255, 255, 255, 0.16);

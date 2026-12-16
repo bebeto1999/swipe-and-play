@@ -16,6 +16,7 @@
     "./export/*": "./src/export/*.ts",
     "./library/*": "./src/library/*.ts",
     "./play/*": "./src/play/*.ts",
+    "./remix/*": "./src/remix/*.ts",
     "./runtime/*": "./src/runtime/*.ts",
     "./storage/*": "./src/storage/*.ts",
     "./test/*": "./test/*.ts",

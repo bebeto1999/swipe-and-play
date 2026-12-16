@@ -76,7 +76,7 @@ export const STUDIO_SEED_SALT = 0x9e3779b9;
 export type { FeedAlgo, FeedModeName, FeedOpeningName };
 
 /** What the order reads of a game: the id and template, and when present its tags (moods), length, handle mode and whether it is a Studio game. */
-export type OrderEntry = Pick<CatalogEntry, 'id' | 'template'> & Partial<Pick<CatalogEntry, 'tags' | 'handleMode' | 'length' | 'source' | 'variant' | 'studio'>>;
+export type OrderEntry = Pick<CatalogEntry, 'id' | 'template'> & Partial<Pick<CatalogEntry, 'tags' | 'handleMode' | 'length' | 'source' | 'variant' | 'studio' | 'remix'>>;
 
 /** The merge with mMiner: a published Studio game, dealt apart from the catalog (`dealStudio`). */
 export const isStudioGame = (game: Pick<OrderEntry, 'studio'>): boolean => game.studio === true;
@@ -102,6 +102,44 @@ export function dealStudio<T>(catalog: readonly T[], studio: readonly T[], from:
       out.push(catalog[c] as T);
       c += 1;
     }
+  }
+  return out;
+}
+
+/**
+ * Remix, rethought (the owner's rules, 2026-12-16): a remix reaches the main feed once somebody other than its maker liked it
+ * (`remix.inFeed`, the server's; the face wall, its maker's page and their followers' see it from the start), and the deep
+ * link's game always plays. Everything else passes as it is.
+ */
+export function feedRemixes<T extends OrderEntry>(games: readonly T[], first?: string): T[] {
+  return games.filter((game) => !game.remix || game.remix.inFeed || game.id === first);
+}
+
+/** How many Studio places apart two remixes of one original stay at least (a Studio place is one card in `STUDIO_EVERY`). */
+export const REMIX_SPREAD = 3;
+
+/**
+ * Remix, rethought: never two remixes of one original close together. The Studio order kept, a remix whose original one of
+ * the last `REMIX_SPREAD - 1` placed remixes shares waits for the next place it fits; what never fits goes last, in order.
+ */
+export function spreadRemixes<T extends OrderEntry>(games: readonly T[]): T[] {
+  const out: T[] = [];
+  const waiting: T[] = [];
+  const rootOf = (game: T | undefined): string | null => (game?.remix ? (game.remix.root ?? game.remix.of ?? game.id) : null);
+  const fits = (game: T) => {
+    const root = rootOf(game);
+    if (root === null) return true;
+    return !out.slice(-(REMIX_SPREAD - 1)).some((placed) => rootOf(placed) === root);
+  };
+  for (const game of games) {
+    const ready = waiting.findIndex(fits);
+    if (ready >= 0) out.push(...waiting.splice(ready, 1));
+    if (fits(game)) out.push(game);
+    else waiting.push(game);
+  }
+  while (waiting.length) {
+    const ready = waiting.findIndex(fits);
+    out.push(...waiting.splice(ready >= 0 ? ready : 0, 1));
   }
   return out;
 }
@@ -383,7 +421,7 @@ export function orderFeed<T extends OrderEntry>(games: readonly T[], given: Orde
   );
   const order = dealStudio(
     [...opening, ...fresh, ...old],
-    studioOrder(base.filter(isStudioGame), options.seed, seen, options.stats),
+    spreadRemixes(studioOrder(feedRemixes(base.filter(isStudioGame), options.first), options.seed, seen, options.stats)),
   );
   return options.first ? linkFirst(order, options.first) : order;
 }

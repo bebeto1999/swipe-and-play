@@ -63,7 +63,9 @@ export const isReviewStatus = (value: unknown): value is ReviewStatus => typeof 
  * screening did not pass; `face` a face picture from a publisher under 16; `person` a picture of a real person
  * from a publisher under 16; `account` the publisher may not publish (no account, deleted, paused).
  */
-export const REVIEW_REASONS = ['build', 'title', 'words', 'name', 'picture', 'face', 'person', 'account'] as const;
+// 2026-12-16 (Remix): 'voice', a recorded sound refused (under 16, or its words); 'remix', a remix with nothing of the
+// player, or one that could not be read.
+export const REVIEW_REASONS = ['build', 'title', 'words', 'name', 'picture', 'face', 'person', 'account', 'voice', 'remix'] as const;
 export type ReviewReason = (typeof REVIEW_REASONS)[number];
 export const isReviewReason = (value: unknown): value is ReviewReason => typeof value === 'string' && (REVIEW_REASONS as readonly string[]).includes(value);
 /** At most this many reasons are kept on a review (each one a reason and, for `build`, a short text). */

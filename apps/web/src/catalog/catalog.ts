@@ -8,6 +8,7 @@ import { ENGINE_SOURCE, isThirdPartySource, type GameSource } from '@sap/shared'
 import { loadAppMedia, mediaUrl } from '../media/media';
 import { appStudioCatalog } from '../supabase/studioGamesSource';
 import { linkedStudioGame, withStudioGames, type StudioCatalog } from './studioGames';
+import type { EntryRemix } from './remix';
 /**
  * The card's preview (step 12), as the game JSON and the index carry it: a short muted clip
  * (MP4 or WebM) and a poster, URLs relative to the game JSON like its assets, and the clip's length.
@@ -109,6 +110,11 @@ export interface CatalogEntry {
   previewVideo?: string;
   /** Part 5b: that preview's poster, the bucket key (`public.games.preview_poster`: `creator/<id>/poster.<hash8>.webp`, 720x1280). */
   poster?: string;
+  /**
+   * Remix, rethought (2026-12-16): a published remix's own additions and its credit (`catalog/remix.ts`): the original game
+   * it credits, the player's end line, look and recorded sounds, and whether it may reach the main feed yet.
+   */
+  remix?: EntryRemix;
 }
 
 /** A submitted or licensed build (step 21), not an engine game. */

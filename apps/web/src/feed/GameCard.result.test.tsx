@@ -165,7 +165,7 @@ describe('GameCard: the result sticker v2 (v2.0 step 25)', () => {
     expect(within(card).queryByTestId('record-result')).toBeNull();
   });
 
-  it('no Remix this (it went with Studio): Challenge a friend alone, and the keyboard’s quiet Play again and Next', async () => {
+  it('the result’s own row: Challenge a friend alone (Remix this game is the end card’s since 2026-12-16), and the keyboard’s quiet Play again and Next', async () => {
     const { card, start, over } = mount({ records: source(SAM) });
     await within(card).findByTestId('record-tag-button');
     start();

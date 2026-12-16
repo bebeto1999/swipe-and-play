@@ -120,6 +120,8 @@ export interface GameHostProps {
   /** The iframe's accessible name; the game's title. */
   title?: string;
   className?: string;
+  /** Remix, rethought (2026-12-16): a remix's look, a CSS filter over the whole frame (`@sap/shared/remix` `REMIX_LOOKS`). */
+  filter?: string;
   ref?: Ref<GameHostHandle>;
   onStateChange?: (state: GameHostState) => void;
   onReady?: (info: GameReadyInfo) => void;
@@ -465,6 +467,7 @@ export function GameHost(props: GameHostProps) {
           allow={GAME_ALLOW}
           referrerPolicy="no-referrer"
           loading={loading}
+          style={props.filter ? { filter: props.filter } : undefined}
           // Out of the Tab order: games take pointer and tilt input only, so a keyboard has nothing to
           // do inside the frame, and a cross-origin frame shows no focus ring of its own.
           tabIndex={-1}

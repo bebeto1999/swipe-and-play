@@ -14,6 +14,7 @@
  *
  * The plain HTML export (bundle.ts) stays one file with no SDK, for any other site.
  */
+import type { RemixListing } from '@sap/shared/remix';
 import { strToU8, zipSync } from 'fflate';
 import { FEED_CATEGORIES, FEED_MOODS, type Asset, type FeedCategory, type FeedMood, type Project, type Scene, type Script } from '../core/schema';
 import { clone } from '../core/defaults';
@@ -54,6 +55,8 @@ export interface SapListing {
   sdk: string;
   /** The shared engine file the build loads (runtimeUrl), when it does not carry runtime.js itself. */
   runtime?: string;
+  /** A remix (2026-12-16): the game it was made from and what the player put in it (@sap/shared/remix). */
+  remix?: RemixListing;
 }
 
 /** A build folder id: lower-case letters, digits and dashes, starting with a letter, at most 40. */
@@ -79,7 +82,32 @@ export function sapListing(project: Project, runtimeUrl?: string): SapListing {
     engine: `mMiner ${MMINER_VERSION}`,
     sdk: SAP_SDK_VERSION,
     ...(runtimeUrl ? { runtime: runtimeUrl } : {}),
+    ...(project.remix ? { remix: remixListing(project) } : {}),
   };
+}
+
+/** A remix's listing: what it was made from, its line and look, and where its face and sounds are in the build. */
+export function remixListing(project: Project): RemixListing {
+  const r = project.remix!;
+  const pathOf = (id: string | undefined) => {
+    const a = id ? project.assets.find((x) => x.id === id) : undefined;
+    return a ? assetPath(a) : undefined;
+  };
+  const out: RemixListing = { of: r.of };
+  if (r.line) out.line = r.line;
+  if (r.look && r.look !== 'none') out.look = r.look as RemixListing['look'];
+  const face = pathOf(r.face);
+  if (face) {
+    out.face = face;
+    out.faceKind = project.assets.find((x) => x.id === r.face)?.meta.drawn === true ? 'drawn' : 'photo';
+  }
+  const sounds: NonNullable<RemixListing['sounds']> = {};
+  for (const slot of ['jump', 'start', 'end'] as const) {
+    const path = pathOf(r.sounds?.[slot]);
+    if (path) sounds[slot] = path;
+  }
+  if (Object.keys(sounds).length) out.sounds = sounds;
+  return out;
 }
 
 /** The shared engine file's name on the game origin: the content's sha256, first 8 hex. */

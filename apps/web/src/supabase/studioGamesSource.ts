@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { THIRD_PARTY_TEMPLATE } from '@sap/shared';
 import { STUDIO_GAMES_COLUMN_STEPS, STUDIO_GAMES_MAX, STUDIO_ID_PREFIX, createStudioCatalog, isStudioGameId, studioEntries, type StudioCatalog, type StudioGamesSource } from '../catalog/studioGames';
+import { creditIds, creditOf, withCredits, type RemixCreditOf } from '../catalog/remix';
+import type { CatalogEntry } from '../catalog/catalog';
 import { appSupabase } from './client';
 import { cloudError } from './session';
 
@@ -66,13 +68,30 @@ export function createSupabaseStudioGames(options: SupabaseStudioGamesOptions): 
     if (answer.error) throw cloudError(answer.error, answer.status);
     return answer.data;
   };
+  /**
+   * Remix, rethought (2026-12-16): the originals the remixes among `games` credit, read with the same players' read (a
+   * house game or a Studio game, published and not held); one that does not come back is gone (the card's calm words).
+   * A read that fails leaves the credits unread (absent): the card shows none rather than a wrong one.
+   */
+  const credited = async (client: SupabaseClient, games: CatalogEntry[], signal: AbortSignal): Promise<CatalogEntry[]> => {
+    const ids = creditIds(games);
+    if (!ids.length) return games;
+    const answer = await client.from(STUDIO_GAMES_TABLE).select('id, title, creator, creator_handle').eq('status', 'published').in('id', ids).abortSignal(signal);
+    if (answer.error || !Array.isArray(answer.data)) return games;
+    const credits = new Map<string, RemixCreditOf>();
+    for (const row of answer.data as unknown[]) {
+      const credit = creditOf(row);
+      if (credit) credits.set(credit.id, credit);
+    }
+    return withCredits(games, credits);
+  };
   return {
     newest(limit) {
       const size = Math.max(1, Math.min(STUDIO_GAMES_MAX, Math.floor(limit)));
       return withDeadline(timeoutMs, async (signal) => {
         const client = await options.client();
         const data = await read(() => published(client).order('created_at', { ascending: false }).order('id', { ascending: true }).limit(size).abortSignal(signal));
-        return studioEntries(data, size);
+        return credited(client, studioEntries(data, size), signal);
       });
     },
     byIds(ids) {
@@ -81,19 +100,45 @@ export function createSupabaseStudioGames(options: SupabaseStudioGamesOptions): 
       return withDeadline(timeoutMs, async (signal) => {
         const client = await options.client();
         const data = await read(() => published(client).in('id', wanted).abortSignal(signal));
-        return studioEntries(data).filter((game) => wanted.includes(game.id));
+        return credited(client, studioEntries(data).filter((game) => wanted.includes(game.id)), signal);
       });
     },
   };
 }
 
+declare global {
+  interface Window {
+    /**
+     * Dev builds only (the e2e, Remix, rethought): public.games rows as the players' read would answer them, newest
+     * first. Studio games (`/u/<id>/`) are the ones dealt; any row may be an original a remix credits (a house game too).
+     */
+    __sapStudioRows?: readonly unknown[];
+  }
+}
+
+/** Dev builds only: the studio games from `window.__sapStudioRows`, read and credited as the database's would be. */
+export function standInStudioGames(rows: readonly unknown[]): StudioGamesSource {
+  const credits = new Map<string, RemixCreditOf>();
+  for (const row of rows) {
+    const status = (row as { status?: unknown } | null)?.status;
+    const credit = status === 'published' ? creditOf(row) : null;
+    if (credit) credits.set(credit.id, credit);
+  }
+  const games = () => withCredits(studioEntries(rows.filter((row) => isStudioGameId((row as { id?: unknown } | null)?.id))), credits);
+  return {
+    newest: async (limit) => games().slice(0, Math.max(1, Math.min(STUDIO_GAMES_MAX, Math.floor(limit)))),
+    byIds: async (ids) => games().filter((game) => ids.includes(game.id)),
+  };
+}
+
 let app: StudioCatalog | null | undefined;
 
-/** The app's studio games, made on first use; null when Supabase is not configured (or off). */
+/** The app's studio games, made on first use; null when Supabase is not configured (or off), but the e2e's stand-in. */
 export function appStudioCatalog(): StudioCatalog | null {
   if (app === undefined) {
     const client = appSupabase();
-    app = client ? createStudioCatalog(createSupabaseStudioGames({ client: () => client })) : null;
+    const stand = import.meta.env.DEV && typeof window !== 'undefined' && Array.isArray(window.__sapStudioRows) ? window.__sapStudioRows : null;
+    app = client ? createStudioCatalog(createSupabaseStudioGames({ client: () => client })) : stand ? createStudioCatalog(standInStudioGames(stand)) : null;
   }
   return app;
 }

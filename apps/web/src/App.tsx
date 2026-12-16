@@ -54,6 +54,8 @@ import { CREATOR_PARAM, CreatorContext, creatorLabel, type CreatorActions } from
 import { appSocial } from './social/creators';
 import { appFollows, type FollowsStore } from './social/follows';
 import { ShareContext, ShareSheet, type ShareRequest } from './social/ShareSheet';
+import { RemixWall, RemixWallContext, type RemixWallRequest } from './social/RemixWall';
+import { remixFrom } from './social/ActionRail';
 import { COMMENTS_SEED_PARAM, CommentsContext, appComments, commentsViewer, createCommentCountsCache, seedComments, type CommentTarget, type CommentsActions, type CommentsSource } from './social/comments';
 import { CommentSheet } from './social/CommentSheet';
 import { appReactions, type ReactionsStore } from './social/reactions';
@@ -818,6 +820,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const [commenting, setCommenting] = useState<CommentTarget | null>(null);
   // 2026-12-09: the rail's Share sheet (the game's link, Challenge a friend), held here like the other sheets.
   const [sharing, setSharing] = useState<ShareRequest | null>(null);
+  // Remix, rethought (2026-12-16): the face wall a card's "N remixes" opened, over the app.
+  const [wall, setWall] = useState<RemixWallRequest | null>(null);
   const [commentsTick, setCommentsTick] = useState(0);
   const mayComment = !devRoute && commentsViewer(view) && commentsSource !== null;
   const commentCounts = useMemo(() => (commentsSource ? createCommentCountsCache(commentsSource) : null), [commentsSource, commentsTick]);
@@ -1047,7 +1051,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   // 2026-12-09: what the visit's signals read when they come (`steer.ts`): on with the Thompson order, personalized, on the feed.
   steerNow.current = { enabled: plan !== null && steerable(plan), onFeed: screen === 'feed', tasteApplied: plan?.tasteAt !== undefined };
   // A sheet is over the app (Sign in, step 32's report, v1.1 step 3's creator report and handle, comments, 2026-12-09's Share): the rest is inert and the game under it holds still.
-  const held = signIn || reporting !== null || reportingCreator !== null || reportingMoment !== null || identityOpen || commenting !== null || sharing !== null || teaserMake !== null || teaserView !== null || reportingTeaser !== null;
+  const held = signIn || reporting !== null || reportingCreator !== null || reportingMoment !== null || identityOpen || commenting !== null || sharing !== null || wall !== null || teaserMake !== null || teaserView !== null || reportingTeaser !== null;
   // Step 24: who may be offered the prompt right now (read when a best or a save happens).
   promptEligible.current = () => accounts.view().kind === 'guest' && !underAgeOnDevice() && !onboarding && !devRoute && !held;
   // v1.1 step 2: the tab bar on every screen after onboarding (not on the tool routes).
@@ -1119,7 +1123,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
                       <CommentsContext.Provider value={commentActions}>
                         <MomentsContext.Provider value={momentActions}>
                           <TeasersContext.Provider value={teaserActions}>
-                            <ShareContext.Provider value={devRoute ? null : setSharing}>{stage}</ShareContext.Provider>
+                            <ShareContext.Provider value={devRoute ? null : setSharing}>
+                              <RemixWallContext.Provider value={devRoute ? null : setWall}>{stage}</RemixWallContext.Provider>
+                            </ShareContext.Provider>
                           </TeasersContext.Provider>
                         </MomentsContext.Provider>
                       </CommentsContext.Provider>
@@ -1196,6 +1202,22 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       {identityOpen ? <CreatorIdentitySheet accounts={accounts} social={appSocial()} profile={devRoute ? null : appProfile()} onClose={() => setIdentityOpen(false)} /> : null}
       {commenting && commentActions ? <CommentSheet game={commenting} source={commentActions.source} me={commentActions.me} onClose={() => setCommenting(null)} onChanged={() => setCommentsTick((n) => n + 1)} /> : null}
       {sharing ? <ShareSheet request={sharing} onClose={() => setSharing(null)} /> : null}
+      {wall ? (
+        <RemixWall
+          request={wall}
+          signedIn={signedIn}
+          onClose={() => setWall(null)}
+          onRemix={() => remixFrom(wall.game, creatorActions)}
+          onPlayOriginal={() => {
+            setWall(null);
+            void teaserGame(wall.game).then((entry) => entry && goPlay(entry));
+          }}
+          onPlay={(id) => {
+            setWall(null);
+            void teaserGame(id).then((entry) => entry && goPlay(entry));
+          }}
+        />
+      ) : null}
     </div>
   );
 }

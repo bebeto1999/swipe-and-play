@@ -38,15 +38,17 @@ describe('creator pages', () => {
     expect(localCreatorPage('nobody_here', catalog)).toBeNull();
   });
 
-  it('reads the creator’s activity: best scores newest first; a remix row (the old engine’s) or any unknown kind is left out quietly', () => {
+  it('reads the creator’s activity: best scores newest first; a remix row (Remix, rethought, 2026-12-16) with them; any unknown kind is left out quietly', () => {
     const rows = [
       { kind: 'record', game: 'u-aaaaaaaaaaaa', title: 'Old', by_handle: null, score: 12, at: '2026-12-01T10:00:00Z' },
       { kind: 'remix', game: 'c-1', title: 'Run', remix: 'c-2', remix_title: 'Run Again', by_handle: 'kofi', by_name: 'kofi', at: '2026-12-03T10:00:00Z' },
       { kind: 'record', game: 'u-bbbbbbbbbbbb', title: 'New', by_handle: 'mia_plays', score: 40, at: '2026-12-02T10:00:00Z' },
       { kind: 'something-new', game: 'u-cccccccccccc', title: 'Later', at: '2026-12-04T10:00:00Z' },
       { kind: 'record', game: 'u-dddddddddddd', title: 'No time', score: 1 },
+      { kind: 'remix', game: 'c-1', title: 'Run', remix_title: 'No remix id', at: '2026-12-03T10:00:00Z' },
     ];
     expect(parseCreatorActivity(rows)).toEqual([
+      { kind: 'remix', game: 'c-1', title: 'Run', remix: 'c-2', remixTitle: 'Run Again', byHandle: 'kofi', at: Date.parse('2026-12-03T10:00:00Z') },
       { kind: 'record', game: 'u-bbbbbbbbbbbb', title: 'New', byHandle: 'mia_plays', score: 40, at: Date.parse('2026-12-02T10:00:00Z') },
       { kind: 'record', game: 'u-aaaaaaaaaaaa', title: 'Old', byHandle: null, score: 12, at: Date.parse('2026-12-01T10:00:00Z') },
     ]);
