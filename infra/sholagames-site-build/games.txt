@@ -1,0 +1,548 @@
+// The game pages of sholagames.com, one block a game. build.ps1 turns each into games/<id>.html.
+// Every number here was read from the game's own source (apps/games/public/builds/<id>) as it plays INSIDE the feed,
+// which is often shorter than the full game. If a game changes, check its block.
+// Format: === id | group | title ; then key: value lines; then ## headings, paragraphs and "- " list items.
+
+=== blockburst | puzzle | Block Burst
+short: Fit glowing pieces on an 8 by 8 board and burst full lines.
+desc: How to play Block Burst: place three pieces at a time on an 8 by 8 board, fill rows and columns, and keep the combo going. Rules, scoring and tips.
+alt: Block Burst: coloured blocks on a glowing 8 by 8 board, with one piece waiting below
+lead: A calm block puzzle with no clock. You get three pieces at a time, and the board only stays open if you think about where the next ones will go.
+fact: Controls | Tap a piece, then tap the board
+fact: A run ends | When no piece in your tray fits
+fact: Score | 10 a line, times your combo
+more: crownswap, numberplace, stacktower
+## How to play Block Burst
+Three pieces wait under the board. Tap one to pick it up, then tap the place where you want it. Once all three are down, you get three more. Fill a whole row or a whole column and it bursts, which frees the space again.
+A piece that no longer fits anywhere turns grey. When every piece left in your tray is grey, the run is over.
+## How the score works
+One line is worth 10 points. Clearing several lines with the same piece adds a bonus on top: 20 extra points for two lines and 45 for three. Every placement in a row that bursts something raises the combo, and the combo multiplies the points for the lines. Put down a piece that clears nothing and the combo goes back to zero.
+## Tips for a longer run
+- Look at all three pieces before you place the first one. The order often matters more than the spot.
+- Keep one open area of three by three squares. The big pieces are what end most runs.
+- Build along the edges first. A hole in the middle of the board is harder to fill than one at the side.
+- Hold back a line that needs one more block until the next piece can finish a second line with it.
+
+=== crownswap | puzzle | Crown Swap
+short: Match royal jewels in lines of three before the moves run out.
+desc: How to play Crown Swap, a match-three jewel puzzle: goals of the first three levels, how to make rockets, bombs and prisms, and tips to save moves.
+alt: Crown Swap: rows of red, green, purple and gold jewels in a gold frame, with 17 moves left
+lead: A match-three puzzle about spending your moves well. Each level asks for certain jewels, and a wasted swap is one you will miss at the end.
+fact: Controls | Tap a gem, then its neighbour
+fact: A run | Three levels, and the scores add up
+fact: You lose | When the moves run out first
+more: blockburst, mergecafe, meldrop
+## How to play Crown Swap
+Swap two neighbouring gems to make a line of three or more of the same colour. They clear, the gems above fall, and new ones pour in. If a swap makes no line, the gems go back and it costs you nothing, so you can't lose a move by accident.
+## The three levels of a run
+- **Royal Welcome:** clear 30 rubies in 20 moves, with only four colours on the board.
+- **Market Day:** clear 25 emeralds and 25 topazes in 22 moves. A fifth colour makes lines harder to find.
+- **Sparks Fly:** clear 30 amethysts and 30 sapphires in 22 moves.
+## Rockets, bombs and prisms
+Four gems in a line leave a rocket. An L or T shape leaves a bomb. Five in a line leave a prism. Fire one by tapping it twice or by swapping it with a neighbour, and swap two of them together for a much bigger blast.
+## Tips
+- Play low on the board. Everything above has to fall, and falling gems often make new lines for free.
+- Save a rocket or a bomb for a moment when it can reach the colour you still need.
+- Finishing with at least 30% of your moves left earns three stars, so stop hunting for big combos once the goal is close.
+
+=== chessclub | puzzle | Chess Club
+short: A quick game of real chess: twenty moves, four minutes, one rival.
+desc: How to play Chess Club: twenty moves and four minutes against Pip. How pieces score, the checkmate bonus, and a simple plan to win quickly.
+alt: Chess Club: a wooden chessboard with the white pieces ready to move, on a green background
+lead: Real chess with all its rules, cut down to a short match you can finish on a break. You play white against Pip, the club's beginner.
+fact: Controls | Tap a piece, then a lit square
+fact: A run | 20 moves, with 4 minutes on your clock
+fact: Checkmate | 500 points, plus 25 for each move you saved
+more: numberplace, poolbreak, fiveletters
+## How to play Chess Club
+Tap one of your pieces and the squares it can go to light up, with a ring round anything it can take. Tap a lit square to move. Castling, en passant and promotion all work as they do on a real board, and so do the draws: stalemate, threefold repetition and the fifty-move rule.
+If you are stuck, Hint shows a good move, three times a game. Undo takes back your last move and Pip's reply.
+## What each piece is worth
+You score for what you take: 10 points for a pawn, 30 for a knight or a bishop, 50 for a rook and 90 for the queen. Taking everything is slow, though. A checkmate is worth 500 points plus 25 for every one of your twenty moves you did not need.
+## A plan against Pip
+- Pip only looks one move ahead and slips often. Before each move, check whether something was left unprotected.
+- Bring out your knights and bishops first, then castle. A safe king lets you attack without worrying.
+- Aim at the square next to Pip's king on the f-file. Only the king guards it at the start, so a queen and a bishop together can finish the game early.
+- Watch the clock as well as the board. Four minutes over twenty moves is twelve seconds a move.
+
+=== fiveletters | puzzle | Five Letters
+short: Find the hidden five-letter word in six guesses.
+desc: How to play Five Letters: six guesses to find a hidden word, what green, gold and grey tiles mean, how points work, and good first words.
+alt: Five Letters: the guesses ROAST and RAINY on a dark grid, with a coloured keyboard below
+lead: One hidden word, six guesses, and three colours to guide you. Every run in the feed gives you a new word, so you never have to wait for tomorrow.
+fact: Controls | Tap the keys, then Enter
+fact: A run | One word, six guesses at most
+fact: Score | 6 points on the first guess, down to 1 on the sixth
+more: numberplace, chessclub, crownswap
+## How to play Five Letters
+Type any real five-letter word and press Enter. The game answers with colours:
+- **Green:** the letter is in the word, and in the right place.
+- **Gold:** the letter is in the word, but somewhere else.
+- **Grey:** the letter is not in the word.
+The keyboard keeps the colours too, so you can see at a glance which letters are still open. A guess that is not a real word shakes the row and does not count.
+## Good words to start with
+Begin with a word that has two common vowels and three common consonants. ROAST, STARE and LINER all do that. If the first guess gives you very little, use a second word that shares no letters with it. Two such guesses test ten letters, which is more than a third of the alphabet.
+## Tips
+- Don't reuse a grey letter. It is the most common way to waste a guess.
+- When a letter is gold, move it. Leaving it in the same place tells you nothing new.
+- Remember double letters. If nothing seems to fit, try a word like LEVEL or SHEEP.
+- When only one letter is missing and several words fit, spend one guess on a word that tests many of those letters at once.
+
+=== numberplace | puzzle | Number Place
+short: The classic 9 by 9 number grid, in a short version for your phone.
+desc: How to play Number Place: fill 23 empty cells so that each row, column and box holds 1 to 9. Notes, hints, mistakes and solving tips.
+alt: Number Place: a 9 by 9 number grid with a few empty cells, a number pad and four tools below
+lead: The number puzzle you know from newspapers, sized for a few minutes. In the feed the grid starts with 58 of its 81 numbers in place, so you have 23 to find.
+fact: Controls | Tap a cell, then a number
+fact: A run ends | When the grid is full, or at 3 mistakes
+fact: Score | The numbers you placed
+more: fiveletters, blockburst, carjam
+## The rule
+Every row, every column and every 3 by 3 box must hold the numbers 1 to 9, once each. Every grid has exactly one answer, so you never have to guess.
+## How to play Number Place
+Tap an empty cell. Its row, column and box light up, together with every cell that holds the same number, which makes gaps easier to see. Then tap a number on the pad. A wrong number counts as a mistake, and the third one ends the run.
+Turn on **Notes** to pencil in small numbers instead of an answer. **Undo** and **Erase** fix a slip, and you have three **Hints**.
+## Tips
+- Start with the fullest row, column or box. With 58 numbers given, several of them only miss one or two.
+- Then work number by number. Pick one that already appears seven or eight times and look for the boxes where it is missing.
+- If two cells in a box can only hold the same two numbers, no other cell in that box can hold them.
+- Use notes when you hesitate. A note costs nothing, and a mistake costs a third of your run.
+
+=== carjam | puzzle | Car Jam
+short: Drive every car out of the packed car park, in the right order.
+desc: How to play Car Jam: tap the cars in the right order to empty five car parks before time runs out. Car counts, time limits and tips.
+alt: Car Jam: a small car park seen from above with red, blue and yellow cars, two cones and an exit gate
+lead: Every car can only drive straight ahead, and most of them are blocked by another one. Find the car that is free, and the rest of the puzzle opens up.
+fact: Controls | Tap a car to send it out
+fact: A run | Five car parks
+fact: Score | One point for every car that leaves
+more: railrush, crownswap, numberplace
+## How to play Car Jam
+Tap a car and it drives forward. If nothing is in its way, it leaves its space, goes round the ring road and out through the gate. If another car or a cone is in the way, it bumps into it and rolls back. That costs you time, and it can cost you a star.
+Empty the car park before the clock reaches zero to move on to the next one.
+## The five car parks
+- **First spaces:** 4 cars, 60 seconds.
+- **Corner shop:** 6 cars, 70 seconds.
+- **Bus stop:** 8 cars, 80 seconds.
+- **Cones out:** 10 cars, 90 seconds, and the first cone.
+- **Market day:** 12 cars, 100 seconds and two cones.
+That makes 40 cars for a perfect run.
+## Tips
+- Look at the edges first. A car whose nose points at the edge of the car park is nearly always free.
+- Work backwards from a blocked car: what is in front of it, and what is in front of that one?
+- Cones never move. A car that faces one has to wait for another way out, so check the direction it points in.
+- You don't have to wait for a car to leave before you tap the next one.
+- Three stars means no bumps at all. Two stars still allow you two.
+
+=== railrush | reflex | Rail Rush
+short: Dash through a sunny rail yard, over barriers and past the trains.
+desc: How to play Rail Rush: switch tracks, jump and roll past trains. What each power-up does, how the multiplier grows, and tips for a longer run.
+alt: Rail Rush: a runner with a red cap on the tracks between colourful houses
+lead: Three tracks, a lot of trains, and a runner who never slows down. The yard is laid out differently on every run, so you can't learn it by heart.
+fact: Controls | Swipe left or right, tap high to jump, tap low to roll
+fact: A run ends | At the first crash
+fact: Score | Distance and coins, times a multiplier up to 8
+more: hoproad, trafficrush, neonwave
+## How to play Rail Rush
+Swipe left or right to change tracks. Tap the top half of the screen to jump and the bottom half to roll. We made it a tap because swiping up takes you to the next game in Swipe And Play.
+Jump over the low barriers and roll under the high ones. Some parked wagons have a ramp: run up it and you can cross the roofs, away from everything below.
+## Power-ups
+- **Magnet:** pulls in nearby coins for 9 seconds.
+- **Jetpack:** lifts you along a trail of coins for 7 seconds.
+- **Double score:** lasts 10 seconds.
+- **Hoverboard:** takes one crash for you, so the run goes on.
+## How the score grows
+Your multiplier goes up by one every 300 metres, until it reaches 8. A coin is worth five points times that multiplier. The same coin is worth 5 points at the start and 40 later on, so staying alive counts for more than collecting everything early.
+## Tips
+- Look at the far end of the tracks, not at your runner. The express trains come towards you.
+- Stay in the middle when nothing is happening. From there, both other tracks are one swipe away.
+- Rolling in the air brings you down fast, which helps when a high barrier follows a low one.
+- Don't change tracks into the side of a wagon. You bounce back and lose the moment you needed.
+
+=== neonwave | reflex | Neon Wave
+short: Hold and let go to steer a glowing dart up a neon lane.
+desc: How to play Neon Wave: hold to go right, let go to go left, and reach 100% of the level. Why short taps work, and how to learn the course.
+alt: Neon Wave: a glowing blue dart leaving a zig-zag trail between pink and yellow spikes
+lead: One finger, two directions, and a lane full of spikes. Neon Wave takes ten seconds to understand and a good while longer to finish.
+fact: Controls | Hold to go right, let go to go left
+fact: A run ends | When you touch anything, or at the finish
+fact: Score | How much of the level you covered, in percent
+more: beatcube, stacktower, railrush
+## How to play Neon Wave
+The dart always climbs. While your finger is on the screen it also moves right, and when you lift it, it moves left, always at the same angle. That is all there is to steer with. You go straight up by switching between the two very quickly.
+Spikes, saws and walls all end the run. The score is the part of the level you covered, and crossing the line gives you 100%.
+## The course never changes
+Unlike many of our games, Neon Wave has one fixed level. The spike that stopped you last time will be in the same place next time. That makes it a game of memory as much as reflexes: each run teaches you a little more of the way up.
+## Tips
+- Use short, even taps to stay in the middle. Long holds build up a slide that is hard to stop.
+- Watch the space in front of the dart, and let your thumb follow. Looking at the dart itself makes you react late.
+- Turn early. The dart changes direction at once, but it needs room to get across.
+- Turn the sound on. A steady beat helps you keep your taps even.
+
+=== hoproad | reflex | Hop Road
+short: Help Mochi the cat across roads, rivers and railways.
+desc: How to play Hop Road: hop Mochi the cat across roads, rivers and railway lines. What appears when, medals at 25, 60 and 120 rows, and tips.
+alt: Hop Road: Mochi, a small yellow cat, on a green meadow beside two busy roads
+lead: Mochi wants to get to the other side, and there is always another side. Hop forward, keep moving, and see how many rows you can cross.
+fact: Controls | Tap to hop forward, swipe to hop sideways
+fact: A run ends | At a car, a train or the water, or if you wait too long
+fact: Medals | 25, 60 and 120 rows
+more: railrush, trafficrush, hauntedkeep
+## How to play Hop Road
+Tap anywhere to hop one row forward. Swipe left or right to hop sideways. Trees and rocks block the way, so sometimes you have to go round them.
+You can't stand still for long. A few seconds after the start the view begins to creep forward, and it keeps getting faster. Fall four rows behind and you are caught.
+## What you will meet
+- **Roads** are there from the start. Cars get faster the further you go, and there are more trucks.
+- **Rivers** come after the first ten rows. You can only cross on logs and lily pads. A log carries you along, so hop off before it takes you out of view.
+- **Railways** come after about eighteen rows. A signal warns you, and then the train comes very fast.
+## Tips
+- Hop onto a road just behind a car, not in front of one. The gap behind is the one that stays open.
+- On a wide road, wait on the grass until you can see a way through two lanes at once.
+- On the river, look at the next row before you jump. The logs beside each other drift in opposite directions.
+- Coins are a bonus. Your score is the furthest row you reached, so never go back for one.
+
+=== trafficrush | reflex | Traffic Rush
+short: Weave through motorway traffic and pass close for points.
+desc: How to play Traffic Rush: weave through four lanes of faster and faster traffic. How close passes build a combo, medal scores and tips.
+alt: Traffic Rush: a red sports car seen from behind on a wide road, with traffic ahead
+lead: Four lanes, no brakes, and more cars every minute. You can play it safe, but the points are in the gaps you only just fit through.
+fact: Controls | Drag left and right
+fact: A run ends | When you hit a car
+fact: Medals | 1,500, 4,000 and 8,000 points
+more: railrush, hillclimber, hoproad
+## How to play Traffic Rush
+Drag left and right to move across the road. Your car speeds up by itself, from about 80 km/h to more than 160, while the traffic gets thicker. One touch and the run is over.
+A button in the corner switches between the view from behind and the view over the bonnet.
+## Close passes
+You score for the distance you drive. On top of that, passing a car closely is worth 100 points. Make another close pass within two and a half seconds and the second is worth 200, then 300, up to 500 each. A good chain of passes is worth more than a long and careful drive.
+## Tips
+- Stay in one of the two middle lanes. You can move either way, and there are cars to pass on both sides.
+- Plan two cars ahead. The nearest one is rarely the problem. The one behind it is.
+- Make small moves. A long drag across several lanes is what usually ends a run.
+- Trucks are wider than cars. Leave them a little more room.
+- If you have just missed the chance to keep a combo, let it go and set up the next one.
+
+=== stacktower | reflex | Stack Tower
+short: Tap to drop each slab and build the tallest tower you can.
+desc: How to play Stack Tower: drop each sliding slab with one tap. How perfect drops make your tower wider again, medals at 15, 30 and 50, and tips.
+alt: Stack Tower: a tall block with thin blue slabs stacked on top, on a pale background
+lead: One tap, one slab. The game could not be simpler to explain, and yet the tower always seems to end one slab too early.
+fact: Controls | Tap anywhere to drop the slab
+fact: A run ends | When a slab misses the tower
+fact: Medals | 15, 30 and 50 slabs
+more: beatcube, blockburst, helixfall
+## How to play Stack Tower
+A slab slides in above the tower. Tap to drop it. Any part that hangs over the edge is cut off and falls, so the next slab is that much smaller. Miss completely and the run is over.
+The slabs come from two directions in turn, and each one is a little faster than the last. After sixty layers the speed stops rising. If you get that far, it is all about nerves.
+## Perfect drops win back space
+Drop a slab almost exactly on the one below and it snaps into place with a ripple, and nothing is cut off. From the third perfect drop in a row, each one also makes the slab a little wider again. That is the only way to recover from a mistake, and it is what separates a tower of 20 from a tower of 50.
+## Tips
+- Watch the edge of the tower, not the middle of the slab. It is easier to see two edges meet.
+- Tap with the rhythm. The slab crosses at a steady pace, so your ear can help your eye.
+- Take your time. A slab keeps sliding back and forth until you drop it, so you can let it pass once and take the next chance.
+- After a bad cut, aim for three clean drops in a row before you think about height.
+
+=== beatcube | reflex | Beat Cube
+short: Jump a neon cube over spikes, in time with the music.
+desc: How to play Beat Cube: jump to the beat through six neon levels from 96 to 132 BPM. Pads, rings, gravity portals, scoring and tips.
+alt: Beat Cube: a glowing blue cube about to jump over two pink spikes, with 43% of the level done
+lead: The cube runs by itself, and every obstacle is placed on the beat. Once you hear the music as part of the level, your thumb starts to know what to do.
+fact: Controls | Tap to jump, hold to keep jumping
+fact: A run ends | At the first crash
+fact: Score | The part of the level you covered, plus 100 for each level cleared
+more: neonwave, stacktower, swinghook
+## How to play Beat Cube
+Tap to jump. Keep your finger down and the cube jumps again each time it lands. You can land on top of blocks, but running into the side of one, or into a spike, ends the run.
+## What you will find in the levels
+- **Yellow pads** throw you high into the air by themselves.
+- **Rings** let you jump again in mid-air, if you tap while you are inside one.
+- **Portals** turn gravity over, so you run along the ceiling until the next one.
+- **Three coins** are hidden in each level, for players who want to finish it properly.
+## The six levels
+First Pulse (96 beats a minute), Step Up (104), Ring Garden (112), Flip Side (120), Neon Stairs (126) and Overdrive (132). They follow one another in the same run. Clear one and it is worth 100, and the next begins.
+## Tips
+- Play with sound. The jumps are on the beat, and most crashes are taps that come early.
+- Tap once for one spike. Hold only when there are several blocks in a row.
+- In the upside-down parts nothing changes for your thumb. A tap still takes you away from the surface you are on.
+- Leave the coins alone until you can finish the level without them.
+
+=== meldrop | physics | Meldrop
+short: Drop soft blobs, merge the twins and climb to Mega Meld.
+desc: How to play Meldrop: drop blobs into the jar and merge twins through ten sizes, from Droplet to Mega Meld. Chains, Shake, scoring and tips.
+alt: Meldrop: smiling blobs in different colours piled up in a jar, with a green one about to fall
+lead: Ten sizes of smiling blob, one jar, and never quite enough room. Meldrop is easy to relax with, until the pile gets near the line.
+fact: Controls | Move to aim, let go to drop
+fact: A run ends | When blobs stay above the line for 3 seconds
+fact: Sizes | Ten, from Droplet to Mega Meld
+more: blockburst, crownswap, helixfall
+## How to play Meldrop
+Slide your finger to aim and let go to drop the blob. When two of the same kind touch, they melt together into the next size up: Droplet, Bubble, Pebble, Pip, Puff, Plum, Pudge, Orb, Moon and, at the very top, Mega Meld. Only the five smallest fall from above. You have to make all the others yourself.
+If blobs stay above the dashed line for three seconds, the jar is full and the run ends.
+## Chains and levels
+When a merge sets off another one straight away, that is a chain. Each link in a chain adds a quarter to the points, up to three times the normal score. Making your first Orb, your first Moon and a Mega Meld also raises your level, and every merge after that is worth more.
+Now and then a gold Star blob appears. It merges with almost anything, so drop it on your biggest blob that has no twin.
+## When the jar gets full
+Use **Shake**. It lifts the whole pile and often brings twins together. It takes 35 seconds to recharge, so use it when the pile is stuck and not as soon as it is ready.
+## Tips
+- Keep your biggest blob in a corner and build the next sizes beside it, in order.
+- Don't bury a small blob under a big one. It will stay there for the rest of the run.
+- Look at the next blob, shown at the top, before you drop this one.
+- Drop at the side of a blob to make it roll. Round shapes move, and you can use that.
+
+=== hillclimber | physics | Hill Climber
+short: Drive a jeep over endless hills without tipping over.
+desc: How to play Hill Climber: gas on the right, brake on the left, and mind the fuel. How to land jumps, save petrol, and reach 250, 600 and 1,200 m.
+alt: Hill Climber: a green jeep driving over a grassy hill towards a row of coins, 129 metres in
+lead: Two pedals, one bouncy jeep, and hills that get taller the further you go. The hard part is not driving fast. It is landing on your wheels.
+fact: Controls | Right side for gas, left side to brake
+fact: A run ends | If you land on your head or run out of fuel
+fact: Medals | 250, 600 and 1,200 metres
+more: swinghook, trafficrush, meldrop
+## How to play Hill Climber
+Hold the right side of the screen for gas and the left side to brake. In the air the pedals do something else: gas lifts the nose and brake brings it down. Use them to land with both wheels on the slope.
+The tank empties as you go. The first fuel can is a little over 100 metres from the start, and after that the gaps get longer and longer.
+## Fuel, coins and flips
+The tank empties all the time, but much faster while you hold the gas, so let the jeep roll down the hills by itself. Coins line the road, a full flip is worth 25 extra, and long jumps pay a little too. Your score in the feed is the distance, though, so a flip is never worth a broken neck.
+## Tips
+- Let go of the gas just before the top of a hill. You take off lower and land more softly.
+- On a steep climb, if the front wheels lift, ease off for a moment. Full gas tips you over backwards.
+- Land on a downhill slope with the nose pointing down. You keep your speed and the springs take the shock.
+- When the fuel is low, don't brake. Speed you already have is distance you don't have to pay for.
+
+=== swinghook | physics | Swing Hook
+short: Swing from hook to hook and fly over the green goo.
+desc: How to play Swing Hook: hold to throw your rope, let go to fly. When to let go, how stars work, and the twelve levels of the game.
+alt: Swing Hook: a small figure hanging from a yellow hook on a long rope over a green valley
+lead: Hold to throw your rope, let go to fly. It feels wrong for the first minute, and then suddenly it feels like flying.
+fact: Controls | Hold to hook, let go to fly
+fact: A run ends | When you touch the goo
+fact: Score | Up to three stars for each level
+more: hillclimber, helixfall, beatcube
+## How to play Swing Hook
+Hold anywhere on the screen and your rope catches the nearest hook above you. You swing like a pendulum, and each swing pushes you a little further forward. Let go and you fly on in the direction you were moving. Reach the gate at the end without touching the goo.
+Each level you finish leads to the next, so one good run can take you through several. A fall into the goo ends the run, and you keep the stars you won.
+## When to let go
+This is the whole game. Let go at the bottom of the swing and you go fast, but low. Let go at the very top and you hang in the air and drop. The best moment is in between: when you are moving forward and up, about halfway from the lowest point to the highest.
+## Stars and par times
+Every level has a par time, and most are around seven seconds. Beat it for three stars, come close for two, and finish at all for one. The first level, First Swing, is a straight row of hooks to practise on. Later you meet spring pads, bumpers, low roofs, moving hooks and a maze of walls.
+## Tips
+- Throw the next rope early, while you still have some height. A late rope catches you just above the goo.
+- Don't hold on for a second swing unless you have to. One clean swing per hook is the fast way.
+- If you are low and slow, hook at once. Any swing is better than the goo.
+
+=== helixfall | physics | Helix Fall
+short: Turn the tower so the ball drops through the gaps.
+desc: How to play Helix Fall: turn the tower, drop through the gaps and stay off the red. How the fireball works, how stars are given, and tips.
+alt: Helix Fall: an orange ball on a yellow ring around a tall white tower
+lead: You don't move the ball. You move everything else. Turn the tower, find the gap, and fall as far as you dare.
+fact: Controls | Drag left and right to turn the tower
+fact: A run ends | When the ball lands on red
+fact: Score | The level times the floors you drop in a row
+more: stacktower, meldrop, swinghook
+## How to play Helix Fall
+The ball bounces on the floor under it. Drag sideways to turn the tower until a gap comes under the ball, and it drops to the next floor. Red pieces end the run if the ball lands on them. They first appear on the third floor, and every level has more of them.
+The golden floor at the bottom clears the level. The first level has 12 floors, and each one after it has two more.
+## The fireball
+Fall through three floors without a bounce and the ball catches fire. The next floor it touches is smashed, even if it is red. This is the best trick in the game: a red piece that would have ended your run becomes a way through.
+## Stars
+You get three stars for bouncing very little: no more than about a third as many bounces as there are floors. Standing still and waiting is safe, but it costs you stars.
+## Tips
+- While the ball bounces, look for the gap two floors down. If you can line them both up, you fall twice.
+- Turn the short way round. The ball can't cross a red piece that you drag under it at the wrong moment.
+- Drops in a row are worth more and more points, so a long fall is better than several short ones.
+- When you are not sure, wait. There is no clock.
+
+=== minigolf | sport | Mini Golf
+short: Nine quick holes on islands in the sky.
+desc: How to play Mini Golf: drag back, aim and putt your way round nine holes in the sky. Pars, stars, and tips for sand, slopes and bumpers.
+alt: Mini Golf: a green lane with arrows on a slope, floating in a pale blue sky
+lead: A short round of golf on greens that float among the clouds. You need one finger, a little patience, and a feeling for angles.
+fact: Controls | Drag back to aim, let go to putt
+fact: A run | The nine holes of Meadow Isles
+fact: Score | Up to three stars a hole, 27 in all
+more: poolbreak, hoopflick, swinghook
+## How to play Mini Golf
+Drag back from the ball. The further you pull, the harder you hit, and a dotted line shows where the ball will go and how it comes off the first wall. Let go to putt.
+Finish a hole under par, or in one stroke, for three stars. Par is worth two, and getting the ball in at all is worth one. After ten strokes the hole is over, and so is the run.
+## The nine holes
+- **First Tee** and **Dogleg** are both par 2, to get you started.
+- **Bumper Lane** and **Sand Trap** are par 3. The posts send the ball back, and the sand slows it down.
+- **The Ramp** is a par 2 with a slope that pushes the ball back towards you.
+- **Switchback** is a par 3 with turns.
+- **The Bowl** is a par 2 where the ground leans in from the sides.
+- **Pinball** and **Island Loop** are the two par 3 holes that finish the round.
+The par for all nine is 23 strokes.
+## Tips
+- Use the walls. On a hole with a corner, one bank shot is often better than two careful putts.
+- The ball drops only if it is slow enough. A putt that is too hard rolls straight over the cup.
+- On a slope, aim to the high side and let the hill do the rest.
+- Hit harder than you think out of sand, and softer than you think everywhere else.
+
+=== poolbreak | sport | Pool Break
+short: A game of 8-ball against a friendly beginner.
+desc: How to play Pool Break: 8-ball rules in short, how to aim, shoot and use spin, and simple tips to clear the table against Pip.
+alt: Pool Break: a green pool table seen from above, just after the break
+lead: A full game of 8-ball that fits on a phone. Your opponent in the feed is Pip, The Rookie, who misses often enough to give you a chance.
+fact: Controls | Drag to aim, pull the handle, let go
+fact: A run | One game of 8-ball
+fact: Score | One point for each of your balls, and one more for winning
+more: minigolf, chessclub, hoopflick
+## How to play Pool Break
+Drag on the cloth to aim. The guide line shows which ball you will hit and where that ball will go. Then pull the power handle to the left and let go. A longer pull is a harder shot.
+The small ball on the screen is for spin. Touch it above the centre to make the cue ball follow on, below to make it come back, or at a side to change how it leaves the cushion.
+## 8-ball in one minute
+The first ball potted decides who has the solids (1 to 7) and who has the stripes (9 to 15). Pot one of yours and you shoot again. Once all seven are down, the black 8 wins you the game. Pot the 8 too early and you lose.
+Hit the wrong ball first or pot the cue ball, and it is a foul. The other player may then place the cue ball anywhere on the table.
+## Tips
+- Before each shot, think about where the cue ball will stop. An easy pot that leaves you nothing is a bad shot.
+- Shoot more gently. Balls drop more easily at a low speed, and the cue ball stays under control.
+- Clear the balls that block others first, while you still have several to choose from.
+- When there is nothing to pot, play a soft shot that leaves Pip nothing either.
+
+=== hoopflick | sport | Hoop Flick
+short: Flick the ball at the hoop and set it on fire.
+desc: How to play Hoop Flick: swipe up to shoot, score swishes and catch fire. Targets and times for all six stages, and tips to hit more shots.
+alt: Hoop Flick: a basketball waiting in front of the hoop in a full arena
+lead: Forty seconds, one hoop, and as many balls as you can throw. A calm start and three good shots in a row will take you further than fast hands.
+fact: Controls | Swipe up to shoot
+fact: A run | Up to six stages, one after another
+fact: Score | 2 for a basket, 3 for a swish, double when on fire
+more: minigolf, bigheadsoccer, poolbreak
+## How to play Hoop Flick
+Swipe up from the ball. The direction of your swipe aims the shot, and its speed at the end decides how far the ball flies. You don't have to wait for it to land: up to three balls can be in the air at once.
+A basket is worth 2 points. A swish, where the ball touches nothing but the net, is worth 3. Make three in a row and the ball catches fire, and every basket counts double until you miss.
+## The six stages
+Reach the target before the buzzer and you go on to the next one.
+- **Warm Up:** 24 points in 40 seconds.
+- **Long Range:** 26 points in 40 seconds, from further away.
+- **Side Step:** 24 points in 40 seconds, and the hoop starts to move.
+- **Swing Shift:** 22 points in 40 seconds.
+- **Elevator:** 22 points in 40 seconds.
+- **Showtime:** 20 points in 45 seconds.
+## Tips
+- Find one swipe that works and repeat it. Changing your speed after every miss makes things worse.
+- Once you are on fire, slow down. A miss costs you the double, and that is worth more than one quick shot.
+- When the hoop moves, aim where it will be, not where it is. Shoot just as it turns back.
+- Keep your thumb close to the ball. Short, straight swipes are more exact than long ones.
+
+=== bigheadsoccer | sport | Big Head Soccer
+short: One against one, with giant heads and a very bouncy ball.
+desc: How to play Big Head Soccer: run, jump and kick through three 90-second games. How to fill the power bar and win with headers.
+alt: Big Head Soccer: two players with giant heads fighting for the ball in a full stadium
+lead: Two players, two goals, and heads as big as the rest of them put together. Matches last ninety seconds, and something silly happens in most of them.
+fact: Controls | Arrows to run, plus Jump and Kick
+fact: A run | Up to three games of 90 seconds
+fact: Score | The goals you score
+more: hoopflick, poolbreak, hillclimber
+## How to play Big Head Soccer
+You are Rico, on the left. Hold the arrows to run, press Jump to head the ball and press Kick to swing your boot. You can use two thumbs at the same time. A kick from the ground sends the ball up in an arc, and a kick in the air keeps it low and fast.
+If the score is level after 90 seconds, the next goal wins.
+## The three games
+Your group has three rivals: **Pip Puddle**, then **Bruno Boulder**, then **Kiki Swift**. Each one reads the ball a little better than the last. Win to move on to the next.
+## The power shot
+A bar fills up with time and with every touch of the ball. Even if you do nothing it is full after about twelve seconds. Your next kick is then a flaming shot that flies almost straight and pushes back anyone in its way. Wait until you face the goal, because you only get one.
+## Tips
+- Stay between the ball and your own goal. Most goals go in behind a player who ran too far forward.
+- Use your head. It is the biggest thing on the pitch, and a jump at the right time is both a save and a pass.
+- Kick just before the ball reaches you. The boot has to be moving when they meet.
+- When you are ahead, play long balls into the far corner. Every second they spend there is yours.
+
+=== kingdomguard | plan | Kingdom Guard
+short: Build towers along the road and keep the raiders out.
+desc: How to play Kingdom Guard: spend 260 gold on four kinds of tower and hold Meadow Road for six waves. Tower prices, scoring and tips.
+alt: Kingdom Guard: a winding road between trees leading to a small castle, with empty building spots
+lead: A tower defence game in one short sitting. Six waves come down one winding road, and your castle is at the end of it.
+fact: Controls | Tap a spot to build, tap a tower to upgrade
+fact: A run | Six waves on Meadow Road
+fact: Score | 10 a raider, and 25 for every life left
+more: hauntedkeep, sunnyfarm, chessclub
+## How to play Kingdom Guard
+You start with 260 gold, 20 lives and eight places to build. Tap one and choose a tower. Every raider you stop pays gold, and every one that reaches the gate costs you a life. Tap a tower to upgrade it, twice at most, or to sell it for 60% of what it cost you.
+## The four towers
+- **Archers (70 gold)** shoot fast at one raider at a time.
+- **Guards (80 gold)** step onto the road and hold raiders back.
+- **Wizard (100 gold)** hits harder, and its magic goes through armour.
+- **Bombard (110 gold)** is slow, but its shots hit a whole group.
+## Which one to buy first
+Meadow Road only sends bog slimes and the small, quick dashlings, and neither of them wears armour. That makes Archers the best start: for the price, they do more damage each second than a Wizard does. Add one post of Guards beside a bend and the raiders stay in range for longer.
+## Tips
+- Build beside the bends. A tower on a corner reaches the road twice.
+- Dashlings come with the third and the fifth wave. Keep a fast tower near the gate for them.
+- Tap the war flag to call the next wave early and earn extra gold, but only when the road is empty.
+- There are 52 raiders in all. Stop every one and you finish on 1,020 points.
+
+=== sunnyfarm | plan | Sunny Farm
+short: One busy day on the farm: sow, harvest, feed and deliver.
+desc: How to play Sunny Farm: a two-minute farm day scored in XP. Growing times, what each level opens, and how to fill orders faster.
+alt: Sunny Farm: fields, hens, cows, a bakery and an order board, with a blue delivery truck
+lead: In the feed, a whole farm day takes two minutes. There is always something ready somewhere, and the trick is to be there when it is.
+fact: Controls | Pick a seed, then swipe across the field
+fact: A run | One farm day, two minutes long
+fact: Score | The experience (XP) you earn
+more: mergecafe, kingdomguard, meldrop
+## How to play Sunny Farm
+Choose a seed and swipe across the empty plots to sow them. When the crop is ripe, swipe again to harvest it, and each plot gives you two. On your first day you have 20 coins, six wheat seeds and eight plots.
+Tap the hen house to feed the hens some wheat, and come back for the eggs. Later there are cows that eat corn and give milk, and a bakery that turns what you grow into bread, cookies, pizza and cake.
+When you have everything on an order card, the card turns green. Tap it and the truck takes the goods away, then comes back with coins and XP.
+## What opens when
+- **Level 1:** wheat and hens.
+- **Level 2 (15 XP):** corn, and bread from the bakery.
+- **Level 3 (60 XP):** carrots, cows, cookies and four more plots.
+- **Level 4 (180 XP):** tomatoes and pizza.
+## Growing times
+The clock runs four times faster in the feed. Wheat is ready in about 11 seconds, corn in 23 and carrots in 38. The hens need 10 seconds for their eggs.
+## Tips
+- Never leave a plot empty. Sow again in the same moment that you harvest.
+- Wheat first, and lots of it. The hens, the bread and most of the early orders need it.
+- Send the truck as soon as a card is green. Orders give you XP on top of what the harvest already gave.
+- In the last ten seconds, stop sowing. Collect, deliver and feed instead.
+
+=== hauntedkeep | plan | Haunted Keep
+short: Lock the door, build crossbows and last until dawn.
+desc: How to play Haunted Keep: survive five nights behind one door. Crossbow prices, when to upgrade and when to repair, with the numbers explained.
+alt: Haunted Keep: a dark stone room lit by torches, with a red door and two crossbows
+lead: You are in a torch-lit room with one door, and something is walking down the corridor. You can't fight it yourself. You can only spend your coins well.
+fact: Controls | Tap the floor, a crossbow or the door
+fact: A run | Five nights
+fact: Score | The nights you survive
+more: kingdomguard, sunnyfarm, hoproad
+## How to play Haunted Keep
+You start with 60 coins and earn 3 more every second. Tap a floor tile to build a crossbow, and tap a crossbow to make it stronger. They aim and shoot by themselves.
+Each night one fiend comes to the door and hits it until it falls. The door starts with 100 health. Tap it to repair 40% of it, or, when it is whole, to reinforce it: that adds 60 health for good.
+## What things cost
+- **A new crossbow:** 30 coins, then 12 more each time (42, 54, 66).
+- **An upgrade:** 35 coins for the second star, 70 for the third, and 35 more each time after that.
+- **A repair:** 20 coins, and 5 more each time.
+- **Reinforcing the door:** 60 coins, then 60% more each time.
+Beating a fiend pays you too: 45 coins on the first night, and 15 more every night after that.
+## Build or upgrade?
+A new crossbow does 10 damage a shot. The first upgrade adds only 6, and it costs 35. So your first three crossbows are better value than any upgrade. After that the prices meet, and stronger crossbows start to win.
+## Tips
+- Build close to the door. That is where the fiend stops.
+- Each fiend has about a third more health than the one before, and the last has half as much again. Save for the fifth night.
+- Repair late, not early. A repair gives back 40% of the whole door, so using one on a scratch wastes it.
+- Reinforce in the quiet seconds between two nights, when the door is whole.
+
+=== mergecafe | plan | Merge Café
+short: Merge treats into better ones and serve your animal guests.
+desc: How to play Merge Café: tap, merge and serve four customers before closing time. The fruit and bakery chains, energy, and tips for day one.
+alt: Merge Café: a board with cherries, apples and an ice cream, and a sheep and a pig waiting to be served
+lead: A small café with very patient animals and a rather messy counter. Put two of the same thing together, and they become something better.
+fact: Controls | Tap or drag an item, then its twin
+fact: A run | One day: four customers in 260 seconds
+fact: Score | The customers you serve
+more: sunnyfarm, crownswap, meldrop
+## How to play Merge Café
+Tap the fruit crate or the oven and a new item lands on the board. It costs one energy. Drag an item onto another one of the same kind and they become the next item in the chain. On a phone you can also tap an item to pick it up, then tap where it should go.
+Three customers wait at the top, and each one shows what they want. Drag the item to their card, they pay, and the next one comes in.
+## The two chains of day one
+- **Fruit:** cherry, strawberry, apple, orange, pineapple, watermelon.
+- **Bakery:** cookie, donut, ice cream, cake.
+On the first day, customers only ask for the second or third item in a chain. You never need to go higher than an apple or an ice cream.
+## Energy
+You have 40 energy, and one point comes back every 15 seconds. A strawberry takes two cherries and an apple takes four, so 40 is enough for the whole day if you only make what is on the cards. If you run out, 30 coins buy you 10 more.
+## Tips
+- Read all three cards first. If two customers want fruit, leave the oven alone.
+- Merge next to a wooden crate to open it. That gives you more room, and there is a free item inside.
+- Keep the middle of the board clear. New items land in the nearest free place.
+- Sell what nobody wants. Drag it to the bin for a few coins.

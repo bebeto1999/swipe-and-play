@@ -37,6 +37,18 @@
         "--strictPort"
       ],
       "port": 5176
+    },
+    {
+      "name": "site",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "infra/sholagames-site-build/serve.ps1"
+      ],
+      "port": 8090
     }
   ]
 }
