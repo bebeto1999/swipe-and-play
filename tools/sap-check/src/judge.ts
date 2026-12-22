@@ -192,7 +192,7 @@ export function judgeVertical(o: Observations): CheckResult {
   if (declared) {
     const pans = o.swipe !== null && o.vertical.feedScrolled >= BUDGET.feedMovedPx;
     return result('vertical', 'pass', 'plays in drag mode (handleMode: true): the game says it uses up and down drags', [
-      'while it plays the feed holds still and every touch is the game’s; the player moves on with the feed’s Skip button, in the top band (keep the top 64 px free of buttons: SAP.safeArea())',
+      'while it plays the feed holds still and every touch is the game’s; the player moves on with the feed’s Skip tab, on the right edge a little below the middle (keep the top 64 px free of buttons: SAP.safeArea(); keep small buttons away from the tab, 52 by 60 px centred at 62% of the height)',
       ...(pans ? [`a vertical swipe over it still moved the page (${o.vertical.feedScrolled} px): set touch-action: none on the page (SAP.ready does it from SDK 1.1.0) so the browser never takes a drag from the game`] : []),
       ...note,
     ]);

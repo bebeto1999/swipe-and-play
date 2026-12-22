@@ -165,11 +165,11 @@ describe('(f) vertical swipes', () => {
   it('a game that declares drag mode passes (a normal choice since 2026-12-22), with advice when its page still pans', () => {
     const vertical = observed().vertical;
     const said = [{ data: { type: 'sap:ready', needsVerticalInput: true }, origin: 'null', at: T0 }];
-    // It keeps the gesture, as a drag game should: in order, tagged, told where the Skip button is.
+    // It keeps the gesture, as a drag game should: in order, tagged, told where the Skip tab is.
     const kept = judgeVertical(observed({ messages: said, vertical: { ...vertical, feedScrolled: 0, touchAction: { target: 'html', values: ['none'], panY: false } } }));
     expect(kept.status).toBe('pass');
     expect(kept.summary).toContain('handleMode: true');
-    expect(kept.details.join('\n')).toContain('Skip button');
+    expect(kept.details.join('\n')).toContain('Skip tab, on the right edge');
     expect(kept.details.join('\n')).not.toContain('still moved the page');
     // It declares it, yet a swipe over it pans the page (an older SDK, the raw protocol): the browser would take its drags.
     const pans = judgeVertical(observed({ messages: said }));

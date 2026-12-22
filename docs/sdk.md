@@ -148,6 +148,7 @@ The SDK is a convenience over the platform's bridge (`packages/engine/src/bridge
 
 ## Versions
 
+- **A note on 1.1.0's own comments**: the comments inside `sap-sdk.js` and `sap-sdk.d.ts` still say the Skip button sits "in the top band". It moved to the right edge the same day (this page and the guide are right); the file is left byte for byte as released, since the review compares every game's copy with it, and the comments are corrected with the next SDK version.
 - **1.1.0** (2026-12-22): drag mode is a normal choice. `SAP.ready({needsVerticalInput: true})` also sets `touch-action: none` on the page; `SAP.safeArea()` keeps the top band only (the 48 px strip on the right, for the old edge handle, is gone: the feed's Skip tab is 52×60 px on that edge, centred at 62% of the height); the file's first line names the public guide. No message changed: a build on 1.0.0 keeps working.
 - **1.0.0** (step 40): the first version.
 
