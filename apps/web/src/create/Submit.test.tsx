@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { storedZip } from '@sap/shared';
+import { PREVIEW_MUSIC } from '@sap/shared/preview';
 import { Create } from './Create';
 import { SUBMIT_COPY, type SendResult, type SubmissionItem, type SubmissionsApi } from './submissions';
 import { Submit } from './Submit';
@@ -154,9 +155,47 @@ describe('the upload (step 41: accounts of 16 and over)', () => {
     }
   });
 
+  it('offers our six songs for the card (2026-12-22): one or none, sent with the note', async () => {
+    await open(fakeApi());
+    const song = within(screen.getAllByTestId('submit-field').find((field) => field.getAttribute('data-field') === 'song')!);
+    const names = song.getAllByRole('button').map((b) => b.textContent);
+    expect(names).toEqual(PREVIEW_MUSIC.map((track) => track.name));
+    const pressed = () => song.queryAllByRole('button', { pressed: true }).map((b) => b.textContent);
+    expect(pressed(), 'none picked: we pick one').toEqual([]);
+    fireEvent.click(song.getByRole('button', { name: names[1]! }));
+    fireEvent.click(song.getByRole('button', { name: names[2]! }));
+    expect(pressed()).toEqual([names[2]]);
+    fireEvent.click(song.getByRole('button', { name: names[2]! }));
+    expect(pressed(), 'tapped again: none').toEqual([]);
+  });
+
+  it('plays the picked song before sending; another song or a second tap stops it', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+    await open(fakeApi());
+    expect(screen.queryByTestId('submit-song-listen'), 'no song picked: nothing to hear').toBeNull();
+    const song = within(screen.getAllByTestId('submit-field').find((field) => field.getAttribute('data-field') === 'song')!);
+    const [first, second] = PREVIEW_MUSIC;
+    fireEvent.click(song.getByRole('button', { name: first!.name }));
+    const listen = () => screen.getByTestId('submit-song-listen');
+    expect(listen().textContent).toBe(`Listen to ${first!.name}`);
+    fireEvent.click(listen());
+    expect((play.mock.contexts[0] as HTMLAudioElement).src).toMatch(new RegExp(`/${first!.file.split('/').pop()}$`));
+    expect(listen().textContent).toBe('Stop');
+    fireEvent.click(song.getByRole('button', { name: second!.name }));
+    expect(pause).toHaveBeenCalledTimes(1);
+    expect(listen().textContent).toBe(`Listen to ${second!.name}`);
+    fireEvent.click(listen());
+    fireEvent.click(listen());
+    expect(pause).toHaveBeenCalledTimes(2);
+    expect(listen().textContent).toBe(`Listen to ${second!.name}`);
+  });
+
   it('allows three moods at most', async () => {
     await open(fakeApi());
-    for (const name of ['Chill', 'Aim', 'Silly', 'Rhythm']) fireEvent.click(screen.getByRole('button', { name }));
+    // Within the moods: 2026-12-22, one of the songs is named Chill too.
+    const moods = within(screen.getAllByTestId('submit-field').find((field) => field.getAttribute('data-field') === 'moods')!);
+    for (const name of ['Chill', 'Aim', 'Silly', 'Rhythm']) fireEvent.click(moods.getByRole('button', { name }));
     expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual(['Chill', 'Aim', 'Silly']);
     expect(screen.getByRole('button', { name: 'Rhythm' }).getAttribute('aria-disabled')).toBe('true');
   });

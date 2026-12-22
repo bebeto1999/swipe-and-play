@@ -263,7 +263,7 @@ function GameRows({ games, onPlay, testId = 'home-search-games' }: { games: read
   return (
     <ul className="home-search__list" role="list" data-testid={testId}>
       {games.map((entry) => {
-        const picture = entry.poster ? mediaKeyUrl(entry.poster) : pictureUrls(entry)[0];
+        const picture = entry.poster && !entry.cover ? mediaKeyUrl(entry.poster) : pictureUrls(entry)[0];
         return (
           <li key={entry.id} className="search-row">
             <button type="button" className="search-row__main" onClick={() => onPlay(entry)} data-game={entry.id}>

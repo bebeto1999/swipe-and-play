@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { HOUSE_HANDLE } from '@sap/shared';
+import { utcToday } from './trial';
 import { EVENT_MAX_BYTES, eventBytes, tasteCode, tasteOfCode, validateEvent } from '@sap/shared';
 import type { KeyValueStore } from '../identity/guest';
 import { SEEN_KEY } from '../events/visits';
 import { TEST_WHO, named, testTracker } from '../test/events';
 import { GAME_PARAM as FEED_GAME_PARAM } from './Feed';
-import { HAND_ALGO, NON_PERSONALIZED, PERSONALIZED, SHUFFLE_ALGO, catalogHash, orderFeed, retasteOrder, type OrderEntry } from './order';
+import { HAND_ALGO, NON_PERSONALIZED, PERSONALIZED, HOUSE_NEW_MAX, SHUFFLE_ALGO, catalogHash, houseNews, orderFeed, retasteOrder, type OrderEntry } from './order';
 import { FEED_SESSION_KEY, GAME_PARAM, applyPlan, feedOrderData, navigationKind, modeFor, planFeed, planWithMode, planWithTaste, randomSeed, readFeedSession, saveFeedTasteAt, trackFeedOrder, type FeedPlan, type PlanOptions } from './session';
 
 // The session's plan (step 17): the seed drawn once per tab session and kept across reloads, the
@@ -36,7 +38,7 @@ describe('session: the plan for an app open', () => {
     const plan = planner();
     const tab = memory();
     const first = plan(tab);
-    expect(first, 'step 32: personalized unless the player turned it off').toEqual({ algo: SHUFFLE_ALGO, mode: PERSONALIZED, seed: 1111, seen: [], stats: null });
+    expect(first, 'step 32: personalized unless the player turned it off').toEqual({ algo: SHUFFLE_ALGO, mode: PERSONALIZED, day: utcToday(), seed: 1111, seen: [], stats: null });
     expect(readFeedSession(tab), '2026-12-09: without Supabase the session decides no records at once').toEqual({ seed: 1111, seen: [], stats: null });
     expect(plan(tab, { navigation: 'reload' }).seed, 'a reload keeps the seed').toBe(1111);
     expect(plan(tab, { navigation: 'back_forward' }).seed, 'Back into the app keeps it').toBe(1111);
@@ -261,5 +263,63 @@ describe('session: the mood card’s answer after a few cards (v1.1 step 5)', ()
     expect(planner()(memory()).tasteAt).toBeUndefined();
     session.setItem(FEED_SESSION_KEY, JSON.stringify({ seed: 1, seen: [], tasteAt: -2 }));
     expect(readFeedSession(session), 'an unreadable place is dropped').toEqual({ seed: 1, seen: [] });
+  });
+});
+
+describe('a new game by Swipe And Play is shown to everyone (2026-12-22)', () => {
+  const DAY = '2026-12-22';
+  const fresh = (id: string, added: string, extra: Partial<OrderEntry> = {}): OrderEntry => ({ id, template: 'html5', source: 'submitted', studio: true, creatorHandle: HOUSE_HANDLE, added, ...extra });
+  const NEWS = [fresh('u-new', '2026-12-21'), fresh('u-old', '2026-12-01'), fresh('u-player', '2026-12-22', { creatorHandle: 'ana_plays' })];
+  const ALL = [...GAMES, ...NEWS];
+  const ids = (games: readonly OrderEntry[]) => games.map((game) => game.id);
+  const plan = (extra: Partial<FeedPlan> = {}): FeedPlan => ({ algo: SHUFFLE_ALGO, mode: PERSONALIZED, seed: 123, seen: [], day: DAY, ...extra });
+
+  it('leads the feed for a new player, a returning one and a feed that is not personalized; every game still comes once', () => {
+    for (const each of [plan(), plan({ seen: ids(GAMES) }), plan({ mode: NON_PERSONALIZED, seen: ['u-new'] })]) {
+      const order = applyPlan(ALL, each);
+      expect(order[0]?.id).toBe('u-new');
+      expect(ids(order).sort()).toEqual(ids(ALL).sort());
+    }
+  });
+
+  it('the rest keep the order they have without it; met in an earlier session, it has its ordinary place again', () => {
+    const without = ALL.filter((game) => game.id !== 'u-new');
+    expect(ids(applyPlan(ALL, plan())).slice(1)).toEqual(ids(applyPlan(without, plan())));
+    const met = applyPlan(ALL, plan({ seen: ['u-new'] }));
+    expect(met[0]?.id).not.toBe('u-new');
+    expect(ids(met)).toEqual(ids(orderFeed(ALL, { seed: 123, isNewPlayer: true, seen: ['u-new'] })));
+  });
+
+  it('a link’s game stays first, the new one right after it; a link to the new one puts it first, once', () => {
+    expect(ids(applyPlan(ALL, plan({ first: 'b2' }))).slice(0, 2)).toEqual(['b2', 'u-new']);
+    const linked = ids(applyPlan(ALL, plan({ first: 'u-new' })));
+    expect(linked[0]).toBe('u-new');
+    expect(linked.filter((id) => id === 'u-new')).toHaveLength(1);
+  });
+
+  it('the cards already dealt never move when the mood card is answered', () => {
+    const TAGS = ALL.map((game, i): OrderEntry => ({ ...game, tags: i % 2 ? ['aim'] : ['chill'] }));
+    const before = applyPlan(TAGS, plan());
+    for (const at of [1, 2, 3, 4]) {
+      const after = applyPlan(TAGS, planWithTaste(plan(), { moods: ['aim'], time: 'couple' } as never, at));
+      expect(ids(after).slice(0, at), `after ${at}`).toEqual(ids(before).slice(0, at));
+      expect(ids(after).sort()).toEqual(ids(TAGS).sort());
+    }
+  });
+
+  it('only the house account’s, for 14 days, the newest first and a few at once; never a remix or a game without a day', () => {
+    expect(ids(houseNews(ALL, DAY))).toEqual(['u-new']);
+    expect(ids(houseNews(ALL, '2027-01-03'))).toEqual(['u-new']);
+    expect(houseNews(ALL, '2027-01-04')).toEqual([]);
+    expect(ids(houseNews([fresh('u-tomorrow', '2026-12-23')], DAY)), 'a clock a little behind').toEqual(['u-tomorrow']);
+    expect(houseNews([fresh('u-later', '2026-12-24')], DAY)).toEqual([]);
+    const many = ['2026-12-18', '2026-12-20', '2026-12-19', '2026-12-21', '2026-12-17'].map((day, i) => fresh(`u-${i}`, day));
+    expect(ids(houseNews(many, DAY))).toEqual(['u-3', 'u-1', 'u-2']);
+    expect(houseNews(many, DAY)).toHaveLength(HOUSE_NEW_MAX);
+    expect(houseNews([{ id: 'h', template: 'html5', creatorHandle: HOUSE_HANDLE }, fresh('u-r', DAY, { remix: { of: 'a1', inFeed: true } as never })], DAY)).toEqual([]);
+  });
+
+  it('the hand order stays the hand order', () => {
+    expect(ids(applyPlan(ALL, plan({ algo: HAND_ALGO })))).toEqual(ids(ALL));
   });
 });

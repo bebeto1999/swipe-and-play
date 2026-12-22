@@ -16,7 +16,7 @@ import { EXAMPLES } from '@sap/mminer/examples';
 import { repoInputs } from './inputs';
 import { readSettings } from './main';
 import { PERSON_AT, photoScreen, r2Bucket, readFinished, readJob, readListing, showsPerson, supabaseJobs, workersAiScreen, type FinishedReview, type GameFields, type Job } from './services';
-import { GAME_FILE_CACHE_CONTROL, gameFields, reviewOne, run, type WorkerDeps } from './worker';
+import { GAME_FILE_CACHE_CONTROL, OPTIONAL_GAME_FIELDS, gameFields, reviewOne, run, type WorkerDeps } from './worker';
 import { READINESS_IDS } from '@sap/mminer/export/readiness';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -113,6 +113,14 @@ describe('the review job', () => {
     expect(older.deleted).toEqual([]);
     expect(older.logs.some((line) => line.includes('without it'))).toBe(true);
   }, 60_000);
+
+  it('sends the song its creator picked (2026-12-22: games.preview_song), never one we do not have', () => {
+    const listing = { id: 'x', title: 'Sky Hop', length: 'short', moods: ['chill'], category: 'runner', needsVerticalInput: false, engine: 'mMiner', sdk: '1' } as const;
+    const fields = { title: 'Sky Hop', moods: ['chill'], length: 'short', category: 'runner', handleMode: false };
+    expect(gameFields('Sky Hop', { ...listing, moods: ['chill'], song: 'retro' })).toEqual({ ...fields, song: 'retro' });
+    expect(gameFields('Sky Hop', { ...listing, moods: ['chill'], song: 'my-own.mp3' as never })).toEqual(fields);
+    expect(OPTIONAL_GAME_FIELDS, 'a database without the column yet: the game goes up without it').toContain('song');
+  });
 
   it('sends the description with the row when the game has one (2026-12-09: games.description)', async () => {
     const listing = { id: 'x', title: 'Sky Hop', length: 'short', moods: ['chill'], category: 'runner', needsVerticalInput: false, engine: 'mMiner', sdk: '1' } as const;

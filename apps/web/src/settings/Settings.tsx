@@ -55,7 +55,7 @@ export const BACK_TO_PROFILE_FROM_SETTINGS = 'Back to your profile';
 /** One switch's words: its name and the line under it. */
 export const SETTING_TEXT: Readonly<Record<SettingName, { group: string; name: string; line: string }>> = {
   personalized: { group: 'Playing', name: 'Personalized feed', line: 'Uses your mood picks and the games you’ve seen on this device. Off, you get the same shuffle as everyone.' },
-  sound: { group: 'Playing', name: 'Game sound', line: 'Sound effects in every game. Off, games play silently.' },
+  sound: { group: 'Playing', name: 'Game sound', line: 'In games, previews and stories. Off, everything plays silently.' },
   reduceMotion: { group: 'Playing', name: 'Reduce motion', line: 'Stops the app’s own animations and smooth scrolling.' },
   // Part 5b: previews wait for a tap.
   saveData: { group: 'Playing', name: 'Save data', line: 'Game previews show a still picture until you tap them. Starts on when your connection is slow or saving data.' },

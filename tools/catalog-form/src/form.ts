@@ -56,6 +56,9 @@ export interface CatalogIndexEntry {
   handleMode?: boolean;
   /** A third-party build's page on the game origin (step 21), root-relative. */
   build?: string;
+  /** 2026-12-22: the UTC day it went live, and the song under its preview (`definitions.ts`). */
+  added?: string;
+  song?: string;
 }
 
 export interface CatalogIndex {
@@ -155,6 +158,8 @@ export function buildExternal(def: ExternalDefinition): { entry: ThirdPartyGame;
     build: def.build,
     preview,
     ...(def.handleMode ? { handleMode: true } : {}),
+    ...(def.added ? { added: def.added } : {}),
+    ...(def.song ? { song: def.song } : {}),
   };
   const checked = validateEntry(entry);
   if (!checked.ok) throw new CatalogFormError(`is not a valid ${def.source} entry:\n${describeIssues(checked.issues)}`, def.id);
@@ -179,6 +184,8 @@ function externalIndexEntry(entry: ThirdPartyGame, creatorHandle?: string): Cata
     build: entry.build,
     ...(entry.preview ? { preview: entry.preview } : {}),
     ...(entry.handleMode ? { handleMode: true } : {}),
+    ...(entry.added ? { added: entry.added } : {}),
+    ...(entry.song ? { song: entry.song } : {}),
   };
 }
 

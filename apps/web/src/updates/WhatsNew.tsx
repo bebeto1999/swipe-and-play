@@ -76,9 +76,11 @@ export function WhatsNew({ updates, onClose }: WhatsNewProps) {
             </article>
           ))}
         </div>
-        <button ref={ok} type="button" className="btn btn--primary whats-new__ok" data-testid="whats-new-ok" onClick={() => close.current()}>
-          {WHATS_NEW_OK}
-        </button>
+        <div className="whats-new__foot">
+          <button ref={ok} type="button" className="btn btn--primary whats-new__ok" data-testid="whats-new-ok" onClick={() => close.current()}>
+            {WHATS_NEW_OK}
+          </button>
+        </div>
       </section>
     </div>
   );

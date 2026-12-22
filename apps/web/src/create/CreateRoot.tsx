@@ -6,6 +6,8 @@ import { pictureUrls, type CatalogEntry } from '../catalog/catalog';
 import { remixUrl } from '../catalog/remix';
 import { creatorLabel } from '../social/CreatorLine';
 import type { GameActions } from './gameActions';
+import type { GameLooks } from './gameLooks';
+import type { SubmitAccess } from './submissions';
 import type { ReactionsSource } from './reactions';
 import { createUrl } from './route';
 import { SUBMIT_COPY } from './submissions';
@@ -54,6 +56,9 @@ export interface CreateRootProps {
   reactions?: ReactionsSource | null;
   /** 2026-12-16: Hide, Show again and Delete on each of Your games' cards; none: the cards show no actions. */
   gameActions?: GameActions | null;
+  /** 2026-12-22: each game's own screenshot, on Your games' cards, and who may add one; none: no pictures there. */
+  gameLooks?: GameLooks | null;
+  coverAccess?: SubmitAccess;
   /**
    * Remix, rethought (2026-12-16): games the player liked that can be remixed, newest like first (at most `LIKED_MAX`), for
    * "Remix a game you liked" (an account's); none or empty: the section is left out.
@@ -75,7 +80,7 @@ const inPlace = (event: MouseEvent, act: () => void) => {
 /** How many liked games "Remix a game you liked" shows. */
 export const LIKED_MAX = 6;
 
-export function CreateRoot({ backLabel, onBack, onSubmit, maker = 'guest', onSignIn, reactions = null, gameActions = null, liked = [] }: CreateRootProps) {
+export function CreateRoot({ backLabel, onBack, onSubmit, maker = 'guest', onSignIn, reactions = null, gameActions = null, gameLooks = null, coverAccess = 'unknown', liked = [] }: CreateRootProps) {
   const likedId = useId();
   const titleId = useId();
   const submitId = useId();
@@ -155,7 +160,7 @@ export function CreateRoot({ backLabel, onBack, onSubmit, maker = 'guest', onSig
           {/* The polish plan, point 4: an account's games, how players react and what to try next. */}
           {/* The polish plan, point 5 (2026-12-09): this week's challenge, for everyone (WeeklyChallenge.tsx). */}
           <WeeklyChallenge />
-          {maker === 'account' && reactions ? <YourGames source={reactions} actions={gameActions} /> : null}
+          {maker === 'account' && reactions ? <YourGames source={reactions} actions={gameActions} looks={gameLooks} coverAccess={coverAccess} /> : null}
           {/* Step 41: a game made elsewhere (an HTML5 build) is uploaded from Submit a game, which also lists where every submission stands. */}
           <section className="create__elsewhere" aria-labelledby={submitId}>
             <h3 className="create__section-title" id={submitId}>

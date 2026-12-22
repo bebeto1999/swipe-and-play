@@ -1,6 +1,18 @@
 /* What's new (updates/WhatsNew.tsx; the owner, 2026-12-22): the update notice, a sheet at the first open after an update.
    The head over the updates (each: its day in muted small type, a head in Manrope 800, its lines as a list with cyan
    dots), the one coral action Got it across the foot, and a round glass close in the panel's top right corner. */
+/* The foot carries the panel's bottom padding: Got it stays in view while a long list scrolls under it (2026-12-22). */
+.whats-new.sheet__panel {
+  padding-bottom: 0;
+}
+
+.whats-new__foot {
+  position: sticky;
+  bottom: 0;
+  padding: var(--space-sm) 0 calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
+  background: var(--color-sheet);
+}
+
 .whats-new__title {
   /* Room for the close corner. */
   padding-right: calc(44px + var(--space-xs));
@@ -67,5 +79,4 @@
 
 .whats-new__ok {
   width: 100%;
-  margin-top: var(--space-md);
 }

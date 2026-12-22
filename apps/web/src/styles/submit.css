@@ -156,6 +156,11 @@
   padding: 0 var(--space-md) 0 var(--space-sm);
 }
 
+/* Hear the picked song: its own row under the six. */
+.submit__listen {
+  justify-self: start;
+}
+
 .submit__file-name {
   min-width: 0;
   color: var(--color-text-2);

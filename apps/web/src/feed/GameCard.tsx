@@ -6,7 +6,9 @@ import { trackAd, useAds, type Ads } from '../ads/ads';
 import type { AdResult } from '../ads/provider';
 import { previewUrl, type CatalogEntry, type CatalogPreview } from '../catalog/catalog';
 import { mediaCrossOrigin, mediaKeyUrl } from '../media/media';
-import { PreviewMedia, type PreviewFailure } from '../media/PreviewMedia';
+import { PreviewMedia, PreviewSoundButton, type PreviewFailure } from '../media/PreviewMedia';
+import { previewSongOf, usePreviewSong } from '../media/previewSong';
+import { usePreviewSound } from '../media/previewSound';
 import { appEvents } from '../events/app';
 import { createScoreReporter } from '../events/score';
 import type { Tracker } from '../events/track';
@@ -101,7 +103,7 @@ export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
  * to the perf ring as `preview-watch` (step 16 lifts it to events). Part 5b (2026-12-09): the data hint is the player's
  * Save data setting (`settings/prefs.ts`, which starts from the connection's word), and a Studio game with its creator's
  * preview video (`entry.previewVideo`, `entry.poster`: bucket keys) plays it the way a clip plays, in `PreviewMedia`: the
- * poster first, muted and looping while the card is active, with its small sound toggle, the host HELD until Play; under
+ * poster first, looping while the card is active, with sound when the Sound setting is on (2026-12-22) and its small sound toggle, the host HELD until Play; under
  * Save data or less motion the poster and a "Play preview" pill until tapped. Its failures fall back as a clip's do.
  *
  * Step 22: every catalog game has a clip recorded from real play, in two encodings. The video offers
@@ -741,6 +743,10 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   // Part 5b: the creator preview's box, from the first paint of an active or warm card until the game has drawn over it (a
   // failed one is gone: the live preview or the poster stands in, as for a clip).
   const creatorShown = creatorVideo !== undefined && clipFailed === null && kind !== 'live' && (active || warm) && phase !== 'error' && !(mode === 'play' && revealed);
+  // 2026-12-22: a preview without its own sound (a house clip, the game's own silent preview) plays over a song: while the
+  // card is the one on screen with nothing over it, until Play. Not where previews wait for a tap (Save data, less motion).
+  const songPreview = active && (phase === 'preview' || (phase === 'loading' && kind === 'clip')) && mode === 'preview' && !previewStill && !creatorShown && (kind === 'clip' || kind === 'live');
+  usePreviewSong(songPreview ? previewSongOf(entry) : null, songPreview && !paused, usePreviewSound());
   const onCreatorFail = useCallback((reason: PreviewFailure) => setClipFailed((failed) => failed ?? reason), []);
 
   /** The clip's length for the watch ratio: the file's own when known, else what the catalog says. */
@@ -1342,10 +1348,18 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
             title={entry.title}
             still={previewStill && !previewAsked}
             quiet={mode === 'play' || hidden}
+            silent={paused}
             posterLoading={active || warm ? 'eager' : 'lazy'}
             onAsk={() => setPreviewAsked(true)}
             onFail={onCreatorFail}
           />
+        ) : null}
+        {songPreview ? (
+          <div className="card__preview">
+            <div className="preview-media__controls">
+              <PreviewSoundButton title={entry.title} />
+            </div>
+          </div>
         ) : null}
         {phase === 'loading' && !posterUrl && kind !== 'clip' && !creatorShown ? (
           <div className="card__cover" aria-hidden="true">

@@ -13,8 +13,8 @@ import type { MomentView } from './momentSource';
 /**
  * Part 6: the "Moments" tab on a player's page (their own profile and anyone's creator page): their live moments, newest
  * first, as a grid of posters three a row (`player_moments`, which leaves out what the viewer reported; this device's
- * reports leave at once too). A tap opens the moment in a sheet, drawn as Home's post (the video plays there, muted until
- * tapped; Save data: the poster until tapped), with Play, Like, Share, and Delete on the player's own.
+ * reports leave at once too). A tap opens the moment in a sheet, drawn as Home's post (the video plays there with its
+ * sound; Save data: the poster until tapped), with Play, Like, Share, and Delete on the player's own.
  */
 export const MOMENTS_TAB = 'Moments';
 export const MOMENTS_EMPTY_OWN = 'Share a great run and it shows here.';

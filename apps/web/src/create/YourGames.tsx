@@ -1,5 +1,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { BarsIcon, BinIcon, ClockIcon, FeedIcon, HiddenIcon, StarIcon } from '../feed/icons';
+import { GameCover } from './GameCover';
+import { COVER_COPY, type GameLook, type GameLooks, type LooksByGame } from './gameLooks';
+import type { SubmitAccess } from './submissions';
 import { GAME_ACTIONS_COPY, type ActionProblem, type GameActions } from './gameActions';
 import { STATUS_COPY, YOUR_GAMES_COPY, adviceFor, numberLines, type Advice, type GameReactions, type ReactionStatus, type Reactions, type ReactionsSource, type TypicalRates } from './reactions';
 import '../styles/your-games.css';
@@ -15,6 +18,8 @@ import '../styles/your-games.css';
  * feed) or Show again (a game they hid), and Delete, which asks once, in plain words, that it cannot be undone. A game a
  * report holds or the owner took down offers Delete alone. A hidden game says so under its tag; a deleted one leaves the
  * list, and a line says it went.
+ * 2026-12-22 (`GameCover.tsx`): with `looks`, each card starts with the picture players see on the creator's page, and Add
+ * a screenshot; for players of 16 and over (`coverAccess`, the photo rule), a younger one is told when it opens.
  */
 type State = { status: 'loading' } | { status: 'ready'; answer: Reactions } | { status: 'failed' } | { status: 'missing' };
 
@@ -22,15 +27,31 @@ export interface YourGamesProps {
   source: ReactionsSource;
   /** 2026-12-16: Hide, Show again and Delete on each card; none: the cards show no actions. */
   actions?: GameActions | null;
+  /** 2026-12-22: each game's screenshot; none: the cards show no picture. */
+  looks?: GameLooks | null;
+  /** Who may add a screenshot: the upload rule (16 and over). */
+  coverAccess?: SubmitAccess;
 }
 
-export function YourGames({ source, actions = null }: YourGamesProps) {
+export function YourGames({ source, actions = null, looks = null, coverAccess = 'unknown' }: YourGamesProps) {
   const headId = useId();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   // A game that left the list (deleted, or found gone): the line that says so, focused so a screen reader hears it.
   const [notice, setNotice] = useState<string | null>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
+  // The screenshots come on their own: the numbers never wait for them, and without them the cards are as before.
+  const [pictures, setPictures] = useState<LooksByGame | null>(null);
+  useEffect(() => {
+    if (!looks) return;
+    let live = true;
+    void looks.load().then((found) => {
+      if (live) setPictures(found);
+    });
+    return () => {
+      live = false;
+    };
+  }, [looks, attempt]);
 
   useEffect(() => {
     let live = true;
@@ -62,6 +83,8 @@ export function YourGames({ source, actions = null }: YourGamesProps) {
       return { status: 'ready', answer: { ...now.answer, games } };
     });
   const leave = (game: GameReactions, line: string) => {
+    const cover = pictures?.get(game.game)?.cover;
+    if (cover && looks) void looks.forget(cover);
     update(game.game, 'gone');
     setNotice(line);
   };
@@ -108,6 +131,10 @@ export function YourGames({ source, actions = null }: YourGamesProps) {
               typical={answer.typical}
               minPlayers={answer.minPlayers}
               actions={actions}
+              look={pictures && (pictures.get(game.game) ?? { cover: null, picture: null })}
+              looks={looks}
+              coverAccess={coverAccess}
+              onCover={(cover) => setPictures((now) => new Map(now ?? []).set(game.game, { picture: now?.get(game.game)?.picture ?? null, cover }))}
               onStatus={(status) => {
                 setNotice(null);
                 update(game.game, status);
@@ -127,12 +154,16 @@ interface GameCardProps {
   typical: TypicalRates;
   minPlayers: number;
   actions: GameActions | null;
+  look: GameLook | null;
+  looks: GameLooks | null;
+  coverAccess: SubmitAccess;
+  onCover: (cover: string | null) => void;
   onStatus: (status: ReactionStatus) => void;
   onDeleted: () => void;
   onGone: () => void;
 }
 
-function GameCard({ game, typical, minPlayers, actions, onStatus, onDeleted, onGone }: GameCardProps) {
+function GameCard({ game, typical, minPlayers, actions, look, looks, coverAccess, onCover, onStatus, onDeleted, onGone }: GameCardProps) {
   const status = game.status === 'published' ? null : STATUS_COPY[game.status];
   const advice = adviceFor(game, typical, minPlayers);
   return (
@@ -148,6 +179,8 @@ function GameCard({ game, typical, minPlayers, actions, onStatus, onDeleted, onG
         ) : null}
       </div>
       {status ? <p className="your-games__status-line">{status.line}</p> : null}
+      {looks && look && coverAccess === 'allowed' && (game.status === 'published' || game.status === 'private' || look.cover) ? <GameCover game={game.game} title={game.title} look={look} looks={looks} onCover={onCover} onGone={onGone} /> : null}
+      {looks && look && coverAccess === 'teen' ? <p className="your-games__cover-line" data-testid="your-game-cover-teen">{COVER_COPY.teen}</p> : null}
       <dl className="your-games__numbers">
         {numberLines(game, typical).map((line) => (
           <div key={line.id} className="your-games__number" data-testid="your-game-number" data-number={line.id}>
@@ -174,7 +207,7 @@ function GameCard({ game, typical, minPlayers, actions, onStatus, onDeleted, onG
 type Busy = 'hide' | 'show' | 'delete' | null;
 
 /** Hide or Show again, and Delete with its one question; a problem line when one did not work. */
-function CardActions({ game, actions, onStatus, onDeleted, onGone }: Omit<GameCardProps, 'typical' | 'minPlayers' | 'actions'> & { actions: GameActions }) {
+function CardActions({ game, actions, onStatus, onDeleted, onGone }: Pick<GameCardProps, 'game' | 'onStatus' | 'onDeleted' | 'onGone'> & { actions: GameActions }) {
   const confirmId = useId();
   const [busy, setBusy] = useState<Busy>(null);
   const [confirming, setConfirming] = useState(false);

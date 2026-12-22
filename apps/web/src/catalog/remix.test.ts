@@ -56,8 +56,10 @@ describe('which games can be remixed', () => {
 
 describe('a remix on its catalog entry', () => {
   it('the row’s remix columns are read first (an older database is asked without them)', () => {
-    expect(STUDIO_GAMES_COLUMN_STEPS[0]).toMatch(/, remix_of, remix_root, remix, remix_in_feed$/);
-    expect(STUDIO_GAMES_COLUMN_STEPS[1]).not.toMatch(/remix/);
+    // 2026-12-22: the screenshot and the song first, then as before.
+    expect(STUDIO_GAMES_COLUMN_STEPS[0]).toMatch(/, remix_of, remix_root, remix, remix_in_feed, cover, preview_song$/);
+    expect(STUDIO_GAMES_COLUMN_STEPS[1]).toMatch(/, remix_of, remix_root, remix, remix_in_feed$/);
+    expect(STUDIO_GAMES_COLUMN_STEPS[2]).not.toMatch(/remix/);
   });
 
   it('a remix row reads with its additions; a game that is not one carries none; a bad remix is dropped, the game kept', () => {

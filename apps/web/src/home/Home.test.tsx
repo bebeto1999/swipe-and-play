@@ -112,6 +112,22 @@ describe('Home (part 4a): the posts', () => {
     expect(screen.queryByTestId('home-more')).toBeNull();
   });
 
+  it('2026-12-22: a new game by Swipe And Play leads Home for everyone under its own heading, once, until they have met it', async () => {
+    const fresh = studio('u-new', 'Brand New', HOUSE_HANDLE, '2026-12-08');
+    const games = [...GAMES, fresh];
+    const plan = { algo: 'shuffle-v1' as const, mode: 'personalized' as const, seed: 7, seen: [] as string[], day: '2026-12-09' };
+    const source = stubSource({ page: vi.fn(async (): Promise<HomePage> => ({ posts: [...posts.slice(0, 4), { game: 'u-new', why: 'recent', creator: HOUSE }], cursor: 'h1:5', done: false })) });
+    const props = { games, source, studio: null, reactions: createReactionsStore({ storage: null, owner: () => 'acct-1' }), reports: createReportsStore({ storage: null, owner: () => 'acct-1' }), events: testTracker(), onPlay: vi.fn(), now: () => NOW };
+    const { unmount } = render(<Home {...props} order={plan} />);
+    await waitFor(() => expect(shownPosts()).toEqual(['u-new', 'u-ana', 'u-ben', 'h1', 'u-tia']));
+    expect(within(screen.getByTestId('home-news')).getByRole('heading', { name: HOME_COPY.news })).toBeDefined();
+    expect(screen.getByTestId('posts-following'), 'the list below keeps its own headings').toBeDefined();
+    unmount();
+    render(<Home {...props} order={{ ...plan, seen: ['u-new'] }} />);
+    await waitFor(() => expect(shownPosts()).toEqual(['u-ana', 'u-ben', 'h1', 'u-tia', 'u-new']));
+    expect(screen.queryByTestId('home-news')).toBeNull();
+  });
+
   it('a post: the face, the handle, the badge; Follow only for someone not followed; New in the trial; the time ago; the caption; nothing live', async () => {
     setup();
     await waitFor(() => expect(shownPosts().length).toBeGreaterThan(3));

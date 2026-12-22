@@ -29,6 +29,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-sound-and-new-games',
+    date: '2026-12-22',
+    title: 'Sound on, and new games first',
+    lines: [
+      'Previews and stories now play with sound. The sound button on each one turns it off, and so does Settings.',
+      'New games from Swipe And Play now show first, on Home and in the feed.',
+      'You make games? Pick a song for your card, and add your own screenshot to each game in Create.',
+    ],
+  },
+  {
     id: '2026-12-22-skip-in-reach',
     date: '2026-12-22',
     title: 'Skip is easier to reach',

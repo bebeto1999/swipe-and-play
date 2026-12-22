@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -57,6 +58,37 @@ function catalogCors(): Plugin {
 }
 
 /**
+ * The songs under the previews (2026-12-22, `src/media/previewSong.ts`) are the Studio's files (`/studio/preview-music/`, one
+ * origin live, where the build puts the Studio under `/studio/`). The dev server has no Studio: it hands out those files itself.
+ */
+function devPreviewMusic(): Plugin {
+  return {
+    name: 'sap:dev-preview-music',
+    apply: 'serve',
+    configureServer: (server) =>
+      void server.middlewares.use((req, res, next) => {
+        const name = /^\/studio\/preview-music\/([a-z]+\.mp3)(?:\?|$)/.exec(req.url ?? '')?.[1];
+        if (!name) return next();
+        readFile(fileURLToPath(new URL(`../studio/public/preview-music/${name}`, import.meta.url))).then(
+          (bytes) => {
+            res.setHeader('Content-Type', 'audio/mpeg');
+            res.setHeader('Accept-Ranges', 'bytes');
+            const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '');
+            const from = range ? Number(range[1]) : 0;
+            const to = range?.[2] ? Math.min(Number(range[2]), bytes.length - 1) : bytes.length - 1;
+            if (range && from <= to) {
+              res.statusCode = 206;
+              res.setHeader('Content-Range', `bytes ${from}-${to}/${bytes.length}`);
+            }
+            res.end(bytes.subarray(from, to + 1));
+          },
+          () => next(),
+        );
+      }),
+  };
+}
+
+/**
  * Step 23: where the built feed may connect (`connectSrc`: `'self'` plus the Supabase project of the
  * env), as a `<meta>` in the built index.html; the dev server stays unrestricted. Step 42: the build
  * also writes `_headers` (`feedHeadersFile`): the feed's CSP header (the same `connect-src`, frames
@@ -91,6 +123,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       connectCsp(supabaseConfig({ ...env, MODE: mode })?.url ?? null, gamesOrigin, mediaOrigin),
       catalogCors(),
+      devPreviewMusic(),
       react(),
       VitePWA({
         registerType: 'autoUpdate',

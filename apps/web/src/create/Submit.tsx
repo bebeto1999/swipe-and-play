@@ -1,9 +1,11 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { GAME_MOODS_MAX, MOODS, MOOD_LABELS, SUBMISSION_CATEGORIES, SUBMISSION_LENGTHS, SUBMISSION_NOTE_MAX, SUBMISSION_TITLE_MAX, type SubmissionIssues } from '@sap/shared';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { GAME_MOODS_MAX, MOODS, MOOD_LABELS, SUBMISSION_CATEGORIES, SUBMISSION_LENGTHS, SUBMISSION_TITLE_MAX, type SubmissionIssues } from '@sap/shared';
 import { SubBack } from '../shell/SubBack';
 import { dayLabel } from '../profile/Profile';
+import { SongListen } from './SongListen';
 import { CheckIcon, DownloadIcon, PencilIcon, UploadIcon } from '../feed/icons';
-import { CATEGORY_WORDS, LENGTH_WORDS, STATUS_WORDS, SUBMIT_COPY, SUBMIT_RULES, formIssues, refusalWords, submissionLine, type SendResult, type SubmissionItem, type SubmissionsApi, type SubmitAccess } from './submissions';
+import { PREVIEW_MUSIC } from '@sap/shared/preview';
+import { CATEGORY_WORDS, LENGTH_WORDS, NOTE_TYPED_MAX, STATUS_WORDS, SUBMIT_COPY, SUBMIT_RULES, formIssues, refusalWords, submissionLine, type SendResult, type SubmissionItem, type SubmissionsApi, type SubmitAccess } from './submissions';
 import '../styles/submit.css';
 
 /**
@@ -35,7 +37,11 @@ export interface SubmitProps {
   now?: () => number;
 }
 
-const EMPTY = { title: '', moods: [] as string[], length: '', category: '', note: '', rights: false, rules: false };
+/** 2026-12-22: the ready-made songs a creator may pick for their card. */
+const SONGS = PREVIEW_MUSIC.map((track) => track.id);
+const SONG_WORDS = Object.fromEntries(PREVIEW_MUSIC.map((track) => [track.id, track.name]));
+
+const EMPTY = { title: '', moods: [] as string[], length: '', category: '', song: '', note: '', rights: false, rules: false };
 
 export function Submit({ access, api, onBack, backLabel = SUBMIT_COPY.back, now = Date.now }: SubmitProps) {
   const titleId = useId();
@@ -228,11 +234,15 @@ export function Submit({ access, api, onBack, backLabel = SUBMIT_COPY.back, now 
                   <ChoiceField label={SUBMIT_COPY.length} name="length" choices={SUBMISSION_LENGTHS} words={LENGTH_WORDS} value={fields.length} onPick={(v) => set('length', v)} error={errorOf('length')} errorId={errorId('length')} groupId={`${formId}-length`} tiles />
                   <ChoiceField label={SUBMIT_COPY.category} name="category" choices={SUBMISSION_CATEGORIES} words={CATEGORY_WORDS} value={fields.category} onPick={(v) => set('category', v)} error={errorOf('category')} errorId={errorId('category')} groupId={`${formId}-category`} />
 
+                  <ChoiceField label={SUBMIT_COPY.song} name="song" choices={SONGS} words={SONG_WORDS} value={fields.song} onPick={(v) => set('song', v === fields.song ? '' : v)} error={undefined} errorId={errorId('song')} groupId={`${formId}-song`} hint={SUBMIT_COPY.songHint}>
+                    <SongListen song={fields.song} />
+                  </ChoiceField>
+
                   <div className="create__field" data-testid="submit-field" data-field="note">
                     <label className="create__label" htmlFor={`${formId}-note-input`}>
                       {SUBMIT_COPY.note}
                     </label>
-                    <textarea id={`${formId}-note-input`} className="create__input submit__note-field" rows={3} value={fields.note} maxLength={SUBMISSION_NOTE_MAX} aria-invalid={errorOf('note') ? true : undefined} aria-describedby={`${formId}-note-hint`} data-testid="submit-note" onChange={(event) => set('note', event.target.value)} />
+                    <textarea id={`${formId}-note-input`} className="create__input submit__note-field" rows={3} value={fields.note} maxLength={NOTE_TYPED_MAX} aria-invalid={errorOf('note') ? true : undefined} aria-describedby={`${formId}-note-hint`} data-testid="submit-note" onChange={(event) => set('note', event.target.value)} />
                     <p className="create__hint" id={`${formId}-note-hint`}>
                       {SUBMIT_COPY.noteHint}
                     </p>
@@ -314,7 +324,7 @@ function FieldError({ id, text }: { id: string; text: string | undefined }) {
   );
 }
 
-function ChoiceField({ label, name, choices, words, value, onPick, error, errorId, groupId, tiles = false }: { label: string; name: string; choices: readonly string[]; words: Readonly<Record<string, string>>; value: string; onPick: (value: string) => void; error: string | undefined; errorId: string; groupId: string; tiles?: boolean }) {
+function ChoiceField({ label, name, choices, words, value, onPick, error, errorId, groupId, tiles = false, hint, children }: { hint?: string; children?: ReactNode; label: string; name: string; choices: readonly string[]; words: Readonly<Record<string, string>>; value: string; onPick: (value: string) => void; error: string | undefined; errorId: string; groupId: string; tiles?: boolean }) {
   return (
     <div className="create__field" data-testid="submit-field" data-field={name}>
       <span className="create__label" id={groupId}>
@@ -328,6 +338,8 @@ function ChoiceField({ label, name, choices, words, value, onPick, error, errorI
           </button>
         ))}
       </div>
+      {children}
+      {hint ? <p className="create__hint">{hint}</p> : null}
       <FieldError id={errorId} text={error} />
     </div>
   );

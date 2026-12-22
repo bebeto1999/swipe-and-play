@@ -1,6 +1,7 @@
-import { SHORT_TIME, TASTE_MOODS_MAX, THIRD_PARTY_TEMPLATE, isThirdPartySource, tasteSteers, variantKey, type FeedAlgo, type FeedModeName, type FeedOpeningName, type Taste } from '@sap/shared';
+import { HOUSE_HANDLE, SHORT_TIME, TASTE_MOODS_MAX, THIRD_PARTY_TEMPLATE, isThirdPartySource, tasteSteers, variantKey, type FeedAlgo, type FeedModeName, type FeedOpeningName, type Taste } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { sampleScores, thompsonOrder, type GameStats } from './thompson';
+import { daysBetween } from './trial';
 
 /**
  * The feed's order, stage v0.1 of the recommendation feed (step 17, `vjnli5q`): no algorithm, the
@@ -76,10 +77,35 @@ export const STUDIO_SEED_SALT = 0x9e3779b9;
 export type { FeedAlgo, FeedModeName, FeedOpeningName };
 
 /** What the order reads of a game: the id and template, and when present its tags (moods), length, handle mode and whether it is a Studio game. */
-export type OrderEntry = Pick<CatalogEntry, 'id' | 'template'> & Partial<Pick<CatalogEntry, 'tags' | 'handleMode' | 'length' | 'source' | 'variant' | 'studio' | 'remix'>>;
+export type OrderEntry = Pick<CatalogEntry, 'id' | 'template'> & Partial<Pick<CatalogEntry, 'tags' | 'handleMode' | 'length' | 'source' | 'variant' | 'studio' | 'remix' | 'creatorHandle' | 'added'>>;
 
 /** The merge with mMiner: a published Studio game, dealt apart from the catalog (`dealStudio`). */
 export const isStudioGame = (game: Pick<OrderEntry, 'studio'>): boolean => game.studio === true;
+
+/** A new game by the house account leads everybody's feed and Home for this many days after it came in. */
+export const HOUSE_NEW_DAYS = 14;
+/** At most this many of them lead at once (the newest); an older one keeps its ordinary place. */
+export const HOUSE_NEW_MAX = 3;
+
+/**
+ * The owner's rule of 2026-12-22 ("when a new game is published by Swipe And Play it gets shown to everyone"): the house
+ * account's games that came in within `HOUSE_NEW_DAYS` days and that this player has not met in an earlier session, newest
+ * first, at most `HOUSE_NEW_MAX`. A game made in Studio has its publish day (`added`); a catalog game has one when its
+ * definition says so. They lead for every player alike: a first visit, a returning one, and with "Personalized feed" off
+ * (which then counts no seen games, `seen` empty). A game dated a day ahead counts as today's (a clock a little behind).
+ */
+export function houseNews<T extends OrderEntry>(games: readonly T[], today: string, seen: Iterable<string> = []): T[] {
+  const met = new Set(seen);
+  const age = (game: T) => (game.added ? daysBetween(game.added, today) : null);
+  return baseOf(games)
+    .filter((game) => {
+      if (game.creatorHandle !== HOUSE_HANDLE || game.remix || met.has(game.id)) return false;
+      const days = age(game);
+      return days !== null && days >= -1 && days < HOUSE_NEW_DAYS;
+    })
+    .sort((a, b) => (b.added ?? '').localeCompare(a.added ?? '') || byId(a, b))
+    .slice(0, HOUSE_NEW_MAX);
+}
 
 /** Whether the card at `at` (counted from 0 over the whole order) is a Studio game's place: after the opening, every `STUDIO_EVERY`th. */
 export const isStudioSlot = (at: number): boolean => at >= OPENING_SIZE && (at - OPENING_SIZE) % STUDIO_EVERY === 0;

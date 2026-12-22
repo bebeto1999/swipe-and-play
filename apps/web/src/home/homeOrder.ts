@@ -98,6 +98,9 @@ function item(entry: CatalogEntry, why: PostReason): PostItem {
   return { entry, post: { game: entry.id, why, ...(at !== undefined ? { at } : {}), ...(creator ? { creator } : {}) } };
 }
 
+/** 2026-12-22: the post of a new house game that leads Home before the server's pages named it. */
+export const newsPost = (entry: CatalogEntry): PostItem => item(entry, 'recent');
+
 /** The catalog games the server never named, after its last page, in the session's order: the merge rule for the house's games. */
 export function leftoverPosts(games: readonly CatalogEntry[], named: ReadonlySet<string>): PostItem[] {
   return games.filter((entry) => !named.has(entry.id)).map((entry) => item(entry, 'recent'));

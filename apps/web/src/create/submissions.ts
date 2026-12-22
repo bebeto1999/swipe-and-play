@@ -1,5 +1,6 @@
 import {
   SUBMISSION_MAX_BYTES,
+  SUBMISSION_NOTE_MAX,
   ZIP_PROBLEM_WORDS,
   inspectZip,
   isSubmissionStatus,
@@ -11,6 +12,7 @@ import {
   type ZipProblem,
 } from '@sap/shared';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { previewTrack } from '@sap/shared/preview';
 import { NAME_POLICY, submissionTitleProblem } from '@sap/shared/names';
 import type { AccountView } from '../identity/account';
 import type { AgeBand } from '../identity/age';
@@ -91,7 +93,17 @@ export function parseSubmissionRows(json: unknown): SubmissionItem[] {
 /** What the form sends. */
 export interface SubmissionForm extends SubmissionFields {
   file: File | null;
+  /** 2026-12-22: the song under the game's card until Play, a `PREVIEW_MUSIC` id; '' or none: we pick one. Sent as the note's last line. */
+  song?: string;
 }
+
+/** The note as sent: what the creator typed, then the song they picked, for the person who adds the game. */
+export function noteWithSong(note: string, song: string | undefined): string {
+  const track = previewTrack(song);
+  return [note.trim(), track ? `Preview song: ${track.name}` : ''].filter(Boolean).join('\n');
+}
+/** The note's room for typing: the song's line always fits after it. */
+export const NOTE_TYPED_MAX = SUBMISSION_NOTE_MAX - 30;
 
 export type RefusalReason = 'session' | 'not-allowed' | 'too-big' | 'fields' | 'zip' | 'limit';
 
@@ -146,7 +158,7 @@ export function createSubmissionsApi(options: SubmissionsApiOptions): Submission
       for (const mood of form.moods) body.append('moods', mood);
       body.append('length', form.length);
       body.append('category', form.category);
-      body.append('note', form.note.trim());
+      body.append('note', noteWithSong(form.note, form.song));
       body.append('rights', form.rights ? 'yes' : 'no');
       body.append('rules', form.rules ? 'yes' : 'no');
       body.append('build', form.file, form.file.name || 'build.zip');
@@ -201,6 +213,10 @@ export const SUBMIT_COPY = {
   moods: 'Moods (one to three)',
   length: 'How long is a run?',
   category: 'What kind of game is it?',
+  song: 'Sound on your card (optional)',
+  songListen: (name: string) => `Listen to ${name}`,
+  songStop: 'Stop',
+  songHint: 'Players hear this song on your card until they tap Play. Pick one of ours, or leave it and we pick one that fits your game.',
   note: 'A note for the review (optional)',
   noteHint: 'Anything we should know: controls, credits, where it was made.',
   file: 'Your build, zipped',
@@ -221,7 +237,7 @@ export const SUBMIT_COPY = {
 export const SUBMIT_RULES: readonly string[] = [
   'Add the SDK to your build and call SAP.ready() once the game can start.',
   'In preview the game plays itself, silent, and never ends.',
-  'No sound before the player taps Play.',
+  'No sound from your game before the player taps Play. Your card plays the song you pick below.',
   // 2026-12-22: drags in any direction are a normal choice a game declares (the feed then holds still while it plays).
   'Taps, holds and sideways drags work as they are. If your game uses drags or swipes that go up or down, say so: SAP.ready({ needsVerticalInput: true }).',
   'Everything loads from your build: no other sites, no ads, no tracking.',

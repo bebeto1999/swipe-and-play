@@ -222,3 +222,63 @@
 .your-games__notice:focus {
   outline: none;
 }
+
+/* 2026-12-22: the game's picture as players see it on the creator's page (GameCover.tsx), beside the line that says which
+   and its buttons. The tile's own proportions (grid.css .tile__poster) and its cover for a game without a picture. */
+.your-games__cover {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.your-games__shot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: var(--rule-hair) solid var(--color-line);
+  border-radius: var(--radius-tile);
+  background:
+    radial-gradient(120% 80% at 20% 0%, var(--color-accent-wash), transparent 70%),
+    linear-gradient(160deg, var(--color-raised), var(--color-bg));
+}
+
+.your-games__shot-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.your-games__shot-title {
+  display: -webkit-box;
+  overflow: hidden;
+  padding: var(--space-2xs);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.your-games__cover-side {
+  display: grid;
+  flex: 1;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.your-games__cover-line {
+  margin: 0;
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+}

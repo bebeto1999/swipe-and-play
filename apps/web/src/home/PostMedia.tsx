@@ -1,12 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { pictureUrls, previewUrl, type CatalogEntry } from '../catalog/catalog';
 import { mediaCrossOrigin, mediaKeyUrl } from '../media/media';
+import { PreviewSoundButton } from '../media/PreviewMedia';
+import { previewSongOf, usePreviewSong } from '../media/previewSong';
+import { playPreview, usePreviewSound, useVideoSound } from '../media/previewSound';
 
 /**
  * A post's media (part 4a): never a live game (no frame on Home). In order of what the game has:
  * - part 5b's preview video (`previewVideo`, a Studio game's own short clip, with its `poster`), else the catalog's clip
- *   (`preview.clips` / `preview.clip`, the house games'): muted, looping, played only while the post is the one most on
- *   screen (at least 60% of it, `ACTIVE_RATIO`), one at a time, never under reduced motion or a data saver;
+ *   (`preview.clips` / `preview.clip`, the house games'): looping, played only while the post is the one most on
+ *   screen (at least 60% of it, `ACTIVE_RATIO`), one at a time, never under reduced motion or a data saver. 2026-12-22: with
+ *   its sound (a clip has none: a song under it, `media/previewSong.ts`), and a sound button beside the media. A picture
+ *   alone sounds only when its creator picked a song;
  * - else, and under the video until it plays, the game's picture (part 5b's `poster`, the catalog's still, then its poster);
  * - else a tidy title tile in the game's category colour (a Studio game with neither).
  * A picture or a video that fails moves on to the next; none left is the tile.
@@ -93,18 +98,6 @@ export function useMediaWatch(motion: boolean): MediaWatch {
   return { observe, active, motion };
 }
 
-/** A video starts muted (the property too, which some phones read before the attribute), and plays when it may. */
-const startMuted = (node: HTMLVideoElement | null) => {
-  if (!node) return;
-  node.muted = true;
-  node.defaultMuted = true;
-  try {
-    void node.play?.()?.catch(() => undefined);
-  } catch {
-    // jsdom and old browsers: the attribute's autoplay is enough.
-  }
-};
-
 export interface PostMediaProps {
   entry: CatalogEntry;
   /** Its words for a screen reader: what a tap does ("Play <title>"). */
@@ -128,7 +121,19 @@ export function PostMedia({ entry, label, onTap, children, className, testId = '
   const [videoFailed, setVideoFailed] = useState(false);
   const picture = sources.pictures[failedPictures];
   const watched = watchId ?? entry.id;
-  const playing = !!watch && watch.motion && watch.active === watched && sources.videos.length > 0 && !videoFailed;
+  const onScreen = !!watch && watch.motion && watch.active === watched;
+  const playing = onScreen && sources.videos.length > 0 && !videoFailed;
+  const video = useRef<HTMLVideoElement>(null);
+  const sound = usePreviewSound();
+  const ownSound = !!entry.previewVideo;
+  const song = onScreen && (playing ? !ownSound : !!entry.song) ? previewSongOf(entry) : null;
+  usePreviewSong(song, onScreen, sound);
+  useVideoSound(video, sound, playing && ownSound, playing);
+  useEffect(() => {
+    if (playing && video.current) playPreview(video.current, sound, ownSound).catch(() => undefined);
+    // Once as the video appears: the sound's own changes reach it through `useVideoSound`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing]);
 
   useEffect(() => {
     const node = box.current;
@@ -139,45 +144,51 @@ export function PostMedia({ entry, label, onTap, children, className, testId = '
   }, [watched, watch?.observe]);
 
   return (
-    <button ref={box} type="button" className={className ? `post__media ${className}` : 'post__media'} aria-label={label} data-testid={testId} data-playing={playing ? 'true' : undefined} data-tile={picture ? undefined : 'true'} onClick={onTap}>
-      {picture ? (
-        <img
-          key={picture}
-          className="post__picture"
-          src={picture}
-          crossOrigin={mediaCrossOrigin(picture)}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          draggable={false}
-          onError={() => setFailedPictures((n) => n + 1)}
-        />
-      ) : (
-        <span className={`post__tile post__tile--${tileTone(entry.category)}`} data-testid="post-tile" aria-hidden="true">
-          <span className="post__tile-title">{entry.title}</span>
-        </span>
-      )}
-      {playing ? (
-        <video
-          ref={startMuted}
-          className="post__video"
-          muted
-          playsInline
-          loop
-          autoPlay
-          preload="metadata"
-          crossOrigin={mediaCrossOrigin(sources.videos[0]?.src)}
-          aria-hidden="true"
-          tabIndex={-1}
-          data-testid="post-video"
-          onError={() => setVideoFailed(true)}
-        >
-          {sources.videos.map(({ src, type }) => (
-            <source key={src} src={src} type={type} onError={() => (src === sources.videos.at(-1)?.src ? setVideoFailed(true) : undefined)} />
-          ))}
-        </video>
+    <>
+      <button ref={box} type="button" className={className ? `post__media ${className}` : 'post__media'} aria-label={label} data-testid={testId} data-playing={playing ? 'true' : undefined} data-tile={picture ? undefined : 'true'} onClick={onTap}>
+        {picture ? (
+          <img
+            key={picture}
+            className="post__picture"
+            src={picture}
+            crossOrigin={mediaCrossOrigin(picture)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            onError={() => setFailedPictures((n) => n + 1)}
+          />
+        ) : (
+          <span className={`post__tile post__tile--${tileTone(entry.category)}`} data-testid="post-tile" aria-hidden="true">
+            <span className="post__tile-title">{entry.title}</span>
+          </span>
+        )}
+        {playing ? (
+          <video
+            ref={video}
+            className="post__video"
+            playsInline
+            loop
+            preload="metadata"
+            crossOrigin={mediaCrossOrigin(sources.videos[0]?.src)}
+            aria-hidden="true"
+            tabIndex={-1}
+            data-testid="post-video"
+            onError={() => setVideoFailed(true)}
+          >
+            {sources.videos.map(({ src, type }) => (
+              <source key={src} src={src} type={type} onError={() => (src === sources.videos.at(-1)?.src ? setVideoFailed(true) : undefined)} />
+            ))}
+          </video>
+        ) : null}
+        {children}
+      </button>
+      {playing || song ? (
+        // Beside the media's button, never inside it: its tap is the sound's alone.
+        <div className="preview-media__controls">
+          <PreviewSoundButton title={entry.title} />
+        </div>
       ) : null}
-      {children}
-    </button>
+    </>
   );
 }

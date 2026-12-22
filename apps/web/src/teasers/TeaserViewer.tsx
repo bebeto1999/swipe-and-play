@@ -6,6 +6,7 @@ import type { Tracker } from '../events/track';
 import { BinIcon, ChevronIcon, CloseIcon, FlagIcon, HeartIcon, MoreIcon, MutedIcon, PlaneIcon, PlayIcon, PlusIcon, SoundIcon } from '../feed/icons';
 import { Face } from '../identity/Face';
 import { mediaCrossOrigin, mediaKeyUrl } from '../media/media';
+import { playPreview, usePreviewSound, useVideoSound } from '../media/previewSound';
 import { appSettings } from '../settings/prefs';
 import { SettingsContext, useSettings } from '../settings/useSettings';
 import { FollowPill, type CreatorActions } from '../social/CreatorLine';
@@ -27,7 +28,7 @@ import { firstUnseen, useStoryViewerOpen, type TeaserSeenStore } from './teaserS
  * - The sticker drawn over the picture ("Beat my 1,535" with the creator's live best), and the caption under it: plain
  *   text in a dim pill, never markup.
  * - A photo is shown WHOLE (contain, never cropped) for `TEASER_PHOTO_SHOW_MS` on the progress bar, and has no sound
- *   button. A video plays muted until the sound is tapped, like posts; on Save data its poster shows a few seconds instead.
+ *   button. A video plays with its sound, like every preview (`media/previewSound.ts`); on Save data its poster shows a few seconds instead.
  * - With a tagged game: Play <game> (and swipe up) opens the game in the Feed; Like (likes the GAME, the feed's like);
  *   Share (the game's link). With no game there is no Play button, no title, no "Swipe up to play", and no Like or Share
  *   (both are the game's).
@@ -106,7 +107,7 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
     const creator = given[c];
     return { c, t: creator ? firstUnseen(creator, seen) : 0 };
   });
-  const [muted, setMuted] = useState(true);
+  const sound = usePreviewSound();
   const [held, setHeld] = useState(false);
   const [menu, setMenu] = useState<'closed' | 'open' | 'ask'>('closed');
   const [note, setNote] = useState<ShareNote | string | null>(null);
@@ -223,12 +224,13 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
     holdStart.current = null;
     if (media && !still) {
       try {
-        void media.play()?.catch(() => undefined);
+        void playPreview(media, sound, true).catch(() => undefined);
       } catch {
         // jsdom
       }
     }
-  }, [paused, still, teaser]);
+  }, [paused, still, teaser, sound]);
+  useVideoSound(video, sound, true, still ? null : teaser?.id);
 
   // The keys: arrows move, Escape shuts the menu, then the viewer; nothing reaches the app under it.
   // Stories everywhere (2026-12-16): a sheet under the viewer (the comments) leaves it the keys, and the face or circle
@@ -371,9 +373,7 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
             src={videoUrl}
             poster={posterUrl}
             crossOrigin={mediaCrossOrigin(videoUrl)}
-            muted={muted}
             playsInline
-            autoPlay
             preload="auto"
             aria-label={game ? `${who}: ${game.title}` : TEASER_VIEW_COPY.story(who)}
             data-testid="teaser-video"
@@ -413,8 +413,8 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
             <span className="teaser-view__age">{TEASER_VIEW_COPY.age(now() - Date.parse(teaser.at))}</span>
           </p>
           {still ? null : (
-            <button type="button" className="teaser-view__icon" aria-pressed={!muted} aria-label={TEASER_VIEW_COPY.sound} onClick={() => setMuted((was) => !was)} data-testid="teaser-sound">
-              {muted ? <MutedIcon width={22} height={22} /> : <SoundIcon width={22} height={22} />}
+            <button type="button" className="teaser-view__icon" aria-pressed={sound.audible()} aria-label={TEASER_VIEW_COPY.sound} onClick={() => sound.toggle()} data-preview-sound="" data-testid="teaser-sound">
+              {sound.audible() ? <SoundIcon width={22} height={22} /> : <MutedIcon width={22} height={22} />}
             </button>
           )}
           <button ref={closeButton} type="button" className="teaser-view__icon" aria-label={TEASER_VIEW_COPY.close} onClick={() => close.current()} data-testid="teaser-close">

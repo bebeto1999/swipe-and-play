@@ -76,7 +76,7 @@ export function HomeHead({ over, onSearch, onCrowns }: HomeHeadProps) {
 /** A game's small picture: its poster or still, else its title tile's colour. */
 function GameThumb({ entry, className }: { entry: CatalogEntry; className: string }) {
   const [failed, setFailed] = useState(false);
-  const picture = entry.poster ? mediaKeyUrl(entry.poster) : pictureUrls(entry)[0];
+  const picture = entry.poster && !entry.cover ? mediaKeyUrl(entry.poster) : pictureUrls(entry)[0];
   if (picture && !failed) {
     return <img className={className} src={picture} crossOrigin={mediaCrossOrigin(picture)} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setFailed(true)} />;
   }

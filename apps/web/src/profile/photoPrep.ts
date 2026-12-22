@@ -62,19 +62,41 @@ function square(picture: Drawable, side: number): HTMLCanvasElement | null {
   return canvas;
 }
 
+/** The whole picture, its longer side at `side` px. */
+function whole(picture: Drawable, side: number): HTMLCanvasElement | null {
+  const scale = side / Math.max(picture.width, picture.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(picture.width * scale));
+  canvas.height = Math.max(1, Math.round(picture.height * scale));
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(picture.source, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
 /** The picked file as a square WebP (or PNG) the photo check takes. */
-export async function preparePhoto(file: Blob): Promise<PreparedPhoto> {
+export const preparePhoto = (file: Blob): Promise<PreparedPhoto> => prepare(file, square, (p) => Math.min(p.width, p.height), PHOTO_SIDES, PHOTO_MIN_SIDE_PX);
+
+/** A game's screenshot (2026-12-22): the whole picture, never cut, its longer side at most 1280 px; a tile then shows its middle. */
+export const SCREENSHOT_SIDES: readonly number[] = [PHOTO_MAX_SIDE_PX, 1080, 900, 720, 540, 400];
+/** Smaller than this on its shorter side, a screenshot would only be a blur on a tile. */
+export const SCREENSHOT_MIN_SIDE_PX = 160;
+export const prepareScreenshot = (file: Blob): Promise<PreparedPhoto> => prepare(file, whole, (p) => Math.max(p.width, p.height), SCREENSHOT_SIDES, SCREENSHOT_MIN_SIDE_PX);
+
+/** Drawn at each size in turn until the file is small enough; `own` is the picture's own size along the side that is measured. */
+async function prepare(file: Blob, draw: (picture: Drawable, side: number) => HTMLCanvasElement | null, own: (picture: Drawable) => number, steps: readonly number[], min: number): Promise<PreparedPhoto> {
   if (!file.type.startsWith('image/')) return { ok: false, problem: 'not-a-picture' };
   const picture = await decode(file);
   if (!picture) return { ok: false, problem: 'not-a-picture' };
   try {
-    const crop = Math.min(picture.width, picture.height);
-    if (crop < PHOTO_MIN_SIDE_PX) return { ok: false, problem: 'too-small' };
+    const crop = own(picture);
+    if (Math.min(picture.width, picture.height) < min) return { ok: false, problem: 'too-small' };
     // Never drawn larger than the picture: its own side first when it is smaller than the first step.
-    const sides = [...new Set([Math.min(crop, PHOTO_SIDES[0] ?? 1080, PHOTO_MAX_SIDE_PX), ...PHOTO_SIDES.filter((side) => side < crop)])];
+    const sides = [...new Set([Math.min(crop, steps[0] ?? PHOTO_MAX_SIDE_PX, PHOTO_MAX_SIDE_PX), ...steps.filter((side) => side < crop)])];
     let webp = true;
     for (const side of sides) {
-      const canvas = square(picture, side);
+      const canvas = draw(picture, side);
       if (!canvas) return { ok: false, problem: 'not-a-picture' };
       for (const quality of PHOTO_QUALITIES) {
         const blob = await toBlob(canvas, 'image/webp', quality);
@@ -88,7 +110,7 @@ export async function preparePhoto(file: Blob): Promise<PreparedPhoto> {
     }
     for (const want of PNG_SIDES) {
       const side = Math.min(want, crop);
-      const canvas = square(picture, side);
+      const canvas = draw(picture, side);
       const blob = canvas ? await toBlob(canvas, 'image/png') : null;
       if (blob && blob.type === 'image/png' && blob.size <= PHOTO_MAX_BYTES) return { ok: true, blob, side };
     }

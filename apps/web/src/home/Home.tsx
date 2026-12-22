@@ -1,8 +1,9 @@
-import { Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import type { StudioCatalog } from '../catalog/studioGames';
 import { appEvents, saveDataOn } from '../events/app';
 import type { Tracker } from '../events/track';
+import { NON_PERSONALIZED, houseNews } from '../feed/order';
 import { applyPlan, type FeedPlan } from '../feed/session';
 import { utcToday } from '../feed/trial';
 import { momentReportTarget } from '@sap/shared/moments';
@@ -16,7 +17,7 @@ import { CreatorContext, useFollows, type CreatorActions } from '../social/Creat
 import { appReactions, type ReactionsStore } from '../social/reactions';
 import { appStudioCatalog } from '../supabase/studioGamesSource';
 import { CirclesRow, RisingCard, WeekPlayerCard } from './HomeCards';
-import { circlesOf, leftoverPosts, localHomeOrder, postKey, postsOf, type Circle, type PostItem } from './homeOrder';
+import { circlesOf, leftoverPosts, localHomeOrder, newsPost, postKey, postsOf, type Circle, type PostItem } from './homeOrder';
 import { HomePost } from './HomePost';
 import { MomentPost } from './MomentPost';
 import { HomeSearch } from './HomeSearch';
@@ -59,6 +60,7 @@ export const HOME_COPY = {
   failed: (message: string) => `The games could not be read: ${message}`,
   more: 'Show more',
   end: 'You are all caught up.',
+  news: 'New from Swipe And Play',
   following: 'From people you follow',
   forYou: 'More for you',
 } as const;
@@ -142,6 +144,7 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
   const [studio] = useState<StudioCatalog | null>(() => (studioProp === undefined ? appStudioCatalog() : studioProp));
   const [now] = useState(clock);
   const today = utcToday(now);
+  const newsId = useId();
   const settingsStore = useContext(SettingsContext) ?? appSettings();
   const settings = useSettings(settingsStore);
   const reducedMotion = settings.reduceMotion || systemReducesMotion() || appReducesMotion();
@@ -330,6 +333,21 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
       ),
     [items, hidden],
   );
+  // 2026-12-22 (the owner: a new game by Swipe And Play is shown to everyone): the house account's new games this player has
+  // not met lead Home, over everything, for the session; their ordinary posts leave the list below. The feed's own rule and
+  // the session's own memory (`feed/order.ts` `houseNews`), so both screens agree and Back from the game finds it in place.
+  const news = useMemo(
+    () => (visible && order ? houseNews(visible.filter((entry) => !hidden.has(entry.id)), order.day ?? today, order.mode === NON_PERSONALIZED ? [] : order.seen) : []),
+    [visible, order, today, hidden],
+  );
+  const newsItems = useMemo<PostItem[]>(() => {
+    const known = new Map(shownItems.filter((item) => !item.post.moment).map((item) => [item.entry.id, item] as const));
+    return news.map((entry) => known.get(entry.id) ?? newsPost(entry));
+  }, [news, shownItems]);
+  const listItems = useMemo(() => {
+    const ahead = new Set(news.map((entry) => entry.id));
+    return ahead.size ? shownItems.filter((item) => item.post.moment || !ahead.has(item.entry.id)) : shownItems;
+  }, [news, shownItems]);
   // The games' posts alone (the circles, Trending and the search's picks are about games).
   const gameItems = useMemo(() => shownItems.filter((item) => !item.post.moment), [shownItems]);
 
@@ -387,22 +405,32 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
     );
   } else if (lookup.status === 'loading' || phase === 'waiting') {
     body = <p className="feed__note">{HOME_COPY.finding}</p>;
-  } else if (shownItems.length === 0 && !more) {
+  } else if (shownItems.length === 0 && newsItems.length === 0 && !more) {
     body = <p className="feed__note">{HOME_COPY.empty}</p>;
   } else {
     const showRisingCard = circles.length > 0 && rising.length > 0;
     // The posts' headings: "From people you follow" over the first run of followed creators' posts, "More for you" where
     // the others start (at the top when none is followed).
-    const followedRun = shownItems.findIndex((item) => item.post.why !== 'followed');
+    const followedRun = listItems.findIndex((item) => item.post.why !== 'followed');
     const forYouAt = followedRun < 0 ? -1 : followedRun;
     body = (
       <>
+        {newsItems.length ? (
+          <section className="home__posts home__news" aria-labelledby={newsId} data-testid="home-news">
+            <h2 className="home__head home__head--posts" id={newsId}>
+              {HOME_COPY.news}
+            </h2>
+            {newsItems.map((item) => (
+              <HomePost key={postKey(item)} item={item} now={now} today={today} stats={order?.stats} reactions={reactions} events={events} onPlay={onPlay} reducedMotion={reducedMotion} actions={actions} />
+            ))}
+          </section>
+        ) : null}
         {shelves?.day ? <DayCard day={shelves.day} onPlay={onPlay} /> : null}
         {shelves ? <TrendingShelf trending={shelves.trending} onPlay={onPlay} onSeeAll={(button) => over.open('trending', button)} /> : null}
         {shelves ? <CrownsShelf crowns={shelves.crowns} onPlay={onPlay} onSeeAll={(button) => over.open('crowns', button)} /> : null}
         {weekPlayer ? <WeekPlayerCard player={weekPlayer} actions={actions} /> : null}
         <div className="home__posts" data-testid="home-posts">
-          {shownItems.map((item, i) => (
+          {listItems.map((item, i) => (
             <Fragment key={postKey(item)}>
               {i === 0 && item.post.why === 'followed' ? (
                 <h2 className="home__head home__head--posts" data-testid="posts-following">

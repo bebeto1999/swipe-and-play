@@ -20,7 +20,7 @@ import { MediaWatchContext } from './PostMedia';
 /**
  * Part 6 (the owner's design of 2026-12-09): a player's moment on Home, beside the creators' game posts, like a TikTok of a
  * game they did not make. The head (the player's Face, handle and badge; ⋯ with Report, and Delete on the player's own),
- * the video (the worker's 9:16 render through `PreviewMedia`: muted until tapped, one at a time, the post most on screen;
+ * the video (the worker's 9:16 render through `PreviewMedia`: with sound when the Sound setting is on, one at a time, the post most on screen;
  * Save data or less motion: the poster until tapped), Like with its count (none at 0, none for a player under 16) and
  * Share, the caption (the handle, then the server's words with the game's title as a link to play it), "Play <game>",
  * and how long ago it went live.

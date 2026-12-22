@@ -15,7 +15,9 @@ import { appReactions } from '../social/reactions';
 import { appStudioCatalog } from '../supabase/studioGamesSource';
 import type { ReactionsSource } from './reactions';
 import { appGameActions } from './appGameActions';
+import { appGameLooks } from './appGameLooks';
 import type { GameActions } from './gameActions';
+import type { GameLooks } from './gameLooks';
 import { createUrl, createViewOf, createWanted, type CreateView } from './route';
 import { Submit } from './Submit';
 import { appSubmissionsApi, readAccountBand, submitAccess, type SubmissionsApi, type SubmitAccess } from './submissions';
@@ -58,6 +60,8 @@ export interface CreateProps {
   reactions?: ReactionsSource | null;
   /** 2026-12-16: Hide, Show again and Delete on Your games' cards; omitted, the app's (`appGameActions`). */
   gameActions?: GameActions | null;
+  /** 2026-12-22: the screenshots on Your games' cards; omitted, the app's (`appGameLooks`). */
+  gameLooks?: GameLooks | null;
   now?: () => number;
   /**
    * Remix, rethought (2026-12-16): the games the player liked that can be remixed ("Remix a game you liked"); the app's by
@@ -66,7 +70,7 @@ export interface CreateProps {
   liked?: readonly CatalogEntry[];
 }
 
-export function Create({ backLabel, onBack, seedAllowed = false, now = Date.now, accounts: accountsProp, submissions: submissionsProp, submitAccess: submitAccessProp, onSignIn, reactions: reactionsProp, gameActions: gameActionsProp, liked: likedProp }: CreateProps) {
+export function Create({ backLabel, onBack, seedAllowed = false, now = Date.now, accounts: accountsProp, submissions: submissionsProp, submitAccess: submitAccessProp, onSignIn, reactions: reactionsProp, gameActions: gameActionsProp, gameLooks: gameLooksProp, liked: likedProp }: CreateProps) {
   const [view, setView] = useState<CreateView>(() => createViewOf(window.location.search));
 
   // Who may upload: a signed-in account whose profile says 16 and over. The band the device keeps is read again from
@@ -98,6 +102,7 @@ export function Create({ backLabel, onBack, seedAllowed = false, now = Date.now,
   const [reactions] = useState<ReactionsSource | null>(() => (reactionsProp === undefined ? appReactionsSource({ seedAllowed }) : reactionsProp));
   // 2026-12-16: what the creator may do with each of those games.
   const [gameActions] = useState<GameActions | null>(() => (gameActionsProp === undefined ? appGameActions({ seedAllowed }) : gameActionsProp));
+  const [gameLooks] = useState<GameLooks | null>(() => (gameLooksProp === undefined ? appGameLooks({ seedAllowed }) : gameLooksProp));
   const likedFound = useLikedRemixable(likedProp === undefined && account.kind === 'account');
   const liked = likedProp ?? likedFound;
   const uploadAccess: SubmitAccess = submitAccessProp ?? submitAccess(account.kind === 'account' && serverBand ? { ...account, band: serverBand } : account);
@@ -136,6 +141,8 @@ export function Create({ backLabel, onBack, seedAllowed = false, now = Date.now,
           {...(onSignIn ? { onSignIn } : {})}
           reactions={reactions}
           gameActions={gameActions}
+          gameLooks={gameLooks}
+          coverAccess={uploadAccess}
           liked={liked}
         />
       ) : null}

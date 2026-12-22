@@ -29,6 +29,9 @@ describe('catalog URLs', () => {
   it('2026-12-16: a Studio game without a preview still shows its creator’s poster (the bucket key), last', () => {
     const o = window.location.origin;
     const key = 'creator/u-0b0f3c529a1e/poster.0a1b2c3d.webp';
+    // 2026-12-22: the creator's own screenshot before the still and the preview's picture; those stay behind it should it not load.
+    const shot = `photos/00000000-0000-4000-8000-000000000000/${'a'.repeat(64)}.webp`;
+    expect(pictureUrls({ ...entry, preview: { still: '/s.webp' }, poster: key, cover: shot })).toEqual([`${o}/${shot}`, `${o}/s.webp`, `${o}/${key}`]);
     expect(pictureUrls({ ...entry, poster: key })).toEqual([`${o}/${key}`]);
     expect(pictureUrls({ ...entry, preview: { still: '/s.webp' }, poster: key })).toEqual([`${o}/s.webp`, `${o}/${key}`]);
   });

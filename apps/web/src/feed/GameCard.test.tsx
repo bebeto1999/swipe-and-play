@@ -910,7 +910,11 @@ describe('GameCard: the preview before the game (step 12)', () => {
     expect(clip.getAttribute('aria-hidden')).toBe('true');
     expect(clip.hidden).toBe(false);
     expect(card.getAttribute('data-clip')).toBe('playing');
-    expect(play).toHaveBeenCalledTimes(1);
+    const clipPlays = () => play.mock.contexts.filter((el) => el === clip).length;
+    expect(clipPlays()).toBe(1);
+    // 2026-12-22: the clip has no sound of its own, so a song starts with it, and its sound button is there.
+    expect(play.mock.contexts.map((el) => (el as HTMLElement).tagName).sort()).toEqual(['AUDIO', 'VIDEO']);
+    expect(within(card).getByTestId('preview-sound').getAttribute('aria-pressed')).toBe('true');
     expect(card.querySelector('img.card__poster')).not.toBeNull();
     expect(within(card).queryByText('Loading the game')).toBeNull();
 
@@ -927,16 +931,20 @@ describe('GameCard: the preview before the game (step 12)', () => {
     expect(posted).toEqual([{ type: 'sap:mode', mode: 'play' }]);
     expect(phase()).toBe('playing');
     expect(clip.hidden, 'the clip covers the gap until the game has drawn').toBe(false);
-    expect(pause).not.toHaveBeenCalled();
+    // 2026-12-22: the song under the silent clip (one <audio>) stops at Play; the clip itself runs on.
+    const clipPauses = () => pause.mock.contexts.filter((el) => el === clip).length;
+    expect(pause.mock.contexts.map((el) => (el as HTMLElement).tagName)).toEqual(['AUDIO']);
+    expect(clipPauses()).toBe(0);
     firstFrame(fromGame, 'play');
     expect(card.getAttribute('data-revealed')).toBe('true');
     expect(clip.hidden).toBe(true);
     expect(card.getAttribute('data-clip')).toBe('paused');
-    expect(pause).toHaveBeenCalledTimes(1);
+    expect(clipPauses()).toBe(1);
     fromGame({ type: 'sap:over', score: 4, seconds: 2 });
     expect(phase()).toBe('over');
     expect(clip.hidden, 'the result shows over the game, not over the clip').toBe(true);
-    expect(play).toHaveBeenCalledTimes(1);
+    expect(clipPlays()).toBe(1);
+    expect(play, 'no song over a game that ran').toHaveBeenCalledTimes(2);
   });
 
   it('never autoplays a warm card’s clip, starts it on activation and pauses it when the card leaves', () => {
@@ -951,14 +959,15 @@ describe('GameCard: the preview before the game (step 12)', () => {
     rerender(<GameCard entry={CLIPPED} gamesOrigin={GAMES} previewEnv={MOVING} active warm={false} />);
     expect(video(card)).toBe(clip);
     expect(clip.hidden).toBe(false);
-    expect(play).toHaveBeenCalledTimes(1);
+    const clipPlays = () => play.mock.contexts.filter((el) => el === clip).length;
+    expect(clipPlays()).toBe(1);
     expect(card.getAttribute('data-clip')).toBe('playing');
 
     rerender(<GameCard entry={CLIPPED} gamesOrigin={GAMES} previewEnv={MOVING} active={false} warm={false} />);
     expect(pause).toHaveBeenCalled();
     expect(video(card), 'neither active nor warm: no video at all').toBeNull();
     expect(card.querySelector('img.card__poster'), 'the poster stays for the swipe back').not.toBeNull();
-    expect(play).toHaveBeenCalledTimes(1);
+    expect(clipPlays()).toBe(1);
   });
 
   it('keeps a clip game still under reduced motion or data saver: the poster and the Play pill, no video, the host held until Play', () => {
@@ -1011,9 +1020,11 @@ describe('GameCard: the preview before the game (step 12)', () => {
     expect(interrupted.card.getAttribute('data-preview')).toBe('clip');
     interrupted.unmount();
 
-    play.mockImplementationOnce(() => Promise.reject(Object.assign(new Error('no autoplay'), { name: 'NotAllowedError' })));
+    // Refused with sound and refused muted too (2026-12-22: refused with sound alone, it plays muted).
+    play.mockImplementation(() => Promise.reject(Object.assign(new Error('no autoplay'), { name: 'NotAllowedError' })));
     const refused = mount({ entry: CLIPPED });
-    await act(async () => void (await Promise.resolve()));
+    await act(async () => void (await new Promise((done) => setTimeout(done, 0))));
+    play.mockImplementation(() => Promise.resolve());
     expect(refused.card.getAttribute('data-preview')).toBe('poster');
     expect(video(refused.card)).toBeNull();
     expect(refused.card.querySelector('[data-testid="game-host"]')?.getAttribute('data-held'), 'still held: the device declined motion').toBe('true');

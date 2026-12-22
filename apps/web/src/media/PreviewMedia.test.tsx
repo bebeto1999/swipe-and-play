@@ -35,7 +35,7 @@ function mount(props: Partial<PreviewMediaProps> = {}) {
 }
 
 describe('PreviewMedia (part 5b)', () => {
-  it('shows the poster first and plays the video muted, looping and inline while active', () => {
+  it('shows the poster first and plays the video with its sound, looping and inline while active', () => {
     const { box, video } = mount();
     const poster = box.querySelector('img.preview-media__poster');
     expect(poster?.getAttribute('src')).toBe(POSTER);
@@ -45,7 +45,7 @@ describe('PreviewMedia (part 5b)', () => {
     if (!el) throw new Error('no video');
     expect(el.getAttribute('src')).toBe(VIDEO);
     expect(el.getAttribute('poster')).toBe(POSTER);
-    expect(el.muted).toBe(true);
+    expect(el.muted, '2026-12-22: sound is on by default').toBe(false);
     expect(el.loop).toBe(true);
     expect(el.playsInline).toBe(true);
     expect(el.getAttribute('preload')).toBe('metadata');
@@ -68,26 +68,27 @@ describe('PreviewMedia (part 5b)', () => {
     expect(el.currentTime).toBe(0);
   });
 
-  it('has a sound toggle, muted until tapped, whose tap never reaches the parent; leaving mutes it again', () => {
+  it('has a sound toggle, on until tapped, whose tap never reaches the parent; leaving and coming back keeps the choice', () => {
     const { video, parentTap, again } = mount();
     const sound = screen.getByRole('button', { name: previewSoundLabel('Moon Hop') });
-    expect(sound.getAttribute('aria-pressed')).toBe('false');
-    act(() => sound.click());
     expect(sound.getAttribute('aria-pressed')).toBe('true');
-    expect(video()!.muted).toBe(false);
-    expect(parentTap).not.toHaveBeenCalled();
     act(() => sound.click());
+    expect(sound.getAttribute('aria-pressed')).toBe('false');
     expect(video()!.muted).toBe(true);
-    act(() => sound.click());
+    expect(parentTap).not.toHaveBeenCalled();
     again({ active: false });
     again({ active: true });
     expect(screen.getByRole('button', { name: previewSoundLabel('Moon Hop') }).getAttribute('aria-pressed')).toBe('false');
     expect(video()!.muted).toBe(true);
+    act(() => screen.getByTestId('preview-sound').click());
+    expect(video()!.muted).toBe(false);
+    again({ active: false });
+    expect(video()!.muted, 'never heard off screen').toBe(true);
   });
 
   it('goes quiet when asked: no controls, no sound', () => {
     const { video, again } = mount();
-    act(() => screen.getByTestId('preview-sound').click());
+    expect(video()!.muted).toBe(false);
     again({ quiet: true });
     expect(screen.queryByTestId('preview-sound')).toBeNull();
     expect(video()!.muted).toBe(true);
@@ -136,9 +137,11 @@ describe('PreviewMedia (part 5b)', () => {
     expect(screen.queryByTestId('preview-sound')).toBeNull();
     broken.unmount();
 
-    play.mockImplementationOnce(() => Promise.reject(Object.assign(new Error('no autoplay'), { name: 'NotAllowedError' })));
+    // Refused with sound and refused muted too (a low-power mode): only then the video is given up (previewSound.test.tsx: muted works).
+    play.mockImplementation(() => Promise.reject(Object.assign(new Error('no autoplay'), { name: 'NotAllowedError' })));
     const refused = mount({ onFail });
-    await act(async () => void (await Promise.resolve()));
+    await act(async () => void (await new Promise((done) => setTimeout(done, 0))));
+    play.mockImplementation(() => Promise.resolve());
     expect(onFail).toHaveBeenLastCalledWith('refused');
     expect(refused.box.querySelector('img.preview-media__poster')).not.toBeNull();
     refused.unmount();

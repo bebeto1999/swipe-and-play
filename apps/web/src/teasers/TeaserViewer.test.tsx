@@ -67,7 +67,7 @@ afterEach(() => {
 });
 
 describe('the teaser viewer (Part 2)', () => {
-  it('shows the creator’s line, one segment per teaser, the sticker over the video, muted, and marks it seen', () => {
+  it('shows the creator’s line, one segment per teaser, the sticker over the video, with its sound, and marks it seen', () => {
     const { seen } = setup();
     expect(screen.getByRole('dialog', { name: /fatima/ })).toBeTruthy();
     expect(within(viewer()).getByRole('list').getAttribute('aria-label')).toBe('Story 1 of 2');
@@ -76,11 +76,12 @@ describe('the teaser viewer (Part 2)', () => {
     expect(within(viewer()).getByText(TEASER_VIEW_COPY.rising)).toBeTruthy();
     expect(within(viewer()).getByText('3 h')).toBeTruthy();
     expect(within(viewer()).getByTestId('teaser-sticker').textContent).toBe('New game');
-    expect((within(viewer()).getByTestId('teaser-video') as HTMLVideoElement).muted).toBe(true);
+    expect((within(viewer()).getByTestId('teaser-video') as HTMLVideoElement).muted).toBe(false);
     expect(within(viewer()).getByTestId('teaser-play').textContent).toBe('Play Meldrop');
     expect(seen.has(id(1))).toBe(true);
     fireEvent.click(within(viewer()).getByTestId('teaser-sound'));
-    expect((within(viewer()).getByTestId('teaser-video') as HTMLVideoElement).muted).toBe(false);
+    expect((within(viewer()).getByTestId('teaser-video') as HTMLVideoElement).muted).toBe(true);
+    expect(within(viewer()).getByTestId('teaser-sound').getAttribute('aria-pressed')).toBe('false');
   });
 
   it('a tap on the right moves on (across creators), on the left back; the end closes it; arrows too', () => {

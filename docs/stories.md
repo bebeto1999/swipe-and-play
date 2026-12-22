@@ -158,7 +158,7 @@ What the parser already does, so the app need not:
 - drops a suggested creator who is not 16 and over; keeps one entry per handle.
 
 **The viewer**:
-- `kind` `video`: play `video` with `poster` first, muted until tapped, as today.
+- `kind` `video`: play `video` with `poster` first, with its sound when the Sound setting is on (2026-12-22, `media/previewSound.ts`; muted until the first tap where the browser asks for one).
 - `kind` `photo`: show `picture` for `TEASER_PHOTO_SHOW_MS`, then go on. No sound control. The picture fits inside 720x1280 and may be any aspect (a landscape photo too): show it whole (contain, never crop).
 - `game` null: no Play button, and no game title.
 - `caption`: draw it as text over the story (it is at most 80 characters).

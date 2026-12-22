@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { unzipSync } from 'fflate';
 import { REVIEW_MAX_BYTES, STUDIO_GAME_ID_PATTERN, STUDIO_GAME_PREFIX, SUBMISSION_ZIP_LIMITS, contentTypeOf, inspectZip, studioGameId, studioGameKey, type ReviewRefusal } from '@sap/shared';
 import type { ReadinessRecord } from '@sap/mminer/export/readiness';
+import { isFeedSong } from '@sap/mminer/export/song';
 import type { SapListing } from '@sap/mminer/export/swipeandplay';
 import { momentOne, type MomentDeps } from './moment';
 import { previewOne, type PreviewDeps } from './preview';
@@ -47,6 +48,7 @@ export const GAME_FILE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
  * A published game's row fields (`finish_review`'s `p_game`, exactly these keys): the title, moods, length and
  * category from the verified listing (`reviewBuild` has checked them), handle mode when it needs vertical input, its
  * description when it has one (2026-12-09, `games.description`; supabase/migrations/20261210040000_game_descriptions.sql)
+ * its song when its creator picked one (2026-12-22, `games.preview_song`; supabase/migrations/20261222010000_game_looks.sql)
  * and its readiness when the review worked it out (`{score, passed, checks: [{id, ok}]}`, stored as `games.readiness`;
  * supabase/migrations/20261209030000_readiness.sql: advice only, finish_review stores null for one it cannot read).
  */
@@ -59,6 +61,7 @@ export function gameFields(title: string, listing: SapListing, readiness: Readin
     category: listing.category,
     handleMode: listing.needsVerticalInput === true,
     ...(description ? { description } : {}),
+    ...(isFeedSong(listing.song) ? { song: listing.song } : {}),
     ...(readiness ? { readiness } : {}),
     // A remix (2026-12-16; supabase/migrations/20261216020000_remix.sql): the game it was made from and the player's
     // additions. Never optional: a database that does not take it yet ends the review in error (the player can send
@@ -68,13 +71,14 @@ export function gameFields(title: string, listing: SapListing, readiness: Readin
 }
 
 /** The listing's fields a database may not take yet, newest migration last: each is left out when it is refused. */
-export const OPTIONAL_GAME_FIELDS = ['readiness', 'description'] as const;
+export const OPTIONAL_GAME_FIELDS = ['readiness', 'description', 'song'] as const;
 
 /**
  * Finishes a published review. A database without one of `OPTIONAL_GAME_FIELDS` yet (`games.readiness`:
- * 20261209030000_readiness.sql; `games.description`: 20261210040000_game_descriptions.sql) refuses it in the listing
+ * 20261209030000_readiness.sql; `games.description`: 20261210040000_game_descriptions.sql; `games.preview_song`:
+ * 20261222010000_game_looks.sql) refuses it in the listing
  * ("description: not a field of a published game"): the listing goes again without it, so the job may be deployed
- * before the migration and a game is never held up by its readiness or its description.
+ * before the migration and a game is never held up by its readiness, its description or its song.
  */
 async function finishPublished(deps: WorkerDeps, id: string, game: GameFields): Promise<FinishedReview> {
   let listing = game;

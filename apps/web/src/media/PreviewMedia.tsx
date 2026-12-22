@@ -4,12 +4,14 @@ import { systemReducesMotion } from '../settings/motion';
 import { appSettings } from '../settings/prefs';
 import { SettingsContext, useSettings } from '../settings/useSettings';
 import { mediaCrossOrigin } from './media';
+import { playPreview, usePreviewSound, useVideoSound } from './previewSound';
 
 /**
  * Part 5b (2026-12-09): a creator's preview video in a box: the GameCard's media area before Tap to play, and Home's posts
- * (part 4a) the same way. The poster from the first paint; over it the video, muted, looping and inline, that plays only
- * while `active` and pauses and rewinds when not. A small round sound toggle (muted until the player taps it, muted again
- * when the box stops being active). With Save data on, or less motion asked for (the system's or the app's), the poster
+ * (part 4a) the same way. The poster from the first paint; over it the video, looping and inline, that plays only while
+ * `active` and pauses and rewinds when not. 2026-12-22 (the owner: "sound are on by default"): with its sound, from the
+ * start, unless the Sound setting is off or the player tapped a sound button (`previewSound.ts`: one choice for every
+ * preview, kept for the visit). With Save data on, or less motion asked for (the system's or the app's), the poster
  * and a "Play preview" pill until the player taps it (`still`; the video is not even asked for until then). A video that
  * cannot load or play says so once (`onFail`: `load` or `refused`) and the box keeps its poster.
  *
@@ -35,6 +37,8 @@ export interface PreviewMediaProps {
   still?: boolean;
   /** The controls out of sight and the sound off (the parent's game is starting over it, its chrome is hidden). */
   quiet?: boolean;
+  /** The sound off for now, the controls still there (a sheet lies over the parent). */
+  silent?: boolean;
   /** The video could not load or decode (`load`), or the browser declined to play it (`refused`). Said once. */
   onFail?: (reason: PreviewFailure) => void;
   /** The player tapped "Play preview". */
@@ -64,22 +68,41 @@ export function usePreviewStill(): boolean {
   return saveData || reduceMotion || system;
 }
 
-export function PreviewMedia({ video, poster, active, title, still: stillProp, quiet = false, onFail, onAsk, posterLoading = 'lazy', className }: PreviewMediaProps) {
+/** The round sound button on a preview: every preview's sound, off or on. */
+export function PreviewSoundButton({ title }: { title: string }) {
+  const sound = usePreviewSound();
+  const on = sound.audible();
+  return (
+    <button
+      type="button"
+      className="preview-media__sound"
+      aria-label={previewSoundLabel(title)}
+      aria-pressed={on}
+      data-preview-sound=""
+      data-testid="preview-sound"
+      onClick={(event) => {
+        event.stopPropagation();
+        sound.toggle();
+      }}
+    >
+      {on ? <SoundIcon width={20} height={20} /> : <MutedIcon width={20} height={20} />}
+    </button>
+  );
+}
+
+export function PreviewMedia({ video, poster, active, title, still: stillProp, quiet = false, silent = false, onFail, onAsk, posterLoading = 'lazy', className }: PreviewMediaProps) {
   const settingsStill = usePreviewStill();
   const still = stillProp ?? settingsStill;
   const element = useRef<HTMLVideoElement>(null);
   const [asked, setAsked] = useState(false);
-  const [sound, setSound] = useState(false);
+  const sound = usePreviewSound();
   const [failed, setFailed] = useState<PreviewFailure | null>(null);
   const [posterFailed, setPosterFailed] = useState(false);
-  // The `active` the box last saw (React's previous-props pattern): leaving forgets the tap and the sound.
+  // The `active` the box last saw (React's previous-props pattern): leaving forgets the tap.
   const [seenActive, setSeenActive] = useState(active);
   if (active !== seenActive) {
     setSeenActive(active);
-    if (!active) {
-      setAsked(false);
-      setSound(false);
-    }
+    if (!active) setAsked(false);
   }
   const latestFail = useRef(onFail);
   latestFail.current = onFail;
@@ -87,7 +110,7 @@ export function PreviewMedia({ video, poster, active, title, still: stillProp, q
   const waiting = still && !asked;
   const mounted = !waiting && failed === null;
   const playing = mounted && active;
-  const audible = playing && sound && !quiet;
+  const may = playing && !quiet && !silent;
   const posterUrl = posterFailed ? undefined : poster;
 
   // The first failure stands, and is said once.
@@ -104,15 +127,12 @@ export function PreviewMedia({ video, poster, active, title, still: stillProp, q
     const el = element.current;
     if (!el) return;
     if (playing) {
-      const attempt = el.play();
-      if (attempt && typeof attempt.catch === 'function') {
-        attempt.catch((reason: unknown) => {
-          // A pause that interrupted the play is not a failure; a refusal (an autoplay policy, a low-power mode) keeps the poster.
-          const name = (reason as { name?: unknown } | null)?.name;
-          if (name === 'AbortError') return;
-          fail(name === 'NotAllowedError' ? 'refused' : 'load');
-        });
-      }
+      playPreview(el, sound, may).catch((reason: unknown) => {
+        // A pause that interrupted the play is not a failure; a refusal of the muted video too (a low-power mode) keeps the poster.
+        const name = (reason as { name?: unknown } | null)?.name;
+        if (name === 'AbortError') return;
+        fail(name === 'NotAllowedError' ? 'refused' : 'load');
+      });
       return;
     }
     el.pause();
@@ -123,27 +143,17 @@ export function PreviewMedia({ video, poster, active, title, still: stillProp, q
         // Nothing loaded yet: nothing to rewind.
       }
     }
-    // `fail` only sets state.
+    // `fail` only sets state; the sound's own changes reach the playing video through `useVideoSound`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, active, mounted]);
 
-  // React sets `muted` as a property only on updates: kept in step here too.
-  useEffect(() => {
-    if (element.current) element.current.muted = !audible;
-  }, [audible, mounted]);
+  useVideoSound(element, sound, may, mounted);
 
   const stop = (event: MouseEvent) => event.stopPropagation();
   const ask = (event: MouseEvent) => {
     stop(event);
     setAsked(true);
     onAsk?.();
-  };
-  const flipSound = (event: MouseEvent) => {
-    stop(event);
-    const next = !sound;
-    setSound(next);
-    // Unmuted inside the tap itself, so the browser counts the player's gesture.
-    if (element.current) element.current.muted = !next;
   };
 
   const classes = ['preview-media'];
@@ -156,14 +166,13 @@ export function PreviewMedia({ video, poster, active, title, still: stillProp, q
         <img className="preview-media__poster" src={posterUrl} crossOrigin={mediaCrossOrigin(posterUrl)} alt="" aria-hidden="true" decoding="async" loading={posterLoading} draggable={false} onError={() => setPosterFailed(true)} />
       ) : null}
       {mounted ? (
-        // Muted, looping, inline and metadata-only until it plays: a moving picture, never a player.
+        // Looping, inline and metadata-only until it plays: a moving picture, never a player. Its sound is `useVideoSound`'s.
         <video
           ref={element}
           className="preview-media__video"
           src={video}
           poster={posterUrl}
           crossOrigin={mediaCrossOrigin(video)}
-          muted
           loop
           playsInline
           preload="metadata"
@@ -183,9 +192,7 @@ export function PreviewMedia({ video, poster, active, title, still: stillProp, q
               <span>{PLAY_PREVIEW}</span>
             </button>
           ) : (
-            <button type="button" className="preview-media__sound" aria-label={previewSoundLabel(title)} aria-pressed={sound} data-testid="preview-sound" onClick={flipSound}>
-              {sound ? <SoundIcon width={20} height={20} /> : <MutedIcon width={20} height={20} />}
-            </button>
+            <PreviewSoundButton title={title} />
           )}
         </div>
       ) : null}

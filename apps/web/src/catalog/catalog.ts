@@ -89,6 +89,14 @@ export interface CatalogEntry {
    * `studio` and, as `added`, the day it was published; the feed deals it one card in five after the opening (`feed/order.ts`).
    */
   added?: string;
+  /**
+   * 2026-12-22: the song under the game's preview when that has no sound of its own (a `PREVIEW_MUSIC` id: the creator's
+   * pick in Studio before publishing, `public.games.preview_song`; a house game's, its definition's). Absent: the app picks
+   * one by the kind of game (`media/previewSong.ts`).
+   */
+  song?: string;
+  /** 2026-12-22: the creator's own screenshot (a Studio game's `cover`, a key in the media bucket): the first picture of every small view (`pictureUrls`). */
+  cover?: string;
   studio?: boolean;
   /**
    * The polish plan, point 3 (2026-12-09): a published Studio game whose "Ready to publish?" passed when the review
@@ -193,7 +201,8 @@ export function previewUrl(entry: Pick<CatalogEntry, 'url'>, href: string | unde
  * picture in the profile"): then a Studio game's own poster (its creator's preview, `preview_poster` in the bucket), which
  * the card, Activity and search already showed but the grids did not.
  */
-export function pictureUrls(entry: Pick<CatalogEntry, 'url' | 'preview' | 'poster'>): string[] {
-  const urls = [previewUrl(entry, entry.preview?.still), previewUrl(entry, entry.preview?.poster), entry.poster ? mediaKeyUrl(entry.poster) : undefined];
+export function pictureUrls(entry: Pick<CatalogEntry, 'url' | 'preview' | 'poster' | 'cover'>): string[] {
+  // 2026-12-22: the creator's own screenshot before everything else.
+  const urls = [entry.cover ? mediaKeyUrl(entry.cover) : undefined, previewUrl(entry, entry.preview?.still), previewUrl(entry, entry.preview?.poster), entry.poster ? mediaKeyUrl(entry.poster) : undefined];
   return urls.filter((url, i): url is string => Boolean(url) && urls.indexOf(url) === i);
 }

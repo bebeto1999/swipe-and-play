@@ -89,7 +89,7 @@ Most players meet your game in preview. In `preview` your game must play by itse
 
 ## Sound
 
-No sound before the player taps Play: not on load, not in preview. Start audio in `onMode('play')`, stop it in `onPause`, respect `onSound`. The feed lets your frame play sound once the player has tapped (the frame has `allow="autoplay"`), so a sound started too early would really be heard over the feed.
+No sound before the player taps Play: not on load, not in preview. Start audio in `onMode('play')`, stop it in `onPause`, respect `onSound`. The card itself plays a song under your silent preview until Play (since 2026-12-22): one of our six (Upbeat, Chill, Epic, Funky, Retro, Calm), picked by you when you submit, or by us when you leave it. It comes from the app, never from your build, and it stops when your game starts. The feed lets your frame play sound once the player has tapped (the frame has `allow="autoplay"`), so a sound started too early would really be heard over the feed.
 
 ## The sandbox and the game origin's rules
 
@@ -140,7 +140,7 @@ It runs the checker first and packages only a build that did not fail. Moods: ch
 
 ## Submitting your game (step 41)
 
-In the app: sign in (16 and over), open your profile, Create, then **Submit a game**. The page lists the rules above in short, offers the SDK file to download (`/sdk/sap-sdk.js`), and takes your title, one to three moods, how long a run is, what kind of game it is, an optional note, a zip of your build folder (`index.html` at the top or inside one folder, at most 15 MB) and two ticks: you made the game or have the rights to share it, and it follows the rules. The zip is checked as a zip on your phone and again on the server, then waits for review; the same page shows where it stands (In review, Checked, Published, or Not accepted with the reason). Three uploads a day per account. Every build is run through this checker before anyone plays it, and the reason you get names the rule that stopped it. The owner's side of the review: `docs/submissions.md`.
+In the app: sign in (16 and over), open your profile, Create, then **Submit a game**. The page lists the rules above in short, offers the SDK file to download (`/sdk/sap-sdk.js`), and takes your title, one to three moods, how long a run is, what kind of game it is, the song for your card (optional), an optional note, a zip of your build folder (`index.html` at the top or inside one folder, at most 15 MB) and two ticks: you made the game or have the rights to share it, and it follows the rules. The zip is checked as a zip on your phone and again on the server, then waits for review; the same page shows where it stands (In review, Checked, Published, or Not accepted with the reason). Three uploads a day per account. Every build is run through this checker before anyone plays it, and the reason you get names the rule that stopped it. The owner's side of the review: `docs/submissions.md`.
 
 ## Without the SDK
 

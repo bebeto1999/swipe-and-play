@@ -2,10 +2,11 @@ import { flag, tasteCode, tasteSteers, type EventDataMap, type FeedAlgo, type Fe
 import type { Tracker } from '../events/track';
 import { readSeenGames } from '../events/visits';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
-import { HAND_ALGO, NON_PERSONALIZED, PERSONALIZED, SHUFFLE_ALGO, THOMPSON_ALGO, catalogHash, openingFor, orderFeed, orderScores, retasteOrder, seenAmong, type OrderEntry } from './order';
+import { HAND_ALGO, NON_PERSONALIZED, PERSONALIZED, SHUFFLE_ALGO, THOMPSON_ALGO, catalogHash, houseNews, openingFor, orderFeed, orderScores, retasteOrder, seenAmong, type OrderEntry } from './order';
 import { appGameStats, readStatsCache } from './stats';
 import { addSignal, parseSteps, steerTail, type SteerStep } from './steer';
 import { parseGameStats, type GameStats } from './thompson';
+import { utcToday } from './trial';
 
 /**
  * The feed's order for a session (step 17): the plan that `order.ts` turns into an order, made once
@@ -73,6 +74,8 @@ export interface FeedPlan extends FeedSession {
    * `sap:taste`), not from the tab session: the app adds them (`planWithTaste`) once it knows them.
    */
   taste?: Taste;
+  /** 2026-12-22: the UTC day the page opened (`YYYY-MM-DD`), for the house account's new games (`houseNews`): one day per page, so the order never moves at midnight. */
+  day?: string;
   /** 2026-12-09: the records are on their way (a first visit): the feed and the grid wait (`useArrangedGames`), at most `STATS_WAIT_MS`. */
   statsPending?: true;
 }
@@ -238,6 +241,8 @@ export interface PlanOptions {
   hooks?: { order?: string; seed?: number } | null;
   /** Step 32: the player's "Personalized feed" setting; on by default (`planWithMode` changes it later). */
   personalized?: boolean;
+  /** 2026-12-22: today, UTC (`YYYY-MM-DD`); the device's clock by default. */
+  day?: string;
   /** 2026-12-09: whether the app fetches the games' records (`stats.ts`); with Supabase by default. Without, the session has none. */
   fetchesStats?: boolean;
 }
@@ -283,7 +288,7 @@ export function planFeed(options: PlanOptions): FeedPlan {
   }
   writeFeedSession(storage, session);
   const algo = hand ? HAND_ALGO : session.stats ? THOMPSON_ALGO : SHUFFLE_ALGO;
-  return { algo, mode: modeFor(algo, options.personalized ?? true), ...session, ...(session.stats === undefined && !hand ? { statsPending: true as const } : {}) };
+  return { algo, mode: modeFor(algo, options.personalized ?? true), day: options.day ?? utcToday(), ...session, ...(session.stats === undefined && !hand ? { statsPending: true as const } : {}) };
 }
 
 /** Whether the plan may use the player's taste and seen games (step 32). */
@@ -304,8 +309,31 @@ export function applyPlan<T extends OrderEntry>(games: readonly T[], plan: FeedP
   return applyPlanAs(games, plan);
 }
 
+/**
+ * 2026-12-22: the plan's order with the house account's new games in front (`houseNews`; after a deep link's game, which is
+ * what the player asked for). The other games are ordered by the rules alone, as if the new ones were not there: a
+ * position the session kept (`tasteAt`, a signal's `at`) counts the cards before it, so the new ones among those are taken
+ * off it. Without a new house game the order is the one of before.
+ */
 function applyPlanAs<T extends OrderEntry>(games: readonly T[], plan: FeedPlan): T[] {
   if (plan.algo === HAND_ALGO) return games.slice();
+  const news = plan.day ? houseNews(games, plan.day, plan.mode === NON_PERSONALIZED ? [] : plan.seen).filter((game) => game.id !== plan.first) : [];
+  if (!news.length) return applyRules(games, plan);
+  const ahead = new Set(news.map((game) => game.id));
+  const linked = plan.first !== undefined && games.some((game) => game.id === plan.first) ? 1 : 0;
+  const before = (at: number) => (at <= linked ? at : Math.max(linked, at - news.length));
+  const { tasteAt: at, steer, ...kept } = plan;
+  const tasteAt = at === undefined ? undefined : before(at);
+  const rest = applyRules(
+    games.filter((game) => !ahead.has(game.id)),
+    { ...kept, ...(tasteAt ? { tasteAt } : {}), ...(steer ? { steer: steer.map((step) => ({ ...step, at: before(step.at) })) } : {}) },
+    games,
+  );
+  return [...rest.slice(0, linked), ...news, ...rest.slice(linked)];
+}
+
+/** The rules over `games` (`order.ts`); `known`: every game a signal may name (one that leads the feed too). */
+function applyRules<T extends OrderEntry>(games: readonly T[], plan: FeedPlan, known: readonly T[] = games): T[] {
   const isNewPlayer = openingFor(games, plan.seen) === 'variety';
   const stats = plan.algo === THOMPSON_ALGO ? plan.stats : null;
   const options = { seed: plan.seed, isNewPlayer, seen: plan.seen, first: plan.first, mode: plan.mode, stats };
@@ -315,7 +343,7 @@ function applyPlanAs<T extends OrderEntry>(games: readonly T[], plan: FeedPlan):
   const steps = steerable(plan) ? (plan.steer ?? []) : [];
   if (!steps.length) return retaste(order);
   // 2026-12-09: the visit's signals, replayed in order; the mood card's re-deal where it came among them (`t`).
-  const byId = new Map(games.map((game) => [game.id, game] as const));
+  const byId = new Map(known.map((game) => [game.id, game] as const));
   const scores = orderScores(games, plan.seed, stats);
   const seen = new Set(plan.seen);
   let weights = new Map<string, number>();

@@ -6,7 +6,7 @@ import { createSettingsStore } from '../settings/prefs';
 import { GameCard, type GameCardProps, type PreviewEnv } from './GameCard';
 
 // Part 5b: a Studio game with its creator's preview video plays it in the card's media area before Tap to play, the way a
-// clip game plays its clip: poster first, muted and looping while active, the host held until Play, a sound toggle (and, under
+// clip game plays its clip: poster first, with its sound and looping while active, the host held until Play, a sound toggle (and, under
 // Save data, "Play preview") whose taps never start the game. The game side is played as in GameCard.test.tsx.
 
 const GAMES = 'http://games.test';
@@ -73,7 +73,7 @@ function mount(props: Partial<GameCardProps> = {}) {
 }
 
 describe('GameCard: a creator’s preview video (part 5b)', () => {
-  it('plays it muted and looping over its poster while active, the host held until Play; the first play frame takes over', () => {
+  it('plays it with its sound and looping over its poster while active, the host held until Play; the first play frame takes over', () => {
     const { card, posted, ready, fromGame, phase, held, box, video } = mount();
     expect(card.getAttribute('data-preview')).toBe('clip');
     expect(card.getAttribute('data-clip')).toBe('playing');
@@ -83,7 +83,7 @@ describe('GameCard: a creator’s preview video (part 5b)', () => {
     expect(card.classList.contains('card--covered')).toBe(true);
     const el = video();
     expect(el?.getAttribute('src')).toBe(`${location.origin}/${VIDEO_KEY}`);
-    expect(el?.muted).toBe(true);
+    expect(el?.muted, '2026-12-22: sound is on by default').toBe(false);
     expect(el?.loop).toBe(true);
     expect(play).toHaveBeenCalledTimes(1);
     expect(card.querySelectorAll('video'), 'no catalog clip beside it').toHaveLength(1);
@@ -105,7 +105,9 @@ describe('GameCard: a creator’s preview video (part 5b)', () => {
     ready();
     const sound = screen.getByRole('button', { name: previewSoundLabel('Moon Hop') });
     act(() => sound.click());
-    expect(sound.getAttribute('aria-pressed')).toBe('true');
+    expect(sound.getAttribute('aria-pressed')).toBe('false');
+    expect(video()?.muted).toBe(true);
+    act(() => sound.click());
     expect(video()?.muted).toBe(false);
     expect(posted).toEqual([]);
     expect(phase()).toBe('preview');
@@ -163,9 +165,11 @@ describe('GameCard: a creator’s preview video (part 5b)', () => {
     expect(broken.posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
     broken.unmount();
 
-    play.mockImplementationOnce(() => Promise.reject(Object.assign(new Error('no autoplay'), { name: 'NotAllowedError' })));
+    // Refused with sound and refused muted too (a low-power mode); refused with sound alone, it plays muted (media/previewSound.test.tsx).
+    play.mockImplementation(() => Promise.reject(Object.assign(new Error('no autoplay'), { name: 'NotAllowedError' })));
     const refused = mount();
-    await act(async () => void (await Promise.resolve()));
+    await act(async () => void (await new Promise((done) => setTimeout(done, 0))));
+    play.mockImplementation(() => Promise.resolve());
     expect(refused.card.getAttribute('data-preview')).toBe('poster');
     expect(refused.box()).toBeNull();
     expect(refused.card.querySelector('img.card__poster')).not.toBeNull();

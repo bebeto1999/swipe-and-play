@@ -29,6 +29,7 @@ import { OWN_PICTURE_LIMIT, ownPictures } from './own-pictures';
 import { escapeHtml, MMINER_VERSION, needsDraco } from './bundle';
 import { slugify } from './sizes';
 import { descriptionProblemText, descriptionProblems, tidyDescription } from './description';
+import { isFeedSong, type FeedSong } from './song';
 
 /** The feed's limit on everything a first run downloads. */
 export const SAP_MAX_BYTES = 15 * 1024 * 1024;
@@ -48,6 +49,8 @@ export interface SapListing {
   length: 'short' | 'medium';
   moods: FeedMood[];
   category?: FeedCategory;
+  /** The song under the card until Play (2026-12-22); absent: the feed picks one. */
+  song?: FeedSong;
   /** bg, bg2, primary, secondary, accent, ink: the card's stand-in poster. */
   palette?: string[];
   needsVerticalInput: boolean;
@@ -77,6 +80,7 @@ export function sapListing(project: Project, runtimeUrl?: string): SapListing {
     length: f.length ?? 'short',
     moods: (f.moods ?? []).slice(0, 3),
     ...(f.category ? { category: f.category } : {}),
+    ...(isFeedSong(f.song) ? { song: f.song } : {}),
     ...(f.palette ? { palette: [...f.palette] } : {}),
     needsVerticalInput: needsVerticalInput(project),
     engine: `mMiner ${MMINER_VERSION}`,

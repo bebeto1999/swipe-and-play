@@ -1,4 +1,5 @@
-import { GAME_MOODS_MAX, STUDIO_GAME_ID_PATTERN, THIRD_PARTY_TEMPLATE, creatorMediaParts, descriptionOf, isCategory, isHandle, isMood, studioBuildOf, studioGameBuildUrl } from '@sap/shared';
+import { previewTrack } from '@sap/shared/preview';
+import { GAME_MOODS_MAX, STUDIO_GAME_ID_PATTERN, THIRD_PARTY_TEMPLATE, creatorMediaParts, descriptionOf, isCategory, isHandle, isMood, isScreenedPhotoPath, studioBuildOf, studioGameBuildUrl } from '@sap/shared';
 import { GAMES_ORIGIN } from '../game/origin';
 import type { CatalogEntry } from './catalog';
 import { entryRemixOf } from './remix';
@@ -56,8 +57,13 @@ export const STUDIO_GAMES_COLUMNS_WITH_PREVIEW = `${STUDIO_GAMES_COLUMNS}, previ
  * `remix_in_feed`: somebody other than its maker liked it). Asked first; a database without them is asked again one step older.
  */
 export const STUDIO_GAMES_COLUMNS_WITH_REMIX = `${STUDIO_GAMES_COLUMNS_WITH_PREVIEW}, remix_of, remix_root, remix, remix_in_feed`;
+/**
+ * 2026-12-22 (supabase/migrations/20261222010000_game_looks.sql): the same with the creator's own screenshot (`cover`, a key
+ * under `photos/`) and the song under the card (`preview_song`, one of our six). Asked first, as above.
+ */
+export const STUDIO_GAMES_COLUMNS_WITH_LOOKS = `${STUDIO_GAMES_COLUMNS_WITH_REMIX}, cover, preview_song`;
 /** The columns to read, newest first: a database that lacks a column is asked again with the next. */
-export const STUDIO_GAMES_COLUMN_STEPS = [STUDIO_GAMES_COLUMNS_WITH_REMIX, STUDIO_GAMES_COLUMNS_WITH_PREVIEW, STUDIO_GAMES_COLUMNS, STUDIO_GAMES_COLUMNS_BEFORE_DESCRIPTION, STUDIO_GAMES_COLUMNS_BEFORE_READINESS] as const;
+export const STUDIO_GAMES_COLUMN_STEPS = [STUDIO_GAMES_COLUMNS_WITH_LOOKS, STUDIO_GAMES_COLUMNS_WITH_REMIX, STUDIO_GAMES_COLUMNS_WITH_PREVIEW, STUDIO_GAMES_COLUMNS, STUDIO_GAMES_COLUMNS_BEFORE_DESCRIPTION, STUDIO_GAMES_COLUMNS_BEFORE_READINESS] as const;
 /** Every studio game's id starts so (the server's read narrows to them; `STUDIO_GAME_ID_PATTERN` decides on the device). */
 export const STUDIO_ID_PREFIX = 'u-';
 /** The deep link's parameter: `/?g=<id>` (the feed's `GAME_PARAM`, `feed/session.ts`; kept apart so the catalog needs no feed module). */
@@ -132,6 +138,8 @@ export function studioEntryOf(row: unknown, gamesOrigin: string = GAMES_ORIGIN):
   const previewVideo = studioMediaKey(r.preview_video, id, 'preview');
   const poster = studioMediaKey(r.preview_poster, id, 'poster');
   const remix = entryRemixOf(r);
+  const cover = isScreenedPhotoPath(r.cover) ? r.cover : null;
+  const song = typeof r.preview_song === 'string' ? previewTrack(r.preview_song)?.id : undefined;
   return {
     id,
     source: 'submitted',
@@ -152,6 +160,8 @@ export function studioEntryOf(row: unknown, gamesOrigin: string = GAMES_ORIGIN):
     ...(previewVideo ? { previewVideo } : {}),
     ...(poster ? { poster } : {}),
     ...(remix ? { remix } : {}),
+    ...(cover ? { cover } : {}),
+    ...(song ? { song } : {}),
   };
 }
 

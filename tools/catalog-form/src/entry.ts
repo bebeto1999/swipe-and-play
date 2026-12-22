@@ -1,4 +1,5 @@
 import { BUILD_PATH_RULE, CATEGORIES, DESCRIPTION_MAX, DESCRIPTION_PROBLEM_TEXT, GAME_LENGTHS, GAME_MOODS_MAX, MOODS, THIRD_PARTY_SOURCES, descriptionProblems, isBuildPath, isThirdPartySource, tidyDescription } from '@sap/shared';
+import { PREVIEW_MUSIC } from '@sap/shared/preview';
 import { z } from 'zod';
 
 /**
@@ -137,6 +138,9 @@ export const ThirdPartyGameSchema = z.strictObject({
   build: z.string().refine(isBuildPath, { message: BUILD_PATH_RULE }),
   preview: GamePreviewSchema.optional(),
   handleMode: z.boolean().optional(),
+  // 2026-12-22: the day it went live (a new house game leads the feed), and the song under its silent preview.
+  added: z.iso.date().optional(),
+  song: z.enum(PREVIEW_MUSIC.map((track) => track.id) as [string, ...string[]]).optional(),
 });
 export type ThirdPartyGame = z.infer<typeof ThirdPartyGameSchema>;
 

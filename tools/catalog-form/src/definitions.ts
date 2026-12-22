@@ -48,6 +48,13 @@ export interface ExternalDefinition {
   preview?: { clip?: string; seconds?: number };
   /** The build needs vertical input: the feed runs it in handle mode. */
   handleMode?: boolean;
+  /**
+   * 2026-12-22: the UTC day the game goes live (`YYYY-MM-DD`). A house game with one leads every player's feed and Home for
+   * its first 14 days (`apps/web/src/feed/order.ts` `houseNews`), so give every NEW house game its day.
+   */
+  added?: string;
+  /** 2026-12-22: the song under its silent preview, a `PREVIEW_MUSIC` id; none: the app picks one by the kind of game. */
+  song?: string;
 }
 
 /** A catalog game's definition. Until the new engine is merged back, only outside builds (2026-12-07). */

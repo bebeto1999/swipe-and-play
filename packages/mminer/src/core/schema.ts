@@ -549,6 +549,8 @@ export interface FeedSettings {
    * pre-fill it from the AI maker's pitch; '' the creator cleared it.
    */
   description?: string;
+  /** The song under the game's card in the feed until Play (2026-12-22; export/song.ts `FEED_SONGS`). Absent: the feed picks one. */
+  song?: 'upbeat' | 'chill' | 'epic' | 'funky' | 'retro' | 'calm';
   /** Six colours for the card's stand-in poster: bg, bg2, primary, secondary, accent, ink. */
   palette?: [string, string, string, string, string, string];
 }

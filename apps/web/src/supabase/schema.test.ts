@@ -1,3 +1,4 @@
+import { PREVIEW_MUSIC } from '@sap/shared/preview';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -92,7 +93,7 @@ describe('the migrations', () => {
 
   it('keep the server functions out of the API: a fixed search_path; the private schema, granted to no client; the feed API and the check clean-up for signed-in users', () => {
     const functions = [...new Set([...sql.matchAll(/create or replace function ([a-z_.]+)\(/g)].map((m) => m[1] ?? ''))];
-    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity', 'public.take_ai_tokens', 'public.settle_ai_tokens', 'public.ai_tokens_left', 'public.open_review', 'public.close_review', 'public.my_reviews', 'public.claim_review', 'public.finish_review', 'public.claim_best', 'public.report_best', 'public.game_stats', 'public.my_games_reactions', 'public.comment_parent_visible', 'public.like_comment', 'public.unlike_comment', 'public.pin_comment', 'public.unpin_comment', 'public.comment_thread', 'public.player_trophies', 'public.set_profile_photo', 'public.clear_profile_photo', 'public.photo_in_use', 'public.open_profile_text', 'public.close_profile_text', 'public.my_profile', 'public.home_feed', 'public.rising_creators', 'public.player_of_week', 'public.search_players', 'public.open_preview', 'public.close_preview', 'public.my_preview', 'public.claim_preview', 'public.finish_preview', 'public.open_moment', 'public.close_moment', 'public.delete_moment', 'public.claim_moment', 'public.finish_moment', 'public.like_moment', 'public.unlike_moment', 'public.share_moment', 'public.player_moments', 'public.my_moment_status', 'public.home_shelves', 'public.open_teaser', 'public.close_teaser', 'public.delete_teaser', 'public.claim_teaser', 'public.finish_teaser', 'public.expired_teasers', 'public.swept_teasers', 'public.home_teasers', 'public.my_teaser_status', 'public.refuse_teaser_caption', 'public.hide_my_game', 'public.show_my_game', 'public.delete_my_game', 'public.game_remixes', 'public.remix_counts', 'public.stories_of']);
+    expect(functions.filter((name) => !name.startsWith('private.'))).toEqual(['public.feed_next', 'public.clear_check_reports', 'public.push_history', 'public.push_challenges', 'public.delete_my_data', 'public.ranking_status', 'public.metrics_status', 'public.submit_game', 'public.my_games', 'public.withdraw_game', 'public.record_photo_check', 'public.my_game_stats', 'public.my_games_stats', 'public.open_submission', 'public.close_submission', 'public.my_submissions', 'public.review_submissions', 'public.review_submission', 'public.creator_page', 'public.creator_games', 'public.game_counts', 'public.check_handle', 'public.set_creator_identity', 'public.score_rank', 'public.comment_visible', 'public.open_comment', 'public.close_comment', 'public.delete_comment', 'public.report_comment', 'public.comment_counts', 'public.open_publish', 'public.close_publish', 'public.set_creator_clip', 'public.open_brick_publish', 'public.close_brick_publish', 'public.shelf_bricks', 'public.report_brick', 'public.my_game_remixes', 'public.records_for', 'public.open_record_claim', 'public.close_record_claim', 'public.my_creator_activity', 'public.take_ai_tokens', 'public.settle_ai_tokens', 'public.ai_tokens_left', 'public.open_review', 'public.close_review', 'public.my_reviews', 'public.claim_review', 'public.finish_review', 'public.claim_best', 'public.report_best', 'public.game_stats', 'public.my_games_reactions', 'public.comment_parent_visible', 'public.like_comment', 'public.unlike_comment', 'public.pin_comment', 'public.unpin_comment', 'public.comment_thread', 'public.player_trophies', 'public.set_profile_photo', 'public.clear_profile_photo', 'public.photo_in_use', 'public.open_profile_text', 'public.close_profile_text', 'public.my_profile', 'public.home_feed', 'public.rising_creators', 'public.player_of_week', 'public.search_players', 'public.open_preview', 'public.close_preview', 'public.my_preview', 'public.claim_preview', 'public.finish_preview', 'public.open_moment', 'public.close_moment', 'public.delete_moment', 'public.claim_moment', 'public.finish_moment', 'public.like_moment', 'public.unlike_moment', 'public.share_moment', 'public.player_moments', 'public.my_moment_status', 'public.home_shelves', 'public.open_teaser', 'public.close_teaser', 'public.delete_teaser', 'public.claim_teaser', 'public.finish_teaser', 'public.expired_teasers', 'public.swept_teasers', 'public.home_teasers', 'public.my_teaser_status', 'public.refuse_teaser_caption', 'public.hide_my_game', 'public.show_my_game', 'public.delete_my_game', 'public.game_remixes', 'public.remix_counts', 'public.stories_of', 'public.set_my_game_cover', 'public.my_game_looks']);
     // v2.0 step 30: the creator's activity, for signed-in users only.
     expect(sql).toContain('revoke all on function public.my_creator_activity(integer) from public, anon;');
     expect(sql).toContain('grant execute on function public.my_creator_activity(integer) to authenticated;');
@@ -404,7 +405,7 @@ describe('the migrations', () => {
     // (20261216020000_remix.sql, game updates' with a remix's credit; both tested with their files below), with the same
     // signature and grants, the description and the readiness stored as here.
     const last = sql.slice(sql.lastIndexOf('create or replace function public.finish_review('));
-    expect(readFileSync(join(DIR, '20261216020000_remix.sql'), 'utf8')).toContain(last.slice(0, last.indexOf('\n$$;')));
+    expect(readFileSync(join(DIR, '20261222010000_game_looks.sql'), 'utf8')).toContain(last.slice(0, last.indexOf('\n$$;')));
     expect(desc.slice(desc.lastIndexOf('create or replace function public.finish_review('))).toContain("case when jsonb_typeof(p_game -> 'description') = 'string' then p_game ->> 'description' end");
     expect(desc).toContain('revoke all on function public.finish_review(text, uuid, text, jsonb, jsonb) from public;');
     expect(desc).toContain('grant execute on function public.finish_review(text, uuid, text, jsonb, jsonb) to anon, authenticated;');
@@ -936,7 +937,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     // creator's hide and delete (2026-12-16) adds its own three functions and re-makes only the owner's restore_game and
     // publish_game (tested with that file below): nothing of the profile. Remix (2026-12-16) re-makes the reviews' reasons,
     // listing check and finish_review and the creator's activity (tested with that file below): nothing of the profile.
-    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql', '20261210130000_house_teasers.sql', '20261211010000_stories.sql', '20261211020000_house_account.sql', '20261214010000_game_updates.sql', '20261215010000_picture_quality.sql', '20261216010000_creator_hide_delete.sql', '20261216020000_remix.sql', '20261216030000_stories_of.sql'].includes(name))).toEqual([]);
+    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql', '20261210130000_house_teasers.sql', '20261211010000_stories.sql', '20261211020000_house_account.sql', '20261214010000_game_updates.sql', '20261215010000_picture_quality.sql', '20261216010000_creator_hide_delete.sql', '20261216020000_remix.sql', '20261216030000_stories_of.sql', '20261222010000_game_looks.sql'].includes(name))).toEqual([]);
     // The shapes: @sap/shared's numbers, in the columns and in the calls' check.
     for (const text of [file, body(file, 'create or replace function private.profile_texts_ok(')]) {
       expect(text).toMatch(new RegExp(`char_length\\((?:p_)?(?:display_)?name\\) between 1 and ${PROFILE_NAME_MAX}`));
@@ -1839,11 +1840,11 @@ describe('v1.2 step 3: template variants on the server', () => {
     // The last word on open_review and my_reviews (and on no other): picture quality and a creator's hide and delete, after
     // it, touch none of them. Remix (2026-12-16) re-makes finish_review, keeping every line of this one's but the new
     // game's insert (tested with that file below).
-    expect(files.filter((name) => name > '20261214010000_game_updates.sql')).toEqual(['20261215010000_picture_quality.sql', '20261216010000_creator_hide_delete.sql', '20261216020000_remix.sql', '20261216030000_stories_of.sql']);
+    expect(files.filter((name) => name > '20261214010000_game_updates.sql')).toEqual(['20261215010000_picture_quality.sql', '20261216010000_creator_hide_delete.sql', '20261216020000_remix.sql', '20261216030000_stories_of.sql', '20261222010000_game_looks.sql']);
     expect(readFileSync(join(DIR, '20261215010000_picture_quality.sql'), 'utf8')).not.toMatch(/open_review|my_reviews|finish_review/);
     const later = files.filter((name) => name > '20261214010000_game_updates.sql').map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n');
     for (const fn of ['public.open_review', 'public.my_reviews']) expect(later).not.toContain(`create or replace function ${fn}(`);
-    expect(later.split('create or replace function public.finish_review(').length).toBe(2);
+    expect(later.split('create or replace function public.finish_review(').length, 'remix.sql, then game_looks.sql').toBe(3);
     expect(readFileSync(join(DIR, '20261216020000_remix.sql'), 'utf8')).toContain('create or replace function public.finish_review(');
     expect([...file.matchAll(/^create or replace function ([a-z_.]+)\(/gm)].map((m) => m[1])).toEqual(['public.open_review', 'public.my_reviews', 'public.finish_review']);
     expect(file).not.toMatch(/^create (table|or replace view|trigger|policy)/m);
@@ -2049,7 +2050,8 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(file.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n')).not.toMatch(/remix_chain_now|private\.remix_issue|game_remix_counts|my_game_remixes|definition #>>/);
     expect([...file.matchAll(/^create or replace function ([a-z_.]+)\(/gm)].map((m) => m[1])).toEqual(['private.review_reasons', 'private.review_remix_issue', 'private.review_game_issue', 'public.finish_review', 'private.remix_liked', 'public.game_remixes', 'public.remix_counts', 'public.my_creator_activity']);
     const later = files.filter((name) => name > '20261216020000_remix.sql').map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n');
-    for (const fn of ['private.review_reasons', 'private.review_remix_issue', 'private.review_game_issue', 'public.finish_review', 'public.my_creator_activity', 'public.game_remixes', 'public.remix_counts']) expect(later).not.toContain(`create or replace function ${fn}(`);
+    // A game's looks (2026-12-22) re-makes the listing's check and finish_review, keeping every line but two (tested with that file below).
+    for (const fn of ['private.review_reasons', 'private.review_remix_issue', 'public.my_creator_activity', 'public.game_remixes', 'public.remix_counts']) expect(later).not.toContain(`create or replace function ${fn}(`);
     for (const marker of [...file.matchAll(/^create or replace function ([a-z_.]+\()/gm)].map((m) => `create or replace function ${m[1]}`)) {
       const fn = body(file, marker);
       expect(fn, marker).toContain("set search_path = ''");
@@ -2125,6 +2127,41 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(test).toContain("raise exception 'PASS: all % remix checks held");
     expect(test).not.toMatch(/claim_review\(/);
     expect(test).not.toMatch(/^\s*commit\b/im);
+  });
+
+  it('a game’s looks (20261222010000_game_looks.sql, NOT APPLIED): its creator’s own screenshot (their own approved picture, 16 and over) and its song (one of ours), readable by players; finish_review and the listing’s check are the last ones with the song added', () => {
+    const file = readFileSync(join(DIR, '20261222010000_game_looks.sql'), 'utf8').replace(/\r\n/g, '\n');
+    const test = readFileSync(join(DIR, '..', 'tests', 'game_looks.sql'), 'utf8');
+    const before = files.filter((name) => name < '20261222010000').map((name) => readFileSync(join(DIR, name), 'utf8').replace(/\r\n/g, '\n')).join('\n');
+    const FN = /^[\s\S]*?\n(?:\$\$;|end \$\$;)/;
+    const body = (text: string, marker: string) => FN.exec(text.slice(text.lastIndexOf(marker)))?.[0] ?? '';
+    const gone = (marker: string) => { const now = new Set(body(file, marker).split('\n').map((line) => line.trim())); return body(before, marker).split('\n').map((line) => line.trim()).filter((line) => !now.has(line)); };
+    expect(file).toContain('NOT APPLIED');
+    expect([...file.matchAll(/^create or replace function ([a-z_.]+)\(/gm)].map((m) => m[1])).toEqual(['private.is_preview_song', 'private.review_game_issue', 'public.finish_review', 'public.set_my_game_cover', 'public.my_game_looks', 'public.photo_in_use', 'private.clear_covers_of_teens', 'private.clear_game_cover']);
+    for (const m of file.matchAll(/^create or replace function ([a-z_.]+\()/gm)) expect(body(file, `create or replace function ${m[1]}`), m[1]).toContain("set search_path = ''");
+    // The functions made again keep every line of their last version but the ones the song goes into.
+    expect(gone('create or replace function private.review_game_issue(')).toEqual(["if not (v_key = any (array['title', 'moods', 'length', 'category', 'handleMode', 'description', 'remix'])) then"]);
+    const lost = gone('create or replace function public.finish_review(');
+    expect(lost).toHaveLength(2);
+    expect(lost[0]).toMatch(/^insert into public\.games \(/);
+    expect(lost[1]).toBe('v_remix');
+    expect(gone('create or replace function public.photo_in_use(').filter((line) => line.startsWith('return') || line.startsWith('or '))).toEqual([]);
+    // An update keeps the screenshot: finish_review never writes it.
+    expect(body(file, 'create or replace function public.finish_review(')).not.toMatch(/\bcover\b/);
+    // The songs: @sap/shared's list, in the check and in the column.
+    const ids = PREVIEW_MUSIC.map((track) => `'${track.id}'`).join(', ');
+    expect(file).toContain(`array[${ids}]`);
+    expect(file).toContain(`preview_song in (${ids})`);
+    expect(file).toContain('grant select (cover, preview_song) on table public.games to anon, authenticated;');
+    // The screenshot: a signed-in account's own game, 16 and over, their own approved picture; the row held while it changes.
+    const cover = body(file, 'create or replace function public.set_my_game_cover(');
+    for (const line of ["g.source = 'submitted' and g.submitted_by = v_user", 'for update', "p.age_band = 'adult'", "c.user_id = v_user and c.key = p_key and c.verdict = 'approved'"]) expect(cover, line).toContain(line);
+    for (const fn of ['public.set_my_game_cover(text, text)', 'public.my_game_looks()', 'public.photo_in_use(text)']) {
+      expect(file).toContain(`revoke all on function ${fn} from public, anon;`);
+      expect(file).toContain(`grant execute on function ${fn} to authenticated;`);
+    }
+    expect(file.trim().endsWith("notify pgrst, 'reload schema';")).toBe(true);
+    expect(test).toContain("raise exception 'PASS");
   });
 
   it('stories everywhere (20261216030000_stories_of.sql, NOT APPLIED): stories_of(handles) reads the people asked for by home_teasers()’s own rule (live, visible, never one the caller reported), as its creators, at most 50 sorted handles; callable by anyone; one function, nothing else changed', () => {

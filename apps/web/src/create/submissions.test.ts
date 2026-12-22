@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { storedZip } from '@sap/shared';
-import { SUBMIT_COPY, SUBMIT_RULES, createSubmissionsApi, fileIssue, formIssues, parseSubmissionRows, refusalWords, submissionLine, submitAccess, type SubmissionForm, type SubmissionItem } from './submissions';
+import { SUBMISSION_NOTE_MAX, storedZip } from '@sap/shared';
+import { PREVIEW_MUSIC } from '@sap/shared/preview';
+import { NOTE_TYPED_MAX, noteWithSong, SUBMIT_COPY, SUBMIT_RULES, createSubmissionsApi, fileIssue, formIssues, parseSubmissionRows, refusalWords, submissionLine, submitAccess, type SubmissionForm, type SubmissionItem } from './submissions';
 
 // Step 41: the Submit a game page's client and checks, in jsdom with the function faked behind `fetch`.
 const ZIP = storedZip([['index.html', '<!doctype html>'], ['game.js', 'SAP.ready()']]);
@@ -56,6 +57,10 @@ describe('sending (step 41)', () => {
   it('posts the fields and the zip as a form with the player’s token', async () => {
     const fetchImpl = server(200, { submission: { id: 4, status: 'review', reused: false } });
     const api = createSubmissionsApi({ token: async () => 'tok', fetch: fetchImpl as unknown as typeof fetch });
+    expect(noteWithSong('  thanks  ', 'chill'), '2026-12-22: the song goes with the note').toBe('thanks\nPreview song: Chill');
+    expect(noteWithSong('', 'chill')).toBe('Preview song: Chill');
+    expect(noteWithSong('thanks', '')).toBe('thanks');
+    for (const track of PREVIEW_MUSIC) expect(noteWithSong('x'.repeat(NOTE_TYPED_MAX), track.id).length).toBeLessThanOrEqual(SUBMISSION_NOTE_MAX);
     expect(await api.send(form({ moods: ['aim', 'silly'], note: '  thanks  ' }))).toEqual({ outcome: 'sent', id: '4', status: 'review', reused: false });
     const init = fetchImpl.mock.calls[0]?.[1];
     expect(init?.method).toBe('POST');

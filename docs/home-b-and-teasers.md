@@ -90,7 +90,7 @@ in the circles row, and opens the game.
   - the sticker drawn over the video;
   - **Play <game>** (and swipe up) opens the game in the Feed;
   - Follow, Like (likes the game), Share (the game's link), and ··· with Report.
-  It plays muted until tapped, like posts, and on Save data shows the poster.
+  It plays with sound when the Sound setting is on (2026-12-22), like posts, and on Save data shows the poster.
 - **Reports:** a report keyed `teaser:<id>` pulls the teaser at once and puts it in the owner's review queue (moments' rule).
 - **Deleting:** the creator deletes their own teaser from the viewer's ··· at any time. Delete my data deletes all of them
   (rows and files).
