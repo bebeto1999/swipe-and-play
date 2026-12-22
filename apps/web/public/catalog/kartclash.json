@@ -20,5 +20,6 @@
     ],
     "still": "/catalog/assets/kartclash/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true
 }

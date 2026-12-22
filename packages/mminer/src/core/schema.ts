@@ -523,7 +523,7 @@ export interface FeedSettings {
   preview?: FeedStart & { autoplay?: 'taps' | 'none' };
   /** The variable reported as the live score (default: 'score' when the game has one). */
   score?: string;
-  /** The game needs vertical drags: the feed runs it in handle mode (avoid: those cards play worse). */
+  /** Drag mode: the game is played with drags in any direction, so the feed holds still while it plays (a Skip button moves on). Off: a swipe up or down is the feed's. */
   verticalInput?: boolean;
   /**
    * The screens a round ends on (its results). In a feed they never show: when `next` names a variable

@@ -8,6 +8,7 @@ export const STRATEGY_FEED: Record<string, FeedSettings> = {
     play: { scene: 'Battle' },
     preview: { scene: 'Battle', autoplay: 'none' },
     score: 'kills',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['brainy', 'chill'],
     category: 'timing',
@@ -20,6 +21,7 @@ export const STRATEGY_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', set: { level: 1 }, autoplay: 'none' },
     results: { screens: ['Results'] },
     score: 'score',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['brainy', 'quick-reflex'],
     category: 'timing',
@@ -46,6 +48,7 @@ export const STRATEGY_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', set: { level: 1 }, autoplay: 'none' },
     results: { screens: ['Results'] },
     score: 'pops',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['chill', 'brainy'],
     category: 'timing',
@@ -72,6 +75,7 @@ export const STRATEGY_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Battle', set: { level: 1 }, autoplay: 'none' },
     results: { screens: ['Results'], next: 'canNext', level: 'level' },
     score: 'score',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['chill', 'brainy'],
     category: 'physics',

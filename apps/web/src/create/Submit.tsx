@@ -20,6 +20,8 @@ import '../styles/submit.css';
  * choice tiles), the two ticks and the coral Send for review across the column.
  */
 export const SDK_HREF = '/sdk/sap-sdk.js';
+/** The public guide for game makers (2026-12-22): a plain page next to the SDK file, the rules in full. */
+export const GUIDE_HREF = '/sdk/guide.html';
 
 type ListState = { status: 'loading' } | { status: 'ready'; items: SubmissionItem[] } | { status: 'failed' } | { status: 'none' };
 type SendState = { status: 'idle' } | { status: 'sending' } | { status: 'done'; result: SendResult; title: string };
@@ -192,6 +194,9 @@ export function Submit({ access, api, onBack, backLabel = SUBMIT_COPY.back, now 
                   <a className="submit__sdk" href={SDK_HREF} download="sap-sdk.js" data-testid="submit-sdk">
                     <DownloadIcon width={20} height={20} />
                     {SUBMIT_COPY.sdk}
+                  </a>
+                  <a className="submit__sdk submit__guide" href={GUIDE_HREF} target="_blank" rel="noopener" data-testid="submit-guide">
+                    {SUBMIT_COPY.guide}
                   </a>
                 </div>
                 <form className="submit__form" noValidate onSubmit={(event) => void submit(event)} data-testid="submit-form" data-state={sendState} aria-describedby={`${formId}-status`}>

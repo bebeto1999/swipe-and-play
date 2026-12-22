@@ -626,8 +626,8 @@ describe('Feed: leaving a game (step 13)', () => {
     expect(feed.getAttribute('data-play')).toBeNull();
   });
 
-  it('locks the scroller while a handle-mode game plays, and the handle (or Escape) unlocks it', () => {
-    const { feed, frameAt, activeCard } = mount();
+  it('locks the scroller while a handle-mode game plays; Escape stops it in place and unlocks, and the Skip button pages on, unlocked, the game left paused in its grace', () => {
+    const { feed, frameAt, activeCard, activeTitle, hostAt } = mount();
     const first = gameIn(frameAt(0));
     first.say({ type: 'sap:ready', needsVerticalInput: true });
     gameIn(frameAt(1)).ready();
@@ -637,15 +637,19 @@ describe('Feed: leaving a game (step 13)', () => {
     act(() => within(card).getByRole('button', { name: 'Play' }).click());
     expect(feed.getAttribute('data-lock')).toBe('true');
     expect(feed.getAttribute('data-play')).toBe('true');
-    act(() => within(card).getByRole('button', { name: HANDLE_LABEL }).click());
+    act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
     expect(feed.getAttribute('data-lock')).toBeNull();
     expect(feed.getAttribute('data-play')).toBeNull();
+    expect(card.getAttribute('data-phase')).toBe('paused');
     expect(first.posted.at(-1)).toEqual(PAUSE);
     act(() => within(card).getByRole('button', { name: 'Resume' }).click());
     expect(feed.getAttribute('data-lock')).toBe('true');
-    act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
+    act(() => within(card).getByRole('button', { name: HANDLE_LABEL }).click());
+    expect(activeTitle()).toBe('Game 2');
     expect(feed.getAttribute('data-lock')).toBeNull();
-    expect(card.getAttribute('data-phase')).toBe('paused');
+    expect(feed.getAttribute('data-play')).toBeNull();
+    expect(first.posted.at(-1)).toEqual(PAUSE);
+    expect(hostAt(0)?.getAttribute('data-state'), 'left mid-run: paused in its grace').toBe('paused');
   });
 });
 
@@ -697,7 +701,7 @@ describe('Feed: the landing rule and the settle fallback (step 14)', () => {
     expect(perf.last('play-exit')).toMatchObject({ gameId: 'game-1', exit: { reason: 'next', secondsPlayed: 1.2, swipeOutUnder5s: true } });
   });
 
-  it('the handle stops a handle-mode game in place and releases the lock; Next on the sticker pages on, unlocked, with the run closed as next', () => {
+  it('Escape stops a handle-mode game in place and releases the lock; Next on the sticker pages on, unlocked, with the run closed as next', () => {
     const { feed, frameAt, activeCard, activeTitle, perf, clock } = mount();
     const first = gameIn(frameAt(0));
     first.say({ type: 'sap:ready', needsVerticalInput: true });
@@ -706,7 +710,7 @@ describe('Feed: the landing rule and the settle fallback (step 14)', () => {
     act(() => within(card).getByRole('button', { name: 'Play' }).click());
     expect(feed.getAttribute('data-lock')).toBe('true');
     clock.advance(900);
-    act(() => within(card).getByRole('button', { name: HANDLE_LABEL }).click());
+    act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
     expect(feed.getAttribute('data-lock')).toBeNull();
     expect(exits(perf)).toHaveLength(0);
     act(() => within(within(card).getByTestId('paused')).getByRole('button', { name: 'Next' }).click());

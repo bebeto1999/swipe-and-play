@@ -290,7 +290,7 @@ describe('Wheel Rush in a game feed', () => {
       play: { scene: 'Race', set: { level: 1 } }, preview: { scene: 'Race', autoplay: 'none' },
       results: { screens: ['Results'], next: 'canNext', level: 'level', addUp: true }, score: 'progressPct',
     });
-    expect(p.settings.feed!.verticalInput).toBeUndefined();
+    expect(p.settings.feed!.verticalInput).toBe(true); // drag mode since 2026-12-22: the feed holds still while it plays
     expect(p.settings.feed!.palette).toHaveLength(6);
     expect(p.scenes.some((s) => s.name === 'Race')).toBe(true);
   });

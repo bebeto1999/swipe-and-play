@@ -9,6 +9,7 @@ export const WORD_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', set: { level: 12 }, autoplay: 'none' },
     results: { screens: ['Results'], next: 'canNext', level: 'level', addUp: true },
     score: 'wordsFound',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['brainy', 'chill'],
     category: 'quiz',

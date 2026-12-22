@@ -23,7 +23,7 @@ describe('the drop-in files', () => {
     window.window = window;
     runInNewContext(script, context);
     const first = window.SAP as { version: string; ready(): void };
-    expect(first.version).toBe('1.0.0');
+    expect(first.version).toBe('1.1.0');
     runInNewContext(script, context);
     expect(window.SAP).toBe(first);
     first.ready();

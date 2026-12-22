@@ -89,11 +89,12 @@ test('an adult account submits a zipped build: the list, the form’s checks, th
   await expect(listed.nth(1)).toContainText('It loads its fonts from another site.');
 
   // The rules and the SDK download, then the form's own checks: nothing is sent while anything is missing.
-  await expect(page.getByTestId('submit-rules')).toContainText('A vertical swipe always belongs to the feed.');
+  await expect(page.getByTestId('submit-rules')).toContainText('If your game uses drags or swipes that go up or down, say so: SAP.ready({ needsVerticalInput: true }).');
+  await expect(page.getByTestId('submit-guide')).toHaveAttribute('href', '/sdk/guide.html');
   await expect(page.getByTestId('submit-sdk')).toHaveAttribute('href', '/sdk/sap-sdk.js');
   const sdk = await page.request.get('/sdk/sap-sdk.js');
   expect(sdk.ok()).toBe(true);
-  expect(await sdk.text()).toContain('@sap/sdk 1.0.0');
+  expect(await sdk.text()).toContain('@sap/sdk 1.1.0');
   const form = page.getByTestId('submit-form');
   await form.getByTestId('submit-send').click();
   await expect(form).toHaveAttribute('data-state', 'invalid');

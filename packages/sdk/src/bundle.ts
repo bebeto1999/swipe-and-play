@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { SDK_VERSION } from './sdk';
+import { SDK_GUIDE_URL, SDK_VERSION } from './sdk';
 
 /**
  * The SDK's drop-in files (step 40), made from `src/sdk.ts` by the TypeScript compiler alone (no
@@ -36,7 +36,7 @@ export interface BundleFile {
 }
 
 const banner = (what: string) =>
-  `/*! @sap/sdk ${SDK_VERSION}: the Swipe And Play game SDK (${what}). Developer guide: docs/sdk.md. One file, no dependencies.\n * Generated from packages/sdk/src/sdk.ts by \`npm run sdk\`: do not edit. */\n`;
+  `/*! @sap/sdk ${SDK_VERSION}: the Swipe And Play game SDK (${what}). Developer guide: ${SDK_GUIDE_URL} One file, no dependencies.\n * Generated from packages/sdk/src/sdk.ts by \`npm run sdk\`: do not edit. */\n`;
 
 const lf = (text: string) => text.replace(/\r\n/g, '\n');
 

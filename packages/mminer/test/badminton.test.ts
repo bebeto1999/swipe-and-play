@@ -85,7 +85,7 @@ describe('Shuttle Rush in a game feed', () => {
   it('the gallery example carries its feed setup: straight into the match, its own demo, your points', () => {
     const p = EXAMPLES.find((e) => e.id === 'badminton')!.make();
     expect(p.settings.feed).toMatchObject({ play: { scene: 'Match' }, preview: { scene: 'Match', autoplay: 'none' }, score: 'playerScore' });
-    expect(p.settings.feed!.verticalInput).toBeUndefined();
+    expect(p.settings.feed!.verticalInput).toBe(true); // drag mode since 2026-12-22: the feed holds still while it plays
     expect(p.settings.feed!.palette).toHaveLength(6);
   });
 });

@@ -41,7 +41,7 @@ test('the checker passes Pop Parade, the reference build on the SDK, with the ca
   const report = JSON.parse(readFileSync(json, 'utf8')) as Report;
   expect(report.checks.filter((c) => c.status !== 'pass'), run.output).toEqual([]);
   expect(report.verdict).toBe('pass');
-  expect(report.input).toMatchObject({ kind: 'html5', sdk: '1.0.0' });
+  expect(report.input).toMatchObject({ kind: 'html5', sdk: '1.1.0' });
   const entry = (JSON.parse(readFileSync(CATALOG, 'utf8')) as { games: Array<{ id: string; source?: string; build?: string; handleMode?: boolean }> }).games.find((g) => g.id === 'pop-parade');
   expect(report.suggested).toEqual({ id: 'pop-parade', source: entry?.source, build: entry?.build });
   expect(report.handleMode).toBe(entry?.handleMode === true);
@@ -60,5 +60,5 @@ test('the checker tags a vertical-drag game handle mode instead of failing it', 
   expect(report.verdict).toBe('warn');
   expect(report.handleMode).toBe(true);
   expect(report.suggested).toEqual({ id: 'vertical', source: 'submitted', build: '/builds/vertical/', handleMode: true });
-  expect(run.output).toContain('Handle mode: the game needs vertical swipes');
+  expect(run.output).toContain('Drag mode: the game uses up and down drags');
 });

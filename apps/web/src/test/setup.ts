@@ -7,10 +7,15 @@ import { SETTINGS_KEY, appSettings } from '../settings/prefs';
 import { OFFLINE_TOLD_KEY } from '../shell/offline';
 import { CHALLENGES_KEY_PREFIX, appChallenges } from '../social/challenges';
 import { TUTORIAL_KEY, appTutorial } from '../feed/tutorial';
+import { setAppUpdates } from '../updates/updates';
 
 // v1.2 step 1: jsdom has no canvas (its getContext logs "Not implemented" and answers null). Publish draws the
 // game's poster on one: answer null quietly, as jsdom would (a test that needs a canvas stubs its own).
 if (typeof HTMLCanvasElement !== 'undefined') HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+
+// What's new (2026-12-22): under Vitest the app has no update notes, so a returning visitor's tests open on the app as
+// before; the notice's own tests pass theirs (the app's `updates` prop).
+setAppUpdates([]);
 
 // Unmount every rendered tree between tests (globals are off, so Testing Library can't do it itself).
 afterEach(() => {

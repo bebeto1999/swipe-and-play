@@ -20,5 +20,6 @@
     ],
     "still": "/catalog/assets/doubleup/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true
 }

@@ -5,7 +5,7 @@ import { IDLE_SECONDS, READY_TIMEOUT_MS, VIEWPORT } from './observe';
 /**
  * The checker's rules (step 40), pure: observations in, one verdict per check out. The board's list:
  * (a) sandbox, (b) portrait, (c) touch and the load budget, (d) no external calls, (e) no autoplay
- * audio, (f) vertical-swipe use (tagged handle mode, never a failure), (g) the preview plays itself,
+ * audio, (f) vertical-swipe use (drag mode: fine when the game says so, a warning and the tag when it does not), (g) the preview plays itself,
  * (h) well-formed score and over; plus pause (the peek holds a game still). Thresholds in `BUDGET`.
  */
 export type Status = 'pass' | 'warn' | 'fail';
@@ -165,7 +165,7 @@ export function judgeAudio(o: Observations): CheckResult {
   return result('audio', 'pass', `silent through loading and the preview${later ? ` (${later} sound${later === 1 ? '' : 's'} after Play)` : ''}`);
 }
 
-/** Whether the game needs vertical input, and why (the checker tags it handle mode instead of failing). */
+/** Whether the game needs vertical input, and why (the checker tags it drag mode, `handleMode: true`, instead of failing). */
 export function verticalReasons(o: Observations): string[] {
   const reasons: string[] = [];
   const ready = ofType(o, 'sap:ready')[0]?.data as GameData | undefined;
@@ -187,10 +187,20 @@ export function judgeVertical(o: Observations): CheckResult {
   const reasons = verticalReasons(o);
   const compare = o.vertical.compare;
   const note = compare.ran && compare.deterministic === false ? [`the state comparison was not possible: ${compare.note ?? 'the game is not deterministic'}`] : !compare.ran && compare.note && compare.note !== 'skipped' ? [`the state comparison did not run: ${compare.note}`] : [];
+  // Drag mode (a normal choice since 2026-12-22): a game that says so is in order.
+  const declared = (ofType(o, 'sap:ready')[0]?.data as GameData | undefined)?.needsVerticalInput === true;
+  if (declared) {
+    const pans = o.swipe !== null && o.vertical.feedScrolled >= BUDGET.feedMovedPx;
+    return result('vertical', 'pass', 'plays in drag mode (handleMode: true): the game says it uses up and down drags', [
+      'while it plays the feed holds still and every touch is the game’s; the player moves on with the feed’s Skip button, in the top band (keep the top 64 px free of buttons: SAP.safeArea())',
+      ...(pans ? [`a vertical swipe over it still moved the page (${o.vertical.feedScrolled} px): set touch-action: none on the page (SAP.ready does it from SDK 1.1.0) so the browser never takes a drag from the game`] : []),
+      ...note,
+    ]);
+  }
   if (reasons.length) {
-    return result('vertical', 'warn', 'uses vertical swipes: tagged handle mode (handleMode: true), not a failure', [
+    return result('vertical', 'warn', 'keeps up and down swipes without saying so: tagged drag mode (handleMode: true), not a failure', [
       ...reasons,
-      'in the feed the scroll locks while it plays and the player leaves with the edge handle; if the game does not need vertical input, let vertical pans through (touch-action: pan-y pinch-zoom, passive listeners) and it plays like any other card',
+      'say it: SAP.ready({ needsVerticalInput: true }); the feed then holds still while it plays and the player moves on with the Skip button. If the game does not need vertical input, let vertical pans through (touch-action: pan-y pinch-zoom, passive listeners) and a swipe moves to the next game',
       ...note,
     ]);
   }

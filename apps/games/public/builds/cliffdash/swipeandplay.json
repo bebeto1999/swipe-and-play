@@ -14,8 +14,8 @@
     "#FFD34A",
     "#28201A"
   ],
-  "needsVerticalInput": false,
+  "needsVerticalInput": true,
   "engine": "mMiner 0.1.0",
-  "sdk": "1.0.0",
+  "sdk": "1.1.0",
   "runtime": "/assets/mminer-runtime-a3465215.js"
 }

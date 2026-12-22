@@ -435,7 +435,7 @@ describe('Cliff Dash in a game feed', () => {
     expect(feed.preview).toMatchObject({ scene: 'Play', autoplay: 'none' });
     expect(feed.results?.screens).toEqual(['Results']);
     expect(feed.score).toBe('score');
-    expect(feed.verticalInput).toBeUndefined();
+    expect(feed.verticalInput).toBe(true); // drag mode since 2026-12-22: the feed holds still while it plays
     expect(p.scenes.some((sc) => sc.name === 'Play')).toBe(true);
     expect(p.screens.some((sc) => sc.name === 'Results')).toBe(true);
     expect(feed.palette).toHaveLength(6);

@@ -20,5 +20,6 @@
     ],
     "still": "/catalog/assets/snakearena/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true
 }

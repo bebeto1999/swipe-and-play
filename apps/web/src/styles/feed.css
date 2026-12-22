@@ -246,49 +246,60 @@
   opacity: 0;
 }
 
-/* The edge handle (handle mode, step 13): a glass tab hanging off the right edge at mid-height with a
-   chevron, a 44px strip to grab, 52px tall. Dragging it up or down, or a tap, leaves the game.
-   `touch-action: none` makes a drag on it the handle's and never a scroll: the one place in the app
-   that claims a vertical gesture, only this strip, only while a handle-mode game plays. */
+/* The Skip button of a drag game (handle mode, step 13; a labelled pill in the top band since 2026-12-22): a glass pill
+   in the top right corner, 44px tall and `--skip-width` wide, inside the 64px band at the top that every game leaves
+   to the feed, so it never covers anything a player touches (the edge handle it replaces hung on the right edge at
+   mid-height, over the play area). The live score and its goal sit to its left. A tap lands on the next card. */
+.card {
+  --skip-width: 80px;
+}
+
 .card__handle {
   position: absolute;
-  top: 50%;
-  right: 0;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 52px;
-  padding: 0 0 0 var(--space-xs);
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  translate: 0 -50%;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  transition: translate var(--dur-micro) var(--ease-out);
-}
-
-.card__handle::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 0 var(--space-xs);
+  top: var(--space-xs);
+  right: calc(var(--space-sm) + env(safe-area-inset-right, 0px));
+  z-index: var(--z-raised);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2xs);
+  width: var(--skip-width);
+  height: 44px;
+  padding: 0 0 0 var(--space-2xs);
   border: var(--rule-hair) solid var(--color-line-2);
-  border-right: 0;
-  border-radius: var(--radius-card) 0 0 var(--radius-card);
+  border-radius: var(--radius-pill);
   background: var(--color-sheet);
+  color: var(--color-text);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: border-color var(--dur-micro) var(--ease-out);
 }
 
-.card__handle > svg {
-  position: relative;
+/* The one chevron of the icon set points left: turned, it points down, where the next card comes from. */
+.card__handle-icon {
+  rotate: -90deg;
+}
+
+.card__handle-word {
+  font-size: var(--text-sm);
+  font-weight: 800;
+  line-height: 1.2;
 }
 
 .card__handle:hover:not(:disabled) {
-  translate: -2px -50%;
+  border-color: var(--color-line-3);
 }
 
 .card__handle:active:not(:disabled) {
-  cursor: grabbing;
+  background: var(--color-fade);
+}
+
+/* While a drag game plays in the feed the score and its goal make room for the Skip button (a standalone card's
+   pause corner has its own rule in shell.css). */
+.card--playing[data-handle="true"]:not(.card--standalone) .card__score,
+.card--playing[data-handle="true"]:not(.card--standalone) .card__goal {
+  right: calc(var(--space-sm) + var(--skip-width) + var(--space-xs) + env(safe-area-inset-right, 0px));
 }
 
 .card__handle:focus-visible {
@@ -301,12 +312,12 @@
   opacity: 0.45;
 }
 
-/* The handle hint: one line in a note under the score, clear of the handle's strip. */
+/* The drag game's hint: one line in a note under the score and the Skip button. */
 .card__hint {
   position: absolute;
   top: calc(var(--space-md) + 44px);
   left: calc(var(--space-md) + env(safe-area-inset-left, 0px));
-  right: calc(var(--space-md) + 44px + env(safe-area-inset-right, 0px));
+  right: calc(var(--space-md) + env(safe-area-inset-right, 0px));
   display: grid;
   justify-items: center;
   margin: 0;

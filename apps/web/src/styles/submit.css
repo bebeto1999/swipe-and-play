@@ -109,6 +109,12 @@
   transition: background-color var(--dur-micro) var(--ease-out);
 }
 
+/* The guide's link sits under the SDK's, on its own line. */
+.submit__guide {
+  display: flex;
+  width: fit-content;
+}
+
 .submit__sdk:hover {
   text-decoration: underline;
   text-underline-offset: 0.2em;

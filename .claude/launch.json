@@ -49,6 +49,26 @@
         "infra/sholagames-site-build/serve.ps1"
       ],
       "port": 8090
+    },
+    {
+      "name": "web-local",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:Path=\"$env:ProgramFiles\\nodejs;$env:Path\"; $env:VITE_GAMES_ORIGIN='http://localhost:5184'; $env:VITE_SUPABASE_OFF='1'; $env:VITE_MEDIA_OFF='1'; Set-Location apps\\web; node ..\\..\\node_modules\\vite\\bin\\vite.js --port 5183 --strictPort"
+      ],
+      "port": 5183
+    },
+    {
+      "name": "games-local",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:Path=\"$env:ProgramFiles\\nodejs;$env:Path\"; $env:VITE_HOST_ORIGINS='http://localhost:5183'; $env:VITE_SUPABASE_OFF='1'; $env:VITE_MEDIA_OFF='1'; Set-Location apps\\games; node ..\\..\\node_modules\\vite\\bin\\vite.js --port 5184 --strictPort"
+      ],
+      "port": 5184
     }
   ]
 }

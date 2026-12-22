@@ -17,6 +17,6 @@
   ],
   "needsVerticalInput": false,
   "engine": "mMiner 0.1.0",
-  "sdk": "1.0.0",
+  "sdk": "1.1.0",
   "runtime": "/assets/mminer-runtime-44e11e55.js"
 }

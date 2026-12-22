@@ -20,5 +20,6 @@
     ],
     "still": "/catalog/assets/blockdrop/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true
 }

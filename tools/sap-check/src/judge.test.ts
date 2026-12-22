@@ -146,20 +146,36 @@ describe('(f) vertical swipes', () => {
     expect(verticalReasons(observed())).toEqual([]);
   });
 
-  it('tags handle mode (a warning, never a failure) on preventDefault, a kept gesture, a changed state or a declaration', () => {
+  it('tags drag mode (a warning, never a failure) on preventDefault, a kept gesture or a changed state that the game did not declare', () => {
     const vertical = observed().vertical;
     const cases: Array<Partial<Observations>> = [
       { vertical: { ...vertical, prevented: [{ type: 'touchmove', at: T0 }] } },
       { vertical: { ...vertical, feedScrolled: 0, touchAction: { target: 'canvas', values: ['none', 'auto'], panY: false } } },
       { vertical: { ...vertical, compare: { ran: true, deterministic: true, changed: true } } },
-      { messages: [{ data: { type: 'sap:ready', needsVerticalInput: true }, origin: 'null', at: T0 }] },
     ];
     for (const c of cases) {
       const check = judgeVertical(observed(c));
       expect(check.status).toBe('warn');
       expect(check.summary).toContain('handleMode: true');
+      expect(check.details.join('\n')).toContain('SAP.ready({ needsVerticalInput: true })');
     }
     expect(judgeVertical(observed(cases[1])).details[0]).toContain('touch-action: none');
+  });
+
+  it('a game that declares drag mode passes (a normal choice since 2026-12-22), with advice when its page still pans', () => {
+    const vertical = observed().vertical;
+    const said = [{ data: { type: 'sap:ready', needsVerticalInput: true }, origin: 'null', at: T0 }];
+    // It keeps the gesture, as a drag game should: in order, tagged, told where the Skip button is.
+    const kept = judgeVertical(observed({ messages: said, vertical: { ...vertical, feedScrolled: 0, touchAction: { target: 'html', values: ['none'], panY: false } } }));
+    expect(kept.status).toBe('pass');
+    expect(kept.summary).toContain('handleMode: true');
+    expect(kept.details.join('\n')).toContain('Skip button');
+    expect(kept.details.join('\n')).not.toContain('still moved the page');
+    // It declares it, yet a swipe over it pans the page (an older SDK, the raw protocol): the browser would take its drags.
+    const pans = judgeVertical(observed({ messages: said }));
+    expect(pans.status).toBe('pass');
+    expect(pans.details.join('\n')).toMatch(/still moved the page \(\d+ px\): set touch-action: none/);
+    expect(verticalReasons(observed({ messages: said }))).toHaveLength(1);
   });
 
   it('says when the state comparison could not be made', () => {
@@ -170,7 +186,7 @@ describe('(f) vertical swipes', () => {
   });
 
   it('the report carries the tag into the suggested entry fields', () => {
-    const input = { kind: 'html5' as const, dir: '.', from: 'folder' as const, path: 'demo', files: 2, bytes: 9600, engine: null, sdk: '1.0.0', dispose: () => undefined };
+    const input = { kind: 'html5' as const, dir: '.', from: 'folder' as const, path: 'demo', files: 2, bytes: 9600, engine: null, sdk: '1.1.0', dispose: () => undefined };
     const vertical = observed().vertical;
     const report = reportOf(input, 'demo', observed({ vertical: { ...vertical, prevented: [{ type: 'touchmove', at: T0 }] } }), new Date(T0));
     expect(report.verdict).toBe('warn');

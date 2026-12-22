@@ -8,6 +8,7 @@ export const SPORTS_FEED: Record<string, FeedSettings> = {
     play: { scene: 'Match' },
     preview: { scene: 'Match', autoplay: 'none' },
     score: 'playerScore',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['quick-reflex', 'aim'],
     category: 'timing',
@@ -31,6 +32,7 @@ export const SPORTS_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Menu', autoplay: 'none' },
     results: { screens: ['Results'] },
     score: 'potted',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['aim', 'chill'],
     category: 'physics',
@@ -57,6 +59,7 @@ export const SPORTS_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Menu', autoplay: 'none' },
     results: { screens: ['Results'] },
     score: 'youScore',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['quick-reflex', 'brainy'],
     category: 'timing',

@@ -20,5 +20,6 @@
     ],
     "still": "/catalog/assets/mergekeep/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true
 }

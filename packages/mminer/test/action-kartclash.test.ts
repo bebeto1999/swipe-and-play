@@ -238,7 +238,7 @@ describe('Kart Clash in a game feed', { timeout: 30000 }, () => {
     expect(feed.preview).toMatchObject({ scene: 'Play', autoplay: 'none' });
     expect(feed.results).toEqual({ screens: ['Results'] });
     expect(feed.score).toBe('myHits');
-    expect(feed.verticalInput).toBeUndefined();
+    expect(feed.verticalInput).toBe(true); // drag mode since 2026-12-22: the feed holds still while it plays
     const p = kartClashProject();
     expect(p.variables.some((v) => v.name === 'myHits')).toBe(true);
   });

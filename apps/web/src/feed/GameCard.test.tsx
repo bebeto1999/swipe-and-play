@@ -14,7 +14,7 @@ import { createSettingsStore } from '../settings/prefs';
 import { PlayingContext } from './playing';
 import { DOUBLE_TAP_MS } from './tapIntent';
 import { LIKE_TIP_GAME, TIP_AGAIN_ALONE, TIP_DELAY_MS, TIP_WORDS, createTutorialStore } from './tutorial';
-import { GRACE_MS, GameCard, HANDLE_DRAG_PX, REPLAY_GUARD_MS, HANDLE_HINT, HANDLE_LABEL, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, LENGTH_TAG, MOOD_PREFIX, NEW_BEST, PAUSED_CUE, REVEAL_FALLBACK_MS, SIDE_ACTIONS, cardClipSources, clipUrlsOf, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
+import { GRACE_MS, GameCard, REPLAY_GUARD_MS, HANDLE_HINT, HANDLE_LABEL, HANDLE_WORD, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, LENGTH_TAG, MOOD_PREFIX, NEW_BEST, PAUSED_CUE, PAUSE_LABEL, REVEAL_FALLBACK_MS, SIDE_ACTIONS, cardClipSources, clipUrlsOf, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
 
 // GameCard in jsdom: the game side is played by dispatching MessageEvents with the iframe's own
 // window as `source` (the GameHost.test pattern); what the card sends is read from a spy on that
@@ -1188,7 +1188,7 @@ describe('GameCard: leaving a game (step 13)', () => {
     expect(idle.posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
   });
 
-  it('runs in handle mode when the game asks for vertical input: the edge handle leaves by tap or drag, the hint shows once per session', () => {
+  it('runs in handle mode when the game asks for vertical input: the Skip button (no next card here) stops the game in place, the hint shows once per session', () => {
     vi.useFakeTimers();
     try {
       const onStatus = vi.fn<(status: CardStatus) => void>();
@@ -1205,6 +1205,7 @@ describe('GameCard: leaving a game (step 13)', () => {
       expect(onStatus).toHaveBeenLastCalledWith({ phase: 'playing', handleMode: true });
       const handle = within(card).getByRole('button', { name: HANDLE_LABEL });
       expect(handle.className).toBe('card__handle');
+      expect(handle.textContent).toBe(HANDLE_WORD);
       expect(handle.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
       const hint = within(card).getByRole('status');
       expect(hint.textContent).toBe(HANDLE_HINT);
@@ -1213,33 +1214,19 @@ describe('GameCard: leaving a game (step 13)', () => {
       act(() => void vi.advanceTimersByTime(HINT_MS));
       expect(within(card).queryByTestId('handle-hint'), 'the hint goes on its own').toBeNull();
 
-      // A tap on the handle leaves: paused, the chrome back, the handle gone.
+      // A tap on Skip with no next card stops in place: paused, the chrome back, the button gone.
       act(() => handle.click());
       expect(phase()).toBe('paused');
       expect(posted.at(-1)).toEqual(PAUSE);
       expect(within(card).queryByRole('button', { name: HANDLE_LABEL })).toBeNull();
       expect(onStatus).toHaveBeenLastCalledWith({ phase: 'paused', handleMode: true });
 
-      // Resume: the handle is back, the hint is not (once per session).
+      // Resume: the button is back, the hint is not (once per session).
       act(() => within(card).getByRole('button', { name: 'Resume' }).click());
       expect(posted.at(-1)).toEqual(RESUME);
       expect(phase()).toBe('playing');
       expect(within(card).queryByTestId('handle-hint')).toBeNull();
-      const again = within(card).getByRole('button', { name: HANDLE_LABEL });
-
-      // A drag on the handle: short of HANDLE_DRAG_PX nothing, past it the game is left.
-      act(() => void fireEvent.pointerDown(again, { pointerId: 1, clientY: 400, isPrimary: true }));
-      act(() => void fireEvent.pointerMove(again, { pointerId: 1, clientY: 400 + HANDLE_DRAG_PX - 1 }));
-      expect(phase()).toBe('playing');
-      act(() => void fireEvent.pointerMove(again, { pointerId: 1, clientY: 400 + HANDLE_DRAG_PX }));
-      expect(phase()).toBe('paused');
-      expect(posted.filter((m) => (m as { type: string }).type === 'sap:pause')).toHaveLength(2);
-      // A drag the other way leaves too.
-      act(() => within(card).getByRole('button', { name: 'Resume' }).click());
-      const third = within(card).getByRole('button', { name: HANDLE_LABEL });
-      act(() => void fireEvent.pointerDown(third, { pointerId: 2, clientY: 400, isPrimary: true }));
-      act(() => void fireEvent.pointerMove(third, { pointerId: 2, clientY: 400 - HANDLE_DRAG_PX }));
-      expect(phase()).toBe('paused');
+      expect(within(card).getByRole('button', { name: HANDLE_LABEL })).toBeDefined();
     } finally {
       vi.useRealTimers();
     }
@@ -1335,9 +1322,9 @@ describe('GameCard: the landing rule and the play signals (step 14)', () => {
     expect(exits()).toHaveLength(0);
   });
 
-  it('the handle stops in place: Play again on the sticker closes the stopped run as handle (replayed, no strong no) and opens a new one with replay; Next closes as next', () => {
+  it('a drag game stopped in place (Skip with no next card; Escape): Play again on the sticker closes the stopped run as handle (replayed, no strong no) and opens a new one with replay; Next closes as next', () => {
     const onNext = vi.fn();
-    const { card, posted, phase } = playing({ entry: { ...ENTRY, handleMode: true }, onNext });
+    const { card, posted, phase, rerender } = playing({ entry: { ...ENTRY, handleMode: true } });
     t += 700;
     act(() => within(card).getByRole('button', { name: HANDLE_LABEL }).click());
     expect(phase()).toBe('paused');
@@ -1351,12 +1338,57 @@ describe('GameCard: the landing rule and the play signals (step 14)', () => {
     expect(types(posted).slice(-2), 'the pause is lifted, then the run restarts').toEqual(['sap:resume', 'sap:restart']);
     expect(posted.at(-1)).toEqual(RESTART);
 
+    // In the feed (a next card): Escape stops in place, and Next on the sticker pages on.
+    rerender(<GameCard entry={{ ...ENTRY, handleMode: true }} gamesOrigin={GAMES} previewEnv={MOVING} perf={perf} onNext={onNext} />);
     t += 300;
-    act(() => within(card).getByRole('button', { name: HANDLE_LABEL }).click());
+    act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
+    expect(phase()).toBe('paused');
+    expect(onNext).not.toHaveBeenCalled();
     act(() => within(card).getByTestId('paused').querySelector<HTMLButtonElement>('.btn--ghost:last-child')!.click());
     expect(onNext).toHaveBeenCalledTimes(1);
     expect(exits()).toHaveLength(2);
     expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'next', secondsPlayed: 0.3, swipeOutUnder5s: true } });
+  });
+
+  it('the Skip button of a drag game moves on like a swipe: a tap is the feed’s next card; the run left closes as handle when the grace runs out, a return within it goes on', () => {
+    vi.useFakeTimers();
+    try {
+      const HANDLED = { ...ENTRY, handleMode: true };
+      const onNext = vi.fn();
+      const tab = (card: HTMLElement) => within(card).getByRole('button', { name: HANDLE_LABEL });
+
+      const gone = playing({ entry: HANDLED, onNext });
+      expect(tab(gone.card).textContent, 'the button says what it is for').toBe(HANDLE_WORD);
+      t += 3000;
+      // A tap: the feed's next; the game is in play until the feed takes the card away.
+      act(() => tab(gone.card).click());
+      expect(onNext).toHaveBeenCalledTimes(1);
+      expect(gone.phase()).toBe('playing');
+      expect(exits()).toHaveLength(0);
+      gone.rerender(<GameCard entry={HANDLED} gamesOrigin={GAMES} previewEnv={MOVING} perf={perf} onNext={onNext} active={false} />);
+      expect(gone.card.getAttribute('data-grace'), 'left like a swipe: the grace').toBe('true');
+      t += GRACE_MS;
+      act(() => void vi.advanceTimersByTime(GRACE_MS));
+      expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'handle', secondsPlayed: 3 } });
+      gone.unmount();
+
+      // A return within the grace forgives the move; the run closes as what ends it.
+      const back = playing({ entry: HANDLED, onNext });
+      t += 1000;
+      act(() => tab(back.card).click());
+      expect(onNext).toHaveBeenCalledTimes(2);
+      back.rerender(<GameCard entry={HANDLED} gamesOrigin={GAMES} previewEnv={MOVING} perf={perf} onNext={onNext} active={false} />);
+      t += 2000; // in the grace: paused
+      back.rerender(<GameCard entry={HANDLED} gamesOrigin={GAMES} previewEnv={MOVING} perf={perf} onNext={onNext} active />);
+      expect(back.phase()).toBe('playing');
+      expect(exits(), 'the move was forgiven').toHaveLength(1);
+      t += 1000;
+      back.fromGame({ type: 'sap:over', score: 4, seconds: 2 });
+      expect(exits()).toHaveLength(2);
+      expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'over', score: 4, secondsPlayed: 2 } });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('a swipe away mid-run closes the run as swipe only when the grace runs out; a swipe back writes nothing and the run goes on, its clock skipping every pause, to one exit at game over', () => {
@@ -1461,11 +1493,12 @@ describe('GameCard: the landing rule and the play signals (step 14)', () => {
     expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'over' } });
   });
 
-  it('standalone with the edge handle: the Paused sticker has Resume and Play again only; the handle’s stop keeps its route when the card goes', () => {
+  it('standalone with a drag game: the pause corner, not Skip (there is no next card); the Paused sticker has Resume and Play again only; the stop keeps its route when the card goes', () => {
     const onBack = vi.fn();
     const { card, unmount } = playing({ entry: { ...ENTRY, handleMode: true }, onBack });
     t += 900;
-    act(() => within(card).getByRole('button', { name: HANDLE_LABEL }).click());
+    expect(within(card).queryByRole('button', { name: HANDLE_LABEL })).toBeNull();
+    act(() => within(card).getByRole('button', { name: PAUSE_LABEL }).click());
     const sticker = within(card).getByTestId('paused');
     expect(within(sticker).getAllByRole('button').map((b) => b.textContent)).toEqual(['Resume', 'Play again']);
     escape();

@@ -33,7 +33,7 @@ import { descriptionProblemText, descriptionProblems, tidyDescription } from './
 /** The feed's limit on everything a first run downloads. */
 export const SAP_MAX_BYTES = 15 * 1024 * 1024;
 /** The SDK version the build ships (public/sdk/sap-sdk.js). */
-export const SAP_SDK_VERSION = '1.0.0';
+export const SAP_SDK_VERSION = '1.1.0';
 
 export type FeedCheckLevel = 'error' | 'warn' | 'ok';
 export interface FeedCheck { level: FeedCheckLevel; text: string }
@@ -208,8 +208,9 @@ export function sapChecks(project: Project, bytes = 0, opts: { parse?: ScriptPar
   if (project.settings.orientation === 'landscape') out.push({ level: 'warn', text: 'The feed is a portrait phone screen: a landscape game plays small.' });
   if (!f.preview?.scene) out.push({ level: 'warn', text: 'No demo for the preview: the card plays the game with stand-in taps. A demo of its own shows it better.' });
   else out.push({ level: 'ok', text: 'The preview plays a demo by itself.' });
-  if (f.verticalInput) out.push({ level: 'warn', text: 'Needs vertical drags: the feed runs it in handle mode (the player leaves with an edge handle). Sideways drags or taps play better.' });
-  else out.push({ level: 'ok', text: 'Tap and sideways drags: a vertical swipe moves to the next game.' });
+  // Drag mode is a normal choice since 2026-12-22 (a warning before: the feed's edge handle was easy to miss).
+  if (f.verticalInput) out.push({ level: 'ok', text: 'Drag mode: the feed holds still while the game plays, so drags work in every direction. The player moves on with the Skip button at the top.' });
+  else out.push({ level: 'ok', text: 'Taps, holds and sideways drags: a swipe up or down moves to the next game.' });
   if (!scoreVarOf(project)) out.push({ level: 'warn', text: 'No score: the feed shows 0. Keep the points in a number variable called score.' });
   if (!f.moods?.length) out.push({ level: 'warn', text: 'No moods picked for the listing (chill, quick-reflex, aim, rhythm, brainy, silly).' });
   // A warning for the zip (a build still packs), but inside Swipe And Play it is required: the Studio's publish

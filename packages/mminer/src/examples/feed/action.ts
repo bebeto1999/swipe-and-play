@@ -10,6 +10,7 @@ export const ACTION_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', set: { level: 1 }, autoplay: 'none' },
     results: { screens: ['Results'] },
     score: 'kills',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['aim', 'quick-reflex'],
     category: 'timing',
@@ -23,6 +24,7 @@ export const ACTION_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', set: { level: 1 }, autoplay: 'none' },
     results: { screens: ['Results'] },
     score: 'kills',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['chill', 'aim'],
     category: 'timing',
@@ -48,6 +50,7 @@ export const ACTION_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Battle', set: { stage: 1 }, autoplay: 'none' },
     results: { screens: ['Victory', 'Defeated'], next: 'canNext', level: 'stage', addUp: true },
     score: 'kills',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['quick-reflex', 'silly'],
     category: 'runner',
@@ -61,6 +64,7 @@ export const ACTION_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Battle', set: { level: 1 }, autoplay: 'none' },
     results: { screens: ['Results'], next: 'canNext', addUp: true },
     score: 'score',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['quick-reflex', 'aim'],
     category: 'timing',
@@ -88,6 +92,7 @@ export const ACTION_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', set: { level: 1 }, autoplay: 'none' },
     results: { screens: ['Results'] },
     score: 'myHits',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['silly', 'quick-reflex'],
     category: 'timing',

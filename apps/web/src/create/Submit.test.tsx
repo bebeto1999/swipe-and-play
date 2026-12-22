@@ -86,8 +86,9 @@ describe('the upload (step 41: accounts of 16 and over)', () => {
 
   it('shows the rules and the SDK download for an adult account', async () => {
     await open(fakeApi());
-    expect(screen.getByTestId('submit-rules').textContent).toMatch(/A vertical swipe always belongs to the feed/);
+    expect(screen.getByTestId('submit-rules').textContent).toMatch(/drags or swipes that go up or down, say so: SAP\.ready\(\{ needsVerticalInput: true \}\)/);
     expect(screen.getByTestId('submit-sdk').getAttribute('href')).toBe('/sdk/sap-sdk.js');
+    expect(screen.getByTestId('submit-guide').getAttribute('href')).toBe('/sdk/guide.html');
   });
 
   it('marks every missing field and sends nothing', async () => {

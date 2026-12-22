@@ -353,7 +353,7 @@ describe('Pool Break in a game feed', () => {
     const p = EXAMPLES.find((e) => e.id === 'poolbreak')!.make();
     expect(p.settings.feed).toMatchObject({ play: { scene: 'Play', set: { level: 1 } }, preview: { scene: 'Menu', autoplay: 'none' }, results: { screens: ['Results'] }, score: 'potted' });
     expect(p.settings.feed!.results!.next).toBeUndefined();
-    expect(p.settings.feed!.verticalInput).toBeFalsy();
+    expect(p.settings.feed!.verticalInput).toBe(true); // drag mode since 2026-12-22: the feed holds still while it plays
     expect(p.variables.some((v) => v.name === 'potted')).toBe(true);
     const menu = p.screens.find((s) => s.name === 'Menu screen')!;
     const hidden = menu.elements.filter((e) => e.showWhen);

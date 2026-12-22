@@ -20,5 +20,6 @@
     ],
     "still": "/catalog/assets/pizzarush/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true
 }

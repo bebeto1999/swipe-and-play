@@ -20,5 +20,6 @@
     ],
     "still": "/catalog/assets/poolbreak/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true
 }

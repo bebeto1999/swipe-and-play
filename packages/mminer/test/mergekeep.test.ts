@@ -364,7 +364,7 @@ describe('Merge Keep in a game feed', () => {
   it('the gallery example carries its feed setup: straight into the battle, its own demo, the monsters defeated as the score', () => {
     const p = EXAMPLES.find((e) => e.id === 'mergekeep')!.make();
     expect(p.settings.feed).toMatchObject({ play: { scene: 'Battle' }, preview: { scene: 'Battle', autoplay: 'none' }, score: 'kills' });
-    expect(p.settings.feed!.verticalInput).toBeFalsy();
+    expect(p.settings.feed!.verticalInput).toBe(true); // drag mode since 2026-12-22: the feed holds still while it plays
     expect(p.settings.feed!.palette).toHaveLength(6);
   });
 });

@@ -69,7 +69,9 @@ import { useOfflineReady } from './shell/offline';
 import { TabBar } from './shell/TabBar';
 import { landingTab, namesTab, routeOf, sameRoute, tabHref, tabUrl, type Tab, type TabRoute } from './shell/tabs';
 import { MOOD_CARD_AFTER, SKIPPED_ANSWER, TASTE_CARD_FLOW, TASTE_PARAM, readTaste, saveTaste, tasteOf, tasteWanted, type TasteAnswer } from './taste/answer';
-import { WELCOME_PARAM, Welcome, markWelcomed, welcomeWanted } from './welcome/Welcome';
+import { WELCOME_PARAM, Welcome, hasWelcomed, markWelcomed, welcomeWanted } from './welcome/Welcome';
+import { WhatsNew } from './updates/WhatsNew';
+import { appUpdates, markUpdatesSeen, updatesToShow, type UpdateNote } from './updates/updates';
 
 /** Where the wordmark goes: the welcome again (the About entry). */
 export const ABOUT_HREF = `/?${WELCOME_PARAM}=1`;
@@ -121,6 +123,8 @@ export interface AppProps {
   follows?: FollowsStore;
   /** v1.1 step 6: where comments come from; the app's by default (`null`: none; tests pass theirs). */
   comments?: CommentsSource | null;
+  /** What's new (2026-12-22): the update notes, newest first; the app's own list by default (tests pass theirs). */
+  updates?: readonly UpdateNote[];
 }
 
 /** The shell's screen for a tab route (its `app--<screen>` and `stage--<screen>` classes). */
@@ -232,7 +236,7 @@ const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey
 // from a list) the bar lies translucent over the card's foot; it fades while a game plays and comes back
 // with the sticker. The "Back to ..." pill bars went; a screen inside a tab keeps one small way back to
 // the tab's root (`shell/SubBack.tsx`). Tab moves are logged as `nav {tab, from}`.
-export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp, challenges: challengesProp, settings: settingsProp, reports: reportsProp, navigate = fullLoad, ads: adsProp, accounts: accountsProp, follows: followsProp, comments: commentsProp }: AppProps = {}) {
+export function App({ events: eventsProp, reactions: reactionsProp, history: historyProp, challenges: challengesProp, settings: settingsProp, reports: reportsProp, navigate = fullLoad, ads: adsProp, accounts: accountsProp, follows: followsProp, comments: commentsProp, updates: updatesProp }: AppProps = {}) {
   const events = eventsProp ?? appEvents();
   // Step 24: the device's account (or guest), its status and the one line it has to say.
   const accounts = useAccount(accountsProp ?? appAccounts());
@@ -290,6 +294,14 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       (query.get(WELCOME_PARAM) === '1' || (accounts.view().kind !== 'account' && !tasteWanted(search) && !namesTab(search) && creatorOf(search) === null)),
   );
   // v1.1 step 5: `?taste=1` (the profile's "Change your moods", tests, the lint): the feed with the mood card at its top.
+  // What's new (the owner, 2026-12-22): the update notes this device has not seen, read once at the app's open. Only a
+  // device that has used the app before has something "new" (the welcome done, or an account); a first-time visitor's
+  // device silently notes the newest one. Shown after the welcome, never on a tool route; closing it marks it seen.
+  const [news, setNews] = useState<readonly UpdateNote[]>(() => (devRoute ? [] : updatesToShow({ returning: hasWelcomed() || accounts.view().kind === 'account', updates: updatesProp ?? appUpdates() })));
+  const closeNews = () => {
+    markUpdatesSeen(undefined, updatesProp ?? appUpdates());
+    setNews([]);
+  };
   const [moodTop, setMoodTop] = useState(() => !devRoute && !welcome && tasteWanted(search));
   // How the visitor arrived, read once from the URL the app opened on (step 29: `?s=share`).
   const [arrival] = useState(() => (devRoute ? undefined : arrivalOf(search)));
@@ -1065,7 +1077,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   // 2026-12-09: what the visit's signals read when they come (`steer.ts`): on with the Thompson order, personalized, on the feed.
   steerNow.current = { enabled: plan !== null && steerable(plan), onFeed: screen === 'feed', tasteApplied: plan?.tasteAt !== undefined };
   // A sheet is over the app (Sign in, step 32's report, v1.1 step 3's creator report and handle, comments, 2026-12-09's Share): the rest is inert and the game under it holds still.
-  const held = signIn || reporting !== null || reportingCreator !== null || reportingMoment !== null || identityOpen || commenting !== null || sharing !== null || wall !== null || teaserMake !== null || teaserView !== null || reportingTeaser !== null;
+  const newsShown = news.length > 0 && !onboarding && !devRoute;
+  const held = newsShown || signIn || reporting !== null || reportingCreator !== null || reportingMoment !== null || identityOpen || commenting !== null || sharing !== null || wall !== null || teaserMake !== null || teaserView !== null || reportingTeaser !== null;
   // Step 24: who may be offered the prompt right now (read when a best or a save happens).
   promptEligible.current = () => accounts.view().kind === 'guest' && !underAgeOnDevice() && !onboarding && !devRoute && !held;
   // v1.1 step 2: the tab bar on every screen after onboarding (not on the tool routes).
@@ -1168,6 +1181,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       {devRoute ? null : <OfflineToast ready={offline} playing={playing.size > 0} />}
       {/* 2026-12-09: the install offer (`shell/install.ts`), between games, never on the welcome or under a sheet. */}
       {devRoute ? null : <InstallOffer playing={playing.size > 0} blocked={onboarding || held} />}
+      {/* What's new: the update notice, once per update, at the first open after it (updates/updates.ts). */}
+      {newsShown ? <WhatsNew updates={news} onClose={closeNews} /> : null}
       {signIn ? <SignInSheet onClose={() => setSignIn(false)} accounts={accounts} /> : null}
       {reporting ? <ReportSheet title={reporting.title} onReport={submitReport} onCancel={() => setReporting(null)} /> : null}
       {reportingCreator ? <ReportSheet target="creator" title={creatorLabel(reportingCreator)} onReport={submitCreatorReport} onCancel={() => setReportingCreator(null)} /> : null}

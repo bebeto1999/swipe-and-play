@@ -20,5 +20,6 @@
     ],
     "still": "/catalog/assets/helixfall/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true
 }

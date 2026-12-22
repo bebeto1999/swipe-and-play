@@ -8,7 +8,8 @@
  *             means the game's own script plays it (it checks game.feed.mode === 'preview')
  *   results   the screens a round ends on: in a feed they never show; a won level with `next` true
  *             goes on to the next level (a level event), anything else ends the run (SAP.over)
- *   score     the variable the feed shows; verticalInput: the game needs vertical drags (handle mode)
+ *   score     the variable the feed shows; verticalInput: the game is played with drags in any direction
+ *             (drag mode: the feed holds still while it plays; every game that follows the finger, 2026-12-22)
  *   length, moods, category, palette: the catalog listing
  */
 import type { FeedSettings, Project } from '../../core/schema';

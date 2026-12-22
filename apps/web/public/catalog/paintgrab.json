@@ -20,5 +20,6 @@
     ],
     "still": "/catalog/assets/paintgrab/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true
 }

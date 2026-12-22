@@ -106,7 +106,8 @@
         ],
         "still": "/catalog/assets/fruitdrop/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "helixfall",
@@ -133,7 +134,8 @@
         ],
         "still": "/catalog/assets/helixfall/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "neonwave",
@@ -214,7 +216,8 @@
         ],
         "still": "/catalog/assets/armymerge/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "arrowhero",
@@ -241,7 +244,8 @@
         ],
         "still": "/catalog/assets/arrowhero/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "badminton",
@@ -268,7 +272,8 @@
         ],
         "still": "/catalog/assets/badminton/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "beatcube",
@@ -376,7 +381,8 @@
         ],
         "still": "/catalog/assets/blockburst/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "blockdrop",
@@ -403,7 +409,8 @@
         ],
         "still": "/catalog/assets/blockdrop/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "brainbits",
@@ -457,7 +464,8 @@
         ],
         "still": "/catalog/assets/brickblitz/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "bullrun",
@@ -538,7 +546,8 @@
         ],
         "still": "/catalog/assets/cardclash/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "carjam",
@@ -617,7 +626,8 @@
         ],
         "still": "/catalog/assets/cleanshine/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "cliffdash",
@@ -643,7 +653,8 @@
         ],
         "still": "/catalog/assets/cliffdash/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "collection",
@@ -724,7 +735,8 @@
         ],
         "still": "/catalog/assets/crownswap/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "doubleup",
@@ -751,7 +763,8 @@
         ],
         "still": "/catalog/assets/doubleup/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "driveover",
@@ -968,7 +981,8 @@
         ],
         "still": "/catalog/assets/gridiron/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "hauntedkeep",
@@ -1077,7 +1091,8 @@
         ],
         "still": "/catalog/assets/holemuncher/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "hoopflick",
@@ -1132,7 +1147,8 @@
         ],
         "still": "/catalog/assets/hoproad/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "idlemine",
@@ -1185,7 +1201,8 @@
         ],
         "still": "/catalog/assets/kartclash/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "kingdomguard",
@@ -1239,7 +1256,8 @@
         ],
         "still": "/catalog/assets/lastsquad/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "ludorace",
@@ -1320,7 +1338,8 @@
         ],
         "still": "/catalog/assets/mergecafe/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "mergekeep",
@@ -1347,7 +1366,8 @@
         ],
         "still": "/catalog/assets/mergekeep/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "minigolf",
@@ -1402,7 +1422,8 @@
         ],
         "still": "/catalog/assets/nightswarm/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "numberplace",
@@ -1456,7 +1477,8 @@
         ],
         "still": "/catalog/assets/paintgrab/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "patience",
@@ -1483,7 +1505,8 @@
         ],
         "still": "/catalog/assets/patience/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "pinpull",
@@ -1510,7 +1533,8 @@
         ],
         "still": "/catalog/assets/pinpull/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "pizzarush",
@@ -1537,7 +1561,8 @@
         ],
         "still": "/catalog/assets/pizzarush/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "poolbreak",
@@ -1564,7 +1589,8 @@
         ],
         "still": "/catalog/assets/poolbreak/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "popdefence",
@@ -1591,7 +1617,8 @@
         ],
         "still": "/catalog/assets/popdefence/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "poursort",
@@ -1698,7 +1725,8 @@
         ],
         "still": "/catalog/assets/railrush/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "roadsweeper",
@@ -1779,7 +1807,8 @@
         ],
         "still": "/catalog/assets/shelfsort/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "skysweep",
@@ -1806,7 +1835,8 @@
         ],
         "still": "/catalog/assets/skysweep/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "snakearena",
@@ -1833,7 +1863,8 @@
         ],
         "still": "/catalog/assets/snakearena/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "sneakylevel",
@@ -1940,7 +1971,8 @@
         ],
         "still": "/catalog/assets/sunnyfarm/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "swinghook",
@@ -2048,7 +2080,8 @@
         ],
         "still": "/catalog/assets/trafficrush/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "tunnelglide",
@@ -2130,7 +2163,8 @@
         ],
         "still": "/catalog/assets/wheelrush/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "wordwheel",
@@ -2157,7 +2191,8 @@
         ],
         "still": "/catalog/assets/wordwheel/preview.webp",
         "seconds": 7
-      }
+      },
+      "handleMode": true
     },
     {
       "id": "yolkbattle",

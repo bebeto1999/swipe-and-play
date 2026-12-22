@@ -19,5 +19,6 @@
     ],
     "still": "/catalog/assets/cliffdash/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true
 }

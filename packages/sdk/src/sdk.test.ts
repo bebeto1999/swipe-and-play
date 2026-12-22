@@ -1,7 +1,7 @@
 import { HOST_MESSAGE_TYPES, isGameMessage } from '@sap/shared/bridge';
 import { describe, expect, it, vi } from 'vitest';
 import { REWARD_KINDS as SHARED_REWARDS } from '@sap/shared';
-import { createSdk, readHostMessage, REWARD_KINDS, SAFE_AREA_HANDLE_PX, SAFE_AREA_TOP_PX, SAP, SDK_HOST_TYPES, SDK_LISTENER_MARK, SDK_VERSION, type SdkHost } from './sdk';
+import { createSdk, readHostMessage, REWARD_KINDS, SAFE_AREA_TOP_PX, SAP, SDK_HOST_TYPES, SDK_LISTENER_MARK, SDK_VERSION, type SdkHost } from './sdk';
 
 const FEED = 'https://feed.example';
 
@@ -50,9 +50,9 @@ function framedPage({ search = '' }: { search?: string } = {}) {
 }
 
 describe('the SDK surface', () => {
-  it('is version 1.0.0', () => {
-    expect(SDK_VERSION).toBe('1.0.0');
-    expect(createSdk(framedPage().host).version).toBe('1.0.0');
+  it('is version 1.1.0', () => {
+    expect(SDK_VERSION).toBe('1.1.0');
+    expect(createSdk(framedPage().host).version).toBe('1.1.0');
   });
 
   it('is inert without a window (Node), and the module instance is that one here', () => {
@@ -297,12 +297,30 @@ describe('the rewarded hook (step 34)', () => {
 });
 
 describe('the safe area and a page on its own', () => {
-  it('keeps the top band and, in handle mode, the handle strip', () => {
+  it('keeps the top band, in drag mode too (1.1.0: the feed’s Skip button sits in the band; no strip on the right edge)', () => {
     const page = framedPage();
     const sdk = createSdk(page.host);
     expect(sdk.safeArea()).toEqual({ top: SAFE_AREA_TOP_PX, right: 0, bottom: 0, left: 0 });
     sdk.ready({ needsVerticalInput: true });
-    expect(sdk.safeArea()).toEqual({ top: SAFE_AREA_TOP_PX, right: SAFE_AREA_HANDLE_PX, bottom: 0, left: 0 });
+    expect(sdk.safeArea()).toEqual({ top: SAFE_AREA_TOP_PX, right: 0, bottom: 0, left: 0 });
+  });
+
+  it('drag mode hands every touch on the page to the game (touch-action: none, by CSSOM); swipe mode leaves the page’s own rule', () => {
+    const style = { setProperty: vi.fn(), removeProperty: vi.fn() };
+    const page = framedPage();
+    const host = { ...page.host, document: { documentElement: { style } } as unknown as Document };
+    const sdk = createSdk(host);
+    sdk.ready();
+    expect(style.setProperty).not.toHaveBeenCalled();
+    expect(style.removeProperty, 'a page’s own rule is never touched').not.toHaveBeenCalled();
+    sdk.ready({ needsVerticalInput: true });
+    expect(style.setProperty).toHaveBeenCalledWith('touch-action', 'none');
+    expect(page.last()).toMatchObject({ type: 'sap:ready', needsVerticalInput: true });
+    sdk.ready({ needsVerticalInput: false });
+    expect(style.removeProperty, 'only what the SDK set is taken back').toHaveBeenCalledWith('touch-action');
+    // Without a document (a worker, a test window) it still says ready.
+    const bare = createSdk(framedPage().host);
+    expect(() => bare.ready({ needsVerticalInput: true })).not.toThrow();
   });
 
   it('opened on its own it says ready to itself, waits, and ?mode= starts a run (like the engine player page)', () => {

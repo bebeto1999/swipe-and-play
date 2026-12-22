@@ -20,5 +20,6 @@
     ],
     "still": "/catalog/assets/cardclash/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true
 }

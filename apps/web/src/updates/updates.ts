@@ -1,0 +1,112 @@
+import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
+
+/**
+ * What's new (the owner, 2026-12-22: "after each update user who connect will get a notification page about the update
+ * they can read or close"). The list of updates players should hear about, NEWEST FIRST, in the app's own code: an update
+ * and its note ship together, and the note shows on the first open of the release that carries it.
+ *
+ * THE RULE FOR EVERY RELEASE: add one entry at the top before it goes live. Keep it short and in plain words a player
+ * understands: a title of a few words and one to four lines that say what changed FOR THEM (never how it was built).
+ * `id` is the date and a slug, never reused or changed once live (it is what a device remembers having seen). Ids sort
+ * by time as plain text (the date first), and "newer" means a greater id: a second update on one day takes a slug that
+ * sorts after the first (`2026-12-22-b-...`). `updates.test.ts` keeps the list in order.
+ *
+ * Who sees it: a player who has used the app on this device before (the welcome is done, or an account is signed in),
+ * once per update, on the first open after it: every entry newer than the last one this device saw, at most
+ * `UPDATES_SHOWN_MAX`. A first-time visitor sees none: the device silently notes the newest one, so the notes start
+ * with the next update. Closing it (Got it, the close corner, Escape, the scrim) marks it seen.
+ */
+export interface UpdateNote {
+  /** `YYYY-MM-DD-slug`: unique, stable once live. */
+  id: string;
+  /** The release day, `YYYY-MM-DD`. */
+  date: string;
+  /** A few words. */
+  title: string;
+  /** One to four short lines: what changed for the player. */
+  lines: readonly string[];
+}
+
+export const UPDATES: readonly UpdateNote[] = [
+  {
+    id: '2026-12-22-drag-games',
+    date: '2026-12-22',
+    title: 'Drag games stay put',
+    lines: [
+      'In games you play by dragging, the feed now stays still. Drag up, down or anywhere: it all goes to the game.',
+      'To leave one of those games, tap Skip at the top right.',
+      'Tap games work as before: swipe up for the next one.',
+    ],
+  },
+];
+
+/** The newest update's id a device has seen (or passed by, as a first-time visitor). */
+export const UPDATES_SEEN_KEY = 'sap:updates-seen';
+/** At most this many updates on one notice (a player away for long reads the newest ones). */
+export const UPDATES_SHOWN_MAX = 3;
+
+const read = (storage: KeyValueStore | null): string | null => {
+  try {
+    return storage?.getItem(UPDATES_SEEN_KEY) ?? null;
+  } catch {
+    return null;
+  }
+};
+
+/** The updates newer than `seen` (an id, or any text that sorts like one), newest first; all of them when nothing was seen. Capped. */
+export function updatesSince(seen: string | null, updates: readonly UpdateNote[] = UPDATES): UpdateNote[] {
+  return updates.filter((update) => seen === null || update.id > seen).slice(0, UPDATES_SHOWN_MAX);
+}
+
+/** Notes that every update so far has been seen on this device. False when nothing could be kept. */
+export function markUpdatesSeen(storage: KeyValueStore | null = safeLocalStorage(), updates: readonly UpdateNote[] = UPDATES): boolean {
+  const newest = updates[0];
+  if (!newest || !storage) return false;
+  try {
+    storage.setItem(UPDATES_SEEN_KEY, newest.id);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export interface UpdatesToShowOptions {
+  /** The device has used the app before (the welcome done, or signed in): only then is there something "new". */
+  returning: boolean;
+  /** The page's `localStorage` when omitted; null for none (nothing shows: a notice that cannot be put away would return on every open). */
+  storage?: KeyValueStore | null;
+  updates?: readonly UpdateNote[];
+}
+
+/**
+ * What the notice shows at this open: nothing for a first-time visitor (the newest update is noted as seen, silently),
+ * nothing without storage, else the updates this device has not seen.
+ */
+export function updatesToShow({ returning, storage = safeLocalStorage(), updates = UPDATES }: UpdatesToShowOptions): UpdateNote[] {
+  if (!storage || updates.length === 0) return [];
+  const seen = read(storage);
+  if (seen === null && !returning) {
+    markUpdatesSeen(storage, updates);
+    return [];
+  }
+  return updatesSince(seen, updates);
+}
+
+let override: readonly UpdateNote[] | undefined;
+
+/** The app's update notes: `UPDATES`, or what a test put in their place (`setAppUpdates`). */
+export function appUpdates(): readonly UpdateNote[] {
+  return override ?? UPDATES;
+}
+
+/** Tests: other notes for the app (`undefined` puts the real list back). Under Vitest the app has none (`test/setup.ts`). */
+export function setAppUpdates(next: readonly UpdateNote[] | undefined): void {
+  override = next;
+}
+
+/** `2026-12-22` as "22 December 2026" (the same on every device: no time zone moves the day). */
+export function updateDay(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(day.getTime())) return date;
+  return day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}

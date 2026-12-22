@@ -27,7 +27,7 @@ export function formatReport(report: Report): string {
     const m = report.measured;
     lines.push(`Measured: ready ${m.readyMs ?? 'never'} ms, first frame ${m.firstFrameMs ?? 'not sent'} ms, ${size(m.transferBytes)} transferred, a run without input ${m.idleRunSeconds === null ? `did not end in ${report.profile.idleSeconds} s` : `ended after ${m.idleRunSeconds} s`}`);
   }
-  if (report.handleMode) lines.push('Handle mode: the game needs vertical swipes; its catalog entry gets handleMode: true.');
+  if (report.handleMode) lines.push('Drag mode: the game uses up and down drags; its catalog entry gets handleMode: true.');
   if (report.suggested) lines.push(`Suggested catalog entry fields: ${JSON.stringify(report.suggested)} (title, creator, moods, category and length are yours: npm run sap:package)`);
   lines.push(`Wrapping: ${report.wrapping}`);
   return `${lines.join('\n')}\n`;

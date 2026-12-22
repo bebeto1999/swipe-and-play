@@ -1,6 +1,7 @@
 /**
  * @sap/sdk: the Swipe And Play game SDK (step 40), the game side of the platform bridge for
- * third-party HTML5 games. One small file, no dependencies; `docs/sdk.md` is the developer guide.
+ * third-party HTML5 games. One small file, no dependencies; the developer guide is `SDK_GUIDE_URL`
+ * (its source in this repo: `docs/sdk.md`).
  *
  * Your game runs in an iframe of the feed, sandboxed with `allow-scripts` alone: its document has an
  * opaque origin ("null"), no storage, no cookies, no popups. It talks to the feed (the host) only by
@@ -23,8 +24,15 @@
  * the game origin's Content-Security-Policy allows scripts from that origin only.
  */
 
-/** The SDK's version (semver). The protocol it speaks is the bridge of step 21 and step 34's ad hook. */
-export const SDK_VERSION = '1.0.0';
+/**
+ * The SDK's version (semver). The protocol it speaks is the bridge of step 21 and step 34's ad hook.
+ * 1.1.0 (2026-12-22): drag mode is a normal choice. `ready({ needsVerticalInput: true })` now also hands
+ * every touch on the page to the game (`touch-action: none`), and `safeArea()` keeps the top band only:
+ * the feed's Skip button sits in that band, so the strip on the right edge is the game's again.
+ */
+export const SDK_VERSION = '1.1.0';
+/** The guide for game makers, a public page next to the SDK file on the app's own address. */
+export const SDK_GUIDE_URL = 'https://play.sholagames.com/sdk/guide.html';
 
 /** `preview`: the card shows your game playing itself, silent, never scoring or ending. `play`: a real run. */
 export type Mode = 'preview' | 'play';
@@ -36,17 +44,20 @@ export const REWARD_KINDS: ReadonlyArray<RewardKind> = ['continue'];
 export const SDK_HOST_TYPES: ReadonlyArray<string> = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound', 'sap:reward'];
 
 /**
- * The band at the top of the frame the feed may cover while a game plays (its live score sticker sits
- * at the top right of it), and the strip on the right edge the edge handle covers in handle mode.
+ * The band at the top of the frame the feed may cover while a game plays: its live score sticker sits
+ * at the top right of it and, while a drag game plays, the Skip button beside the score. Nothing else
+ * of the frame is covered during play (until 1.1.0 a drag game also lost a 48px strip on the right edge).
  */
 export const SAFE_AREA_TOP_PX = 64;
-export const SAFE_AREA_HANDLE_PX = 48;
 
 export interface ReadyOptions {
   /**
-   * The input rule's one exception: true when the game needs a vertical swipe or drag. The feed then
-   * runs it in handle mode (its scroll locked while the game plays, an edge handle to leave). Default
-   * false: tap, hold, horizontal drag and tilt only, and every vertical swipe is the feed's.
+   * Which of the feed's two input modes the game plays in.
+   * Swipe mode (default, false): taps, holds and sideways drags are the game's; a finger that sets off
+   * up or down is the feed's swipe, during play too, so the game must let vertical pans through.
+   * Drag mode (true): for a game played with drags or swipes in any direction. While it plays, the feed
+   * holds still and every touch is the game's; the player moves on with the feed's Skip button, in the
+   * top band. The SDK then sets `touch-action: none` on the page, so the browser hands over every drag.
    */
   needsVerticalInput?: boolean;
   /** What the game can grant for a rewarded ad at its game over (`['continue']`); default none. */
@@ -82,7 +93,7 @@ export interface SafeArea {
 export type Unsubscribe = () => void;
 
 export interface SapSdk {
-  /** `'1.0.0'`. */
+  /** `'1.1.0'`. */
   readonly version: string;
   /** The mode the host last started (null before the first `sap:mode`). */
   readonly mode: Mode | null;
@@ -117,7 +128,7 @@ export interface SapSdk {
    * offer is gone (a new start). Resolves null at once when the game declared no rewards.
    */
   rewarded(): Promise<RewardKind | null>;
-  /** Where the feed may cover the game while it plays: keep HUD text and buttons inside these insets. */
+  /** Where the feed may cover the game while it plays (the top band): keep HUD text and buttons inside these insets. */
   safeArea(): SafeArea;
 }
 
@@ -203,7 +214,7 @@ export function createSdk(host: SdkHost | undefined): SapSdk {
   let offer: RewardKind[] = [];
   let pending: Array<(reward: RewardKind | null) => void> = [];
   let warned = false;
-  let handleMode = false;
+  let dragPage = false;
 
   const now = (): number => host?.performance?.now() ?? Date.now();
   // Always to the parent window: the feed when framed; the page itself when opened on its own (harmless,
@@ -341,7 +352,17 @@ export function createSdk(host: SdkHost | undefined): SapSdk {
     },
     framed,
     ready(options: ReadyOptions = {}) {
-      handleMode = options.needsVerticalInput === true;
+      // Drag mode: every touch on the page is the game's (the feed holds still while it plays), so the browser must not
+      // keep a finger that sets off up or down for a pan. CSSOM, not a style attribute: the game origin's CSP refuses those.
+      const root = host?.document?.documentElement;
+      if (options.needsVerticalInput === true) {
+        root?.style?.setProperty('touch-action', 'none');
+        dragPage = true;
+      } else if (dragPage) {
+        // Only what the SDK set itself is taken back: a page's own rule is never touched.
+        root?.style?.removeProperty('touch-action');
+        dragPage = false;
+      }
       declared = rewardList(options.rewards);
       firstFrameMode = options.firstFrame === 'manual' ? 'manual' : 'auto';
       const message: Record<string, unknown> = { type: 'sap:ready', needsVerticalInput: options.needsVerticalInput === true };
@@ -399,7 +420,7 @@ export function createSdk(host: SdkHost | undefined): SapSdk {
     },
     safeArea() {
       const inset = envInsets(host);
-      return { top: inset.top + SAFE_AREA_TOP_PX, right: inset.right + (handleMode ? SAFE_AREA_HANDLE_PX : 0), bottom: inset.bottom, left: inset.left };
+      return { top: inset.top + SAFE_AREA_TOP_PX, right: inset.right, bottom: inset.bottom, left: inset.left };
     },
   };
   return sdk;

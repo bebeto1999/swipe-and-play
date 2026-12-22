@@ -38,6 +38,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/fruitdrop/',
     palette: { bg: '#ffe9cf', bg2: '#ffd9ae', primary: '#ff7a45', secondary: '#b9784a', accent: '#ffe066', ink: '#7a4b2a' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -53,6 +54,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/helixfall/',
     palette: { bg: '#1b2a5c', bg2: '#2f4c9a', primary: '#3da5ff', secondary: '#ff2d4a', accent: '#ffd23c', ink: '#e9f4ff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -98,6 +100,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/armymerge/',
     palette: { bg: '#8ecfff', bg2: '#e2c48a', primary: '#3d7bff', secondary: '#e8423f', accent: '#ffd23c', ink: '#1a1e34' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -113,6 +116,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/arrowhero/',
     palette: { bg: '#24361f', bg2: '#79b465', primary: '#2f9e5a', secondary: '#6b5640', accent: '#ffd23c', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -128,6 +132,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/badminton/',
     palette: { bg: '#9ed8f5', bg2: '#2e9b62', primary: '#f2b33d', secondary: '#8b6fe8', accent: '#bdf3fa', ink: '#14161b' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -188,6 +193,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/blockburst/',
     palette: { bg: '#07051c', bg2: '#3a1a78', primary: '#4f7cff', secondary: '#ff5fcb', accent: '#ffd60a', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -203,6 +209,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/blockdrop/',
     palette: { bg: '#12183a', bg2: '#18205a', primary: '#5b7cff', secondary: '#ff5d73', accent: '#ffd93d', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -233,6 +240,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/brickblitz/',
     palette: { bg: '#5b2a86', bg2: '#0e0b1a', primary: '#ff4d6d', secondary: '#3aa0ff', accent: '#ffe14a', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -278,6 +286,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/cardclash/',
     palette: { bg: '#1e2747', bg2: '#6cc24a', primary: '#3d7bff', secondary: '#ff4b4b', accent: '#ffd23c', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -323,6 +332,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/cleanshine/',
     palette: { bg: '#bfe6f5', bg2: '#7fb3c8', primary: '#2f80ed', secondary: '#6b4a2b', accent: '#ffd23f', ink: '#18435a' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -338,6 +348,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/cliffdash/',
     palette: { bg: '#9ccfcb', bg2: '#f4ddb0', primary: '#e8833a', secondary: '#6e9a4a', accent: '#ffd34a', ink: '#28201a' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -383,6 +394,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/crownswap/',
     palette: { bg: '#1a1446', bg2: '#2e2678', primary: '#f5b82e', secondary: '#ff4d5e', accent: '#4da6ff', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -398,6 +410,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/doubleup/',
     palette: { bg: '#1b1830', bg2: '#2b2747', primary: '#a46bff', secondary: '#9ec5ff', accent: '#f5c842', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -519,6 +532,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/gridiron/',
     palette: { bg: '#16301c', bg2: '#3e8e47', primary: '#1f4fa8', secondary: '#b23a2e', accent: '#ffd23c', ink: '#f4f7f1' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -580,6 +594,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/holemuncher/',
     palette: { bg: '#ffe7c7', bg2: '#f3d9b1', primary: '#c98d55', secondary: '#3b2414', accent: '#ffc93c', ink: '#2a160a' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -611,6 +626,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/hoproad/',
     palette: { bg: '#8bd86a', bg2: '#7acb5b', primary: '#ff8a3d', secondary: '#4b4f5c', accent: '#ffe27a', ink: '#2a1e1a' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -641,6 +657,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/kartclash/',
     palette: { bg: '#e8c27a', bg2: '#ddb36a', primary: '#ff5a4f', secondary: '#5bc8ff', accent: '#ffd23c', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -671,6 +688,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/lastsquad/',
     palette: { bg: '#7ec3f0', bg2: '#9aa3b2', primary: '#3d7bff', secondary: '#ff4d5e', accent: '#ffd23c', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -716,6 +734,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/mergecafe/',
     palette: { bg: '#f6e7d8', bg2: '#f2c6b4', primary: '#e76f51', secondary: '#8c5a3c', accent: '#ffe066', ink: '#5a3a22' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -731,6 +750,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/mergekeep/',
     palette: { bg: '#2e5a3a', bg2: '#3f7a4e', primary: '#58a77d', secondary: '#c8a27a', accent: '#ffd54a', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -762,6 +782,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/nightswarm/',
     palette: { bg: '#0c1611', bg2: '#1f3b2c', primary: '#7a4cff', secondary: '#5bc8ff', accent: '#ffd23c', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -792,6 +813,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/paintgrab/',
     palette: { bg: '#b9c3db', bg2: '#eef2f8', primary: '#e8385f', secondary: '#4d9bff', accent: '#ffd23c', ink: '#2a3050' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -807,6 +829,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/patience/',
     palette: { bg: '#17714a', bg2: '#0f5a39', primary: '#c4314b', secondary: '#fffdf7', accent: '#f6c453', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -822,6 +845,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/pinpull/',
     palette: { bg: '#152038', bg2: '#22314f', primary: '#ffd23f', secondary: '#a9dcff', accent: '#ff4a12', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -837,6 +861,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/pizzarush/',
     palette: { bg: '#f6e7d0', bg2: '#e9d2b4', primary: '#ff5a36', secondary: '#2e9e4f', accent: '#ffd23f', ink: '#3a2418' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -852,6 +877,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/poolbreak/',
     palette: { bg: '#0c1a26', bg2: '#12283a', primary: '#1f7a4d', secondary: '#5a3420', accent: '#ffd23c', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -867,6 +893,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/popdefence/',
     palette: { bg: '#8bd36b', bg2: '#f5dea3', primary: '#ff5c8a', secondary: '#8e5bd6', accent: '#ffe066', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -927,6 +954,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/railrush/',
     palette: { bg: '#62bdf4', bg2: '#d6f0ff', primary: '#ff5a4f', secondary: '#3de0ff', accent: '#ffd23c', ink: '#141c30' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -972,6 +1000,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/shelfsort/',
     palette: { bg: '#3b2a4a', bg2: '#4a3560', primary: '#ff7a59', secondary: '#7a4e2d', accent: '#ffe066', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -987,6 +1016,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/skysweep/',
     palette: { bg: '#07041a', bg2: '#1a1446', primary: '#ffb020', secondary: '#3dd6ff', accent: '#ff5a7a', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -1002,6 +1032,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/snakearena/',
     palette: { bg: '#070915', bg2: '#1a2045', primary: '#2fd27a', secondary: '#ff7ab6', accent: '#ffd23c', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -1062,6 +1093,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/sunnyfarm/',
     palette: { bg: '#8cd066', bg2: '#6fb04e', primary: '#5dbb3f', secondary: '#8b5a33', accent: '#ffd23f', ink: '#4a3420' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -1123,6 +1155,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/trafficrush/',
     palette: { bg: '#7fc6f2', bg2: '#f4e6c8', primary: '#ff8a1f', secondary: '#3a3f4b', accent: '#7cff6b', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -1169,6 +1202,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/wheelrush/',
     palette: { bg: '#5eb8f2', bg2: '#cfefff', primary: '#ff7a1a', secondary: '#1f8fd6', accent: '#ffd23c', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',
@@ -1184,6 +1218,7 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/wordwheel/',
     palette: { bg: '#283466', bg2: '#3b4a86', primary: '#ff8a3d', secondary: '#7c6cff', accent: '#ffe1a8', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
+    handleMode: true,
   },
   {
     kind: 'external',

@@ -60,4 +60,31 @@ export async function offlineTold(page: Page) {
       // A sandboxed frame without storage: nothing to seed there.
     }
   }, OFFLINE_TOLD_KEY);
+  // What's new (2026-12-22): nor the update notice, a sheet over a returning visitor's first open after an update.
+  await updatesSeen(page);
+}
+
+/** Where a device keeps the newest update note it has seen (`UPDATES_SEEN_KEY` in apps/web/src/updates/updates.ts). */
+export const UPDATES_SEEN_KEY = 'sap:updates-seen';
+/** A day after every update: ids sort by date, so nothing is ever newer (`updatesSince`). */
+export const UPDATES_ALL_SEEN = '9999-12-31';
+
+/**
+ * The update notice ("What's new", `apps/web/src/updates/`) comes up as a sheet over the app at a returning visitor's
+ * first open after an update, and the app under it is inert until it is closed. `updatesSeen(page)` seeds the device's
+ * "seen" mark before any page script runs, so the specs never meet it; `offlineTold` calls it (so `swipeArm` and
+ * `skipTaste` do, and every spec using a helper). Only where nothing is kept yet: a spec that meets the notice on
+ * purpose removes the key first and keeps what the app writes.
+ */
+export async function updatesSeen(page: Page) {
+  await page.addInitScript(
+    ({ key, value }) => {
+      try {
+        if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, value);
+      } catch {
+        // A sandboxed frame without storage: nothing to seed there.
+      }
+    },
+    { key: UPDATES_SEEN_KEY, value: UPDATES_ALL_SEEN },
+  );
 }

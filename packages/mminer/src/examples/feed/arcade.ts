@@ -20,6 +20,7 @@ export const ARCADE_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', set: { level: 1 }, autoplay: 'none' },
     results: { screens: ['Results'], next: 'canNext', level: 'level', addUp: true },
     score: 'score',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['quick-reflex', 'chill'],
     category: 'physics',
@@ -32,6 +33,7 @@ export const ARCADE_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', set: { level: 1 }, autoplay: 'none' },
     results: { screens: ['Results'], next: 'canNext', level: 'level', addUp: true },
     score: 'eaten',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['chill', 'quick-reflex'],
     category: 'physics',
@@ -71,6 +73,7 @@ export const ARCADE_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', autoplay: 'none' },
     results: { screens: ['Results'] },
     score: 'score',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['quick-reflex', 'silly'],
     category: 'runner',
@@ -84,6 +87,7 @@ export const ARCADE_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', set: { level: 1 }, autoplay: 'none' },
     results: { screens: ['Results'], next: 'canNext', level: 'level', addUp: true },
     score: 'painted',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['quick-reflex', 'brainy'],
     category: 'timing',
@@ -97,6 +101,7 @@ export const ARCADE_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', set: { level: 1 }, autoplay: 'none' },
     results: { screens: ['Results'], next: 'canNext', level: 'level', addUp: true },
     score: 'length',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['quick-reflex', 'chill'],
     category: 'timing',

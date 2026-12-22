@@ -8,6 +8,7 @@ export const MERGE_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', autoplay: 'none' },
     results: { screens: ['Results'] },
     score: 'score',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['chill', 'silly'],
     category: 'physics',
@@ -44,6 +45,7 @@ export const MERGE_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', set: { level: 2 }, autoplay: 'none' },
     results: { screens: ['Results'], next: 'canNext', level: 'level', addUp: true },
     score: 'score',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['brainy', 'chill'],
     category: 'quiz',
@@ -57,6 +59,7 @@ export const MERGE_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', set: { level: 1 }, autoplay: 'none' },
     results: { screens: ['Results'] },
     score: 'served',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['chill', 'brainy'],
     category: 'story',

@@ -121,9 +121,10 @@ describe('the external kind: third-party builds (step 21)', () => {
     expect(entry).toMatchObject({ source: 'licensed', handleMode: true, preview: { clip: `/catalog/assets/pop-parade/${CLIP_FILE}`, seconds: 6 } });
     expect(recorded).toHaveLength(3);
     expect(buildCatalog([licensed]).index.games[0]).toMatchObject({ source: 'licensed', template: THIRD_PARTY_TEMPLATE, handleMode: true });
-    // Only the games whose build declares vertical input (the checker's handle mode) carry it: seven mMiner games.
+    // Only the games whose build declares vertical input (drag mode, the checker's handle mode) carry it: Meldrop and 42 mMiner
+    // games (seven until 2026-12-22, when every game played with drags got it: the feed holds still while they play).
     const handled = built.index.games.filter((game) => 'handleMode' in game).map((game) => game.id);
-    expect(handled).toEqual(['grainsort', 'heartmaze', 'hoopflick', 'minigolf', 'tankbrawl', 'tunnelglide', 'yolkbattle']);
+    expect(handled).toEqual(['fruitdrop', 'helixfall', 'armymerge', 'arrowhero', 'badminton', 'blockburst', 'blockdrop', 'brickblitz', 'cardclash', 'cleanshine', 'cliffdash', 'crownswap', 'doubleup', 'grainsort', 'gridiron', 'heartmaze', 'holemuncher', 'hoopflick', 'hoproad', 'kartclash', 'lastsquad', 'mergecafe', 'mergekeep', 'minigolf', 'nightswarm', 'paintgrab', 'patience', 'pinpull', 'pizzarush', 'poolbreak', 'popdefence', 'railrush', 'shelfsort', 'skysweep', 'snakearena', 'sunnyfarm', 'tankbrawl', 'trafficrush', 'tunnelglide', 'wheelrush', 'wordwheel', 'yolkbattle']);
     for (const id of handled) expect(CATALOG_DEFINITIONS.find((d) => d.id === id)?.handleMode, id).toBe(true);
   });
 

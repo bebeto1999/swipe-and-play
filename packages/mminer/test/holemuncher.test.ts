@@ -309,7 +309,7 @@ describe('Hole Muncher in a game feed', () => {
       play: { scene: 'Play', set: { level: 1 } }, preview: { scene: 'Play', autoplay: 'none' },
       results: { screens: ['Results'], next: 'canNext', level: 'level', addUp: true }, score: 'eaten',
     });
-    expect(p.settings.feed!.verticalInput).toBeFalsy();
+    expect(p.settings.feed!.verticalInput).toBe(true); // drag mode since 2026-12-22: the feed holds still while it plays
     expect(p.settings.feed!.palette).toHaveLength(6);
     expect(p.variables.some((v) => v.name === 'canNext' && v.value === false)).toBe(true);
   });

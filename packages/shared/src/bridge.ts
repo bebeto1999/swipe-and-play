@@ -87,11 +87,11 @@ export const INLINE_GAME = 'inline';
 export const INLINE_WANTED_EVENT = 'game-wanted';
 
 /**
- * `sap:ready.needsVerticalInput` is the input rule's one escape hatch. Engine games always send
- * `false` (a manifest cannot ask for vertical input). A licensed game the checker (step 40) has
- * tagged as needing a vertical swipe or drag says `true`, and the host runs it in handle mode
- * (an edge handle to leave, step 13) instead of letting the game fight the feed for the swipe.
- * Missing means `false`.
+ * `sap:ready.needsVerticalInput` is the game's touch mode (a normal choice since 2026-12-22; the input
+ * rule's one escape hatch before). `false` (and missing): swipe mode, every vertical swipe is the feed's.
+ * `true`: drag mode, for a game played with drags in any direction: the host runs it in handle mode
+ * (its scroller locked while the game plays, a Skip button in the card's top band to move on, step 13)
+ * instead of letting the game fight the feed for the swipe.
  *
  * Step 34, the ad hook: `sap:ready.rewards` lists what the game can grant for a rewarded ad (`continue`);
  * missing means none, and the host never offers one. `sap:over.rewards` may narrow it for that game over

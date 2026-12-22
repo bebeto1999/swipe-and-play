@@ -43,6 +43,7 @@ export const RUNNER_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Run', autoplay: 'none' },
     results: { screens: ['Results'] },
     score: 'score',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'short',
     moods: ['quick-reflex'],
     category: 'runner',
@@ -55,6 +56,7 @@ export const RUNNER_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', autoplay: 'none' },
     results: { screens: ['Results'] },
     score: 'score',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'short',
     moods: ['quick-reflex'],
     category: 'runner',

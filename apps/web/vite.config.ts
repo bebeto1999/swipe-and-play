@@ -121,7 +121,8 @@ export default defineConfig(({ mode }) => {
           navigateFallback: '/index.html',
           // Games live on another origin and are never cached by the shell's service worker.
           // The merge: the studio's pages come from the network, not the feed's shell.
-          navigateFallbackDenylist: [/^\/api\//, /^\/catalog\//, /^\/studio(\/|$)/],
+          // 2026-12-22: /sdk/ too: the guide for game makers (/sdk/guide.html) is a plain page of its own, not the app.
+          navigateFallbackDenylist: [/^\/api\//, /^\/catalog\//, /^\/studio(\/|$)/, /^\/sdk\//],
           // What the feed itself reads from the catalog (the index, the prefetched JSON and assets)
           // is kept stale-while-revalidate, so a revisit opens the feed offline. The player's own
           // requests come from the game origin and never pass through this worker; they rely on the

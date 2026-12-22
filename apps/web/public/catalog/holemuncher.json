@@ -20,5 +20,6 @@
     ],
     "still": "/catalog/assets/holemuncher/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true
 }

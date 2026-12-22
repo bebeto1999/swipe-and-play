@@ -8,12 +8,12 @@ export const CHECKER_VERSION = '1.0.0';
 
 /**
  * What wrapping means for a build without source (the board's middle tier): nothing is injected into the
- * developer's files. The checker checks, and tags handle mode when the game needs vertical swipes; the
+ * developer's files. The checker checks, and tags drag mode when the game needs vertical swipes; the
  * bridge (the SDK) is the developer's to add by hand. The AI agent that integrates a game whose source is
  * given is a separate, later build.
  */
 export const WRAPPING_NOTE =
-  'No source: nothing is injected into the build. Wrapping is the checker plus handle-mode tagging; the SDK is added by the developer by hand (docs/sdk.md). The AI integration agent for games with source is a later build.';
+  'No source: nothing is injected into the build. Wrapping is the checker plus drag-mode tagging; the SDK is added by the developer by hand (the guide: https://play.sholagames.com/sdk/guide.html). The AI integration agent for games with source is a later build.';
 
 export interface InputCheck extends Omit<CheckResult, 'id'> {
   id: CheckId | 'input';
@@ -28,7 +28,7 @@ export interface Report {
   profile: { device: string; viewport: { width: number; height: number }; sandbox: string; csp: string; idleSeconds: number };
   verdict: Status;
   checks: InputCheck[];
-  /** The checker's tag: the game needs vertical input (the feed runs it in handle mode). */
+  /** The checker's tag: the game needs vertical input (the feed runs it in drag mode: it holds still while the game plays). */
   handleMode: boolean;
   measured: { readyMs: number | null; firstFrameMs: number | null; transferBytes: number; idleRunSeconds: number | null };
   /** The catalog entry fields the check decides (the rest is the developer's: title, creator, moods, length, category). */

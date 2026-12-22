@@ -331,7 +331,7 @@ describe('Gridiron Drive in a game feed', () => {
     const p = EXAMPLES.find((e) => e.id === 'gridiron')!.make();
     expect(p.settings.feed).toMatchObject({ play: { scene: 'Play', set: { level: 1 } }, preview: { scene: 'Menu', autoplay: 'none' }, results: { screens: ['Results'] }, score: 'youScore' });
     expect(p.settings.feed!.results!.next).toBeUndefined();
-    expect(p.settings.feed!.verticalInput).toBeFalsy();
+    expect(p.settings.feed!.verticalInput).toBe(true); // drag mode since 2026-12-22: the feed holds still while it plays
     const menu = p.screens.find((s) => s.name === 'Menu screen')!;
     const hidden = menu.elements.filter((e) => e.showWhen);
     expect(hidden.map((e) => e.text)).toEqual(['Play season', '★ {totalStars} / {maxStars}']);

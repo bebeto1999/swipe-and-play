@@ -20,6 +20,7 @@ export const RACING_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Race', set: { level: 3 }, autoplay: 'none' },
     results: { screens: ['Results'], next: 'canNext', level: 'level', addUp: true },
     score: 'progressPct',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['quick-reflex', 'aim'],
     category: 'timing',
@@ -68,6 +69,7 @@ export const RACING_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', set: { mode: 'one' }, autoplay: 'none' },
     results: { screens: ['Results'] },
     score: 'score',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'short',
     moods: ['quick-reflex'],
     category: 'runner',

@@ -20,5 +20,6 @@
     ],
     "still": "/catalog/assets/wordwheel/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true
 }

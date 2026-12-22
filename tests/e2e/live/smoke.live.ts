@@ -278,6 +278,8 @@ test('the mood card: Deal me these asks the ranked feed for the cards after it, 
     if (window.top !== window) return;
     window.localStorage.setItem('sap:welcomed', '1');
     window.localStorage.setItem('sap:offline-told', '1');
+    // What's new (2026-12-22): a returning visitor would meet the update notice over the feed.
+    window.localStorage.setItem('sap:updates-seen', '9999-12-31');
   });
   await page.goto(`${LIVE_WEB_ORIGIN}/?feed=1`);
   const feed = page.getByTestId('feed');
@@ -316,6 +318,8 @@ test('Sign in: the age question, then Continue with Google leaves for Google’s
     window.localStorage.setItem('sap:taste', JSON.stringify({ moods: [], skipped: true }));
     // v1.1 step 1: the one-time offline note would sit over the profile's Sign in for a few seconds.
     window.localStorage.setItem('sap:offline-told', '1');
+    // What's new (2026-12-22): nor the update notice.
+    window.localStorage.setItem('sap:updates-seen', '9999-12-31');
   });
   await page.goto(`${LIVE_WEB_ORIGIN}/?profile=1`);
   await page.getByTestId('profile').getByRole('button', { name: 'Sign in' }).click();

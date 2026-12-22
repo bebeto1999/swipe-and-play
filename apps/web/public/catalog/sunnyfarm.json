@@ -19,5 +19,6 @@
     ],
     "still": "/catalog/assets/sunnyfarm/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true
 }

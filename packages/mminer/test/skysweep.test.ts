@@ -310,7 +310,7 @@ describe('Sky Sweep in a game feed', () => {
     expect(feed.preview).toMatchObject({ scene: 'Battle', autoplay: 'none' });
     expect(feed.results).toEqual({ screens: ['Results'], next: 'canNext', addUp: true });
     expect(feed.score).toBe('score');
-    expect(feed.verticalInput).toBeUndefined();
+    expect(feed.verticalInput).toBe(true); // drag mode since 2026-12-22: the feed holds still while it plays
     const p = skySweepProject();
     expect(p.screens.some((s) => s.name === 'Results')).toBe(true);
     for (const v of ['canNext', 'score', 'level']) expect(p.variables.some((x) => x.name === v), v).toBe(true);

@@ -9,6 +9,7 @@ export const BOARD_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', set: { drawMode: 1 }, autoplay: 'none' },
     results: { screens: ['Results'] },
     score: 'score',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['chill', 'brainy'],
     category: 'quiz',

@@ -1,13 +1,13 @@
 # Bring your HTML5 game to Swipe And Play: the SDK and the checker
 
-Swipe And Play is a vertical feed of instant games: players swipe from one game to the next, every card previews its game playing itself, and a tap on Play starts a real run. This guide is for developers with an existing HTML5 game. It covers the SDK (`@sap/sdk` 1.0.0, step 40), the rules your build must follow and the checker that tests them (`npm run sap:check`), and packaging (`npm run sap:package`).
+Swipe And Play is a vertical feed of instant games: players swipe from one game to the next, every card previews its game playing itself, and a tap on Play starts a real run. This guide is for developers with an existing HTML5 game. Its public, shorter form is the page `/sdk/guide.html` on the app (`apps/web/public/sdk/guide.html`, linked from Submit a game and from the SDK file's first line): keep the two in step. It covers the SDK (`@sap/sdk` 1.1.0, step 40), the rules your build must follow and the checker that tests them (`npm run sap:check`), and packaging (`npm run sap:package`).
 
 There are three ways in:
 
 | You have | What happens |
 |---|---|
 | A web game with its source | Add the SDK by hand (this guide). An AI agent that integrates it for you is a later build. |
-| A web build without source (Unity WebGL, Godot, Construct, GameMaker HTML5, Defold, Phaser...; WebAssembly is fine since step 41) | The checker checks it as is and wraps it: nothing is injected into your files. If it needs vertical swipes it is tagged handle mode. If it does not talk to the feed at all it fails the checker (no `sap:ready`): the SDK is one script tag to add to its page. |
+| A web build without source (Unity WebGL, Godot, Construct, GameMaker HTML5, Defold, Phaser...; WebAssembly is fine since step 41) | The checker checks it as is and wraps it: nothing is injected into your files. If it keeps vertical swipes it is tagged drag mode (`handleMode: true`). If it does not talk to the feed at all it fails the checker (no `sap:ready`): the SDK is one script tag to add to its page. |
 | A native game (an .exe, .apk, .ipa, a Unity or Godot project without a web build) | Not supported. Export it to the web first (Unity: WebGL; Godot: Web; Construct: Web (HTML5); GameMaker: HTML5 or GX.games; Defold: HTML5), then check that folder. The checker says so when you give it a native file. |
 
 ## Install
@@ -52,8 +52,8 @@ A page opened on its own (not in a frame) still works for development: it says r
 
 | Call | What it does |
 |---|---|
-| `SAP.version` | `'1.0.0'`. |
-| `SAP.ready({needsVerticalInput?, rewards?, firstFrame?})` | Tells the feed the game can start. `needsVerticalInput: true` only if the game needs vertical swipes (below). `rewards: ['continue']` if a rewarded ad can continue a run. `firstFrame: 'manual'` if your first frame comes later than the first animation frame after a start (then call `SAP.firstFrame()`). |
+| `SAP.version` | `'1.1.0'`. |
+| `SAP.ready({needsVerticalInput?, rewards?, firstFrame?})` | Tells the feed the game can start. `needsVerticalInput`: the game's touch mode (below): `true` for a game played with drags or swipes that go up or down (drag mode), `false` otherwise. `rewards: ['continue']` if a rewarded ad can continue a run. `firstFrame: 'manual'` if your first frame comes later than the first animation frame after a start (then call `SAP.firstFrame()`). |
 | `SAP.onMode((mode, {restart}) => ...)` | Every start: `preview` or `play`, or the same mode again (`restart`). Start the run or the demo from scratch. |
 | `SAP.onPause(fn)`, `SAP.onResume(fn)` | Hold everything still (no frames, no sound, no clock) and go on. |
 | `SAP.onSound((on) => ...)` | The player's Sound setting. Respect it: mute when `on` is false. |
@@ -62,22 +62,26 @@ A page opened on its own (not in a frame) still works for development: it says r
 | `SAP.event(name, data?)` | Any other event. `intro {mode, seconds}` marks a title card (kept out of your preview clip). |
 | `SAP.firstFrame()` | The first frame of this start is on screen (only with `firstFrame: 'manual'`; the SDK sends it for you otherwise). |
 | `SAP.rewarded()` | After `over`: a promise of the reward the player earned by watching a rewarded ad (`'continue'`: go on with the same run, score and time kept), or `null` once the offer is gone. `SAP.onReward(fn)` is the callback form. |
-| `SAP.safeArea()` | `{top, right, bottom, left}` in CSS pixels: keep HUD text and buttons inside. The top 64 px is where the feed's live score sticker sits (top right); in handle mode the right 48 px is the edge handle. |
+| `SAP.safeArea()` | `{top, right, bottom, left}` in CSS pixels: keep HUD text and buttons inside. The top 64 px is the feed's: its live score sticker sits at the top right and, in drag mode, the Skip button beside it. Nothing else is covered (until 1.1.0 drag mode also kept 48 px on the right for the edge handle). |
 | `SAP.mode`, `SAP.paused`, `SAP.sound`, `SAP.framed` | The current state, read only. |
 
 Things the SDK does by itself: `sap:event first-frame {mode}` on the first animation frame after each start (the card reveals your game on it and the clip recorder starts there), `sap:event finger {down}` on every touch start and end (where the browser has no `scrollend`, the feed waits for the finger to lift before it settles a swipe), and the play clock. It never touches your input: its touch listeners are passive and prevent nothing.
 
 Ads: your game never shows or loads an ad. Every ad slot is the feed's, between games. Declare `rewards: ['continue']` only if your game can really continue a run that ended.
 
-## The input rule and handle mode
+## Touch: swipe mode or drag mode
 
-Games use **tap, hold, horizontal drag and tilt**. A **vertical swipe is the feed's** in every state: it is how players move to the next game (`docs/input-rule.md`). Let it through:
+In a feed one finger does two jobs: it plays the game and it swipes to the next one. Every game picks one of two modes and says it in `SAP.ready()` (`docs/input-rule.md`). The question to ask: **does a finger ever move up or down on the screen to play the game?**
+
+**Swipe mode** (`needsVerticalInput: false`, the default): for games played with taps, holds, sideways drags and tilt. A vertical swipe is the feed's in every state, during play too: a finger that sets off up or down is taken from the game and moves to the next card. Let it through:
 
 - listen to pointer or touch events **passively** and never call `preventDefault()` on them;
 - give your canvas `touch-action: pan-y pinch-zoom` (not `none`): a vertical swipe then becomes the browser's pan, your game gets `pointercancel`, and the feed scrolls;
-- count a tap when the finger lifts close to where it went down, so a swipe never taps.
+- treat `pointercancel` as the finger leaving (end the hold or the drag), and count a tap when the finger lifts close to where it went down, so a swipe never taps.
 
-If your game truly needs vertical drags (a licensed game that cannot be changed), it is not rejected: it runs in **handle mode**. Say `SAP.ready({needsVerticalInput: true})`; the checker tags it `handleMode: true` anyway when it sees the game take vertical swipes. In handle mode the feed's scroll is locked while your game plays, the swipe reaches your game, and the player leaves with a slim handle on the right edge. Use it only when there is no other way: a game that lets the swipe through plays like every other card.
+**Drag mode** (`needsVerticalInput: true`; `handleMode: true` in the catalog, "handle mode" in the code and in older notes): for games played with drags or swipes that go up, down or anywhere (aim by pulling back, drag a piece, a character that follows the finger). While the game plays the feed holds still and every touch is the game's; the player moves on with the feed's **Skip** button, a pill at the top right of the card, in the top band, next to the score. Before Play, when paused and at game over a swipe moves the feed as usual. From SDK 1.1.0 `SAP.ready({needsVerticalInput: true})` also sets `touch-action: none` on the page, so the browser never takes a drag for a pan; a game on the raw protocol sets it itself. Keep everything a player must touch out of the top 64 px (`SAP.safeArea()`).
+
+Drag mode is a normal choice since 2026-12-22 (the owner's report: games played with up and down drags made the feed swipe mid-game, because they were in swipe mode; before, drag mode was a tolerated exception with a slim edge handle that was easy to miss). The mistake to avoid is the reverse one: a game that follows the finger and stays in swipe mode loses every drag that starts up or down. The checker tags a game `handleMode: true` when it sees it keep vertical swipes, and warns when the game did not say so.
 
 ## Preview mode must play itself
 
@@ -117,7 +121,7 @@ It serves your build on a local game origin at `/builds/<id>/` with the deployed
 | Size | Everything downloaded in the first run is at most 15 MB | Over 15 MB fails. |
 | Network | Every request stays on the game origin | Any request to another origin, blocked or not, the feed's origin included, and any WebSocket: fails. Paths outside your folder warn. |
 | Audio | No sound starts before Play (media played unmuted, a Web Audio source started, a media element playing by itself) | Any sound before Play fails. |
-| Vertical swipe | A real finger swipes up over the game during play: the feed scrolls, nothing called `preventDefault` on a touch or pointer start or move, and in short runs on a fixed clock and seed the drag changed nothing against a still finger (taken away at the moment the browser took the swiping finger for the feed's pan, so a game where holding steers is not mistaken for one that reads the drag) | Never a failure: the game is **tagged handle mode** (`handleMode: true`) with the reasons. When two identical runs differ (time or randomness outside the fixed clock and seed) the comparison is skipped and said so. |
+| Vertical swipe | Swipe mode: a real finger swipes up over the game during play: the feed scrolls, nothing called `preventDefault` on a touch or pointer start or move, and in short runs on a fixed clock and seed the drag changed nothing against a still finger (taken away at the moment the browser took the swiping finger for the feed's pan, so a game where holding steers is not mistaken for one that reads the drag). Drag mode: the game said `needsVerticalInput: true` (a pass, with advice when its page still pans: `touch-action: none`) | Never a failure. A game that keeps vertical swipes without saying so gets a warning and is **tagged drag mode** (`handleMode: true`) with the reasons. When two identical runs differ (time or randomness outside the fixed clock and seed) the comparison is skipped and said so. |
 | Preview | Preview mode moves on its own, never ends | A still preview or a `sap:over` in preview fails; a score in preview warns. |
 | Messages | Every `sap:` message is valid; scores and seconds are finite numbers, 0 or more | Malformed messages fail. No game over within 12 s without input, an over below the last score or longer than the run: warnings. |
 | Pause | The game holds still between `sap:pause` and `sap:resume` | It keeps moving: a warning. |
@@ -132,7 +136,7 @@ npm run sap:package -- <build> --id <id> --title "<title>" --creator "<name>" --
 
 It runs the checker first and packages only a build that did not fail. Moods: chill, quick-reflex, aim, rhythm, brainy, silly (up to three). Length: short (a run up to a minute) or medium (up to five). The package (`sap-packages/<id>/` at the repository root by default, not committed) holds the build untouched under `builds/<id>/`, its catalog entry (`catalog/<id>.json`, a `submitted` entry validated by the catalog's own schema, with the checker's `handleMode`), a stand-in poster and the preview clip recorded from your preview mode (`catalog/assets/<id>/preview.mp4`, `.webm`, `.webp`, the catalog's recorder), `definition.json` for the catalog, `clip.json`, the checker's report and a `package.json` listing every file with its SHA-256 and the publishing steps. `--to-games` also copies the build into the game origin's folder (`apps/games/public/builds/<id>/`).
 
-**Wrapping without source means the checker plus handle-mode tagging.** Nothing is injected into your files: the SDK is yours to add.
+**Wrapping without source means the checker plus drag-mode tagging.** Nothing is injected into your files: the SDK is yours to add.
 
 ## Submitting your game (step 41)
 
@@ -140,8 +144,11 @@ In the app: sign in (16 and over), open your profile, Create, then **Submit a ga
 
 ## Without the SDK
 
-The SDK is a convenience over the platform's bridge (`packages/engine/src/bridge.ts`). Any game may speak it directly: post flat objects to `parent` with target origin `'*'` (`{type: 'sap:ready', needsVerticalInput: false}`, `{type: 'sap:score', score}`, `{type: 'sap:over', score, seconds}`, `{type: 'sap:event', name, data}`) and act on messages whose `event.source` is `parent`: `sap:mode {mode}`, `sap:pause`, `sap:resume`, `sap:restart`, `sap:sound {on}`, `sap:reward {reward}`. The checker's `too-big.zip` fixture is such a game.
+The SDK is a convenience over the platform's bridge (`packages/engine/src/bridge.ts`). Any game may speak it directly: post flat objects to `parent` with target origin `'*'` (`{type: 'sap:ready', needsVerticalInput: false}` (`true` for drag mode, with `touch-action: none` on the page), `{type: 'sap:score', score}`, `{type: 'sap:over', score, seconds}`, `{type: 'sap:event', name, data}`) and act on messages whose `event.source` is `parent`: `sap:mode {mode}`, `sap:pause`, `sap:resume`, `sap:restart`, `sap:sound {on}`, `sap:reward {reward}`. The checker's `too-big.zip` fixture is such a game.
 
 ## Versions
+
+- **1.1.0** (2026-12-22): drag mode is a normal choice. `SAP.ready({needsVerticalInput: true})` also sets `touch-action: none` on the page; `SAP.safeArea()` keeps the top band only (the 48 px strip on the right, for the old edge handle, is gone: the feed's Skip button sits in the top band); the file's first line names the public guide. No message changed: a build on 1.0.0 keeps working.
+- **1.0.0** (step 40): the first version.
 
 The SDK follows semver (`SAP.version`): a new host message or call is a minor version, a change to an existing one a major version, and the checker reports the version a build ships (`sap-sdk.js` banner). `npm run sdk` rebuilds `packages/sdk/bundle/` from `packages/sdk/src/sdk.ts` and refreshes every build's copy in this repository; `npm run sdk:check` (and a unit test) fails while one is stale.

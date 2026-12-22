@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0E0A14">
+  <title>Guide for game makers · Swipe And Play</title>
+  <meta name="description" content="How to bring your HTML5 game to Swipe And Play: the SDK, the touch rules, and what we check before a game goes live.">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/sdk/guide.css">
+</head>
+<body>
+  <header class="top">
+    <a class="top__brand" href="/">Swipe And Play</a>
+    <span class="top__tag">SDK 1.1.0</span>
+  </header>
+
+  <main class="page">
+    <h1>Guide for game makers</h1>
+    <p class="lead">Swipe And Play is a feed of instant games. Players swipe from one game to the next, each card shows its game playing by itself, and a tap starts a real run. This page tells you how to make your HTML5 game ready for the feed.</p>
+
+    <nav class="toc" aria-label="On this page">
+      <a href="#start">Quick start</a>
+      <a href="#run">How the feed runs your game</a>
+      <a href="#touch">Touch: pick your mode</a>
+      <a href="#band">The top band</a>
+      <a href="#preview">Preview</a>
+      <a href="#sound">Sound</a>
+      <a href="#rules">The rules of the page</a>
+      <a href="#api">All the calls</a>
+      <a href="#checks">What we check</a>
+      <a href="#submit">Send your game</a>
+      <a href="#new">What is new</a>
+    </nav>
+
+    <section id="start">
+      <h2>Quick start</h2>
+      <ol class="steps">
+        <li>
+          <p><a class="button" href="/sdk/sap-sdk.js" download="sap-sdk.js">Download the SDK</a></p>
+          <p>It is one small file with no dependencies. Put it in your build folder, next to <code>index.html</code>. It must be a file of your build: the feed refuses scripts from other sites.</p>
+        </li>
+        <li>
+          <p>Load it before your own code:</p>
+<pre><code>&lt;script src="sap-sdk.js"&gt;&lt;/script&gt;
+&lt;script src="game.js"&gt;&lt;/script&gt;</code></pre>
+        </li>
+        <li>
+          <p>Talk to the feed with <code>SAP</code>:</p>
+<pre><code>SAP.onMode((mode) =&gt; startRun(mode));  // 'preview': the demo. 'play': a real run
+SAP.onPause(() =&gt; stopLoop());
+SAP.onResume(() =&gt; startLoop());
+
+// during a run
+SAP.score(points);   // every time the score changes
+SAP.over(points);    // when the run ends
+
+// once everything is loaded
+SAP.ready({ needsVerticalInput: false });</code></pre>
+        </li>
+      </ol>
+      <p>To test alone, open your page in a browser and add <code>?mode=play</code> or <code>?mode=preview</code> to its address.</p>
+    </section>
+
+    <section id="run">
+      <h2>How the feed runs your game</h2>
+      <ol>
+        <li>The card loads your page in a frame and waits for <code>SAP.ready()</code>. It waits 10 seconds at most.</li>
+        <li><strong>Preview.</strong> Your game gets <code>onMode('preview')</code>. It plays by itself, with no sound, while the player decides.</li>
+        <li><strong>Play.</strong> The player taps. Your game gets <code>onMode('play')</code>. Only now may sound start.</li>
+        <li><strong>Pause and resume.</strong> The feed sends them when the player starts to leave or comes back. A run that was left stays paused for five seconds, in case the player returns.</li>
+        <li><strong>The end.</strong> You call <code>SAP.over(score)</code>. The card shows the result, with Play again and Next. Play again calls <code>onMode</code> once more.</li>
+      </ol>
+    </section>
+
+    <section id="touch">
+      <h2>Touch: pick your mode</h2>
+      <p>In a feed, one finger does two jobs: it plays your game, and it swipes to the next one. So every game picks one of two modes. Pick the one that fits how your game is played, and say it in <code>SAP.ready()</code>.</p>
+
+      <div class="modes">
+        <article class="mode">
+          <h3>Swipe mode</h3>
+          <p class="mode__for">For games played with taps, holds or sideways drags.</p>
+          <pre><code>SAP.ready({ needsVerticalInput: false });</code></pre>
+          <ul>
+            <li>A swipe up or down always moves to the next game, also during play.</li>
+            <li>A finger that starts going up or down is taken from your game. Your game gets <code>pointercancel</code>.</li>
+            <li>This is the default.</li>
+          </ul>
+        </article>
+        <article class="mode">
+          <h3>Drag mode</h3>
+          <p class="mode__for">For games where the player drags or swipes up, down or in any direction.</p>
+          <pre><code>SAP.ready({ needsVerticalInput: true });</code></pre>
+          <ul>
+            <li>While your game plays, the feed holds still. Every touch is yours.</li>
+            <li>The player moves on with the <strong>Skip</strong> button, at the top right.</li>
+            <li>Before play, when paused and after the run, a swipe moves the feed as usual.</li>
+          </ul>
+        </article>
+      </div>
+
+      <h3>Which one do I need?</h3>
+      <p>Ask one question: <strong>does a finger ever move up or down on the screen to play my game?</strong></p>
+      <ul>
+        <li><strong>Yes</strong> (aim by pulling back, drag a piece, steer by following the finger, swipe up to jump): use drag mode.</li>
+        <li><strong>No</strong> (tap, hold, slide left and right): use swipe mode.</li>
+      </ul>
+      <p class="note">If you choose swipe mode but your game follows the finger, players will leave your game by accident each time they drag up or down. That is the mistake to avoid.</p>
+
+      <h3>If you use swipe mode</h3>
+      <ul>
+        <li>Let vertical swipes through. Give your canvas <code>touch-action: pan-y pinch-zoom</code>, not <code>none</code>.</li>
+        <li>Never call <code>preventDefault()</code> on touch or pointer events.</li>
+        <li>Treat <code>pointercancel</code> as "the finger left": stop the hold or the drag.</li>
+        <li>Count a tap only when the finger lifts close to where it went down, so a swipe is never a tap.</li>
+      </ul>
+
+      <h3>If you use drag mode</h3>
+      <ul>
+        <li>Say it with <code>needsVerticalInput: true</code>. The SDK then sets <code>touch-action: none</code> on your page, so the browser gives you every drag.</li>
+        <li>Keep buttons and anything the player must touch out of the top 64 pixels (see below). The Skip button sits there.</li>
+        <li>You do not need your own "leave" button. The feed gives one.</li>
+      </ul>
+    </section>
+
+    <section id="band">
+      <h2>The top band</h2>
+      <p>While a game plays, the feed may draw over the top 64 pixels of your frame. The live score sits at the top right. In drag mode the Skip button sits beside it. Nothing else of your frame is covered.</p>
+      <ul>
+        <li>Do not put buttons or important text in the top 64 pixels.</li>
+        <li><code>SAP.safeArea()</code> gives the exact space to keep free, as <code>{ top, right, bottom, left }</code> in CSS pixels. It also counts the phone's notch.</li>
+        <li>You do not need to draw the score at the top right: the feed shows it from <code>SAP.score()</code>.</li>
+      </ul>
+    </section>
+
+    <section id="preview">
+      <h2>Preview must play by itself</h2>
+      <p>Most players meet your game in preview. In <code>'preview'</code> mode your game must play by itself, like a demo: lively from the first second, no sound, no score, and it never ends. The card also shows a short clip recorded from this mode.</p>
+      <p>A preview that stands still does not pass. A preview that ends itself with <code>SAP.over()</code> does not pass.</p>
+    </section>
+
+    <section id="sound">
+      <h2>Sound</h2>
+      <p>No sound before the player taps Play: not on load, not in preview. Start sound in <code>onMode('play')</code>, stop it in <code>onPause</code>, and follow <code>onSound</code>, which carries the player's sound setting.</p>
+    </section>
+
+    <section id="rules">
+      <h2>The rules of the page</h2>
+      <p>Your page runs in a locked frame, for the safety of players.</p>
+      <ul>
+        <li><strong>Everything comes from your build.</strong> Scripts, styles, pictures, sounds, fonts and data are files in your folder. No CDNs, no web fonts, no analytics, no ad code. Requests to other sites are refused.</li>
+        <li><strong>No ads of your own.</strong> The feed shows ads between games, never inside one.</li>
+        <li><strong>No storage.</strong> <code>localStorage</code>, cookies and IndexedDB do not work. Keep state in memory. The platform keeps the player's best scores.</li>
+        <li><strong>Code in files.</strong> No inline <code>&lt;script&gt;</code>, no <code>style="..."</code> attributes, no <code>eval</code>.</li>
+        <li><strong>WebAssembly works. Workers do not.</strong> Unity WebGL and Godot's single-thread web export run. Turn worker modes off.</li>
+        <li><strong>Portrait.</strong> The frame is a phone screen, 9:16 or taller. Fill the window and never scroll sideways.</li>
+        <li><strong>Small and fast.</strong> 15 MB at most for everything a first run downloads. Aim to show your first frame within 3 seconds.</li>
+        <li><strong>Your own game.</strong> How a game plays is free to borrow. Its name, characters, art, sounds and level layouts are not: give your game your own.</li>
+      </ul>
+    </section>
+
+    <section id="api">
+      <h2>All the calls</h2>
+      <div class="table">
+        <table>
+          <thead>
+            <tr><th scope="col">Call</th><th scope="col">What it does</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>SAP.ready(options)</code></td><td>Tells the feed your game can start. Options: <code>needsVerticalInput</code> (your touch mode, above), <code>rewards: ['continue']</code> if a rewarded ad can continue a run, <code>firstFrame: 'manual'</code> if your first frame comes late (then call <code>SAP.firstFrame()</code>).</td></tr>
+            <tr><td><code>SAP.onMode(fn)</code></td><td>Every start: <code>fn(mode, { restart })</code> with <code>'preview'</code> or <code>'play'</code>. Start the demo or the run from scratch.</td></tr>
+            <tr><td><code>SAP.onPause(fn)</code><br><code>SAP.onResume(fn)</code></td><td>Hold everything still (frames, sound, clock), then go on.</td></tr>
+            <tr><td><code>SAP.onSound(fn)</code></td><td>The player's sound setting: <code>fn(on)</code>. Mute when it is off.</td></tr>
+            <tr><td><code>SAP.score(n)</code></td><td>The live score, each time it changes. A number, 0 or more.</td></tr>
+            <tr><td><code>SAP.over(n)</code></td><td>The run ended with this score.</td></tr>
+            <tr><td><code>SAP.event(name, data)</code></td><td>Any other event you want to send.</td></tr>
+            <tr><td><code>SAP.rewarded()</code></td><td>After <code>over</code>: a promise of the reward the player earned by watching an ad (<code>'continue'</code>), or <code>null</code>.</td></tr>
+            <tr><td><code>SAP.safeArea()</code></td><td>The space to keep free of buttons and text, in CSS pixels.</td></tr>
+            <tr><td><code>SAP.mode</code>, <code>SAP.paused</code>, <code>SAP.sound</code>, <code>SAP.framed</code>, <code>SAP.version</code></td><td>The current state, read only.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Not using the SDK? Your game can send the same messages itself. Post plain objects to <code>parent</code>, for example <code>{ type: 'sap:ready', needsVerticalInput: true }</code>, <code>{ type: 'sap:score', score }</code> and <code>{ type: 'sap:over', score, seconds }</code>, and listen for <code>sap:mode</code>, <code>sap:pause</code>, <code>sap:resume</code>, <code>sap:restart</code> and <code>sap:sound</code>. In drag mode, set <code>touch-action: none</code> on your page yourself.</p>
+    </section>
+
+    <section id="checks">
+      <h2>What we check before a game goes live</h2>
+      <p>Every build is run by an automatic checker on a phone-sized screen, then looked at by a person. The checker looks at these points:</p>
+      <ul class="checks">
+        <li><strong>It starts.</strong> It says ready within 10 seconds, with no errors.</li>
+        <li><strong>It fits.</strong> Portrait, nothing to scroll sideways.</li>
+        <li><strong>It hears touch.</strong> A tap in the middle reaches your game.</li>
+        <li><strong>It is fast and small.</strong> First frame within 3 seconds, 15 MB at most.</li>
+        <li><strong>It stays home.</strong> No request to any other site.</li>
+        <li><strong>It is quiet.</strong> No sound before Play.</li>
+        <li><strong>Its touch mode is true.</strong> If your game keeps up and down swipes but did not say <code>needsVerticalInput: true</code>, the checker warns you and tags the game as drag mode.</li>
+        <li><strong>Its preview moves.</strong> It plays by itself and never ends.</li>
+        <li><strong>Its messages are right.</strong> Scores are real numbers, and a run ends.</li>
+        <li><strong>It pauses.</strong> It holds still between pause and resume.</li>
+      </ul>
+      <p>If something stops your game, the answer you get names the rule.</p>
+    </section>
+
+    <section id="submit">
+      <h2>Send your game</h2>
+      <ol>
+        <li>Open the app and sign in. Sending games is for players 16 and over.</li>
+        <li>Go to <strong>Create</strong>, then <strong>Submit a game</strong>.</li>
+        <li>Give a title, one to three moods, how long a run is, and what kind of game it is.</li>
+        <li>Pick a zip of your build folder, with <code>index.html</code> at the top. 15 MB at most.</li>
+        <li>Confirm that the game is yours to share and that it follows the rules, then send it.</li>
+      </ol>
+      <p>The same page shows where your game stands: In review, Checked, Published, or Not accepted with the reason. You can send three builds a day.</p>
+      <p><a class="button button--quiet" href="/">Open Swipe And Play</a></p>
+    </section>
+
+    <section id="new">
+      <h2>What is new</h2>
+      <h3>SDK 1.1.0, 22 December 2026</h3>
+      <ul>
+        <li><strong>Drag mode is a normal choice.</strong> Before, a game that used up and down drags was only tolerated, and players left it with a thin handle on the right edge that was easy to miss. Now such a game simply says <code>needsVerticalInput: true</code>.</li>
+        <li><strong>A clear Skip button.</strong> In drag mode the feed shows a Skip button at the top right, in the band it already uses for the score.</li>
+        <li><strong>The right edge is yours again.</strong> <code>SAP.safeArea()</code> no longer keeps 48 pixels free on the right in drag mode. Only the top band stays.</li>
+        <li><strong>Less to set up.</strong> With <code>needsVerticalInput: true</code>, the SDK sets <code>touch-action: none</code> on your page for you.</li>
+      </ul>
+      <p>Games built with SDK 1.0.0 keep working. To get the changes, replace <code>sap-sdk.js</code> in your build with the new file.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Swipe And Play · <a href="https://sholagames.com/contact.html">Contact</a></p>
+  </footer>
+</body>
+</html>

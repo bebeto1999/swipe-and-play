@@ -12,9 +12,10 @@ import { livePreviews } from './helpers/clips';
 // resumes; past it the feed glides on, the next card becomes active and the card that left keeps
 // its game paused for a grace of five seconds (a cue says so), so a swipe back within it resumes
 // the same frame where it was; after the grace the host is gone. Escape leaves a game in place
-// (paused, Resume on the chrome). Handle mode: a game that declares `handleMode` (Yolk Battle) keeps
-// the whole play area (the scroller is locked, a vertical swipe over the game reaches its document
-// and the card stays), and the slim edge handle, tapped or dragged, leaves. Nothing here asserts
+// (paused, Resume on the chrome). Drag mode (2026-12-22; "handle mode" before): a game that declares
+// `handleMode` (Yolk Battle) keeps the whole play area (the scroller is locked, a vertical swipe over the
+// game reaches its document and the card stays), and the Skip button in the top band moves on to the next
+// card in one tap (the run left keeps its grace, and closes as the handle's). Nothing here asserts
 // "still playing" after a wait: the proofs read message and state histories.
 //
 // The landing rule and the signals (step 14): the long swipe lands on the next card and, once the
@@ -393,8 +394,12 @@ test('a swipe on from the result (v2.0 step 10+: no Next) lands on the next card
   expect((await samplesOf(page, 'play-exit')).every((s) => s.exit?.reason === 'over')).toBe(true);
 });
 
-test('handle mode: the game keeps vertical swipes (the scroller is locked, the card stays, the touch reaches the game), the hint shows once, the edge handle leaves by tap and by drag', async ({ page }) => {
-  test.setTimeout(90_000); // the handle-mode builds are heavy in the headless shell: every step answers slowly while one plays
+// 2026-12-22 (the owner: drags up and down moved the feed in drag games): the slim edge handle became a Skip button in the
+// top band (a tap moves on at once, no drag, no stop on the way), and 36 more games play in this mode.
+// NOT RUN where it was written (no Playwright browser on that machine): the unit tests in GameCard.test.tsx and
+// Feed.test.tsx pin the same behaviour.
+test('drag mode: the game keeps every drag (the scroller is locked, the card stays, the touch reaches the game), the hint shows once, Escape stops in place, and one tap on Skip moves on with the run kept for its grace', async ({ page }) => {
+  test.setTimeout(90_000); // the drag-mode builds are heavy in the headless shell: every step answers slowly while one plays
   await record(page);
   await page.goto(`/?g=${handleGame.id}&debug=1`);
   const card = active(page);
@@ -402,29 +407,31 @@ test('handle mode: the game keeps vertical swipes (the scroller is locked, the c
   await expect(card).toHaveAttribute('data-handle', 'true');
   await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
   const frame = frameOf(page, handleGame.id);
-  if (!frame) throw new Error('the handle-mode game has no frame');
+  if (!frame) throw new Error('the drag-mode game has no frame');
   await expect.poll(() => messagesOf(page)).toContainEqual(expect.objectContaining({ type: 'sap:ready', needsVerticalInput: true }));
   await expect(feed(page), 'not locked in preview').not.toHaveAttribute('data-lock', 'true');
-  await expect(card.getByTestId('handle'), 'no handle in preview').toHaveCount(0);
+  await expect(card.getByTestId('handle'), 'no Skip button in preview').toHaveCount(0);
   const before = await position(page);
 
-  // The hint shows for HINT_MS (4 s) from the start of play; the mMiner handle-mode builds are heavy in the headless shell
+  // The hint shows for HINT_MS (4 s) from the start of play; the mMiner drag-mode builds are heavy in the headless shell
   // (10 to 25 frames a second, measured 2026-12-08), so the steps up to here can outlast it: the page itself watches for it
   // from before the tap and returns its words the moment it appears.
   const hintSeen = page.waitForFunction(() => document.querySelector('[data-testid="game-card"][data-active="true"] [data-testid="handle-hint"]')?.textContent ?? null, null, { polling: 'raf', timeout: 20_000 });
   await play(page);
-  expect(await (await hintSeen).jsonValue()).toBe('Vertical swipes belong to this game. Use the edge handle to leave.');
+  expect(await (await hintSeen).jsonValue()).toBe('Your drags play this game. Tap Skip to move on.');
   await expect(feed(page)).toHaveAttribute('data-lock', 'true');
   expect(await feed(page).evaluate((el) => getComputedStyle(el).overflowY)).toBe('hidden');
-  const handle = card.getByTestId('handle');
-  await expect(handle).toBeVisible();
+  const skip = card.getByTestId('handle');
+  await expect(skip).toBeVisible();
+  await expect(skip).toHaveText('Skip');
+  await expect(skip).toHaveAccessibleName('Skip this game');
   const viewport = page.viewportSize();
-  const hbox = await handle.boundingBox();
-  if (!viewport || !hbox) throw new Error('no viewport or handle box');
-  expect(Math.round(hbox.x + hbox.width), 'on the right edge').toBeGreaterThanOrEqual(viewport.width - 1);
-  expect(hbox.width).toBeGreaterThanOrEqual(44);
-  expect(hbox.height).toBeGreaterThanOrEqual(44);
-  expect(hbox.height).toBeLessThanOrEqual(52);
+  const sbox = await skip.boundingBox();
+  if (!viewport || !sbox) throw new Error('no viewport or Skip box');
+  expect(Math.round(sbox.y + sbox.height), 'inside the top band (64px), which no game draws controls in').toBeLessThanOrEqual(64);
+  expect(Math.round(sbox.x + sbox.width), 'at the right').toBeGreaterThanOrEqual(viewport.width - 24);
+  expect(sbox.width).toBeGreaterThanOrEqual(44);
+  expect(sbox.height).toBeGreaterThanOrEqual(44);
 
   // Vertical swipes over the play area, up and down: the game's document sees them, the feed does not move.
   const box = await card.boundingBox();
@@ -442,8 +449,8 @@ test('handle mode: the game keeps vertical swipes (the scroller is locked, the c
   expect(touches.every((t) => !t.defaultPrevented), 'nothing was prevented').toBe(true);
   expect((await messagesOf(frame)).filter((m) => m.type === 'sap:pause'), 'the swipes did not leave the game').toHaveLength(0);
 
-  // A tap on the handle stops the game in place: paused, unlocked, the Paused sticker up, nothing written yet.
-  await tap(page, { x: Math.round(hbox.x + hbox.width / 2), y: Math.round(hbox.y + hbox.height / 2) });
+  // Escape (a keyboard) still stops the game in place: paused, unlocked, the Paused sticker up, nothing written yet.
+  await page.keyboard.press('Escape');
   await expect(card).toHaveAttribute('data-phase', 'paused');
   await expect(feed(page)).not.toHaveAttribute('data-lock', 'true');
   expect(await feed(page).evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
@@ -454,38 +461,34 @@ test('handle mode: the game keeps vertical swipes (the scroller is locked, the c
   const resume = card.getByRole('button', { name: 'Resume' });
   await expect(resume).toBeVisible();
 
-  // Resume: locked again, the handle back, the hint not (once per session); a drag on the handle leaves too.
+  // Resume: locked again, Skip back, the hint not (once per session).
   await resume.click();
   await expect(card).toHaveAttribute('data-phase', 'playing');
   await expect(feed(page)).toHaveAttribute('data-lock', 'true');
   await expect.poll(() => messagesOf(frame)).toContainEqual({ type: 'sap:resume' });
   await expect(card.getByTestId('handle-hint')).toHaveCount(0);
   const again = await card.getByTestId('handle').boundingBox();
-  if (!again) throw new Error('the handle is missing after Resume');
-  await swipe(page, 'down', { from: { x: Math.round(again.x + again.width / 2), y: Math.round(again.y + again.height / 2) }, distance: 96, steps: 8, durationMs: 200 });
-  await expect(card).toHaveAttribute('data-phase', 'paused');
-  await expect.poll(() => messagesOf(frame).then((m) => m.filter((x) => x.type === 'sap:pause').length)).toBe(2);
-  await expect(feed(page)).not.toHaveAttribute('data-lock', 'true');
-  // (An mMiner build marks no `body[data-state]`, the engine player's state list: the bridge's pause, resume, pause is the proof.)
-  await expect.poll(() => messagesOf(frame).then((m) => m.filter((x) => x.type === 'sap:pause' || x.type === 'sap:resume').map((x) => x.type))).toEqual(['sap:pause', 'sap:resume', 'sap:pause']);
+  if (!again) throw new Error('the Skip button is missing after Resume');
 
-  // Next on the sticker pages on (the handle-mode game is the last one: to the closing card): the lock stays
-  // released, the run closes as next, once.
-  await card.getByTestId('paused').getByRole('button', { name: 'Next' }).click();
-  await expect(cardAt(page, games.indexOf(handleGame))).toHaveAttribute('data-active', 'false');
+  // One tap on Skip moves on (the drag-mode game is the last one: to the closing card). No stop on the way: the lock is
+  // released, the game that left is paused and keeps its run for the grace, then the run closes once, as the handle's.
+  await tap(page, { x: Math.round(again.x + again.width / 2), y: Math.round(again.y + again.height / 2) });
   await expect(page.getByTestId('feed-end').locator('..')).toHaveAttribute('data-active', 'true');
+  await expect(cardAt(page, games.indexOf(handleGame))).toHaveAttribute('data-active', 'false');
   await expect(feed(page)).not.toHaveAttribute('data-lock', 'true');
   await expect(feed(page)).not.toHaveAttribute('data-play', 'true');
-  await expect.poll(() => lastSample(page, 'play-exit').then((s) => s?.gameId)).toBe(handleGame.id);
-  expect((await lastSample(page, 'play-exit'))?.exit).toMatchObject({ reason: 'next', replayed: false });
+  await expect.poll(() => messagesOf(frame).then((m) => m.filter((x) => x.type === 'sap:pause' || x.type === 'sap:resume').map((x) => x.type))).toEqual(['sap:pause', 'sap:resume', 'sap:pause']);
+  await expect.poll(() => lastSample(page, 'play-exit').then((s) => s?.gameId), { timeout: GRACE_MS + 8_000 }).toBe(handleGame.id);
+  expect((await lastSample(page, 'play-exit'))?.exit).toMatchObject({ reason: 'handle' });
   expect(await samplesOf(page, 'play-exit')).toHaveLength(1);
 });
 
-// The owner's feedback, 2026-12-11 ("on pause the user can swipe to another game"): a phone pauses with the edge handle, which
-// only the handle-mode games have, and there the paused game's frame kept the swipe (its canvas takes vertical touches), so
-// the only way on was the sticker's Next. The Paused dim is now the app's own layer over the frame and lets the browser pan
-// vertically, so a swipe on a stopped game is the feed's.
-test('handle mode: once paused with the handle, a swipe over the stopped game pages on (the dim takes the finger, the scroller is unlocked), and the run closes once, after its grace, as the handle’s', async ({ page }) => {
+// The owner's feedback, 2026-12-11 ("on pause the user can swipe to another game"): a stopped drag-mode game's frame kept the
+// swipe (its canvas takes vertical touches), so the only way on was the sticker's Next. The Paused dim is the app's own
+// layer over the frame and lets the browser pan vertically, so a swipe on a stopped game is the feed's. Since 2026-12-22 a
+// phone no longer stops a drag-mode game in place (Skip moves on); a keyboard's Escape does, and so does the pause corner
+// of a game opened on its own.
+test('drag mode: once stopped in place (Escape), a swipe over the stopped game pages on (the dim takes the finger, the scroller is unlocked), and the run closes once, after its grace, by the route that stopped it', async ({ page }) => {
   test.setTimeout(90_000);
   await record(page);
   await page.goto(`/?g=${handleGame.id}&debug=1`);
@@ -494,7 +497,7 @@ test('handle mode: once paused with the handle, a swipe over the stopped game pa
   await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
   await play(page);
   await expect(feed(page)).toHaveAttribute('data-lock', 'true');
-  await card.getByTestId('handle').click();
+  await page.keyboard.press('Escape');
   await expect(card).toHaveAttribute('data-phase', 'paused');
   await expect(feed(page)).not.toHaveAttribute('data-lock', 'true');
   const dim = card.getByTestId('dim');
@@ -508,13 +511,13 @@ test('handle mode: once paused with the handle, a swipe over the stopped game pa
   // A drag that rests before the lift (`restMs`): the headless shell leaves a flick's fling hanging over a still page (the
   // game is stopped, nothing draws; `helpers/gestures.ts`), and the snap that ends the swipe then never runs. A phone flings.
   await swipe(page, 'up', { from, distance: Math.round(box.height * 0.6), steps: 16, durationMs: 240, restMs: 200 });
-  // The handle-mode game is the last one: the swipe lands on the closing card, and the paused run closes (once).
+  // The drag-mode game is the last one: the swipe lands on the closing card, and the paused run closes (once).
   await expect(page.getByTestId('feed-end').locator('..')).toHaveAttribute('data-active', 'true');
   await expect(cardAt(page, games.indexOf(handleGame))).toHaveAttribute('data-active', 'false');
   await expect(feed(page)).not.toHaveAttribute('data-lock', 'true');
   // The card that left keeps its stopped run for the grace (a swipe back would find it paused still); then the run closes
-  // once, by the route that stopped it: the handle.
+  // once, by the route that stopped it: Escape.
   await expect.poll(() => lastSample(page, 'play-exit').then((sample) => sample?.gameId), { timeout: GRACE_MS + 8_000 }).toBe(handleGame.id);
-  expect((await lastSample(page, 'play-exit'))?.exit).toMatchObject({ reason: 'handle' });
+  expect((await lastSample(page, 'play-exit'))?.exit).toMatchObject({ reason: 'escape' });
   expect(await samplesOf(page, 'play-exit')).toHaveLength(1);
 });

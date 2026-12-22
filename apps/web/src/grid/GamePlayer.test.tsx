@@ -93,12 +93,12 @@ describe('GamePlayer (v1.1 step 2): the way out mid-run', () => {
     expect(named(events.recent(), 'play-exit')[0]?.data.reason).toBe('handle');
   });
 
-  it('a game in handle mode keeps its edge handle and gets no pause corner (one way out, not two)', () => {
+  it('a game in handle mode gets the pause corner too, and no Skip button (an opened game has no next card; one way out, not two)', () => {
     render(<GamePlayer entry={{ ...ENTRY, handleMode: true }} backLabel="Back to the grid" onBack={() => undefined} events={testTracker()} reactions={reactions()} gamesOrigin={GAMES} />);
     const game = gameIn();
     game.ready(true);
     act(() => screen.getByRole('button', { name: 'Play' }).click());
-    expect(screen.getByTestId('handle')).toBeDefined();
-    expect(screen.queryByTestId('pause-corner')).toBeNull();
+    expect(screen.queryByTestId('handle')).toBeNull();
+    expect(screen.getByTestId('pause-corner')).toBeDefined();
   });
 });

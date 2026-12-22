@@ -15,7 +15,7 @@ describe('the checker on a good build', () => {
     expect(report.verdict).toBe('pass');
     expect(report.handleMode).toBe(false);
     expect(report.suggested).toEqual({ id: 'good', source: 'submitted', build: '/builds/good/' });
-    expect(report.input).toMatchObject({ kind: 'html5', sdk: '1.0.0' });
+    expect(report.input).toMatchObject({ kind: 'html5', sdk: '1.1.0' });
     expect(report.measured.firstFrameMs).not.toBeNull();
     expect(report.measured.transferBytes).toBeGreaterThan(10_000);
     expect(report.measured.idleRunSeconds).toBeGreaterThan(3);

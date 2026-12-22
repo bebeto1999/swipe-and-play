@@ -243,7 +243,7 @@ describe('Double Up in a game feed', () => {
   it('the gallery example carries its feed setup: Play at once, its own demo, the Results screen ends the run', () => {
     const p = EXAMPLES.find((e) => e.id === 'doubleup')!.make();
     expect(p.settings.feed).toMatchObject({ play: { scene: 'Play' }, preview: { scene: 'Play', autoplay: 'none' }, results: { screens: ['Results'] }, score: 'score' });
-    expect(p.settings.feed!.verticalInput).toBeFalsy();
+    expect(p.settings.feed!.verticalInput).toBe(true); // drag mode since 2026-12-22: the feed holds still while it plays
     expect(p.settings.feed!.palette).toHaveLength(6);
   });
 });

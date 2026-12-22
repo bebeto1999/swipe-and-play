@@ -364,7 +364,7 @@ describe('Last Squad in a game feed', () => {
     expect(feed.preview).toMatchObject({ scene: 'Battle', autoplay: 'none' });
     expect(feed.results).toEqual({ screens: ['Victory', 'Defeated'], next: 'canNext', level: 'stage', addUp: true });
     expect(feed.score).toBe('kills');
-    expect(feed.verticalInput).toBeUndefined();
+    expect(feed.verticalInput).toBe(true); // drag mode since 2026-12-22: the feed holds still while it plays
     const p = lastSquadProject();
     for (const v of ['canNext', 'stage', 'kills']) expect(p.variables.some((x) => x.name === v), v).toBe(true);
     expect(p.scenes.some((s) => s.name === 'Battle')).toBe(true);

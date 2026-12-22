@@ -46,8 +46,9 @@ import { useArrangedGames } from './useRanked';
  *   `paused`); where the scroller comes to rest decides: short of `PLAY_EXIT_FRACTION` of a screen
  *   the feed glides back to the playing card and the game resumes, past it the feed glides on to
  *   the next card and commits there (the card that left keeps its game paused for its grace). In
- *   handle mode (`data-lock`, a game that needs vertical input) the scroller is locked while the
- *   game plays: the card's edge handle, Escape and the keys are the way out. One swipe moves one
+ *   handle mode (`data-lock`, a game played with drags in any direction) the scroller is locked while
+ *   the game plays: the card's Skip button (a tap pages on, as a swipe would), Escape and the keys are
+ *   the way out. One swipe moves one
  *   card at most (the owner's report, 2026-12-09: with the snap off, a hard fling ran past several
  *   cards and the feed then glided back to the one after the game): during play the scroller ends at
  *   the next card (feed.css takes the items after it out of the flow, so a fling stops there), and a
@@ -899,6 +900,7 @@ export function FeedList({ games, marks = NO_MARKS, debug = false, gamesOrigin, 
   // One stable Next handler per card, so a memoised GameCard whose `active`/`warm` did not change
   // skips its render when the index moves.
   const nextHandlers = useMemo(() => items.map((_, i) => () => goTo(i + 1, true)), [items, goTo]);
+  // The way back for the Skip tab's drag down (2026-12-22); the first card has none.
   // One stable status handler per card: the active card's report drives the scroller's regime.
   const statusHandlers = useMemo(
     () =>

@@ -343,7 +343,7 @@ describe('Shelf Sort in a game feed', () => {
   it('the gallery example carries its feed setup', () => {
     const p = EXAMPLES.find((e) => e.id === 'shelfsort')!.make();
     expect(p.settings.feed).toMatchObject({ play: { scene: 'Play', set: { level: 1 } }, preview: { scene: 'Play', autoplay: 'none' }, results: { screens: ['Results'], next: 'canNext', addUp: true }, score: 'score' });
-    expect(p.settings.feed!.verticalInput).toBeUndefined();
+    expect(p.settings.feed!.verticalInput).toBe(true); // drag mode since 2026-12-22: the feed holds still while it plays
     expect(p.settings.feed!.palette).toHaveLength(6);
   });
 });

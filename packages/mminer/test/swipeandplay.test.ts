@@ -102,7 +102,7 @@ describe('Swipe & Play build files', () => {
     const q = sampleProject();
     q.settings.feed = { length: 'medium', moods: ['chill', 'aim'], verticalInput: true };
     const l = JSON.parse(strFromU8(assembleSapFiles(q, { runtime: '', sdk: '', assets: {} })['swipeandplay.json']));
-    expect(l).toMatchObject({ title: 'Feed Test', length: 'medium', moods: ['chill', 'aim'], needsVerticalInput: true, sdk: '1.0.0' });
+    expect(l).toMatchObject({ title: 'Feed Test', length: 'medium', moods: ['chill', 'aim'], needsVerticalInput: true, sdk: '1.1.0' });
   });
 });
 
@@ -120,13 +120,15 @@ describe('Swipe & Play checks', () => {
     expect(errors.some((t) => /15 MB/.test(t))).toBe(true);
   });
 
-  it('a clean game has no errors; a missing demo and handle mode are warnings', () => {
+  it('a clean game has no errors; a missing demo is a warning; drag mode is a normal choice, not a warning (2026-12-22)', () => {
     const p = sampleProject();
     expect(sapChecks(p).filter((c) => c.level === 'error')).toEqual([]);
+    expect(sapChecks(p).filter((c) => c.level === 'ok').map((c) => c.text).join(' ')).toMatch(/a swipe up or down moves to the next game/);
     p.settings.feed = { verticalInput: true };
     const warns = sapChecks(p).filter((c) => c.level === 'warn').map((c) => c.text).join(' ');
     expect(warns).toMatch(/stand-in taps/);
-    expect(warns).toMatch(/handle mode/);
+    expect(warns).not.toMatch(/drag|handle/i);
+    expect(sapChecks(p).filter((c) => c.level === 'ok').map((c) => c.text).join(' ')).toMatch(/Drag mode: the feed holds still/);
   });
 });
 

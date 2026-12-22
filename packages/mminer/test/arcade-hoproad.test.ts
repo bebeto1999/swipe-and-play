@@ -285,7 +285,7 @@ describe('Hop Road in a game feed', () => {
   it('the gallery example carries its feed setup: Play at once, its own demo, the furthest row is the score', () => {
     const p = EXAMPLES.find((e) => e.id === 'hoproad')!.make();
     expect(p.settings.feed).toMatchObject({ play: { scene: 'Play' }, preview: { scene: 'Play', autoplay: 'none' }, results: { screens: ['Results'] }, score: 'score' });
-    expect(p.settings.feed!.verticalInput).toBeFalsy();
+    expect(p.settings.feed!.verticalInput).toBe(true); // drag mode since 2026-12-22: the feed holds still while it plays
     expect(p.settings.feed!.palette).toHaveLength(6);
     const best = p.screens.find((s) => s.name === 'Hop HUD')!.elements.find((e) => e.text === 'Best {best}')!;
     expect(best.showWhen).toEqual({ name: 'feedMode', op: 'eq', value: '' });

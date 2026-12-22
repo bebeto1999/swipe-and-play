@@ -9,6 +9,7 @@ export const SIM_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', autoplay: 'none' },
     results: { screens: ['Results'] },
     score: 'served',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['chill', 'quick-reflex'],
     category: 'timing',
@@ -31,6 +32,7 @@ export const SIM_FEED: Record<string, FeedSettings> = {
     play: { scene: 'Play' },
     preview: { scene: 'Play', autoplay: 'none' },
     score: 'xp',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['chill'],
     category: 'timing',
@@ -55,6 +57,7 @@ export const SIM_FEED: Record<string, FeedSettings> = {
     preview: { scene: 'Play', set: { level: 1 }, autoplay: 'none' },
     results: { screens: ['Results'], next: 'canNext', level: 'level' },
     score: 'coins',
+    verticalInput: true, // drag mode (2026-12-22): the feed holds still while it plays, so its drags work in every direction
     length: 'medium',
     moods: ['chill'],
     category: 'timing',

@@ -192,6 +192,7 @@ export const SUBMIT_COPY = {
   formTitle: 'Upload a build',
   rulesTitle: 'Before you upload',
   sdk: 'Download the SDK',
+  guide: 'Read the guide for game makers',
   sdkLine: 'One script file for your build: it tells the feed when your game is ready, when a run starts, the score and the end.',
   guest: 'Sign in on your profile to upload a game. Uploads are for players 16 and over.',
   teen: 'Uploading games is for players 16 and over. Games you make in Create are listed above.',
@@ -207,7 +208,7 @@ export const SUBMIT_COPY = {
   pick: 'Pick a zip',
   another: 'Pick another zip',
   rights: 'I made this game, or I have the rights to share it.',
-  rules: 'It follows the rules above: nothing from other sites, no ads of its own, the feed’s swipe left alone.',
+  rules: 'It follows the rules above: nothing from other sites, no ads of its own, and it tells the feed if it uses up or down drags.',
   send: 'Send for review',
   sending: 'Sending your game. Keep this page open.',
   fixFirst: 'Fix the marked fields first.',
@@ -216,12 +217,13 @@ export const SUBMIT_COPY = {
   failed: 'Your game didn’t send. Check your connection and try again.',
 } as const;
 
-/** The rules a build must follow, in a few plain lines (docs/sdk.md says the rest). */
+/** The rules a build must follow, in a few plain lines (the public guide, `/sdk/guide.html`, says the rest; docs/sdk.md is its source). */
 export const SUBMIT_RULES: readonly string[] = [
   'Add the SDK to your build and call SAP.ready() once the game can start.',
   'In preview the game plays itself, silent, and never ends.',
   'No sound before the player taps Play.',
-  'Players tap, hold, drag sideways or tilt. A vertical swipe always belongs to the feed.',
+  // 2026-12-22: drags in any direction are a normal choice a game declares (the feed then holds still while it plays).
+  'Taps, holds and sideways drags work as they are. If your game uses drags or swipes that go up or down, say so: SAP.ready({ needsVerticalInput: true }).',
   'Everything loads from your build: no other sites, no ads, no tracking.',
   'Portrait, index.html at the top of the zip, 15 MB at most. WebAssembly is fine; workers aren’t.',
   // v2.0 step 9: other games' names, characters, art, sounds and layouts (docs/safety.md "Other games' names").

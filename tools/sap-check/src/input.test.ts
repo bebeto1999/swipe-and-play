@@ -23,7 +23,7 @@ afterEach(() => {
 describe('what the checker was given', () => {
   it('an HTML5 build folder, with its SDK version', () => {
     const build = readBuild(join(FIXTURES_DIR, 'good'));
-    expect(build).toMatchObject({ kind: 'html5', from: 'folder', files: 4, sdk: '1.0.0' });
+    expect(build).toMatchObject({ kind: 'html5', from: 'folder', files: 4, sdk: '1.1.0' });
   });
 
   it('a zip, unpacked into a temp folder and entered when it wraps one folder; disposed after', () => {

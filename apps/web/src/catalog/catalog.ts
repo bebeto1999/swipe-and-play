@@ -56,8 +56,8 @@ export interface CatalogEntry {
   url: string;
   preview?: CatalogPreview;
   /**
-   * Handle mode (step 13): the game needs vertical input of its own, so during play the feed
-   * leaves the swipe to it and shows an edge handle to leave. The game also says so in `sap:ready`;
+   * Handle mode, the drag games (step 13; a normal choice since 2026-12-22): the game is played with drags in any
+   * direction, so during play the feed holds still and shows a Skip button to move on. The game also says so in `sap:ready`;
    * the index copy lets the card know before the game has loaded.
    */
   handleMode?: boolean;

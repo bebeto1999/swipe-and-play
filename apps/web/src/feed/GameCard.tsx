@@ -1,4 +1,4 @@
-import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Mode } from '@sap/shared/bridge';
 import { GAME_WON_TITLE, HOUSE_HANDLE, NEW_RECORD, OVER_WORDS_EVENT, RECORD_FELL_TITLE, type RecordLadder, challengeOutcome, parseOverWords, clipSources, flag, isChallengeTarget, moodLabel, recordTargetLabel, type Challenge, type ChallengeOutcome, type ClipSource, type OverWords, type RewardKind } from '@sap/shared';
 import { AdBreak } from '../ads/AdBreak';
@@ -160,12 +160,19 @@ export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
  * with the offer up) or closed early: nothing changes. Every run that reaches game over counts toward the
  * app's interstitial policy (a continued run once).
  *
- * Handle mode (step 13): a licensed game that needs vertical input of its own (`handleMode` in the
- * catalog index, or `sap:ready { needsVerticalInput: true }`) keeps the whole play area; the feed
- * locks its scroller while such a game plays, and the slim white handle on the right edge (drag it
- * up or down past `HANDLE_DRAG_PX`, or tap it) leaves the game the way Escape does. The first time
- * in a session such a game starts, a one-line hint says so for `HINT_MS`. The two behaviours never
- * mix inside one game: once a game is in handle mode it stays so for its run.
+ * Handle mode, the drag games (step 13; a normal choice since 2026-12-22, the owner's report: "the game
+ * will start swiping as you drag up or down"): a game played with drags in any direction (`handleMode`
+ * in the catalog index, or `sap:ready { needsVerticalInput: true }`) keeps the whole play area; the feed
+ * locks its scroller while such a game plays, and the Skip button is the way on: a labelled pill in the
+ * top right corner, inside the band at the top that every game leaves to the feed (the live score sits
+ * beside it), so it never covers anything a player touches (the first build hung it on the right edge
+ * at mid-height, over the last column of Patience and Pool Break's side pocket). A tap on it does what
+ * a swipe does on any other card: the feed lands on the next card, and the game that was left keeps its
+ * grace (a swipe back resumes it); the exit is logged as the handle's. With no next card (a card the
+ * feed gave no `onNext`) the tap stops the game in place the way Escape does (the Paused sticker). A
+ * standalone card has its pause corner instead, as for any other game. The first time in a session such
+ * a game starts, a one-line hint says so for `HINT_MS`. The two behaviours never mix inside one game:
+ * once a game is in handle mode it stays so for its run.
  */
 export type CardPhase = 'loading' | 'preview' | 'playing' | 'paused' | 'over' | 'error';
 
@@ -179,13 +186,13 @@ export interface CardStatus {
 
 /** A card that leaves mid-run keeps its game alive, paused, this long: a swipe back within it resumes. */
 export const GRACE_MS = 5000;
-/** Dragging the edge handle this far, up or down, leaves the game (a tap on it does too). */
-export const HANDLE_DRAG_PX = 48;
 /** How long the handle hint stays, the one time per session it shows. */
 export const HINT_MS = 4000;
 export const HINT_SESSION_KEY = 'sap:handle-hint';
-export const HANDLE_HINT = 'Vertical swipes belong to this game. Use the edge handle to leave.';
-export const HANDLE_LABEL = 'Leave the game';
+export const HANDLE_HINT = 'Your drags play this game. Tap Skip to move on.';
+/** The Skip button's name for a screen reader and its one word on screen. */
+export const HANDLE_LABEL = 'Skip this game';
+export const HANDLE_WORD = 'Skip';
 /**
  * v1.1 step 2: a standalone card's way out mid-run (a game opened from Discover, Saved, the profile,
  * Activity or Create's test has no feed swipe, and an iPhone no back button): a small round pause corner
@@ -614,6 +621,8 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   // The route by which the player stopped the run, while the run may still resume (Escape, the handle,
   // a swipe away in its grace). Written to the ring when the run is final; cleared by a resume.
   const pendingExit = useRef<ExitReason | null>(null);
+  // The Skip tab moved the feed on from a running game: like a swipe, the route is forgiven if the player comes back within the grace.
+  const tabMove = useRef(false);
   // The latest props and run state, for the cleanups that outlive a render.
   const latest = useRef({ perf, events, history, entry, onNext, onFinger, onBack, mode, hostState, ads, tutorial });
   latest.current = { perf, events, history, entry, onNext, onFinger, onBack, mode, hostState, ads, tutorial };
@@ -681,6 +690,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
    */
   const finish = (reason: ExitReason, options: { score?: number; replayed?: boolean } = {}): RunOutcome | null => {
     pendingExit.current = null;
+    tabMove.current = false;
     scores.flush();
     const score = options.score ?? runScore.current;
     const { perf: ring, history: played, events: tracker, entry: game } = latest.current;
@@ -751,9 +761,11 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inGrace]);
 
-  // Back on screen within the grace: the swipe is forgiven, the same run goes on (the host resumes).
+  // Back on screen within the grace: the swipe (or the Skip tab's move) is forgiven, the same run goes on (the host resumes).
   useEffect(() => {
-    if (active && pendingExit.current === 'swipe') pendingExit.current = null;
+    if (!active) return;
+    if (pendingExit.current === 'swipe' || tabMove.current) pendingExit.current = null;
+    tabMove.current = false;
   }, [active]);
 
   // The card leaves the DOM (the feed's window moved on, or the feed itself went): a run that is
@@ -885,6 +897,21 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   };
   const skipRef = useRef(skip);
   skipRef.current = skip;
+  /**
+   * The Skip button of a drag game (2026-12-22): what a swipe does on any other card. The feed moves on to the
+   * next card, this card goes inactive mid-run and keeps its grace, so a swipe back resumes the same run; the
+   * exit, written when the grace runs out, is the handle's. With no next card the game stops in place instead.
+   */
+  const moveOn = () => {
+    const next = latest.current.onNext;
+    if (!next) {
+      leave('handle');
+      return;
+    }
+    tabMove.current = true;
+    pendingExit.current = 'handle';
+    next();
+  };
   // Stopped in place: the Paused sticker is up (not the grace, where the chrome is hidden).
   const stopped = active && phase === 'paused' && !inGrace;
 
@@ -922,27 +949,8 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
     };
   }, [active, handleMode, playing]);
 
-  // The edge handle: a drag past HANDLE_DRAG_PX either way leaves; a tap (the click) leaves too.
-  const drag = useRef<{ id: number; y0: number } | null>(null);
-  const onHandleDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    drag.current = { id: event.pointerId, y0: event.clientY };
-    try {
-      event.currentTarget.setPointerCapture?.(event.pointerId);
-    } catch {
-      // No pointer capture (jsdom): the drag still works while the finger stays on the handle.
-    }
-  };
-  const onHandleMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    const d = drag.current;
-    if (!d || d.id !== event.pointerId) return;
-    if (Math.abs(event.clientY - d.y0) >= HANDLE_DRAG_PX) {
-      drag.current = null;
-      leave('handle');
-    }
-  };
-  const onHandleEnd = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    if (drag.current?.id === event.pointerId) drag.current = null;
-  };
+  // The Skip button shows while a drag game plays in the feed; a standalone card has its pause corner, whatever the game.
+  const tabShown = handleMode && playing && active && !standalone;
 
   // Play and Play again: the first tap switches the preview to a real run (`sap:mode play` goes out
   // through GameHost); later taps restart the run (`sap:restart`). A tap while the game still loads
@@ -1397,13 +1405,14 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
         </p>
       ) : null}
 
-      {handleMode && playing && active ? (
-        // Handle mode: the one way out while the game keeps the swipes. A drag on the 44px strip is the handle's (touch-action: none), never a scroll.
-        <button type="button" className="card__handle" aria-label={HANDLE_LABEL} data-testid="handle" onClick={() => leave('handle')} onPointerDown={onHandleDown} onPointerMove={onHandleMove} onPointerUp={onHandleEnd} onPointerCancel={onHandleEnd}>
-          <ChevronIcon />
+      {tabShown ? (
+        // Handle mode: the way on while the game keeps every drag, in the top band no game draws its controls in. A tap: the next card.
+        <button type="button" className="card__handle" aria-label={HANDLE_LABEL} data-testid="handle" onClick={moveOn}>
+          <span className="card__handle-word">{HANDLE_WORD}</span>
+          <ChevronIcon className="card__handle-icon" width={16} height={16} />
         </button>
       ) : null}
-      {standalone && active && playing && !handleMode ? (
+      {standalone && active && playing ? (
         // v1.1 step 2: the opened game's way out mid-run (no feed swipe here): faint, in the top right corner, a stop in place.
         <button type="button" className="corner-icon card__pause" aria-label={PAUSE_LABEL} data-testid="pause-corner" onClick={() => leave('handle')}>
           <PauseIcon width={22} height={22} />
