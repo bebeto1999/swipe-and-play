@@ -55,7 +55,13 @@ services:
 
   review:
     <<: *locked-down
-    build: ./review
+    build:
+      context: ./review
+      # 2026-12-22: the image's one download step (apt-get: ffmpeg) runs on the server's own network. The server's
+      # network (eth0, 172.17.192.0/20, its DNS at 172.17.192.1) overlaps Docker's default bridge (172.17.0.0/16), where
+      # build steps run by default, so no name resolved there and the build failed. Build time only: the container
+      # itself runs on the project's own network, as before.
+      network: host
     image: swipeandplay-review:latest
     env_file:
       - ${SAP_ENV_DIR:-/etc/swipeandplay}/review.env
