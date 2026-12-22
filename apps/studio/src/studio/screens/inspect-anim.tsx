@@ -3,6 +3,8 @@
  * category-filtered list. Tapping a clip plays it on this object in a small live view at the top of
  * the Inspector; "Idle / Walk / Run" set it as the Animator's clip for that role.
  */
+import { t } from '@sap/shared/i18n';
+import { named } from '@/i18n/say';
 import { mediaBase } from '@sap/mminer/library/media';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import * as pc from 'playcanvas';
@@ -150,35 +152,36 @@ export function AnimationsSection({ o, previewing, onPreview }: { o: SceneObject
   const useAs = (r: Role, id: string) => {
     if (animator) updateBehaviour(o.id, animator.id, (b) => { b.settings[`${r}Clip`] = id; });
     else attachBehaviour(o.id, newBehaviour('builtin', 'animator', 'Animator', { ...builtinDefaults('animator'), [`${r}Clip`]: id }));
-    showToast(`${findClip(id)?.name ?? id} is now the ${r}`);
+    showToast(t`${clipName(id)} is now the ${named(r, 'animation')}`);
   };
   const clearRole = (r: Role) => { if (animator) updateBehaviour(o.id, animator.id, (b) => { b.settings[`${r}Clip`] = ''; }); };
   const setStyle = (st: string) => {
     if (animator) updateBehaviour(o.id, animator.id, (b) => { b.settings.style = st; });
     else attachBehaviour(o.id, newBehaviour('builtin', 'animator', 'Animator', { ...builtinDefaults('animator'), style: st }));
   };
+  const clipName = (id: string) => { const clip = findClip(id); return clip ? named(clip.name, 'animation') : id; };
   const roleBtn = (c: ClipInfo, r: Role) => {
     const on = roleOf(r) === c.id;
-    return <button key={r} type="button" class={`mm-btn is-xs${on ? ' is-primary' : ' is-ghost'}`} title={`Use as ${r}`} onClick={() => (on ? clearRole(r) : useAs(r, c.id))}>{r[0].toUpperCase() + r.slice(1)}</button>;
+    return <button key={r} type="button" class={`mm-btn is-xs${on ? ' is-primary' : ' is-ghost'}`} title={t`Use as ${named(r, 'animation')}`} onClick={() => (on ? clearRole(r) : useAs(r, c.id))}>{named(r[0].toUpperCase() + r.slice(1), 'animation')}</button>;
   };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 'none' }}>
-      <Label>Animations</Label>
-      <div class="mm-hint">Tap one to watch it on this {o.kind} above. Idle / Walk / Run make it the Animator's clip for that move.</div>
-      <div class="mm-field"><label>Locomotion style</label>
-        <select value={style} onChange={(e) => setStyle((e.currentTarget as HTMLSelectElement).value)}>{(LOCO_STYLES as readonly string[]).includes(style) ? null : <option value={style}>{style}</option>}{LOCO_STYLES.map((st) => <option key={st} value={st}>{st}</option>)}</select>
+      <Label>{t('Animations')}</Label>
+      <div class="mm-hint">{t`Tap one to watch it on this ${named(o.kind, 'kind')} above. Idle / Walk / Run make it the Animator's clip for that move.`}</div>
+      <div class="mm-field"><label>{t('Locomotion style')}</label>
+        <select value={style} onChange={(e) => setStyle((e.currentTarget as HTMLSelectElement).value)}>{(LOCO_STYLES as readonly string[]).includes(style) ? null : <option value={style}>{style}</option>}{LOCO_STYLES.map((st) => <option key={st} value={st}>{named(st, 'animation')}</option>)}</select>
       </div>
       <div class="mm-chips">
         {(['idle', 'walk', 'run'] as Role[]).map((r) => {
           const id = roleOf(r);
-          return <span key={r} class="mm-chip is-outline">{r}: {id ? (findClip(id)?.name ?? id) : `from ${style}`}{id ? <button type="button" aria-label={`Clear ${r}`} style={{ marginLeft: 6, background: 'transparent', border: 0, color: 'var(--muted)', padding: 0 }} onClick={() => clearRole(r)}>×</button> : null}</span>;
+          return <span key={r} class="mm-chip is-outline">{named(r, 'animation')}: {id ? clipName(id) : t`from ${named(style, 'animation')}`}{id ? <button type="button" aria-label={t`Clear ${named(r, 'animation')}`} style={{ marginLeft: 6, background: 'transparent', border: 0, color: 'var(--muted)', padding: 0 }} onClick={() => clearRole(r)}>×</button> : null}</span>;
         })}
       </div>
-      {previewing ? <Button variant="ghost" size="sm" onClick={() => onPreview('')}>Stop the preview</Button> : null}
+      {previewing ? <Button variant="ghost" size="sm" onClick={() => onPreview('')}>{t('Stop the preview')}</Button> : null}
       {open ? (
         <ClipBrowser value={previewing} onPick={(c) => onPreview(c.id)}
           row={(c) => <div class="mm-row" style={{ gap: 4, flex: 'none' }}>{c.category === 'Idle' && c.loop ? roleBtn(c, 'idle') : null}{c.category === 'Walk' || c.category === 'Run' ? <>{roleBtn(c, 'walk')}{roleBtn(c, 'run')}</> : null}</div>} />
-      ) : <Button variant="ghost" size="lg" block onClick={() => setOpen(true)}>Browse {o.kind === 'model' ? 'animations (rigged humanoid models)' : 'the animation library'}</Button>}
+      ) : <Button variant="ghost" size="lg" block onClick={() => setOpen(true)}>{t`Browse ${o.kind === 'model' ? t('animations (rigged humanoid models)') : t('the animation library')}`}</Button>}
     </div>
   );
 }

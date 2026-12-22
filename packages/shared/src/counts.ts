@@ -4,11 +4,15 @@
  * the decimal dropped when it is 0: 1,234 is "1.2K", 12,500 "12.5K", 1,000 "1K", 1,200,000 "1.2M", 2,000,000,000 "2B".
  * A screen reader still hears the whole number (the button's name says it in full); this is the drawn figure only.
  */
+
+import { language } from './i18n';
 const STEPS: ReadonlyArray<{ at: number; letter: string }> = [
   { at: 1_000_000_000, letter: 'B' },
   { at: 1_000_000, letter: 'M' },
   { at: 1_000, letter: 'K' },
 ];
+/** French writes them after a space, with a comma: 1,2 k, 3 M, 2 Md. */
+const FRENCH: Readonly<Record<string, string>> = { B: 'Md', M: 'M', K: 'k' };
 
 export function formatCount(n: number): string {
   if (!Number.isFinite(n)) return '0';
@@ -17,7 +21,7 @@ export function formatCount(n: number): string {
     if (whole < at) continue;
     const tenths = Math.floor(whole / (at / 10));
     const figure = tenths % 10 === 0 ? String(tenths / 10) : (tenths / 10).toFixed(1);
-    return `${figure}${letter}`;
+    return language() === 'fr' ? `${figure.replace('.', ',')}\u00a0${FRENCH[letter]}` : `${figure}${letter}`;
   }
   return String(whole);
 }

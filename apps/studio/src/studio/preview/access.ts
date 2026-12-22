@@ -7,6 +7,7 @@
  *   - the studio on its own (no accounts, nothing is ever sent): it asks "Are you 16 or older?" first, as the camera does.
  * The server checks the band again from the database (never the studio's word) before it takes a face or a voice.
  */
+import { t } from '@sap/shared/i18n';
 import type { PreviewBand } from '@sap/shared/preview';
 import { cameraAccess, type Account } from '../account';
 
@@ -27,7 +28,7 @@ export function bandFor(a: Account, saidSixteen: boolean): PreviewBand {
   return null;
 }
 
-export const ASK_SIXTEEN = 'Faces and voices are for ages 16 and over. Are you 16 or older?';
+export const ASK_SIXTEEN = t('Faces and voices are for ages 16 and over. Are you 16 or older?');
 /** The consent the creator ticks before the first face or voice recording (the owner's words). */
-export const CONSENT_TEXT = 'Your face and voice will be checked and shown with your game. You can delete them any time.';
-export const CONSENT_BOX = 'I understand';
+export const CONSENT_TEXT = t('Your face and voice will be checked and shown with your game. You can delete them any time.');
+export const CONSENT_BOX = t('I understand');

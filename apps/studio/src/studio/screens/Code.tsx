@@ -7,6 +7,8 @@
  *   #/code/shader               create a shader asset, then open it
  *   #/code/shader/<assetId>     edit a shader asset (vertex + fragment GLSL)
  */
+import { t as tr, tn } from '@sap/shared/i18n';
+import { said, saidTest } from '@/i18n/say';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { EditorState } from '@codemirror/state';
 import type { Project, Script } from '@sap/mminer/core/schema';
@@ -30,7 +32,7 @@ const EDITOR_BOX = { flex: 1, minHeight: 0, margin: '8px 16px 0', borderRadius: 
 export function CodeScreen({ scriptId }: { scriptId?: string }) {
   const sub = route.value.sub;
   const p = project.value;
-  if (!p) return <><TopBar title="Code" left={<IconButton icon="back" label="Back" onClick={() => go('games')} />} /><div class="mm-body"><Empty>Open a game first.</Empty></div></>;
+  if (!p) return <><TopBar title={tr('Code')} left={<IconButton icon="back" label={tr('Back')} onClick={() => go('games')} />} /><div class="mm-body"><Empty>{tr('Open a game first.')}</Empty></div></>;
   if (!scriptId) return <CodeIndex />;
   if (scriptId === 'new') return <NewScript objectId={sub} />;
   if (scriptId === 'shader') return sub ? <ShaderEditor key={sub} assetId={sub} /> : <NewShader />;
@@ -50,7 +52,7 @@ function hostOf(p: Project, scriptId: string, preferScene?: string | null): { sc
 function replaceRoute(hash: string) { location.replace(hash); }
 
 function Creating({ title }: { title: string }) {
-  return <><TopBar title={title} subtitle="One moment" /><div class="mm-body"><Empty>Creating…</Empty></div></>;
+  return <><TopBar title={title} subtitle={tr('One moment')} /><div class="mm-body"><Empty>{tr('Creating…')}</Empty></div></>;
 }
 
 // ---------- #/code ----------
@@ -60,27 +62,27 @@ function CodeIndex() {
   const shaders = p.assets.filter((a) => a.kind === 'shader');
   return (
     <>
-      <TopBar title="Code" subtitle="Scripts and shaders in this game" left={<IconButton icon="back" label="Back to Logic" onClick={() => go('logic')} />} />
+      <TopBar title={tr('Code')} subtitle={tr('Scripts and shaders in this game')} left={<IconButton icon="back" label={tr('Back to Logic')} onClick={() => go('logic')} />} />
       <div class="mm-body">
-        <Label>Scripts</Label>
-        {p.scripts.length === 0 ? <div class="mm-hint">No scripts yet. Describe a behaviour on an object, or start one from code.</div> : null}
+        <Label>{tr('Scripts')}</Label>
+        {p.scripts.length === 0 ? <div class="mm-hint">{tr('No scripts yet. Describe a behaviour on an object, or start one from code.')}</div> : null}
         {p.scripts.map((s) => (
           <button key={s.id} class="mm-list-row" onClick={() => go('code', s.id)}>
-            <Icon.code size={16} /><span class="name">{s.name}</span><span class="kind">{s.from === 'developer' ? 'Developer' : 'AI'} · {s.lang}</span><Icon.chevron size={14} />
+            <Icon.code size={16} /><span class="name">{s.name}</span><span class="kind">{s.from === 'developer' ? tr('Developer') : tr('AI')} · {s.lang}</span><Icon.chevron size={14} />
           </button>
         ))}
-        <Label>Shaders</Label>
-        {shaders.length === 0 ? <div class="mm-hint">No shaders yet. A shader replaces the look of a primitive with your own GLSL.</div> : null}
+        <Label>{tr('Shaders')}</Label>
+        {shaders.length === 0 ? <div class="mm-hint">{tr('No shaders yet. A shader replaces the look of a primitive with your own GLSL.')}</div> : null}
         {shaders.map((a) => (
           <button key={a.id} class="mm-list-row" onClick={() => go('code', 'shader', a.id)}>
-            <Icon.effect size={16} /><span class="name">{a.name}</span><span class="kind">Shader</span><Icon.chevron size={14} />
+            <Icon.effect size={16} /><span class="name">{a.name}</span><span class="kind">{tr('Shader')}</span><Icon.chevron size={14} />
           </button>
         ))}
         <div class="mm-grid-2" style={{ marginTop: 6 }}>
-          <Button variant="ghost" size="lg" onClick={() => go('code', 'new')}>+ New script</Button>
-          <Button variant="ghost" size="lg" onClick={() => go('code', 'shader')}>+ New shader</Button>
+          <Button variant="ghost" size="lg" onClick={() => go('code', 'new')}>{tr('+ New script')}</Button>
+          <Button variant="ghost" size="lg" onClick={() => go('code', 'shader')}>{tr('+ New shader')}</Button>
         </div>
-        <div class="mm-hint">A script made here is not on an object yet. Open the object in the Inspector to put it there, or start from the object with "+ From code".</div>
+        <div class="mm-hint">{tr('A script made here is not on an object yet. Open the object in the Inspector to put it there, or start from the object with "+ From code".')}</div>
       </div>
     </>
   );
@@ -107,11 +109,11 @@ function NewScript({ objectId }: { objectId?: string }) {
         }
       });
       track('script_created', { from: 'developer', attached });
-      if (objectId && !attached) showToast('That object is gone; the script was made on its own', true);
+      if (objectId && !attached) showToast(tr('That object is gone; the script was made on its own'), true);
       replaceRoute(`#/code/${encodeURIComponent(s.id)}`);
     });
   }, []);
-  return <Creating title="New developer script" />;
+  return <Creating title={tr('New developer script')} />;
 }
 
 // ---------- #/code/shader ----------
@@ -123,7 +125,7 @@ function NewShader() {
     track('shader_created');
     replaceRoute(`#/code/shader/${encodeURIComponent(a.id)}`);
   }, []);
-  return <Creating title="New shader" />;
+  return <Creating title={tr('New shader')} />;
 }
 
 // ---------- #/code/<scriptId> ----------
@@ -162,7 +164,7 @@ function ScriptEditor({ scriptId }: { scriptId: string }) {
     try {
       c = await checkScriptInFrame({ from, lang: langRef.current, source, name: nameRef.current, imports: from === 'developer' ? findImports(source) : undefined });
     } catch (e) {
-      c = { ok: false, error: `The script could not be checked: ${(e as Error).message}`, behaviours: [], settings: {} };
+      c = { ok: false, error: tr`The script could not be checked: ${(e as Error).message}`, behaviours: [], settings: {} };
     }
     if (seq === checkSeq.current) setCheck(c);
     return c;
@@ -182,7 +184,7 @@ function ScriptEditor({ scriptId }: { scriptId: string }) {
   }, [scriptId]);
 
   if (!script) {
-    return <><TopBar title="Script" left={<IconButton icon="back" label="Back to Logic" onClick={() => go('logic')} />} /><div class="mm-body"><Empty>This script is not in the game any more.</Empty></div></>;
+    return <><TopBar title={tr('Script')} left={<IconButton icon="back" label={tr('Back to Logic')} onClick={() => go('logic')} />} /><div class="mm-body"><Empty>{tr('This script is not in the game any more.')}</Empty></div></>;
   }
 
   const back = () => {
@@ -206,14 +208,14 @@ function ScriptEditor({ scriptId }: { scriptId: string }) {
     });
     setDirty(false);
     track('code_saved', { from: next.from, lang: next.lang, ok: c.ok });
-    showToast(c.ok ? `${next.name} saved` : `${next.name} saved, with errors`, !c.ok);
+    showToast(c.ok ? tr`${next.name} saved` : tr`${next.name} saved, with errors`, !c.ok);
     return { script: next, check: c };
   };
 
   const runTest = async () => {
     const saved = await save();
     if (!saved) return;
-    if (!saved.check.ok) { showToast('Fix the errors first', true); return; }
+    if (!saved.check.ok) { showToast(tr('Fix the errors first'), true); return; }
     setTesting(true); setTest(null);
     let r: ScriptTestResult;
     try {
@@ -223,7 +225,7 @@ function ScriptEditor({ scriptId }: { scriptId: string }) {
       r = await scriptTest(draft, sid, h?.objectId ?? null, 10);
       if (!h) r = { ...r, summary: `${r.summary} The script is not on any object, so only the scene was played.` };
     } catch (e) {
-      r = { ok: false, errors: [(e as Error).message], frames: 0, moved: 0, hits: 0, serves: 0, logs: [], summary: 'The test play could not run.' };
+      r = { ok: false, errors: [(e as Error).message], frames: 0, moved: 0, hits: 0, serves: 0, logs: [], summary: tr('The test play could not run.') };
     }
     setTest(r);
     setTesting(false);
@@ -239,12 +241,12 @@ function ScriptEditor({ scriptId }: { scriptId: string }) {
       d.settings.developer = true;
     });
     track('script_to_developer');
-    showToast('Now a developer script: unrestricted, flagged at export');
+    showToast(tr('Now a developer script: unrestricted, flagged at export'));
     setTimeout(runCheck, 0);
   };
 
   const rename = () => {
-    const n = prompt('Script name', script.name)?.trim();
+    const n = prompt(tr('Script name'), script.name)?.trim();
     if (!n || n === script.name) return;
     update((d) => {
       const s = d.scripts.find((x) => x.id === script.id);
@@ -265,45 +267,45 @@ function ScriptEditor({ scriptId }: { scriptId: string }) {
   const insertTemplate = () => {
     const ed = editor.current;
     if (!ed) return;
-    if (ed.isEmpty() || confirm('Replace the code with the template?')) { ed.setText(SCRIPT_TEMPLATE); ed.focus(); }
+    if (ed.isEmpty() || confirm(tr('Replace the code with the template?'))) { ed.setText(SCRIPT_TEMPLATE); ed.focus(); }
   };
 
-  const subtitle = `${script.from === 'ai' ? 'AI script' : 'Developer script'} · ${lang}${dirty ? ' · unsaved' : ''}`;
+  const subtitle = `${script.from === 'ai' ? tr('AI script') : tr('Developer script')} · ${lang}${dirty ? tr(' · unsaved') : ''}`;
   const settingCount = check?.ok ? Object.keys(check.settings).length : 0;
 
   return (
     <>
       <TopBar title={script.name} subtitle={subtitle}
-        left={<IconButton icon="back" label={host ? 'Back to the inspector' : 'Back to Logic'} onClick={back} />}
+        left={<IconButton icon="back" label={host ? tr('Back to the inspector') : tr('Back to Logic')} onClick={back} />}
         right={<>
-          <IconButton icon="edit" label="Rename" size={18} onClick={rename} />
-          <Button variant="ghost" size="sm" onClick={() => void runTest()} disabled={testing}>Test</Button>
-          <Button variant="primary" size="sm" onClick={() => save()}>Save</Button>
+          <IconButton icon="edit" label={tr('Rename')} size={18} onClick={rename} />
+          <Button variant="ghost" size="sm" onClick={() => void runTest()} disabled={testing}>{tr('Test')}</Button>
+          <Button variant="primary" size="sm" onClick={() => save()}>{tr('Save')}</Button>
         </>} />
       <div class="mm-row" style={{ padding: '8px 16px 0', flex: 'none' }}>
         <div style={{ width: 110, flex: 'none' }}><Segmented<'js' | 'ts'> value={lang} onChange={changeLang} options={[{ value: 'js', label: 'js' }, { value: 'ts', label: 'ts' }]} /></div>
         <div class="grow mm-hint" style={{ lineHeight: 1.35 }}>
-          {hostObj ? <>On <b style={{ color: 'var(--text)' }}>{hostObj.name}</b>{hostScene && p.scenes.length > 1 ? ` · ${hostScene.name}` : ''}</> : 'Not on any object yet'}
-          {script.from === 'developer' ? ' · unrestricted, flagged at export' : ' · engine API only'}
+          {hostObj ? <>{tr('On')} <b style={{ color: 'var(--text)' }}>{hostObj.name}</b>{hostScene && p.scenes.length > 1 ? ` · ${hostScene.name}` : ''}</> : tr('Not on any object yet')}
+          {script.from === 'developer' ? tr(' · unrestricted, flagged at export') : tr(' · engine API only')}
         </div>
       </div>
       <div ref={holder} style={EDITOR_BOX} />
       <div style={{ flex: 'none', padding: '8px 16px 0', display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 150, overflowY: 'auto' }}>
-        {testing ? <StatusCard kind="warn" title="Testing." text="Playing 10 seconds headlessly to check for errors." /> : null}
-        {!testing && test ? <StatusCard kind={test.ok ? 'ok' : 'bad'} title={test.ok ? 'Test play ran.' : 'Test play had errors.'} text={test.ok ? test.summary : `${test.errors[0] ?? ''} ${test.summary}`} /> : null}
+        {testing ? <StatusCard kind="warn" title={tr('Testing.')} text={tr('Playing 10 seconds headlessly to check for errors.')} /> : null}
+        {!testing && test ? <StatusCard kind={test.ok ? 'ok' : 'bad'} title={test.ok ? tr('Test play ran.') : tr('Test play had errors.')} text={test.ok ? saidTest(test.summary) : `${saidTest(test.errors[0] ?? '')} ${saidTest(test.summary)}`} /> : null}
         {!testing && !test && check?.policy ? (
           <>
-            <StatusCard kind="bad" title="AI scripts may only use the engine API." text={`Switch to a developer script to use anything else. (${check.policy})`} />
-            <Button variant="accent" size="sm" block onClick={switchToDeveloper}>Switch to developer script</Button>
+            <StatusCard kind="bad" title={tr('AI scripts may only use the engine API.')} text={tr`Switch to a developer script to use anything else. (${said(check.policy)})`} />
+            <Button variant="accent" size="sm" block onClick={switchToDeveloper}>{tr('Switch to developer script')}</Button>
           </>
         ) : null}
-        {!testing && !test && !check?.policy && check?.error ? <StatusCard kind="bad" title="Does not compile." text={check.error} /> : null}
-        {!testing && !test && check?.ok ? <StatusCard kind="ok" title="Compiles." text={`${check.behaviours[0]} · ${settingCount} setting${settingCount === 1 ? '' : 's'}${check.behaviours.length > 1 ? ` · ${check.behaviours.length} behaviours, the one named like the script runs` : ''}`} /> : null}
-        {libNote ? <StatusCard kind="warn" title="Library." text={libNote} /> : null}
+        {!testing && !test && !check?.policy && check?.error ? <StatusCard kind="bad" title={tr('Does not compile.')} text={check.error} /> : null}
+        {!testing && !test && check?.ok ? <StatusCard kind="ok" title={tr('Compiles.')} text={`${check.behaviours[0]} · ${tn(settingCount, '{n} setting', '{n} settings')}${check.behaviours.length > 1 ? tr` · ${check.behaviours.length} behaviours, the one named like the script runs` : ''}`} /> : null}
+        {libNote ? <StatusCard kind="warn" title={tr('Library.')} text={libNote} /> : null}
       </div>
       <Toolbar editor={() => editor.current} extra={<>
-        <Button size="sm" variant="ghost" onClick={() => setApiOpen(true)}>API</Button>
-        <Button size="sm" variant="ghost" onClick={insertTemplate}>Template</Button>
+        <Button size="sm" variant="ghost" onClick={() => setApiOpen(true)}>{tr('API')}</Button>
+        <Button size="sm" variant="ghost" onClick={insertTemplate}>{tr('Template')}</Button>
       </>} />
       {apiOpen ? <ApiSheet onInsert={(t) => { editor.current?.insert(t); setApiOpen(false); }} onClose={() => setApiOpen(false)} /> : null}
     </>
@@ -366,7 +368,7 @@ function ShaderEditor({ assetId }: { assetId: string }) {
   }, [assetId]);
 
   if (!asset) {
-    return <><TopBar title="Shader" left={<IconButton icon="back" label="Back to Assets" onClick={() => go('assets')} />} /><div class="mm-body"><Empty>This shader is not in the game any more.</Empty></div></>;
+    return <><TopBar title={tr('Shader')} left={<IconButton icon="back" label={tr('Back to Assets')} onClick={() => go('assets')} />} /><div class="mm-body"><Empty>{tr('This shader is not in the game any more.')}</Empty></div></>;
   }
 
   const users = p.scenes.reduce((n, s) => n + s.objects.filter((o) => o.render?.material?.shader === asset.id).length, 0);
@@ -382,46 +384,46 @@ function ShaderEditor({ assetId }: { assetId: string }) {
     upsertAsset({ ...asset, meta: { ...asset.meta, vertex: texts.current.vertex, fragment: texts.current.fragment, uniforms: parseUniforms(uniformText) } });
     setDirty(false);
     track('shader_saved');
-    showToast(users > 0 ? `${asset.name} saved` : `${asset.name} saved. Pick it in Inspector › Look › Shader on a primitive`);
+    showToast(users > 0 ? tr`${asset.name} saved` : tr`${asset.name} saved. Pick it in Inspector › Look › Shader on a primitive`);
   };
 
   const rename = () => {
-    const n = prompt('Shader name', asset.name)?.trim();
+    const n = prompt(tr('Shader name'), asset.name)?.trim();
     if (n && n !== asset.name) upsertAsset({ ...asset, name: n });
   };
 
   return (
     <>
-      <TopBar title={asset.name} subtitle={`Shader · GLSL${dirty ? ' · unsaved' : ''}`}
-        left={<IconButton icon="back" label="Back to Assets" onClick={() => go('assets')} />}
+      <TopBar title={asset.name} subtitle={tr`Shader · GLSL${dirty ? tr(' · unsaved') : ''}`}
+        left={<IconButton icon="back" label={tr('Back to Assets')} onClick={() => go('assets')} />}
         right={<>
-          <IconButton icon="edit" label="Rename" size={18} onClick={rename} />
-          <Button variant="primary" size="sm" onClick={save}>Save</Button>
+          <IconButton icon="edit" label={tr('Rename')} size={18} onClick={rename} />
+          <Button variant="primary" size="sm" onClick={save}>{tr('Save')}</Button>
         </>} />
       <div class="mm-row" style={{ padding: '8px 16px 0', flex: 'none' }}>
-        <div style={{ width: 170, flex: 'none' }}><Segmented<ShaderTab> value={tab} onChange={switchTab} options={[{ value: 'vertex', label: 'Vertex' }, { value: 'fragment', label: 'Fragment' }]} /></div>
-        <div class="grow mm-hint" style={{ lineHeight: 1.35 }}>{users > 0 ? `On ${users} object${users === 1 ? '' : 's'}` : 'Not on any object yet'} · uTime moves it</div>
+        <div style={{ width: 170, flex: 'none' }}><Segmented<ShaderTab> value={tab} onChange={switchTab} options={[{ value: 'vertex', label: tr('Vertex') }, { value: 'fragment', label: tr('Fragment') }]} /></div>
+        <div class="grow mm-hint" style={{ lineHeight: 1.35 }}>{users > 0 ? tn(users, 'On {n} object', 'On {n} objects') : tr('Not on any object yet')}{tr(' · uTime moves it')}</div>
       </div>
       <div ref={holder} style={EDITOR_BOX} />
       <div style={{ flex: 'none', padding: '8px 16px 0', display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 150, overflowY: 'auto' }}>
-        {check === null ? <StatusCard kind="warn" title="No WebGL2 here." text="The shader is checked when it plays." /> : null}
-        {check && check.ok ? <StatusCard kind="ok" title="Shader compiles." text="Pick this shader in Inspector › Look › Shader on a primitive." /> : null}
-        {check && !check.ok ? <StatusCard kind="bad" title="Shader error." text={check.errors.join(' · ')} /> : null}
+        {check === null ? <StatusCard kind="warn" title={tr('No WebGL2 here.')} text={tr('The shader is checked when it plays.')} /> : null}
+        {check && check.ok ? <StatusCard kind="ok" title={tr('Shader compiles.')} text={tr('Pick this shader in Inspector › Look › Shader on a primitive.')} /> : null}
+        {check && !check.ok ? <StatusCard kind="bad" title={tr('Shader error.')} text={check.errors.join(' · ')} /> : null}
       </div>
-      <Toolbar editor={() => editor.current} extra={<Button size="sm" variant="ghost" onClick={() => setInputsOpen(true)}>Inputs</Button>} />
+      <Toolbar editor={() => editor.current} extra={<Button size="sm" variant="ghost" onClick={() => setInputsOpen(true)}>{tr('Inputs')}</Button>} />
       {inputsOpen ? (
         <Overlay onClose={() => setInputsOpen(false)}>
-          <div class="mm-row"><div class="mm-sheet-title grow">What a shader can use</div><IconButton icon="close" label="Close" onClick={() => setInputsOpen(false)} /></div>
-          <Label>Attributes (vertex shader)</Label>
+          <div class="mm-row"><div class="mm-sheet-title grow">{tr('What a shader can use')}</div><IconButton icon="close" label={tr('Close')} onClick={() => setInputsOpen(false)} /></div>
+          <Label>{tr('Attributes (vertex shader)')}</Label>
           <div class="mm-mono">{SHADER_CONTRACT.attributes.join('\n')}</div>
-          <Label>Uniforms the engine fills</Label>
+          <Label>{tr('Uniforms the engine fills')}</Label>
           <div class="mm-mono">{SHADER_CONTRACT.uniforms.join('\n')}</div>
-          <Label>Output</Label>
-          <div class="mm-mono">{SHADER_CONTRACT.output} = vec4(r, g, b, a);{'\n'}No #version or precision line: the engine adds them.</div>
-          <Label>Your numbers (set once, one per line)</Label>
+          <Label>{tr('Output')}</Label>
+          <div class="mm-mono">{SHADER_CONTRACT.output} = vec4(r, g, b, a);{'\n'}{tr('No #version or precision line: the engine adds them.')}</div>
+          <Label>{tr('Your numbers (set once, one per line)')}</Label>
           <textarea rows={3} value={uniformText} placeholder={'uColor = 1 0.5 0\nuSpeed = 2'} style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }} onInput={(e) => { setUniformText((e.currentTarget as HTMLTextAreaElement).value); setDirty(true); }} />
-          <div class="mm-hint">Declare them in the shader as uniform float / vec2 / vec3 / vec4 with the same name. Saved with the shader.</div>
-          <Button variant="primary" block onClick={() => setInputsOpen(false)}>Done</Button>
+          <div class="mm-hint">{tr('Declare them in the shader as uniform float / vec2 / vec3 / vec4 with the same name. Saved with the shader.')}</div>
+          <Button variant="primary" block onClick={() => setInputsOpen(false)}>{tr('Done')}</Button>
         </Overlay>
       ) : null}
     </>
@@ -441,9 +443,9 @@ function Toolbar({ editor, extra }: { editor: () => CodeEditor | null; extra?: p
         ))}
       </div>
       <div class="mm-row" style={{ gap: 6 }}>
-        <IconButton icon="undo" label="Undo" variant="surface" size={18} onClick={() => editor()?.undo()} />
-        <IconButton icon="redo" label="Redo" variant="surface" size={18} onClick={() => editor()?.redo()} />
-        <Button size="sm" onClick={() => editor()?.indent()}>Indent</Button>
+        <IconButton icon="undo" label={tr('Undo')} variant="surface" size={18} onClick={() => editor()?.undo()} />
+        <IconButton icon="redo" label={tr('Redo')} variant="surface" size={18} onClick={() => editor()?.redo()} />
+        <Button size="sm" onClick={() => editor()?.indent()}>{tr('Indent')}</Button>
         <span class="grow" />
         {extra}
       </div>
@@ -467,9 +469,9 @@ function ApiSheet({ onInsert, onClose }: { onInsert: (text: string) => void; onC
   const groups = apiSnippets();
   return (
     <Overlay onClose={onClose}>
-      <div class="mm-row"><div class="mm-sheet-title grow">Engine API</div><IconButton icon="close" label="Close" onClick={onClose} /></div>
-      <input placeholder="Search: runTo, score, sound…" value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
-      <div class="mm-hint">Tap a snippet to put it at the cursor. Inside handlers, settings are this.name.</div>
+      <div class="mm-row"><div class="mm-sheet-title grow">{tr('Engine API')}</div><IconButton icon="close" label={tr('Close')} onClick={onClose} /></div>
+      <input placeholder={tr('Search: runTo, score, sound…')} value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} />
+      <div class="mm-hint">{tr('Tap a snippet to put it at the cursor. Inside handlers, settings are this.name.')}</div>
       {groups.map((g) => {
         const rows = g.rows.filter((r) => !needle || r.text.toLowerCase().includes(needle));
         if (rows.length === 0) return null;
@@ -487,7 +489,7 @@ function ApiSheet({ onInsert, onClose }: { onInsert: (text: string) => void; onC
           </div>
         );
       })}
-      {groups.every((g) => g.rows.every((r) => needle && !r.text.toLowerCase().includes(needle))) ? <Empty>Nothing matches "{q}".</Empty> : null}
+      {groups.every((g) => g.rows.every((r) => needle && !r.text.toLowerCase().includes(needle))) ? <Empty>{tr`Nothing matches "${q}".`}</Empty> : null}
     </Overlay>
   );
 }

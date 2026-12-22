@@ -10,6 +10,8 @@
  * comment filter's list, other games' names) are the review's, on the server.
  */
 
+import { t } from './i18n';
+
 /** The longest description, in characters. */
 export const DESCRIPTION_MAX = 120;
 /** At most two lines: one line break. */
@@ -79,13 +81,13 @@ export function descriptionProblems(text: string): DescriptionProblem[] {
 
 /** What the creator reads for each problem. */
 export const DESCRIPTION_PROBLEM_TEXT: Readonly<Record<DescriptionProblem, string>> = {
-  long: `The description is too long: ${DESCRIPTION_MAX} characters at most.`,
-  lines: 'The description has more than two lines: keep it to one or two.',
-  hidden: 'The description has a hidden character. Type it again.',
-  link: 'The description has a link: take it out.',
-  email: 'The description has an email address: take it out.',
-  phone: 'The description has a phone number: take it out.',
-  handle: 'The description has an @name: take it out.',
+  long: t`The description is too long: ${DESCRIPTION_MAX} characters at most.`,
+  lines: t('The description has more than two lines: keep it to one or two.'),
+  hidden: t('The description has a hidden character. Type it again.'),
+  link: t('The description has a link: take it out.'),
+  email: t('The description has an email address: take it out.'),
+  phone: t('The description has a phone number: take it out.'),
+  handle: t('The description has an @name: take it out.'),
 };
 
 /**

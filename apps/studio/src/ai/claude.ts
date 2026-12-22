@@ -15,6 +15,7 @@
  *   in Swipe & Play: Authorization: Bearer <the account's access token> (setAiSession), and the
  *   answer's x-ai-left header says how many tokens the account has left today (noteTokensLeft)
  */
+import { t as tr, told } from '@sap/shared/i18n';
 import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { stageOf } from './prompts';
@@ -126,8 +127,8 @@ export async function ask<T>(o: AskOptions<T>): Promise<T> {
       if (!(e instanceof AiError && e.status === 400 && /fallback/i.test(e.message))) throw e;
       m = await send(false);
     }
-    if (m.stopReason === 'refusal') throw new AiError('The AI declined this request.', 'refused', 422);
-    if (m.stopReason === 'max_tokens') throw new AiError('The game plan was too long to finish. Try a simpler idea.', 'too-long');
+    if (m.stopReason === 'refusal') throw new AiError(tr('The AI declined this request.'), 'refused', 422);
+    if (m.stopReason === 'max_tokens') throw new AiError(tr('The game plan was too long to finish. Try a simpler idea.'), 'too-long');
     charged += chargeOf(m.usage);
     console.info(`[ai] ${m.model ?? model} in ${m.usage.input_tokens ?? '?'} (cached ${m.usage.cache_read_input_tokens ?? 0}) out ${m.usage.output_tokens ?? '?'}`);
     return m.text;
@@ -135,7 +136,7 @@ export async function ask<T>(o: AskOptions<T>): Promise<T> {
   if (o.structured !== false) {
     try {
       const text = await run(true);
-      try { return fmt.parse(text); } catch { throw new AiError('The AI returned no usable answer.'); }
+      try { return fmt.parse(text); } catch { throw new AiError(tr('The AI returned no usable answer.')); }
     } catch (e) {
       if (!(e instanceof AiError && e.status === 400 && /grammar|schema/i.test(e.message))) throw e;
       console.warn('[ai] structured output refused, asking for plain JSON:', e.message.slice(0, 160));
@@ -148,7 +149,7 @@ export async function ask<T>(o: AskOptions<T>): Promise<T> {
 export function readJsonLeniently<T>(body: string, schema: z.ZodType<T>): T {
   let data: unknown;
   try { data = JSON.parse(body.slice(body.indexOf('{'), body.lastIndexOf('}') + 1)); } catch (err) {
-    throw new AiError(`The AI's plan could not be read (${String((err as Error).message).slice(0, 120)}).`);
+    throw new AiError(tr`The AI's plan could not be read (${String((err as Error).message).slice(0, 120)}).`);
   }
   const parsed = schema.safeParse(data);
   if (!parsed.success) console.warn('[ai] plan differs from the schema in', parsed.error.issues.length, 'places (the studio repairs it)');
@@ -165,12 +166,12 @@ export async function streamMessage(body: string, beta: string | undefined, onPr
     const headers = { 'content-type': 'application/json', ...(beta ? { 'anthropic-beta': beta } : {}), ...(await aiAuthHeaders()) };
     r = await fetch(`${base}/v1/messages`, { method: 'POST', headers, body, signal });
   } catch (e) {
-    if (signal?.aborted) throw new AiError('Stopped.', 'network');
-    throw new AiError(`The AI service could not be reached (${(e as Error).message}).`, 'network');
+    if (signal?.aborted) throw new AiError(tr('Stopped.'), 'network');
+    throw new AiError(tr`The AI service could not be reached (${(e as Error).message}).`, 'network');
   }
   noteTokensLeft(r.headers);
   if (!r.ok) throw errorFor(r.status, await r.text().catch(() => ''));
-  if (!r.body) throw new AiError('The AI service sent no answer.');
+  if (!r.body) throw new AiError(tr('The AI service sent no answer.'));
   const out: StreamedMessage = { text: '', stopReason: null, usage: {} };
   let stage = 'thinking';
   const tick = () => onProgress?.({ stage, chars: out.text.length, seconds: Math.round((Date.now() - began) / 1000) });
@@ -187,8 +188,8 @@ export async function streamMessage(body: string, beta: string | undefined, onPr
     }
   } catch (e) {
     if (e instanceof AiError) throw e;
-    if (signal?.aborted) throw new AiError('Stopped.', 'network');
-    throw new AiError(`The AI's answer broke off (${(e as Error).message}).`, 'network');
+    if (signal?.aborted) throw new AiError(tr('Stopped.'), 'network');
+    throw new AiError(tr`The AI's answer broke off (${(e as Error).message}).`, 'network');
   }
   return out;
 }
@@ -238,14 +239,15 @@ export function errorFor(status: number, body: string): AiError {
     if (typeof j.message === 'string') { message = j.message; code = typeof j.error === 'string' ? j.error : ''; }
     else message = typeof j.error === 'string' ? j.error : j.error?.message ?? '';
   } catch { message = body.slice(0, 200); }
-  if (status === 503) return new AiError(message || 'The AI is not set up here.', 'offline', status, code);
-  if (status === 401 && code === 'session') return new AiError(message || 'Sign in again to use the AI.', 'signin', status, code);
+  message = told(message);
+  if (status === 503) return new AiError(message || tr('The AI is not set up here.'), 'offline', status, code);
+  if (status === 401 && code === 'session') return new AiError(message || tr('Sign in again to use the AI.'), 'signin', status, code);
   // 429 limit: the account's (or the app's) AI for today is used up; busy: four of its requests are still running.
-  if (status === 429) return new AiError(message || 'The AI is busy right now. Wait a minute and try again.', 'quota', status, code);
-  if (status === 529) return new AiError('The AI is busy right now. Wait a minute and try again.', 'quota', status);
-  if (status === 502) return new AiError(message || 'The AI could not be reached. Try again in a moment.', 'network', status);
-  if (status === 401) return new AiError(message || 'The AI key here was not accepted.', 'server', status);
-  if (status === 422) return new AiError('The AI declined this idea.', 'refused', status);
-  if (status === 400 || status === 403 || status === 413) return new AiError(message || `The AI service refused the request (${status}).`, 'server', status);
-  return new AiError(`The AI service had a problem (${status})${message ? `: ${message.slice(0, 160)}` : '.'}`, 'server', status);
+  if (status === 429) return new AiError(message || tr('The AI is busy right now. Wait a minute and try again.'), 'quota', status, code);
+  if (status === 529) return new AiError(tr('The AI is busy right now. Wait a minute and try again.'), 'quota', status);
+  if (status === 502) return new AiError(message || tr('The AI could not be reached. Try again in a moment.'), 'network', status);
+  if (status === 401) return new AiError(message || tr('The AI key here was not accepted.'), 'server', status);
+  if (status === 422) return new AiError(tr('The AI declined this idea.'), 'refused', status);
+  if (status === 400 || status === 403 || status === 413) return new AiError(message || tr`The AI service refused the request (${status}).`, 'server', status);
+  return new AiError(tr`The AI service had a problem (${status})${message ? `: ${message.slice(0, 160)}` : '.'}`, 'server', status);
 }

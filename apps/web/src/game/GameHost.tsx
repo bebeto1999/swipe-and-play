@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
 import { HostBridge, type GameMessage, type Mode } from '@sap/shared/bridge';
 import { CLIP_ANSWER_TIMEOUT_MS } from '@sap/shared/moments';
@@ -194,7 +195,7 @@ export function GameHost(props: GameHostProps) {
     loading = 'eager',
     gamesOrigin = GAMES_ORIGIN,
     readyTimeoutMs = DEFAULT_READY_TIMEOUT_MS,
-    title = 'Game',
+    title = t('Game'),
     className,
     ref,
   } = props;

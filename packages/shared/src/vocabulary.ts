@@ -16,17 +16,19 @@
  *   moods and how long they have (`TASTE_TIMES`).
  */
 
+import { t } from './i18n';
+
 export const MOODS = ['chill', 'quick-reflex', 'aim', 'rhythm', 'brainy', 'silly'] as const;
 export type MoodId = (typeof MOODS)[number];
 
 /** How a mood reads on a chip: sentence case, a player's word. */
 export const MOOD_LABELS: Readonly<Record<MoodId, string>> = {
-  chill: 'Chill',
-  'quick-reflex': 'Quick reflexes',
-  aim: 'Aim',
-  rhythm: 'Rhythm',
-  brainy: 'Brainy',
-  silly: 'Silly',
+  chill: t('Chill'),
+  'quick-reflex': t('Quick reflexes'),
+  aim: t('Aim'),
+  rhythm: t('Rhythm'),
+  brainy: t('Brainy'),
+  silly: t('Silly'),
 };
 
 /** A game names at most this many moods: a game that is everything matches nothing. */
@@ -43,7 +45,7 @@ export const moodLabel = (tag: string): string => (isMood(tag) ? MOOD_LABELS[tag
  */
 export const CATEGORIES = ['timing', 'runner', 'physics', 'quiz', 'story'] as const;
 export type CategoryId = (typeof CATEGORIES)[number];
-export const CATEGORY_LABELS: Readonly<Record<CategoryId, string>> = { timing: 'Timing', runner: 'Runner', physics: 'Physics', quiz: 'Quiz', story: 'Story' };
+export const CATEGORY_LABELS: Readonly<Record<CategoryId, string>> = { timing: t('Timing'), runner: t('Runner'), physics: t('Physics'), quiz: t('Quiz'), story: t('Story') };
 export const isCategory = (value: unknown): value is CategoryId => typeof value === 'string' && (CATEGORIES as readonly string[]).includes(value);
 
 /** A game's session length. */
@@ -56,9 +58,9 @@ export const TASTE_MOODS_MAX = 3;
 export const TASTE_TIMES = ['couple', 'ten', 'longer'] as const;
 export type TasteTime = (typeof TASTE_TIMES)[number];
 export const TASTE_TIME_LABELS: Readonly<Record<TasteTime, string>> = {
-  couple: 'A couple of minutes',
-  ten: 'About ten minutes',
-  longer: 'Longer',
+  couple: t('A couple of minutes'),
+  ten: t('About ten minutes'),
+  longer: t('Longer'),
 };
 export const isTasteTime = (value: unknown): value is TasteTime => typeof value === 'string' && (TASTE_TIMES as readonly string[]).includes(value);
 

@@ -1,3 +1,4 @@
+import { t as tr } from '@sap/shared/i18n';
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { crownAlertLine, milestoneKey, milestoneLine, type Challenge, type Milestone } from '@sap/shared';
 import { loadCatalogIndex, pictureUrls, type CatalogEntry } from '../catalog/catalog';
@@ -68,45 +69,45 @@ import { TeasersContext } from '../teasers/teaserState';
  * without one it is a plain row (a drawn tile, the caption or "Photo story" / "Video story") that opens nothing.
  * A refused moment says its why on a second line the same way (`parseRefusalDetail` on `my_moment_status`).
  */
-export const ACTIVITY_TITLE = 'Activity';
-export const ACTIVITY_LINE = 'What happened with your challenges, newest first. Kept on this device.';
+export const ACTIVITY_TITLE = tr('Activity');
+export const ACTIVITY_LINE = tr('What happened with your challenges, newest first. Kept on this device.');
 export const ACTIVITY_EMPTY = {
-  title: 'Nothing here yet',
-  line: 'Send a friend a challenge from a game’s result, or open one a friend sent you: what happens shows up here.',
+  title: tr('Nothing here yet'),
+  line: tr('Send a friend a challenge from a game’s result, or open one a friend sent you: what happens shows up here.'),
 };
-export const ACTIVITY_CHALLENGES = 'Challenges';
+export const ACTIVITY_CHALLENGES = tr('Challenges');
 /** Weekly crowns: the group of crowns the player lost, and the head's line while it shows (it is not only this device's). */
-export const ACTIVITY_CROWNS = 'Crowns';
-export const ACTIVITY_CROWNS_LINE = 'Your crowns and your challenges, newest first.';
+export const ACTIVITY_CROWNS = tr('Crowns');
+export const ACTIVITY_CROWNS_LINE = tr('Your crowns and your challenges, newest first.');
 /** Part 6: the group of the player's moments (Share my run), and the head's line while it shows. */
-export const ACTIVITY_MOMENTS = 'Your moments';
-export const ACTIVITY_MOMENTS_LINE = 'Your moments, crowns and challenges, newest first.';
+export const ACTIVITY_MOMENTS = tr('Your moments');
+export const ACTIVITY_MOMENTS_LINE = tr('Your moments, crowns and challenges, newest first.');
 /** A moment still on its way through the checks. */
-export const momentCheckingText = (title: string): string => `Checking your moment on ${title}…`;
+export const momentCheckingText = (title: string): string => tr`Checking your moment on ${title}…`;
 /** Stories: the group of the player's stories, and the head's line while it shows. */
-export const ACTIVITY_TEASERS = 'Your stories';
-export const ACTIVITY_TEASERS_LINE = 'Your stories, moments, crowns and challenges, newest first.';
+export const ACTIVITY_TEASERS = tr('Your stories');
+export const ACTIVITY_TEASERS_LINE = tr('Your stories, moments, crowns and challenges, newest first.');
 /** A story's lines (no game in them: a story needs none). The shared `teaserLiveText(title)` family is the teasers' of before. */
-export const STORY_LIVE_TEXT = 'Your story is live';
-export const STORY_CHECKING_TEXT = 'Your story is being checked';
-export const STORY_ENDED_TEXT = 'Your story was live for 24 hours';
+export const STORY_LIVE_TEXT = tr('Your story is live');
+export const STORY_CHECKING_TEXT = tr('Your story is being checked');
+export const STORY_ENDED_TEXT = tr('Your story was live for 24 hours');
 /**
  * Why a story was not used, in a story's words. The shared `teaserRefusalText` is the teasers' of before: it says "the
  * video" (a photo story has none) and "creators" (everyone with a name shares stories now); the rest is said as it says it.
  */
 export function storyRefusalText(reason: string | null | undefined, kind: StoryRecent['kind'] = 'video'): string {
-  if (reason === 'media' && kind === 'photo') return 'the photo could not be read.';
-  if (reason === 'age') return 'faces and voices are for people 16 and over.';
+  if (reason === 'media' && kind === 'photo') return tr('the photo could not be read.');
+  if (reason === 'age') return tr('faces and voices are for people 16 and over.');
   return teaserRefusalText(reason);
 }
-export const storyRefusedText = (reason: string | null | undefined, kind: StoryRecent['kind'] = 'video'): string => `Your story couldn’t be used: ${storyRefusalText(reason, kind)}`;
-export const STORY_DROPPED_TEXT = `Your story was dropped: ${teaserRefusalText('time')}`;
+export const storyRefusedText = (reason: string | null | undefined, kind: StoryRecent['kind'] = 'video'): string => tr`Your story couldn’t be used: ${storyRefusalText(reason, kind)}`;
+export const STORY_DROPPED_TEXT = tr`Your story was dropped: ${teaserRefusalText('time')}`;
 /** A story with no game: its row's title when it has no caption. */
-export const STORY_PHOTO_TITLE = 'Photo story';
-export const STORY_VIDEO_TITLE = 'Video story';
+export const STORY_PHOTO_TITLE = tr('Photo story');
+export const STORY_VIDEO_TITLE = tr('Video story');
 /** Part 4b: the group of the creator's milestones (100, 1,000, 10,000 plays or followers), and the head's line while it shows. */
-export const ACTIVITY_MILESTONES = 'Milestones';
-export const ACTIVITY_MILESTONES_LINE = 'Your milestones, crowns and challenges, newest first.';
+export const ACTIVITY_MILESTONES = tr('Milestones');
+export const ACTIVITY_MILESTONES_LINE = tr('Your milestones, crowns and challenges, newest first.');
 
 /**
  * Part 4b (faces everywhere): a crown alert's words with the taker's badge right after their handle (the words stay
@@ -146,8 +147,8 @@ export interface CrownItem {
 
 /** The crown alerts whose games are listed, newest first, each with its line. */
 /** Remix, rethought (2026-12-16): the section of remixes of the player's games, and each row's words. */
-export const ACTIVITY_REMIXES = 'Remixes';
-export const remixLine = (alert: Pick<RemixAlert, 'byHandle' | 'title'>): string => `${alert.byHandle ? `@${alert.byHandle}` : 'Someone'} ${REMIX_WORDS.activity(alert.title)}`;
+export const ACTIVITY_REMIXES = tr('Remixes');
+export const remixLine = (alert: Pick<RemixAlert, 'byHandle' | 'title'>): string => `${alert.byHandle ? `@${alert.byHandle}` : tr('Someone')} ${REMIX_WORDS.activity(alert.title)}`;
 
 export interface RemixItem {
   entry: CatalogEntry;
@@ -179,8 +180,8 @@ export function crownItems(alerts: readonly CrownAlert[], games: readonly Catalo
     .sort((a, b) => b.alert.at - a.alert.at);
 }
 /** Under the list when it holds a sent challenge: the friend's answer is not on this device. */
-export const SENT_NOTE = 'Whether a friend beats a score you sent shows on their phone, not here: there is no shared scoreboard yet.';
-export const BACK_TO_ACTIVITY = 'Back to Activity';
+export const SENT_NOTE = tr('Whether a friend beats a score you sent shows on their phone, not here: there is no shared scoreboard yet.');
+export const BACK_TO_ACTIVITY = tr('Back to Activity');
 /** The history state key of a game opened from Activity: the browser's Back closes it. */
 export const ACTIVITY_GAME_STATE = 'sapActivityGame';
 
@@ -190,12 +191,12 @@ export const activityAt = (record: ChallengeRecord): number => (record.kind === 
 /** A record in one sentence, the player's side of it. */
 export function activityLine(record: ChallengeRecord): string {
   const target = formatScore(record.target);
-  if (record.kind === 'sent') return `You challenged a friend to beat your ${target}.`;
+  if (record.kind === 'sent') return tr`You challenged a friend to beat your ${target}.`;
   const outcome = receivedOutcome(record);
-  if (outcome === null || record.best === undefined) return `A friend challenged you to beat ${target}. Not played yet.`;
-  if (outcome === 'beat') return `You beat a friend’s ${target} with ${formatScore(record.best)}.`;
-  if (outcome === 'tied') return `You tied a friend’s ${target}.`;
-  return `A friend’s ${target} still stands. Your best is ${formatScore(record.best)}.`;
+  if (outcome === null || record.best === undefined) return tr`A friend challenged you to beat ${target}. Not played yet.`;
+  if (outcome === 'beat') return tr`You beat a friend’s ${target} with ${formatScore(record.best)}.`;
+  if (outcome === 'tied') return tr`You tied a friend’s ${target}.`;
+  return tr`A friend’s ${target} still stands. Your best is ${formatScore(record.best)}.`;
 }
 
 export interface ActivityItem {
@@ -340,11 +341,11 @@ export function Activity({ games, studio, social, profile: profileProp, accounts
     return () => controller.abort();
   }, [games]);
 
-  if (lookup.status === 'loading') return <p className="feed__note">Finding your activity</p>;
+  if (lookup.status === 'loading') return <p className="feed__note">{tr('Finding your activity')}</p>;
   if (lookup.status === 'failed') {
     return (
       <p className="feed__note" role="alert">
-        The catalog could not be read: {lookup.message}
+        {tr('The catalog could not be read:')} {lookup.message}
       </p>
     );
   }

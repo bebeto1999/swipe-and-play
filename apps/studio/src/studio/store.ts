@@ -7,6 +7,7 @@
  * changes go to one draft slot (meta `draft`), so a reload or a closed tab does not lose it, but it
  * is not listed. Once saved, the game autosaves to IndexedDB as before.
  */
+import { t } from '@sap/shared/i18n';
 import { signal, computed, batch, effect } from '@preact/signals';
 import type { Project, Scene, SceneObject, Script, BehaviourRef, Rule, Asset } from '@sap/mminer/core/schema';
 import { findScene } from '@sap/mminer/core/schema';
@@ -113,11 +114,11 @@ export async function keepProject(): Promise<boolean> {
   if (saveTimer) clearTimeout(saveTimer);
   saved.value = 'saving';
   try { await saveProject(p); }
-  catch { saved.value = 'unsaved'; showToast('Could not save on this device', true); return false; }
+  catch { saved.value = 'unsaved'; showToast(t('Could not save on this device'), true); return false; }
   batch(() => { kept.value = true; draftWorth.value = false; saved.value = 'saved'; });
   void writeDraftSlot(null);
   if (cloudSync.enabled) void cloudSync.push(p);
-  if (first) { track('project_saved', { example: p.example ?? null }); showToast('Saved to My projects'); }
+  if (first) { track('project_saved', { example: p.example ?? null }); showToast(t('Saved to My projects')); }
   return true;
 }
 
@@ -165,7 +166,7 @@ export function undo() {
   saved.value = 'unsaved';
   if (!kept.peek()) draftWorth.value = true;
   refreshUndoFlags();
-  showToast('Undone');
+  showToast(t('Undone'));
 }
 
 export function redo() {
@@ -198,7 +199,7 @@ effect(() => {
       saved.value = 'saved';
       if (cloudSync.enabled) void cloudSync.push(current);
     }
-    catch { saved.value = 'unsaved'; showToast('Could not save locally', true); }
+    catch { saved.value = 'unsaved'; showToast(t('Could not save locally'), true); }
   }, 600);
 });
 

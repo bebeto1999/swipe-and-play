@@ -12,6 +12,7 @@
  * Signed in means a real account. A guest's session (Supabase's anonymous user) counts as signed out:
  * /api/ai refuses it (401 session), and only accounts create games (the owner's decision 3).
  */
+import { t } from '@sap/shared/i18n';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { setAiSession } from '@/ai/claude';
 
@@ -22,7 +23,7 @@ export const SIGN_IN_URL = '/';
 /** Where the back arrow on the studio's home and sign-in screen goes (the owner, 2026-12-09): the app's Create tab, a full page load. */
 export const APP_CREATE_URL = '/?create=1';
 /** The back arrow's name (the studio's word for the app: "Swipe & Play"). */
-export const BACK_TO_APP = 'Back to Swipe & Play';
+export const BACK_TO_APP = t('Back to Swipe & Play');
 
 export interface AccountConfig { url: string; key: string }
 export interface AccountEnv { VITE_SUPABASE_URL?: string; VITE_SUPABASE_PUBLISHABLE_KEY?: string; VITE_SUPABASE_OFF?: string; MODE?: string }
@@ -145,7 +146,7 @@ export function cameraAccess(a: Account): CameraAccess {
 
 /** What the studio says when the camera stays shut. */
 export const CAMERA_REFUSALS: Record<'guest' | 'teen' | 'unknown', string> = {
-  guest: 'Sign in on Swipe & Play to use the camera. Photos are for accounts of 16 and over.',
-  teen: 'Photos are for players 16 and over.',
-  unknown: 'Your account\'s age could not be checked, so the camera stays off. Try again in a moment.',
+  guest: t('Sign in on Swipe & Play to use the camera. Photos are for accounts of 16 and over.'),
+  teen: t('Photos are for players 16 and over.'),
+  unknown: t('Your account\'s age could not be checked, so the camera stays off. Try again in a moment.'),
 };

@@ -39,19 +39,32 @@ export const BLOCKED_WORDS: readonly string[] = [
   'beaner', 'raghead', 'towelhead', 'nazi', 'nazis', 'hitler', 'kkk', 'heil',
   // self-harm and threats
   'kys', 'kms',
+  // French (2026-12-22, with the app in French), accents off. Left to the model because they are also everyday words: "con", "bite",
+  // "chatte", "baiser", "cul", "nu", "mongol", "attardé".
+  'merde', 'merdes', 'merdique', 'putain', 'putains', 'pute', 'putes', 'salope', 'salopes', 'salaud', 'salauds', 'batard', 'batards', 'conne', 'connes',
+  'petasse', 'petasses', 'pouffiasse', 'poufiasse', 'trouduc', 'fdp', 'ntm', 'nique', 'niquer', 'niquez', 'niquee', 'couille', 'couilles', 'branleur', 'branleurs', 'branlette',
+  'nichon', 'nichons', 'sodomie', 'viol', 'violeur', 'violeurs', 'pedophile', 'pd', 'pede', 'pedes', 'tapette', 'tapettes', 'gouine', 'gouines', 'triso',
+  'negre', 'negres', 'negro', 'bougnoule', 'bougnoules', 'youpin', 'youpins', 'bicot', 'bicots', 'bamboula', 'bamboulas', 'chinetoque', 'chinetoques',
 ];
 
 /** Refused when a word of the comment CONTAINS one of these (rare inside innocent words); `^`: only where a word starts ("sniggering", "swank" pass). */
-export const BLOCKED_STEMS: readonly string[] = ['fuck', '^motherf', 'shit', 'cunt', '^nigg', 'faggot', 'whore', 'slut', 'dildo', 'porn', '^wank', 'jizz', 'pedophil', 'paedophil', 'bitch'];
+export const BLOCKED_STEMS: readonly string[] = ['fuck', '^motherf', 'shit', 'cunt', '^nigg', 'faggot', 'whore', 'slut', 'dildo', 'porn', '^wank', 'jizz', 'pedophil', 'paedophil', 'bitch', '^encul', '^connar', '^connas'];
 
 /** Phrases refused anywhere (after folding, words joined by one space). */
-export const BLOCKED_PHRASES: readonly string[] = ['kill yourself', 'kill urself', 'kill your self', 'go die', 'neck yourself', 'hang yourself', 'end yourself', 'nobody likes you', 'you should die'];
+export const BLOCKED_PHRASES: readonly string[] = ['kill yourself', 'kill urself', 'kill your self', 'go die', 'neck yourself', 'hang yourself', 'end yourself', 'nobody likes you', 'you should die',
+  'tue toi', 'suicide toi', 'pends toi', 'va te pendre', 'va te tuer', 'personne ne t aime', 'personne ne aime', 'tu devrais mourir',
+  'ta gueule', 'gros con', 'sale con', 'petit con', 'pauvre con', 'es con', 'trou du cul', 'fils de pute'];
+
+/** "en retard", "le retard": the French word for being late, spelled like the English slur. Read as French after one of these (the model still reads the comment). */
+const FRENCH_LATE_AFTER: readonly string[] = ['en', 'du', 'de', 'le', 'un', 'mon', 'ton', 'son', 'ce', 'au', 'sans', 'notre', 'votre', 'leur', 'petit', 'gros', 'les', 'des', 'aucun'];
 
 /** Other apps' names: a way to take the talk elsewhere (refused as whole words). */
 export const OTHER_APPS: readonly string[] = ['snapchat', 'instagram', 'discord', 'whatsapp', 'telegram', 'kik', 'wechat', 'skype', 'facebook', 'fb'];
 
 /** Asks to talk elsewhere, refused anywhere (words joined by one space). */
-export const CONTACT_ASKS: readonly string[] = ['add me', 'dm me', 'pm me', 'inbox me', 'text me', 'message me', 'msg me', 'hmu', 'hit me up', 'call me on', 'call me at', 'my number', 'my socials', 'my snap', 'my insta', 'my ig', 'follow me on', 'find me on', 'my username', 'my user is'];
+export const CONTACT_ASKS: readonly string[] = ['add me', 'dm me', 'pm me', 'inbox me', 'text me', 'message me', 'msg me', 'hmu', 'hit me up', 'call me on', 'call me at', 'my number', 'my socials', 'my snap', 'my insta', 'my ig', 'follow me on', 'find me on', 'my username', 'my user is',
+  'ajoute moi', 'ajoutez moi', 'ecris moi', 'ecrivez moi', 'appelle moi', 'contacte moi', 'contactez moi', 'envoie moi un message', 'viens en prive', 'viens mp', 'mp moi',
+  'mon numero', 'ton numero', 'mon num', 'ton num', 'mon insta', 'ton insta', 'mon snap', 'ton snap', 'mon whatsapp', 'suis moi sur', 'suivez moi sur', 'retrouve moi sur'];
 
 /** Lower case, accents off, leetspeak read as letters, everything else a space (v2.0 step 9: in `@sap/shared`, shared with the trademark-name check). */
 export { foldText };
@@ -109,7 +122,8 @@ export function screenWords(body: string): WordScreen {
 
   const words = foldedWords(body);
   const joined = ` ${words.join(' ')} `;
-  if (words.some((word) => BLOCKED_WORDS.some((listed) => sameWord(word, listed)) || BLOCKED_STEMS.some((stem) => hasStem(word, stem)))) flags.add('word');
+  const late = (word: string, at: number) => /^retards?$/.test(word) && FRENCH_LATE_AFTER.includes(words[at - 1] ?? '');
+  if (words.some((word, at) => (!late(word, at) && BLOCKED_WORDS.some((listed) => sameWord(word, listed))) || BLOCKED_STEMS.some((stem) => hasStem(word, stem)))) flags.add('word');
   if (BLOCKED_PHRASES.some((phrase) => joined.includes(` ${phrase} `))) flags.add('word');
   // Other apps by their own words (folded without leetspeak: "ig" is not "i9"), and asks to talk elsewhere.
   const plain = ` ${lower.replace(/[^a-z]+/g, ' ').trim()} `;

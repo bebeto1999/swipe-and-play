@@ -5,6 +5,7 @@
  * Closing or reloading the tab gets the browser's own "Leave site?" warning; the draft slot (store.ts)
  * brings the draft back after a reload either way.
  */
+import { t } from '@sap/shared/i18n';
 import { signal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { discardDraft, draftWorth, keepProject, kept, project, saveNow } from './store';
@@ -61,11 +62,11 @@ export function SavePrompt() {
     <div class="mm-modal" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) q.answer('stay'); }}>
       <div class="mm-sheet mm-modal-sheet mm-fade-in" role="dialog" aria-modal="true" aria-labelledby="mm-save-title" aria-describedby="mm-save-text">
         <div class="mm-handle" />
-        <div class="mm-sheet-title" id="mm-save-title">Save “{q.name}”?</div>
-        <div class="mm-sheet-sub" id="mm-save-text">It is not in My projects yet. Save it to keep it on this device and come back to it later.</div>
-        <Button variant="primary" block onClick={() => q.answer('save')}>Save to My projects</Button>
-        <Button variant="ghost" block onClick={() => q.answer('discard')}>Don’t save</Button>
-        <Button variant="ghost" block onClick={() => q.answer('stay')}>Keep editing</Button>
+        <div class="mm-sheet-title" id="mm-save-title">{t`Save “${q.name}”?`}</div>
+        <div class="mm-sheet-sub" id="mm-save-text">{t('It is not in My projects yet. Save it to keep it on this device and come back to it later.')}</div>
+        <Button variant="primary" block onClick={() => q.answer('save')}>{t('Save to My projects')}</Button>
+        <Button variant="ghost" block onClick={() => q.answer('discard')}>{t('Don’t save')}</Button>
+        <Button variant="ghost" block onClick={() => q.answer('stay')}>{t('Keep editing')}</Button>
       </div>
     </div>
   );

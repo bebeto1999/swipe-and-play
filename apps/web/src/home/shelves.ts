@@ -1,3 +1,4 @@
+import { t, tn } from '@sap/shared/i18n';
 import { HOUSE_HANDLE, holderName, recordScore, type GameRecord } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import type { HomeShelves } from './homeSource';
@@ -122,7 +123,7 @@ export function visibleShelves(view: ShelvesView, hidden: (entry: CatalogEntry) 
 }
 
 /** "640 plays" (a tile's line). */
-export const playsLine = (n: number): string => `${n.toLocaleString('en-US')} ${n === 1 ? 'play' : 'plays'}`;
+export const playsLine = (n: number): string => tn(n, '{n} play', '{n} plays');
 
 /** A crown's line: "Best 66 · @yacinee" ("a player" without a handle). */
-export const crownLine = (best: Pick<GameRecord, 'score' | 'holder' | 'mine'>): string => `Best ${recordScore(best.score ?? 0)} · ${holderName(best)}`;
+export const crownLine = (best: Pick<GameRecord, 'score' | 'holder' | 'mine'>): string => t`Best ${recordScore(best.score ?? 0)} · ${holderName(best)}`;

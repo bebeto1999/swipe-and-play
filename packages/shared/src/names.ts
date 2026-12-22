@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { foldText } from './fold';
 import { ALLOWED_NAMES } from './names-allow';
 import { BLOCKED_NAMES, COMPANY_CONTEXT_WORDS, GAME_CONTEXT_WORDS, type NameEntry, type NameKind } from './names-list';
@@ -66,7 +67,7 @@ export interface NameCheckOptions {
 }
 
 /** The plain words of the policy, for the creator-facing rules and the docs. */
-export const NAME_POLICY = 'How a game plays is free to borrow. Its name, characters, art, sounds and level layouts are not: give your game your own. Your lines may talk about other games; the names you give may not be theirs.';
+export const NAME_POLICY = t('How a game plays is free to borrow. Its name, characters, art, sounds and level layouts are not: give your game your own. Your lines may talk about other games; the names you give may not be theirs.');
 
 /** The words of a text as the check reads them. */
 export function nameWords(text: string): string[] {
@@ -192,16 +193,16 @@ interface Hit {
 }
 
 const WHAT: Readonly<Record<NameKind, (entry: NameEntry) => string>> = {
-  game: (e) => `a game by ${e.by ?? 'another studio'}`,
-  character: (e) => `a character from ${e.from ?? 'another game'}${e.by ? ` by ${e.by}` : ''}`,
-  studio: () => 'a game company',
+  game: (e) => t`a game by ${e.by ?? t('another studio')}`,
+  character: (e) => (e.by ? t`a character from ${e.from ?? t('another game')} by ${e.by}` : t`a character from ${e.from ?? t('another game')}`),
+  studio: () => t('a game company'),
 };
 
 /** The creator's line for a match: the listed name named, and what to do. */
 export function nameMessage(entry: NameEntry, shown: string = entry.name): string {
   const what = WHAT[entry.kind](entry);
-  const lead = nameWords(shown).join(' ') === nameWords(entry.name).join(' ') ? (entry.kind === 'character' ? `${entry.name} is ${what}` : `${entry.name} is the name of ${what}`) : `“${shown}” comes from ${entry.name}, ${what}`;
-  return `${lead}: pick your own name.`;
+  if (nameWords(shown).join(' ') !== nameWords(entry.name).join(' ')) return t`“${shown}” comes from ${entry.name}, ${what}: pick your own name.`;
+  return entry.kind === 'character' ? t`${entry.name} is ${what}: pick your own name.` : t`${entry.name} is the name of ${what}: pick your own name.`;
 }
 
 /** The listed names one text carries (the longest match where two overlap), each once. */

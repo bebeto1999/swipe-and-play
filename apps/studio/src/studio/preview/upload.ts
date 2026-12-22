@@ -9,6 +9,7 @@
  * edit list, media renamed `game`, `face-<n>`, `voice`), one file per named piece and `consent=yes` when it has a face
  * or a voice. A preview that does not go never stops the game: the card keeps the game's own preview.
  */
+import { t } from '@sap/shared/i18n';
 import { checkPreviewEdit, mimeBase, previewUploadPath, PREVIEW_UPLOAD_MAX_BYTES, type PreviewBand, type PreviewMediaInfo, type PreviewProblem } from '@sap/shared/preview';
 import type { PreviewRecord, MediaRef } from './keep';
 import { loadPreview, mediaBlob } from './keep';
@@ -96,7 +97,7 @@ export async function sendPreview(reviewId: string, token: string, upload: Previ
 }
 
 /** What the creator reads when the preview did not go with the game. */
-export const PREVIEW_NOT_SENT = 'Your preview did not send. Your game is fine: its card plays the usual preview. Publish again to try.';
+export const PREVIEW_NOT_SENT = t('Your preview did not send. Your game is fine: its card plays the usual preview. Publish again to try.');
 
 /**
  * After Publish's review was taken: sends the project's kept preview, when there is one and the flag is on.

@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useId, type MouseEvent } from 'react';
 import { SubBack } from '../shell/SubBack';
 import { ChevronRightIcon, PlusIcon, RemixIcon, UploadIcon } from '../feed/icons';
@@ -28,8 +29,8 @@ import { WeeklyChallenge } from './WeeklyChallenge';
  * to each of its games, next to a typical game, with one to three lines of plain advice.
  */
 export const ROOT_COPY = {
-  title: 'Make a game',
-  line: 'Start something new, or keep going on one of yours. Every game gets a quick check before it goes live.',
+  title: t('Make a game'),
+  line: t('Start something new, or keep going on one of yours. Every game gets a quick check before it goes live.'),
 } as const;
 
 /**
@@ -39,11 +40,11 @@ export const ROOT_COPY = {
  */
 export const STUDIO_URL = '/studio/';
 export const MAKER_COPY = {
-  title: 'Make your own',
-  entry: 'Open the game maker',
-  line: 'Build a game, play it, then publish it for everyone after a quick check.',
-  signIn: 'Sign in to make games',
-  guestLine: 'The game maker is for accounts, for players 13 and over.',
+  title: t('Make your own'),
+  entry: t('Open the game maker'),
+  line: t('Build a game, play it, then publish it for everyone after a quick check.'),
+  signIn: t('Sign in to make games'),
+  guestLine: t('The game maker is for accounts, for players 13 and over.'),
 } as const;
 
 export interface CreateRootProps {
@@ -89,7 +90,7 @@ export function CreateRoot({ backLabel, onBack, onSubmit, maker = 'guest', onSig
   const makerLineId = useId();
   return (
     <div className="create__screen">
-      {onBack ? <SubBack label={backLabel ?? 'Back'} onBack={onBack} name="Create" /> : null}
+      {onBack ? <SubBack label={backLabel ?? t('Back')} onBack={onBack} name={t('Create')} /> : null}
       <section className="create create--root" aria-labelledby={titleId} data-testid="create">
         <div className="create__body create__root">
           <div className="page-head create__head">
@@ -140,7 +141,7 @@ export function CreateRoot({ backLabel, onBack, onSubmit, maker = 'guest', onSig
                   const picture = pictureUrls(game)[0];
                   return (
                     <li key={game.id} className="create__remix-item">
-                      <a className="create__remix-tile" href={remixUrl(game.id)} data-testid="create-remix-game" data-game={game.id} aria-label={`Remix ${game.title}`}>
+                      <a className="create__remix-tile" href={remixUrl(game.id)} data-testid="create-remix-game" data-game={game.id} aria-label={t`Remix ${game.title}`}>
                         <span className="create__remix-picture" aria-hidden="true">
                           {picture ? <img src={picture} alt="" loading="lazy" decoding="async" /> : null}
                         </span>

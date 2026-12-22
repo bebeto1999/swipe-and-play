@@ -1,3 +1,4 @@
+import { language, locale as appLocale, t } from '@sap/shared/i18n';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
 
 /**
@@ -29,29 +30,39 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-the-app-in-french',
+    date: '2026-12-22',
+    title: t('The app now speaks French'),
+    lines: [
+      t('Swipe And Play opens in French on a phone set to French.'),
+      t('The game maker speaks French too. A game keeps the language its creator made it in.'),
+      t('You can change the language any time: Profile, Settings, Language.'),
+    ],
+  },
+  {
     id: '2026-12-22-sound-and-new-games',
     date: '2026-12-22',
-    title: 'Sound on, and new games first',
+    title: t('Sound on, and new games first'),
     lines: [
-      'Previews and stories now play with sound. The sound button on each one turns it off, and so does Settings.',
-      'New games from Swipe And Play now show first, on Home and in the feed.',
-      'You make games? Pick a song for your card, and add your own screenshot to each game in Create.',
+      t('Previews and stories now play with sound. The sound button on each one turns it off, and so does Settings.'),
+      t('New games from Swipe And Play now show first, on Home and in the feed.'),
+      t('You make games? Pick a song for your card, and add your own screenshot to each game in Create.'),
     ],
   },
   {
     id: '2026-12-22-skip-in-reach',
     date: '2026-12-22',
-    title: 'Skip is easier to reach',
-    lines: ['The Skip button moved from the top corner to the right edge, where your thumb reaches it.'],
+    title: t('Skip is easier to reach'),
+    lines: [t('The Skip button moved from the top corner to the right edge, where your thumb reaches it.')],
   },
   {
     id: '2026-12-22-drag-games',
     date: '2026-12-22',
-    title: 'Drag games stay put',
+    title: t('Drag games stay put'),
     lines: [
-      'In games you play by dragging, the feed now stays still. Drag up, down or anywhere: it all goes to the game.',
-      'To leave one of those games, tap Skip on the right edge.',
-      'Tap games work as before: swipe up for the next one.',
+      t('In games you play by dragging, the feed now stays still. Drag up, down or anywhere: it all goes to the game.'),
+      t('To leave one of those games, tap Skip on the right edge.'),
+      t('Tap games work as before: swipe up for the next one.'),
     ],
   },
 ];
@@ -124,5 +135,5 @@ export function setAppUpdates(next: readonly UpdateNote[] | undefined): void {
 export function updateDay(date: string): string {
   const day = new Date(`${date}T00:00:00Z`);
   if (Number.isNaN(day.getTime())) return date;
-  return day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return day.toLocaleDateString(language() === 'en' ? 'en-GB' : appLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }

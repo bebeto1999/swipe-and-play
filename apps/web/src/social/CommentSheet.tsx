@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { COMMENT_MAX, commentBodyProblem, formatCount } from '@sap/shared';
 import { CloseIcon, HeartIcon, MoreIcon } from '../feed/icons';
@@ -410,19 +411,19 @@ export function CommentSheet({ game, source, me, onClose, onChanged, now = () =>
                 </div>
               </div>
             ) : menu === row.id ? (
-              <div className="comment__menu" role="group" aria-label={`${COMMENT_COPY.more}: ${creatorLabel(row.handle)}`} data-testid="comment-menu">
+              <div className="comment__menu" role="group" aria-label={t`${COMMENT_COPY.more}: ${creatorLabel(row.handle)}`} data-testid="comment-menu">
                 {pinnable ? (
                   <button type="button" className="comment__act" data-testid={row.pinned ? 'comment-unpin' : 'comment-pin'} onClick={() => pin(row, !row.pinned)} autoFocus>
                     {row.pinned ? COMMENT_COPY.unpin : COMMENT_COPY.pin}
                   </button>
                 ) : null}
                 {mine ? null : (
-                  <button type="button" className="comment__act" data-testid="comment-report" aria-label={`${COMMENT_COPY.report} ${creatorLabel(row.handle)}’s comment`} onClick={() => (setMenu(null), setAsking({ id: row.id, what: 'report' }))} autoFocus={!pinnable}>
+                  <button type="button" className="comment__act" data-testid="comment-report" aria-label={t`${COMMENT_COPY.report} ${creatorLabel(row.handle)}’s comment`} onClick={() => (setMenu(null), setAsking({ id: row.id, what: 'report' }))} autoFocus={!pinnable}>
                     {COMMENT_COPY.report}
                   </button>
                 )}
                 {deletable ? (
-                  <button type="button" className="comment__act" data-testid="comment-delete" aria-label={`${COMMENT_COPY.delete} ${mine ? 'your' : `${creatorLabel(row.handle)}’s`} comment`} onClick={() => (setMenu(null), setAsking({ id: row.id, what: 'delete' }))} autoFocus={!pinnable && mine}>
+                  <button type="button" className="comment__act" data-testid="comment-delete" aria-label={mine ? t`${COMMENT_COPY.delete} your comment` : t`${COMMENT_COPY.delete} ${creatorLabel(row.handle)}’s comment`} onClick={() => (setMenu(null), setAsking({ id: row.id, what: 'delete' }))} autoFocus={!pinnable && mine}>
                     {COMMENT_COPY.delete}
                   </button>
                 ) : null}
@@ -433,7 +434,7 @@ export function CommentSheet({ game, source, me, onClose, onChanged, now = () =>
             ) : (
               <div className="comment__acts">
                 {social && canPost ? (
-                  <button type="button" className="comment__act" data-testid="comment-reply-to" aria-label={`${COMMENT_COPY.reply} to ${creatorLabel(row.handle)}`} onClick={() => reply(row)}>
+                  <button type="button" className="comment__act" data-testid="comment-reply-to" aria-label={t`${COMMENT_COPY.reply} to ${creatorLabel(row.handle)}`} onClick={() => reply(row)}>
                     {COMMENT_COPY.reply}
                   </button>
                 ) : null}
@@ -446,7 +447,7 @@ export function CommentSheet({ game, source, me, onClose, onChanged, now = () =>
                     {COMMENT_COPY.byCreator}
                   </span>
                 ) : null}
-                <button type="button" className="comment__act comment__more" data-testid="comment-more" aria-label={`${COMMENT_COPY.more}: ${creatorLabel(row.handle)}’s comment`} onClick={() => openMenu(row.id)}>
+                <button type="button" className="comment__act comment__more" data-testid="comment-more" aria-label={t`${COMMENT_COPY.more}: ${creatorLabel(row.handle)}’s comment`} onClick={() => openMenu(row.id)}>
                   <MoreIcon />
                 </button>
               </div>
@@ -466,7 +467,7 @@ export function CommentSheet({ game, source, me, onClose, onChanged, now = () =>
         {replies.length ? (
           <div className="comment__replies">
             {open ? (
-              <ol className="comments__list comments__list--replies" aria-label={`Replies to ${creatorLabel(row.handle)}`}>
+              <ol className="comments__list comments__list--replies" aria-label={t`Replies to ${creatorLabel(row.handle)}`}>
                 {replies.map((answer) => renderRow(answer))}
               </ol>
             ) : null}

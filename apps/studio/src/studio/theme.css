@@ -236,3 +236,11 @@ select option { background: var(--surface); }
 
 /* Afterglow: numbers line up. */
 .mm-progress, .mm-range .mm-row, .mm-pcard-meta, .mm-gsection-count, .mm-overlay-pill { font-variant-numeric: tabular-nums; }
+
+/* 2026-12-22: words that a narrow phone has no room for beside their icon (the play bar, in French). */
+@media (max-width: 389px) {
+  :lang(fr) .mm-wide-only { display: none; }
+  :lang(fr) .mm-grid-2 > .mm-btn { padding: 0 8px; font-size: 13px; }
+}
+/* Four choices in French: each as wide as its word. */
+:lang(fr) .mm-seg button:nth-last-child(n+4), :lang(fr) .mm-seg button:nth-last-child(n+4) ~ button { flex: 1 1 auto; padding: 0 4px; }

@@ -2,6 +2,8 @@
  * Assets: the built-in library (characters, props, sprites, sounds, effects) and the creator's own
  * imports. Pick a card, then "Drop … into the scene" makes the object(s) in the current scene.
  */
+import { t as tr, tn } from '@sap/shared/i18n';
+import { bothWords, named, sizeText } from '@/i18n/say';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren, JSX } from 'preact';
 import type { Asset, SceneObject, Vec3 } from '@sap/mminer/core/schema';
@@ -21,8 +23,8 @@ import { track } from '../metrics';
 
 type Tab = 'characters' | 'models' | 'sprites' | 'sounds' | 'effects' | 'imports';
 const TABS: Array<{ id: Tab; label: string }> = [
-  { id: 'characters', label: 'Characters' }, { id: 'models', label: 'Models' }, { id: 'sprites', label: 'Sprites' },
-  { id: 'sounds', label: 'Sounds' }, { id: 'effects', label: 'Effects' }, { id: 'imports', label: 'Imports' },
+  { id: 'characters', label: tr('Characters') }, { id: 'models', label: tr('Models') }, { id: 'sprites', label: tr('Sprites') },
+  { id: 'sounds', label: tr('Sounds') }, { id: 'effects', label: tr('Effects') }, { id: 'imports', label: tr('Imports') },
 ];
 
 type Pick =
@@ -58,22 +60,22 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
   const tab: Tab = TABS.some((t) => t.id === tabProp) ? (tabProp as Tab) : 'characters';
   const total = libraryCount() + p.assets.length;
   const q = query.trim().toLowerCase();
-  const match = (...texts: Array<string | undefined>) => !q || texts.some((t) => (t ?? '').toLowerCase().includes(q));
+  const match = (...texts: Array<string | undefined>) => !q || texts.some((t) => bothWords(t, 'library').toLowerCase().includes(q));
   const mine = (kinds: Asset['kind'][]) => p.assets.filter((a) => kinds.includes(a.kind) && match(a.name, a.kind));
 
   // ---- names for the CTA ----
   const pickName = (pk: Pick | null): string => {
     if (!pk) return '';
     switch (pk.type) {
-      case 'character': return LIBRARY.characters.find((c) => c.id === pk.id)?.name ?? '';
-      case 'model': return LIBRARY.models.find((m) => m.id === pk.id)?.name ?? '';
-      case 'sprite': return LIBRARY.sprites.find((x) => x.id === pk.id)?.name ?? '';
-      case 'sound': return LIBRARY.sounds.find((x) => x.id === pk.id)?.name ?? '';
-      case 'effect': return LIBRARY.effects.find((x) => x.id === pk.id)?.name ?? '';
+      case 'character': return named(LIBRARY.characters.find((c) => c.id === pk.id)?.name ?? '', 'library');
+      case 'model': return named(LIBRARY.models.find((m) => m.id === pk.id)?.name ?? '', 'library');
+      case 'sprite': return named(LIBRARY.sprites.find((x) => x.id === pk.id)?.name ?? '', 'library');
+      case 'sound': return named(LIBRARY.sounds.find((x) => x.id === pk.id)?.name ?? '', 'library');
+      case 'effect': return named(LIBRARY.effects.find((x) => x.id === pk.id)?.name ?? '', 'library');
       case 'asset': return p.assets.find((a) => a.id === pk.id)?.name ?? '';
-      case 'packImage': return PACK_IMAGES.find((x) => x.id === pk.id)?.name ?? '';
-      case 'packSprite': return PACK_SPRITES.find((x) => x.id === pk.id)?.name ?? '';
-      case 'packModel': return PACK_MODELS.find((x) => x.id === pk.id)?.name ?? '';
+      case 'packImage': return named(PACK_IMAGES.find((x) => x.id === pk.id)?.name ?? '', 'library');
+      case 'packSprite': return named(PACK_SPRITES.find((x) => x.id === pk.id)?.name ?? '', 'library');
+      case 'packModel': return named(PACK_MODELS.find((x) => x.id === pk.id)?.name ?? '', 'library');
     }
   };
   const pickedAsset = pick?.type === 'asset' ? p.assets.find((a) => a.id === pick.id) : undefined;
@@ -100,7 +102,7 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
     update((d) => { currentScene(d).objects.push(...objs); });
     select(objs[0].id);
     track('object_added', { kind: objs[0].kind, from: 'assets' });
-    showToast(`${name} is in the scene`);
+    showToast(tr`${name} is in the scene`);
     go('scene');
   };
 
@@ -109,7 +111,7 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
     update((draft) => { draft.assets.push(...d.newAssets); currentScene(draft).objects.push(...d.objects); });
     select(d.objects[0].id);
     track('object_added', { kind: d.objects[0].kind, from: 'pack' });
-    showToast(`${d.objects[0].name} is in the scene`);
+    showToast(tr`${d.objects[0].name} is in the scene`);
     go('scene');
   };
 
@@ -196,13 +198,13 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
             o.sound = { asset: a.id, volume: 0.8, loop: secs > 20, autoplay: secs > 20 };
             addObjects([o], o.name);
           } else {
-            showToast('This asset is used from the Inspector, not dropped into the scene');
+            showToast(tr('This asset is used from the Inspector, not dropped into the scene'));
           }
           break;
         }
       }
     } catch (e) {
-      showToast(`Could not add it: ${e instanceof Error ? e.message : String(e)}`, true);
+      showToast(tr`Could not add it: ${e instanceof Error ? e.message : String(e)}`, true);
     } finally { setBusy(false); }
   };
 
@@ -216,7 +218,7 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
     try {
       const assets = await importFiles(files, p.id, { warn: (t) => showToast(t, true) });
       if (assets.length) {
-        showToast(assets.length === 1 ? `Imported ${assets[0].name}` : `Imported ${assets.length} files`);
+        showToast(assets.length === 1 ? tr`Imported ${assets[0].name}` : tn(assets.length, 'Imported {n} file', 'Imported {n} files'));
         track('asset_imported', { n: assets.length });
         const plainImages = assets.filter((a) => a.kind === 'image');
         if (plainImages.length) setAskSheet((cur) => [...cur, ...plainImages]);
@@ -229,24 +231,24 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
   const remove = async (a: Asset) => {
     const used = assetUsage(p, a.id);
     const msg = used.length
-      ? `${a.name} is used by ${used.slice(0, 3).join(', ')}${used.length > 3 ? ` and ${used.length - 3} more` : ''}. Remove it anyway? Those objects lose it.`
-      : `Remove ${a.name}? The file is deleted from this phone.`;
+      ? tr`${a.name} is used by ${used.slice(0, 3).join(', ')}${used.length > 3 ? tr` and ${used.length - 3} more` : ''}. Remove it anyway? Those objects lose it.`
+      : tr`Remove ${a.name}? The file is deleted from this phone.`;
     if (!confirm(msg)) return;
     await deleteAsset(a);
     if (pick?.type === 'asset' && pick.id === a.id) setPick(null);
     setAskSheet((cur) => cur.filter((x) => x.id !== a.id));
-    showToast(`${a.name} removed`);
+    showToast(tr`${a.name} removed`);
   };
 
   // ---- previews ----
   const playSynth = (id: LibrarySound['id']) => { synth.unlock(); synth.synth(id, 0.9); };
   const playAsset = async (a: Asset) => {
     const url = await assetUrl(a);
-    if (!url) { showToast('That file is missing', true); return; }
+    if (!url) { showToast(tr('That file is missing'), true); return; }
     audioEl.current?.pause();
     const el = new Audio(url);
     audioEl.current = el;
-    el.play().catch(() => showToast('Could not play it', true));
+    el.play().catch(() => showToast(tr('Could not play it'), true));
   };
 
   // ---- face photo ----
@@ -255,18 +257,18 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
     if (cameraCheck.current) return;
     // Photos are for 16 and over: inside Swipe & Play the account's profile says so; on its own the studio asks.
     // The profile read retries a failing network (up to about 7 s), so the click says it is checking.
-    if (accountsOn()) showToast('Checking your account…');
+    if (accountsOn()) showToast(tr('Checking your account…'));
     cameraCheck.current = true;
     const access = cameraAccess(await currentAccount().catch((): Account => ({ kind: 'account', id: '', band: null })).finally(() => { cameraCheck.current = false; }));
     if (access === 'guest' || access === 'teen' || access === 'unknown') { showToast(CAMERA_REFUSALS[access], true); return; }
-    if (access === 'ask' && !confirm('This is for ages 16 and over. Are you 16 or older?')) return;
-    if (!navigator.mediaDevices?.getUserMedia) { showToast('No camera here. Open the studio over https or on your phone.', true); return; }
+    if (access === 'ask' && !confirm(tr('This is for ages 16 and over. Are you 16 or older?'))) return;
+    if (!navigator.mediaDevices?.getUserMedia) { showToast(tr('No camera here. Open the studio over https or on your phone.'), true); return; }
     setCamera(true);
   };
   const onPhoto = async (blob: Blob | null, reason?: string) => {
     setCamera(false);
     if (!blob) {
-      showToast(reason === 'denied' ? 'Camera not allowed. Allow it in the browser settings and try again.' : reason === 'cancel' ? 'No photo taken' : 'The camera did not give a photo.', reason !== 'cancel');
+      showToast(reason === 'denied' ? tr('Camera not allowed. Allow it in the browser settings and try again.') : reason === 'cancel' ? tr('No photo taken') : tr('The camera did not give a photo.'), reason !== 'cancel');
       return;
     }
     try {
@@ -274,12 +276,12 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
       const sel = selected.value;
       if (sel?.kind === 'character') {
         updateObject(sel.id, (x) => { if (x.character) x.character.face = asset.id; });
-        showToast(`Your face is on ${sel.name}`);
+        showToast(tr`Your face is on ${sel.name}`);
       } else {
-        showToast('Pick a character in the Inspector › Look › Face photo');
+        showToast(tr('Pick a character in the Inspector › Look › Face photo'));
       }
       track('face_photo');
-    } catch { showToast('Could not save the photo', true); }
+    } catch { showToast(tr('Could not save the photo'), true); }
   };
 
   const toggle = (pk: Pick) => setPick(samePick(pick, pk) ? null : pk);
@@ -293,15 +295,15 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
 
   return (
     <>
-      <TopBar title="Assets" subtitle="Library and your imports"
+      <TopBar title={tr('Assets')} subtitle={tr('Library and your imports')}
         right={<>
-          <Button variant="ghost" size="sm" icon="import" onClick={() => fileInput.current?.click()} disabled={busy}>{busy ? 'Working…' : 'Import'}</Button>
+          <Button variant="ghost" size="sm" icon="import" onClick={() => fileInput.current?.click()} disabled={busy}>{busy ? tr('Working…') : tr('Import')}</Button>
           <input ref={fileInput} type="file" multiple accept="image/*,audio/*,.glb,.gltf,.json,model/gltf-binary,model/gltf+json" style={{ display: 'none' }} onChange={() => void onFiles()} />
         </>} />
       <label style={{ flex: 'none', margin: '10px 16px 0', display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 12px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--line-2)' }}>
         <span style={{ color: 'var(--muted)', display: 'inline-flex' }}><Icon.search size={18} /></span>
-        <input value={query} placeholder={`Search ${total.toLocaleString()} assets`} onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', padding: 0, minHeight: 0, height: '100%' }} />
-        {query ? <button aria-label="Clear search" onClick={() => setQuery('')} style={{ color: 'var(--muted)', display: 'inline-flex' }}><Icon.close size={16} /></button> : null}
+        <input value={query} placeholder={tr`Search ${total.toLocaleString()} assets`} onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', padding: 0, minHeight: 0, height: '100%' }} />
+        {query ? <button aria-label={tr('Clear search')} onClick={() => setQuery('')} style={{ color: 'var(--muted)', display: 'inline-flex' }}><Icon.close size={16} /></button> : null}
       </label>
       <div class="mm-chips" style={{ flex: 'none', padding: '10px 16px 0' }}>
         {TABS.map((t) => (
@@ -314,42 +316,42 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
       <div class="mm-body">
         {tab === 'characters' ? (
           <>
-            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>Rigged, with animation sets</Label><span class="mm-hint">Any outfit, any colour</span></div>
+            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{tr('Rigged, with animation sets')}</Label><span class="mm-hint">{tr('Any outfit, any colour')}</span></div>
             <div class="mm-grid-2" style={{ gap: 10 }}>
               {LIBRARY.characters.filter((c) => match(c.name, c.set, c.blurb)).map((c) => <CharacterCard key={c.id} c={c} on={samePick(pick, { type: 'character', id: c.id })} onClick={() => toggle({ type: 'character', id: c.id })} />)}
             </div>
             <div class="mm-card" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <div class="grow"><div style={{ fontWeight: 600 }}>Your face on a character</div><div class="mm-small mm-muted">Take a photo, mMiner fits it to any character. 16+ only.</div></div>
-              <Button variant="ghost" size="sm" icon="cameraPhoto" onClick={() => void startCamera()}>Camera</Button>
+              <div class="grow"><div style={{ fontWeight: 600 }}>{tr('Your face on a character')}</div><div class="mm-small mm-muted">{tr('Take a photo, mMiner fits it to any character. 16+ only.')}</div></div>
+              <Button variant="ghost" size="sm" icon="cameraPhoto" onClick={() => void startCamera()}>{tr('Camera')}</Button>
             </div>
-            {p.assets.some((a) => a.meta.face) ? <div class="mm-hint">Face photos are in Imports. Put one on a character in the Inspector › Look › Face photo.</div> : null}
-            <div class="mm-hint" style={{ lineHeight: 1.4 }}>Models are compressed glTF. The size shown is what it adds to your export.</div>
+            {p.assets.some((a) => a.meta.face) ? <div class="mm-hint">{tr('Face photos are in Imports. Put one on a character in the Inspector › Look › Face photo.')}</div> : null}
+            <div class="mm-hint" style={{ lineHeight: 1.4 }}>{tr('Models are compressed glTF. The size shown is what it adds to your export.')}</div>
           </>
         ) : null}
 
         {tab === 'models' ? (
           <>
-            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>Made with AI, textured 3D</Label><span class="mm-hint">glTF, sized for phones</span></div>
+            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{tr('Made with AI, textured 3D')}</Label><span class="mm-hint">{tr('glTF, sized for phones')}</span></div>
             <div class="mm-grid-2" style={{ gap: 10 }}>
               {PACK_MODELS.filter((m) => match(m.name, m.set, m.animated ? 'animated rigged' : '')).map((m) => <PackModelCard key={m.id} m={m} on={samePick(pick, { type: 'packModel', id: m.id })} onClick={() => toggle({ type: 'packModel', id: m.id })} />)}
             </div>
-            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>Props, built from shapes</Label><span class="mm-hint">0 MB each</span></div>
+            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{tr('Props, built from shapes')}</Label><span class="mm-hint">{tr('0 MB each')}</span></div>
             <div class="mm-grid-2" style={{ gap: 10 }}>
               {LIBRARY.models.filter((m) => match(m.name, m.set, m.blurb)).map((m) => <PropCard key={m.id} m={m} on={samePick(pick, { type: 'model', id: m.id })} onClick={() => toggle({ type: 'model', id: m.id })} />)}
             </div>
-            <Label>Your models</Label>
-            {importedModels.length === 0 ? <div class="mm-hint">No glTF yet. Import a .glb and it shows here (without Draco compression).</div> : (
+            <Label>{tr('Your models')}</Label>
+            {importedModels.length === 0 ? <div class="mm-hint">{tr('No glTF yet. Import a .glb and it shows here (without Draco compression).')}</div> : (
               <div class="mm-grid-2" style={{ gap: 10 }}>
                 {importedModels.map((a) => <AssetCard key={a.id} a={a} on={samePick(pick, { type: 'asset', id: a.id })} onClick={() => toggle({ type: 'asset', id: a.id })} />)}
               </div>
             )}
-            <div class="mm-hint" style={{ lineHeight: 1.4 }}>Models are compressed glTF. The size shown is what it adds to your export.</div>
+            <div class="mm-hint" style={{ lineHeight: 1.4 }}>{tr('Models are compressed glTF. The size shown is what it adds to your export.')}</div>
           </>
         ) : null}
 
         {tab === 'sprites' ? (
           <>
-            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>Animated sprites</Label><span class="mm-hint">play("run") switches clips</span></div>
+            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{tr('Animated sprites')}</Label><span class="mm-hint">{tr('play("run") switches clips')}</span></div>
             <div class="mm-grid-3">
               {PACK_SPRITES.filter((x) => match(x.name, x.set, x.blurb, 'animated')).map((x) => <PackSpriteCard key={x.id} sp={x} on={samePick(pick, { type: 'packSprite', id: x.id })} onClick={() => toggle({ type: 'packSprite', id: x.id })} />)}
             </div>
@@ -358,19 +360,19 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
               if (!items.length) return null;
               return (
                 <div key={set} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{set}</Label><span class="mm-hint">{items.length} · WebP</span></div>
+                  <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{set}</Label><span class="mm-hint">{tr`${items.length} · WebP`}</span></div>
                   <div class={set === 'Backgrounds' ? 'mm-grid-3' : 'mm-grid-4'} style={{ gap: 8 }}>
                     {items.map((x) => <PackImageCard key={x.id} im={x} on={samePick(pick, { type: 'packImage', id: x.id })} onClick={() => toggle({ type: 'packImage', id: x.id })} />)}
                   </div>
                 </div>
               );
             })}
-            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>Drawn sprites</Label><span class="mm-hint">a small PNG once used</span></div>
+            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{tr('Drawn sprites')}</Label><span class="mm-hint">{tr('a small PNG once used')}</span></div>
             <div class="mm-grid-3">
               {LIBRARY.sprites.filter((x) => match(x.name, x.set)).map((x) => <SpriteCard key={x.id} sp={x} on={samePick(pick, { type: 'sprite', id: x.id })} onClick={() => toggle({ type: 'sprite', id: x.id })} />)}
             </div>
-            <Label>Your images and sheets</Label>
-            {importedImages.length === 0 ? <div class="mm-hint">Import a PNG, JPG or WebP. Name a sheet like hero_8x1.png and mMiner reads the grid.</div> : (
+            <Label>{tr('Your images and sheets')}</Label>
+            {importedImages.length === 0 ? <div class="mm-hint">{tr('Import a PNG, JPG or WebP. Name a sheet like hero_8x1.png and mMiner reads the grid.')}</div> : (
               <div class="mm-grid-3">
                 {importedImages.map((a) => <AssetCard key={a.id} a={a} compact on={samePick(pick, { type: 'asset', id: a.id })} onClick={() => toggle({ type: 'asset', id: a.id })} />)}
               </div>
@@ -380,31 +382,31 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
 
         {tab === 'sounds' ? (
           <>
-            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>Built-in sounds</Label><span class="mm-hint">made by code, 0 MB</span></div>
+            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{tr('Built-in sounds')}</Label><span class="mm-hint">{tr('made by code, 0 MB')}</span></div>
             <div class="mm-card" style={{ gap: 2, padding: '4px 4px' }}>
               {LIBRARY.sounds.filter((x) => match(x.name, x.blurb)).map((x) => {
                 const on = samePick(pick, { type: 'sound', id: x.id });
                 return (
                   <div key={x.id} class={`mm-list-row${on ? ' is-on' : ''}`} style={{ paddingLeft: 4, paddingRight: 4, gap: 6 }}>
-                    <IconButton icon="play" label={`Play ${x.name}`} variant="surface" size={16} onClick={() => playSynth(x.id)} />
+                    <IconButton icon="play" label={tr`Play ${named(x.name, 'library')}`} variant="surface" size={16} onClick={() => playSynth(x.id)} />
                     <button onClick={() => toggle({ type: 'sound', id: x.id })} style={{ flex: 1, minWidth: 0, textAlign: 'left', minHeight: 44, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1 }}>
-                      <span style={{ fontWeight: 600 }}>{x.name}</span><span class="mm-small mm-muted">{x.blurb}</span>
+                      <span style={{ fontWeight: 600 }}>{named(x.name, 'library')}</span><span class="mm-small mm-muted">{named(x.blurb, 'library')}</span>
                     </button>
                     {on ? <span style={{ color: 'var(--primary)', display: 'inline-flex' }}><Icon.check size={16} /></span> : null}
                   </div>
                 );
               })}
             </div>
-            <Label>Your sounds</Label>
-            {importedAudio.length === 0 ? <div class="mm-hint">Import an MP3, OGG, WAV or M4A to use your own.</div> : (
+            <Label>{tr('Your sounds')}</Label>
+            {importedAudio.length === 0 ? <div class="mm-hint">{tr('Import an MP3, OGG, WAV or M4A to use your own.')}</div> : (
               <div class="mm-card" style={{ gap: 2, padding: '4px 4px' }}>
                 {importedAudio.map((a) => {
                   const on = samePick(pick, { type: 'asset', id: a.id });
                   return (
                     <div key={a.id} class={`mm-list-row${on ? ' is-on' : ''}`} style={{ paddingLeft: 4, paddingRight: 4, gap: 6 }}>
-                      <IconButton icon="play" label={`Play ${a.name}`} variant="surface" size={16} onClick={() => void playAsset(a)} />
+                      <IconButton icon="play" label={tr`Play ${a.name}`} variant="surface" size={16} onClick={() => void playAsset(a)} />
                       <button onClick={() => toggle({ type: 'asset', id: a.id })} style={{ flex: 1, minWidth: 0, textAlign: 'left', minHeight: 44, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 1 }}>
-                        <span style={{ fontWeight: 600 }}>{a.name}</span><span class="mm-small mm-muted">{a.meta.seconds ? `${a.meta.seconds} s · ` : ''}{formatBytes(a.bytes)}</span>
+                        <span style={{ fontWeight: 600 }}>{a.name}</span><span class="mm-small mm-muted">{a.meta.seconds ? `${a.meta.seconds} s · ` : ''}{sizeText(formatBytes(a.bytes))}</span>
                       </button>
                       {on ? <span style={{ color: 'var(--primary)', display: 'inline-flex' }}><Icon.check size={16} /></span> : null}
                     </div>
@@ -417,20 +419,20 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
 
         {tab === 'effects' ? (
           <>
-            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>Particle effects</Label><span class="mm-hint">tune them in the Inspector</span></div>
+            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{tr('Particle effects')}</Label><span class="mm-hint">{tr('tune them in the Inspector')}</span></div>
             <div class="mm-grid-2" style={{ gap: 10 }}>
               {LIBRARY.effects.filter((x) => match(x.name, x.blurb)).map((x) => <EffectCard key={x.id} e={x} on={samePick(pick, { type: 'effect', id: x.id })} onClick={() => toggle({ type: 'effect', id: x.id })} />)}
             </div>
-            <div class="mm-hint">Trail, sparkle and smoke run all the time; burst and confetti fire from a rule ("effect › burst").</div>
+            <div class="mm-hint">{tr('Trail, sparkle and smoke run all the time; burst and confetti fire from a rule ("effect › burst").')}</div>
           </>
         ) : null}
 
         {tab === 'imports' ? (
           <>
             {askSheet.map((a) => <SheetQuestion key={a.id} a={a} onDone={() => setAskSheet((cur) => cur.filter((x) => x.id !== a.id))} />)}
-            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>Your imports</Label><span class="mm-hint">{formatBytes(imports.reduce((n, a) => n + a.bytes, 0))} in your export</span></div>
+            <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{tr('Your imports')}</Label><span class="mm-hint">{tr`${sizeText(formatBytes(imports.reduce((n, a) => n + a.bytes, 0)))} in your export`}</span></div>
             {imports.length === 0 ? (
-              <Empty><Icon.import size={28} /><div>Nothing imported yet. Images, audio and .glb models from this phone end up here.</div><Button variant="ghost" size="sm" icon="import" onClick={() => fileInput.current?.click()}>Import a file</Button></Empty>
+              <Empty><Icon.import size={28} /><div>{tr('Nothing imported yet. Images, audio and .glb models from this phone end up here.')}</div><Button variant="ghost" size="sm" icon="import" onClick={() => fileInput.current?.click()}>{tr('Import a file')}</Button></Empty>
             ) : (
               <div class="mm-card" style={{ gap: 2, padding: '4px 4px' }}>
                 {imports.map((a) => <ImportRow key={a.id} a={a} on={samePick(pick, { type: 'asset', id: a.id })} onClick={() => toggle({ type: 'asset', id: a.id })} onPlay={a.kind === 'audio' ? () => void playAsset(a) : undefined} onRemove={() => void remove(a)} />)}
@@ -438,20 +440,20 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
             )}
             {fromLibrary.length > 0 ? (
               <>
-                <Label>From the library</Label>
+                <Label>{tr('From the library')}</Label>
                 <div class="mm-card" style={{ gap: 2, padding: '4px 4px' }}>
                   {fromLibrary.map((a) => <ImportRow key={a.id} a={a} on={samePick(pick, { type: 'asset', id: a.id })} onClick={() => toggle({ type: 'asset', id: a.id })} onRemove={() => void remove(a)} />)}
                 </div>
               </>
             ) : null}
-            <div class="mm-hint" style={{ lineHeight: 1.4 }}>Files stay on this phone. Export bundles only what the scenes use.</div>
+            <div class="mm-hint" style={{ lineHeight: 1.4 }}>{tr('Files stay on this phone. Export bundles only what the scenes use.')}</div>
           </>
         ) : null}
       </div>
 
       {canDrop ? (
         <div style={{ flex: 'none', padding: '0 16px 12px' }}>
-          <Button variant="primary" size="lg" block disabled={busy} onClick={() => void drop()}>{busy ? 'Working…' : `Drop "${pickName(pick)}" into the scene`}</Button>
+          <Button variant="primary" size="lg" block disabled={busy} onClick={() => void drop()}>{busy ? tr('Working…') : tr`Drop "${pickName(pick)}" into the scene`}</Button>
         </div>
       ) : null}
 
@@ -477,12 +479,12 @@ function CharacterCard({ c, on, onClick }: { c: LibraryCharacter; on: boolean; o
         <div style={{ position: 'absolute', left: '50%', top: 22, width: 22, height: 22, marginLeft: -11, borderRadius: '50%', background: c.colors.skin }} />
         <div style={{ position: 'absolute', left: '50%', top: 46, width: 34, height: 40, marginLeft: -17, borderRadius: 10, background: c.colors.shirt }} />
         <div style={{ position: 'absolute', left: '50%', top: 84, width: 30, height: 26, marginLeft: -15, borderRadius: 6, background: c.colors.pants }} />
-        <span style={{ position: 'absolute', left: 8, top: 8, padding: '3px 7px', borderRadius: 999, background: 'rgba(14,10,20,0.82)', fontSize: 10, fontWeight: 600 }}>{c.animations} animations</span>
+        <span style={{ position: 'absolute', left: 8, top: 8, padding: '3px 7px', borderRadius: 999, background: 'rgba(14,10,20,0.82)', fontSize: 10, fontWeight: 600 }}>{tn(c.animations, '{n} animation', '{n} animations')}</span>
         {on ? <span style={{ position: 'absolute', right: 8, top: 8, width: 22, height: 22, borderRadius: 11, background: 'var(--primary)', color: 'var(--on-primary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon.check size={14} /></span> : null}
       </div>
       <div style={{ padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <span style={{ fontWeight: 600 }}>{c.name}</span>
-        <span class="mm-small mm-muted">{c.set} · built in</span>
+        <span style={{ fontWeight: 600 }}>{named(c.name, 'library')}</span>
+        <span class="mm-small mm-muted">{tr`${named(c.set, 'library')} · built in`}</span>
       </div>
     </CardShell>
   );
@@ -525,12 +527,12 @@ function PropThumb({ m }: { m: LibraryModel }) {
     <svg viewBox={`${vx} ${vy} ${vw} ${vh}`} width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
       <line x1={vx} x2={vx + vw} y1={0} y2={0} stroke="rgba(255,255,255,0.18)" stroke-width={0.03} />
       {parts.map((pt, i) => {
-        const tr = `translate(${pt.x} ${-pt.y}) rotate(${pt.rot})`;
-        if (pt.kind === 'glow') return <circle key={i} cx={0} cy={0} r={pt.w / 2} fill={pt.color} opacity={pt.opacity} transform={tr} />;
-        if (pt.kind === 'ellipse') return <ellipse key={i} cx={0} cy={0} rx={pt.w / 2} ry={pt.h / 2} fill={pt.color} opacity={pt.opacity} transform={tr} />;
-        if (pt.kind === 'ring') return <ellipse key={i} cx={0} cy={0} rx={pt.w / 2 - (pt.stroke ?? 0.1) / 2} ry={pt.h / 2 - (pt.stroke ?? 0.1) / 2} fill="none" stroke={pt.color} stroke-width={pt.stroke} opacity={pt.opacity} transform={tr} />;
-        if (pt.kind === 'tri') return <polygon key={i} points={`${-pt.w / 2},${pt.h / 2} ${pt.w / 2},${pt.h / 2} 0,${-pt.h / 2}`} fill={pt.color} opacity={pt.opacity} transform={tr} />;
-        return <rect key={i} x={-pt.w / 2} y={-pt.h / 2} width={pt.w} height={pt.h} rx={Math.min(pt.w, pt.h) * 0.12} fill={pt.color} opacity={pt.opacity} transform={tr} />;
+        const move = `translate(${pt.x} ${-pt.y}) rotate(${pt.rot})`;
+        if (pt.kind === 'glow') return <circle key={i} cx={0} cy={0} r={pt.w / 2} fill={pt.color} opacity={pt.opacity} transform={move} />;
+        if (pt.kind === 'ellipse') return <ellipse key={i} cx={0} cy={0} rx={pt.w / 2} ry={pt.h / 2} fill={pt.color} opacity={pt.opacity} transform={move} />;
+        if (pt.kind === 'ring') return <ellipse key={i} cx={0} cy={0} rx={pt.w / 2 - (pt.stroke ?? 0.1) / 2} ry={pt.h / 2 - (pt.stroke ?? 0.1) / 2} fill="none" stroke={pt.color} stroke-width={pt.stroke} opacity={pt.opacity} transform={move} />;
+        if (pt.kind === 'tri') return <polygon key={i} points={`${-pt.w / 2},${pt.h / 2} ${pt.w / 2},${pt.h / 2} 0,${-pt.h / 2}`} fill={pt.color} opacity={pt.opacity} transform={move} />;
+        return <rect key={i} x={-pt.w / 2} y={-pt.h / 2} width={pt.w} height={pt.h} rx={Math.min(pt.w, pt.h) * 0.12} fill={pt.color} opacity={pt.opacity} transform={move} />;
       })}
     </svg>
   );
@@ -544,8 +546,8 @@ function PropCard({ m, on, onClick }: { m: LibraryModel; on: boolean; onClick: (
         {on ? <span style={{ position: 'absolute', right: 8, top: 8, width: 22, height: 22, borderRadius: 11, background: 'var(--primary)', color: 'var(--on-primary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon.check size={14} /></span> : null}
       </div>
       <div style={{ padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <span style={{ fontWeight: 600 }}>{m.name}</span>
-        <span class="mm-small mm-muted">{m.set} · 0 MB · built in</span>
+        <span style={{ fontWeight: 600 }}>{named(m.name, 'library')}</span>
+        <span class="mm-small mm-muted">{tr`${named(m.set, 'library')} · 0 MB · built in`}</span>
       </div>
     </CardShell>
   );
@@ -567,8 +569,8 @@ function SpriteCard({ sp, on, onClick }: { sp: LibrarySprite; on: boolean; onCli
         {on ? <span style={{ position: 'absolute', right: 6, top: 6, width: 20, height: 20, borderRadius: 10, background: 'var(--primary)', color: 'var(--on-primary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon.check size={12} /></span> : null}
       </div>
       <div style={{ padding: '6px 8px', display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <span style={{ fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sp.name}</span>
-        <span class="mm-small mm-muted">{sp.set}</span>
+        <span style={{ fontWeight: 600, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{named(sp.name, 'library')}</span>
+        <span class="mm-small mm-muted">{named(sp.set, 'library')}</span>
       </div>
     </CardShell>
   );
@@ -583,8 +585,8 @@ function EffectCard({ e, on, onClick }: { e: LibraryEffect; on: boolean; onClick
         {on ? <span style={{ position: 'absolute', right: 8, top: 8, width: 22, height: 22, borderRadius: 11, background: 'var(--primary)', color: 'var(--on-primary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon.check size={14} /></span> : null}
       </div>
       <div style={{ padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <span style={{ fontWeight: 600 }}>{e.name}</span>
-        <span class="mm-small mm-muted" style={{ whiteSpace: 'normal' }}>{e.blurb}</span>
+        <span style={{ fontWeight: 600 }}>{named(e.name, 'library')}</span>
+        <span class="mm-small mm-muted" style={{ whiteSpace: 'normal' }}>{named(e.blurb, 'library')}</span>
       </div>
     </CardShell>
   );
@@ -611,13 +613,13 @@ function AssetThumb({ a, size = 40 }: { a: Asset; size?: number }) {
 
 function assetLine(a: Asset): string {
   const parts: string[] = [];
-  if (a.kind === 'spritesheet') parts.push(`sheet ${a.meta.cols ?? '?'}×${a.meta.rows ?? 1}`);
-  else if (a.kind === 'image') parts.push(a.meta.width && a.meta.height ? `${a.meta.width}×${a.meta.height}` : 'image');
-  else if (a.kind === 'audio') parts.push(a.meta.seconds ? `${a.meta.seconds} s` : 'audio');
+  if (a.kind === 'spritesheet') parts.push(tr`sheet ${a.meta.cols ?? '?'}×${a.meta.rows ?? 1}`);
+  else if (a.kind === 'image') parts.push(a.meta.width && a.meta.height ? `${a.meta.width}×${a.meta.height}` : named('image', 'kind'));
+  else if (a.kind === 'audio') parts.push(a.meta.seconds ? `${a.meta.seconds} s` : named('audio', 'kind'));
   else if (a.kind === 'model') parts.push(describeModelMeta(a.meta) || 'glTF');
-  else parts.push(a.kind);
-  parts.push(formatBytes(a.bytes));
-  if (a.meta.downscaledFrom) parts.push('resized');
+  else parts.push(named(a.kind, 'kind'));
+  parts.push(sizeText(formatBytes(a.bytes)));
+  if (a.meta.downscaledFrom) parts.push(tr('resized'));
   return parts.join(' · ');
 }
 
@@ -627,7 +629,7 @@ function AssetCard({ a, on, onClick, compact }: { a: Asset; on: boolean; onClick
       <div style={{ height: compact ? 84 : 96, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', background: 'var(--surface-2)' }}>
         <AssetThumb a={a} size={compact ? 64 : 72} />
         {on ? <span style={{ position: 'absolute', right: 6, top: 6, width: 20, height: 20, borderRadius: 10, background: 'var(--primary)', color: 'var(--on-primary)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon.check size={12} /></span> : null}
-        {a.meta.draco ? <span style={{ position: 'absolute', left: 6, top: 6, padding: '2px 6px', borderRadius: 999, background: 'rgba(14,10,20,0.82)', fontSize: 10, fontWeight: 600 }}>Draco</span> : null}
+        {a.meta.draco ? <span style={{ position: 'absolute', left: 6, top: 6, padding: '2px 6px', borderRadius: 999, background: 'rgba(14,10,20,0.82)', fontSize: 10, fontWeight: 600 }}>{tr('Draco')}</span> : null}
       </div>
       <div style={{ padding: compact ? '6px 8px' : '8px 10px', display: 'flex', flexDirection: 'column', gap: 1 }}>
         <span style={{ fontWeight: 600, fontSize: compact ? 12 : 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</span>
@@ -644,11 +646,11 @@ function ImportRow({ a, on, onClick, onPlay, onRemove }: { a: Asset; on: boolean
         <AssetThumb a={a} />
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
           <span style={{ fontWeight: on ? 600 : 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.name}</span>
-          <span class="mm-small mm-muted" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.kind === 'spritesheet' ? 'sprite sheet' : a.kind} · {assetLine(a)}</span>
+          <span class="mm-small mm-muted" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.kind === 'spritesheet' ? tr('sprite sheet') : a.kind} · {assetLine(a)}</span>
         </span>
       </button>
-      {onPlay ? <IconButton icon="play" label={`Play ${a.name}`} size={16} onClick={onPlay} /> : null}
-      <IconButton icon="trash" label={`Remove ${a.name}`} size={16} onClick={onRemove} />
+      {onPlay ? <IconButton icon="play" label={tr`Play ${a.name}`} size={16} onClick={onPlay} /> : null}
+      <IconButton icon="trash" label={tr`Remove ${a.name}`} size={16} onClick={onRemove} />
     </div>
   );
 }
@@ -663,12 +665,12 @@ function SheetQuestion({ a, onDone }: { a: Asset; onDone: () => void }) {
     <div class="mm-card is-accent mm-fade-in" style={{ gap: 8 }}>
       <div class="mm-row">
         <AssetThumb a={a} size={36} />
-        <div class="grow"><div style={{ fontWeight: 600 }}>Is "{a.name}" a sprite sheet?</div><div class="mm-small mm-muted">{w && h ? `${w}×${h} px. ` : ''}A sheet holds the frames of one animation side by side.</div></div>
+        <div class="grow"><div style={{ fontWeight: 600 }}>{tr`Is "${a.name}" a sprite sheet?`}</div><div class="mm-small mm-muted">{tr`${w && h ? `${w}×${h} px. ` : ''}A sheet holds the frames of one animation side by side.`}</div></div>
       </div>
       <div class="mm-row">
-        <label class="mm-field-inline" style={{ flex: 1, gap: 8 }}><span style={{ width: 'auto', whiteSpace: 'nowrap' }}>Frames across</span><input type="number" inputMode="numeric" min={2} max={64} step={1} value={cols} onInput={(e) => { const v = parseInt((e.currentTarget as HTMLInputElement).value, 10); if (Number.isFinite(v)) setCols(v); }} /></label>
-        <Button variant="primary" size="sm" onClick={() => { markAsSpriteSheet(a, Math.max(2, cols), 1); showToast(`${a.name} is a sheet of ${Math.max(2, cols)} frames`); onDone(); }}>Yes, {Math.max(2, cols)} frames</Button>
-        <Button variant="ghost" size="sm" onClick={onDone}>No</Button>
+        <label class="mm-field-inline" style={{ flex: 1, gap: 8 }}><span style={{ width: 'auto', whiteSpace: 'nowrap' }}>{tr('Frames across')}</span><input type="number" inputMode="numeric" min={2} max={64} step={1} value={cols} onInput={(e) => { const v = parseInt((e.currentTarget as HTMLInputElement).value, 10); if (Number.isFinite(v)) setCols(v); }} /></label>
+        <Button variant="primary" size="sm" onClick={() => { markAsSpriteSheet(a, Math.max(2, cols), 1); showToast(tr`${a.name} is a sheet of ${Math.max(2, cols)} frames`); onDone(); }}>{tr`Yes, ${Math.max(2, cols)} frames`}</Button>
+        <Button variant="ghost" size="sm" onClick={onDone}>{tr('No')}</Button>
       </div>
     </div>
   );
@@ -711,17 +713,17 @@ function FaceCamera({ onDone }: { onDone: (blob: Blob | null, reason?: string) =
   };
   return (
     <div style={{ position: 'absolute', inset: 0, zIndex: 40, background: 'var(--bg)', display: 'flex', flexDirection: 'column' }}>
-      <TopBar title="Your face" subtitle="Look at the camera, fill the circle" left={<IconButton icon="close" label="Cancel" onClick={() => onDone(null, 'cancel')} />} />
+      <TopBar title={tr('Your face')} subtitle={tr('Look at the camera, fill the circle')} left={<IconButton icon="close" label={tr('Cancel')} onClick={() => onDone(null, 'cancel')} />} />
       <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
         <div style={{ position: 'relative', width: 'min(80vw, 340px)', aspectRatio: '1 / 1', borderRadius: 24, overflow: 'hidden', background: '#000' }}>
           <video ref={video} playsInline muted autoPlay style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />
           <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', boxShadow: '0 0 0 999px rgba(20,22,27,0.55)', border: '2px solid var(--primary)' }} />
-          {!ready ? <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)' }}>Starting the camera…</div> : null}
+          {!ready ? <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)' }}>{tr('Starting the camera…')}</div> : null}
         </div>
       </div>
       <div style={{ flex: 'none', padding: '0 16px 20px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <Button variant="primary" size="lg" block icon="cameraPhoto" disabled={!ready} onClick={snap}>Take photo</Button>
-        <div class="mm-hint" style={{ textAlign: 'center' }}>The photo stays on this phone, inside your game. 16+ only.</div>
+        <Button variant="primary" size="lg" block icon="cameraPhoto" disabled={!ready} onClick={snap}>{tr('Take photo')}</Button>
+        <div class="mm-hint" style={{ textAlign: 'center' }}>{tr('The photo stays on this phone, inside your game. 16+ only.')}</div>
       </div>
     </div>
   );
@@ -734,11 +736,11 @@ function PackModelCard({ m, on, onClick }: { m: PackModel; on: boolean; onClick:
     <CardShell on={on} onClick={onClick}>
       <div style={{ position: 'relative', height: 104, background: 'var(--surface-2)' }}>
         <img src={packUrl(m.thumb)} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
-        {m.animated ? <span class="mm-small" style={{ position: 'absolute', top: 6, left: 6, padding: '2px 6px', borderRadius: 6, background: 'var(--primary)', color: 'var(--bg)', fontWeight: 600 }}>Animated</span> : null}
+        {m.animated ? <span class="mm-small" style={{ position: 'absolute', top: 6, left: 6, padding: '2px 6px', borderRadius: 6, background: 'var(--primary)', color: 'var(--bg)', fontWeight: 600 }}>{tr('Animated')}</span> : null}
       </div>
       <div style={{ padding: '8px 10px' }}>
-        <div style={{ fontWeight: 600 }}>{m.name}</div>
-        <div class="mm-small mm-muted">{m.set} · {formatBytes(m.bytes)}</div>
+        <div style={{ fontWeight: 600 }}>{named(m.name, 'library')}</div>
+        <div class="mm-small mm-muted">{named(m.set, 'library')} · {sizeText(formatBytes(m.bytes))}</div>
       </div>
     </CardShell>
   );
@@ -754,8 +756,8 @@ function PackSpriteCard({ sp, on, onClick }: { sp: PackSprite; on: boolean; onCl
         <div style={{ height: 68, aspectRatio: `${an.frameWidth} / ${an.frameHeight}`, maxWidth: '92%', backgroundImage: `url(${packUrl(an.file)})`, backgroundSize: `${an.frames * 100}% 100%`, backgroundRepeat: 'no-repeat', animation: `mm-strip ${secs}s steps(${an.frames - 1}, jump-none) infinite` }} />
       </div>
       <div style={{ padding: '6px 8px' }}>
-        <div style={{ fontWeight: 600, fontSize: 13 }}>{sp.name}</div>
-        <div class="mm-small mm-muted">{sp.blurb}</div>
+        <div style={{ fontWeight: 600, fontSize: 13 }}>{named(sp.name, 'library')}</div>
+        <div class="mm-small mm-muted">{named(sp.blurb, 'library')}</div>
       </div>
     </CardShell>
   );
@@ -768,7 +770,7 @@ function PackImageCard({ im, on, onClick }: { im: PackImage; on: boolean; onClic
       <div style={{ height: bg ? 120 : 64, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-2, #22252C)' }}>
         <img src={packUrl(im.file)} alt="" loading="lazy" style={{ maxWidth: bg ? '100%' : '78%', maxHeight: bg ? '100%' : '78%', objectFit: bg ? 'cover' : 'contain', width: bg ? '100%' : undefined, height: bg ? '100%' : undefined }} />
       </div>
-      <div class="mm-small" style={{ padding: '4px 6px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{im.name}</div>
+      <div class="mm-small" style={{ padding: '4px 6px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{named(im.name, 'library')}</div>
     </CardShell>
   );
 }

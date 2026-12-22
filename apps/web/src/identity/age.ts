@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { safeLocalStorage, type KeyValueStore } from './guest';
 
 /**
@@ -20,7 +21,7 @@ export type AgeBracket = (typeof AGE_BRACKETS)[number];
 
 /** How the picker says each bracket (plain, neutral, in age order). */
 export const AGE_BRACKET_LABELS: Readonly<Record<AgeBracket, string>> = {
-  'under-13': 'Under 13',
+  'under-13': t('Under 13'),
   '13-15': '13 to 15',
   '16-plus': '16 or over',
 };

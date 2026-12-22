@@ -1,11 +1,14 @@
+import { t } from '@sap/shared/i18n';
+import { LANGUAGES, LANGUAGE_NAMES, type LanguageChoice } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode, type SVGProps } from 'react';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import type { StudioCatalog } from '../catalog/studioGames';
 import { useStudioGames } from '../catalog/useStudioGames';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
-import { BinIcon, ClockIcon, CloseIcon, DataIcon, DownloadIcon, FeedIcon, HiddenIcon, LockIcon, MotionIcon, OfflineIcon, PencilIcon, SearchIcon, ShieldIcon, SoundIcon, StarIcon } from '../feed/icons';
+import { BinIcon, ClockIcon, CloseIcon, DataIcon, DownloadIcon, FeedIcon, HiddenIcon, LanguageIcon, LockIcon, MotionIcon, OfflineIcon, PencilIcon, SearchIcon, ShieldIcon, SoundIcon, StarIcon } from '../feed/icons';
 import { KEEP_BLOCK_LINE, KEEP_SLOW_LINE, keepBlock, keepCapable, useKeepSlowed } from '../moments/keepClip';
+import { chooseLanguage, deviceSays, languageChoice } from '../i18n/start';
 import { SubBack } from '../shell/SubBack';
 import { appReports, reportedCreator, type ReportsStore } from '../moderation/reports';
 import { creatorLabel } from '../social/CreatorLine';
@@ -41,31 +44,33 @@ import { useSettings } from './useSettings';
  * with the browser's data saver or a 2G or 3G link, until the player flips it).
  * Part 6 (2026-12-10): "Keep my last 10 seconds" after it: the game's frame keeps the run's last seconds so a great run can
  * be shared. Shown off and locked, with why, where the device cannot or while Save data is on.
+ * 2026-12-22: "Language" first: Auto (the device's own), English, Français. A pick is kept on this device (`sap:language`,
+ * `i18n/start.ts`) and the app opens again on this screen in that language. Not tracked.
  */
 export const SETTINGS_PARAM = 'settings';
 /** Dev and design-lint builds only: `/?settings=1&seed=<id>` hides that game first (the lint renders the Unhide list). */
 export const SETTINGS_SEED_PARAM = 'seed';
 export const SETTINGS_HREF = `/?${SETTINGS_PARAM}=1`;
 /** The profile's entry. */
-export const SETTINGS_ENTRY = 'Settings';
-export const SETTINGS_TITLE = 'Settings';
-export const SETTINGS_LINE = 'Kept on this device. Nothing here is sent anywhere.';
-export const BACK_TO_PROFILE_FROM_SETTINGS = 'Back to your profile';
+export const SETTINGS_ENTRY = t('Settings');
+export const SETTINGS_TITLE = t('Settings');
+export const SETTINGS_LINE = t('Kept on this device. Nothing here is sent anywhere.');
+export const BACK_TO_PROFILE_FROM_SETTINGS = t('Back to your profile');
 
 /** One switch's words: its name and the line under it. */
 export const SETTING_TEXT: Readonly<Record<SettingName, { group: string; name: string; line: string }>> = {
-  personalized: { group: 'Playing', name: 'Personalized feed', line: 'Uses your mood picks and the games you’ve seen on this device. Off, you get the same shuffle as everyone.' },
-  sound: { group: 'Playing', name: 'Game sound', line: 'In games, previews and stories. Off, everything plays silently.' },
-  reduceMotion: { group: 'Playing', name: 'Reduce motion', line: 'Stops the app’s own animations and smooth scrolling.' },
+  personalized: { group: t('Playing'), name: t('Personalized feed'), line: t('Uses your mood picks and the games you’ve seen on this device. Off, you get the same shuffle as everyone.') },
+  sound: { group: t('Playing'), name: t('Game sound'), line: t('In games, previews and stories. Off, everything plays silently.') },
+  reduceMotion: { group: t('Playing'), name: t('Reduce motion'), line: t('Stops the app’s own animations and smooth scrolling.') },
   // Part 5b: previews wait for a tap.
-  saveData: { group: 'Playing', name: 'Save data', line: 'Game previews show a still picture until you tap them. Starts on when your connection is slow or saving data.' },
+  saveData: { group: t('Playing'), name: t('Save data'), line: t('Game previews show a still picture until you tap them. Starts on when your connection is slow or saving data.') },
   // Part 6: the rolling clip for "Share my run".
-  keepClip: { group: 'Playing', name: 'Keep my last 10 seconds', line: 'Keeps the end of each run on this device, so you can share a great one. Nothing is sent unless you post it.' },
+  keepClip: { group: t('Playing'), name: t('Keep my last 10 seconds'), line: t('Keeps the end of each run on this device, so you can share a great one. Nothing is sent unless you post it.') },
   // v2.0 step 30: the Creator group.
-  openInStudio: { group: 'Your games', name: 'Open my games in Studio', line: 'A game made with Lite’s three questions opens in Studio from Create. Off, it opens in Lite; its ⋯ still offers Studio.' },
+  openInStudio: { group: t('Your games'), name: 'Open my games in Studio', line: 'A game made with Lite’s three questions opens in Studio from Create. Off, it opens in Lite; its ⋯ still offers Studio.' },
 };
 /** v2.0 step 30: the Creator group's head (Afterglow: "Your games") and its tier line (the Studio tier is free for everyone during the beta). */
-export const CREATOR_GROUP = 'Your games';
+export const CREATOR_GROUP = t('Your games');
 /**
  * 2026-12-07: the makers (Studio, Lite) left the app with the old engine (`docs/merge-mminer.md`), so the Creator
  * group is not drawn: its rows would set things nothing reads. The settings stay kept (`prefs.ts`); the group comes
@@ -73,44 +78,49 @@ export const CREATOR_GROUP = 'Your games';
  */
 export const CREATOR_GROUP_SHOWN = false;
 /** Afterglow: the head of the feed, sound and motion switches. */
-export const PLAYING_GROUP = 'Playing';
+export const PLAYING_GROUP = t('Playing');
 export const STUDIO_TIER_LINE = 'Studio tier: free for everyone during the beta.';
 export const STUDIO_TIER_NOTE = 'Every creator gets the whole of Studio: soft shadows, more things and cards, your own drawings. Nothing to buy.';
+/** 2026-12-22: the app's language (each language by its own name, so a player finds the one they read). */
+export const LANGUAGE_GROUP = t('Language');
+export const LANGUAGE_AUTO = t('Auto');
+export const LANGUAGE_LABEL = t('Language of the app');
+export const languageLine = (device: string): string => t`For the app and the game maker. Games keep their own language. Auto follows your device: ${device}.`;
 /** The Motion switch's line when the device already asks for less motion. */
-export const SYSTEM_MOTION_LINE = 'Your device already asks for less motion, so it stays reduced.';
+export const SYSTEM_MOTION_LINE = t('Your device already asks for less motion, so it stays reduced.');
 
-export const HIDDEN_TITLE = 'Hidden games';
-export const HIDDEN_LINE = 'Games you reported stay off this device. Unhide brings one back; your report still counts.';
-export const HIDDEN_EMPTY = 'No hidden games. Report a game from its card and it shows up here.';
-export const UNHIDE = 'Unhide';
+export const HIDDEN_TITLE = t('Hidden games');
+export const HIDDEN_LINE = t('Games you reported stay off this device. Unhide brings one back; your report still counts.');
+export const HIDDEN_EMPTY = t('No hidden games. Report a game from its card and it shows up here.');
+export const UNHIDE = t('Unhide');
 /** Said (politely) when a game is back. */
-export const unhiddenNote = (title: string): string => `${title} is back in your games.`;
+export const unhiddenNote = (title: string): string => t`${title} is back in your games.`;
 
-export const DATA_TITLE = 'Your data';
-export const CLEAR_EVERYTHING = 'Clear everything on this device';
+export const DATA_TITLE = t('Your data');
+export const CLEAR_EVERYTHING = t('Clear everything on this device');
 export const CLEAR_EVERYTHING_CONFIRM = {
-  title: 'Clear everything on this device?',
-  line: 'Your history, likes, saves, challenges, moods, hidden games, settings and the events waiting here go, and you start again as a new guest. This can’t be undone.',
-  yes: 'Clear everything',
-  no: 'Keep it',
+  title: t('Clear everything on this device?'),
+  line: t('Your history, likes, saves, challenges, moods, hidden games, settings and the events waiting here go, and you start again as a new guest. This can’t be undone.'),
+  yes: t('Clear everything'),
+  no: t('Keep it'),
 };
-export const CLEARING = 'Clearing this device';
+export const CLEARING = t('Clearing this device');
 
-export const PRIVACY_TITLE = 'Your privacy';
+export const PRIVACY_TITLE = t('Your privacy');
 /** The about note: what is kept, what is sent, what is not done. Plain words, a teen's reading level. */
 export const PRIVACY_LINES = [
-  'This device keeps a random guest id, your games and scores, likes, saves, challenges, moods, settings and the games you hid. Never your name or email.',
-  'Your plays, likes, saves and reports reach our server under that random id; signed in, your games and challenges too. Your email is never shown.',
-  'No ad tracking, and no scripts from other companies.',
+  t('This device keeps a random guest id, your games and scores, likes, saves, challenges, moods, settings and the games you hid. Never your name or email.'),
+  t('Your plays, likes, saves and reports reach our server under that random id; signed in, your games and challenges too. Your email is never shown.'),
+  t('No ad tracking, and no scripts from other companies.'),
 ] as const;
 
 /** Whether the URL asks for Settings. */
 export const settingsWanted = (search: string): boolean => new URLSearchParams(search).get(SETTINGS_PARAM) === '1';
 
 /** Afterglow: the search over the rows (its field's name, its clear button, the line when nothing matches). */
-export const SETTINGS_SEARCH = 'Search settings';
-export const SETTINGS_SEARCH_CLEAR = 'Clear the search';
-export const settingsNoMatch = (query: string): string => `No settings match “${query}”.`;
+export const SETTINGS_SEARCH = t('Search settings');
+export const SETTINGS_SEARCH_CLEAR = t('Clear the search');
+export const settingsNoMatch = (query: string): string => t`No settings match “${query}”.`;
 
 /** Words compared without case or curly quotes. */
 const fold = (text: string): string => text.toLocaleLowerCase().replace(/[’‘]/g, "'");
@@ -134,9 +144,12 @@ export interface SettingsProps {
   studio?: StudioCatalog | null;
   /** Part 6: whether this device can keep clips (`moments/keepClip.ts`); read from the page by default (tests). */
   keepCapable?: boolean;
+  /** 2026-12-22: the language picked on this device, and what a pick does (kept, then the app opens again); tests. */
+  language?: LanguageChoice;
+  onLanguage?: (choice: LanguageChoice) => void;
 }
 
-export function Settings({ backLabel, onBack, onClear, games: given, settings: settingsProp, reports: reportsProp, events: eventsProp, systemReducedMotion, offline: offlineProp, studio, keepCapable: keepCapableProp }: SettingsProps) {
+export function Settings({ backLabel, onBack, onClear, games: given, settings: settingsProp, reports: reportsProp, events: eventsProp, systemReducedMotion, offline: offlineProp, studio, keepCapable: keepCapableProp, language: languageProp, onLanguage = chooseLanguage }: SettingsProps) {
   const store = settingsProp ?? appSettings();
   const current = useSettings(store);
   const reports = useReports(reportsProp ?? appReports());
@@ -158,6 +171,7 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
   const [confirming, setConfirming] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [note, setNote] = useState('');
+  const [picked, setPicked] = useState<LanguageChoice>(() => languageProp ?? languageChoice());
   const keep = useRef<HTMLButtonElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -253,9 +267,11 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
   const hiddenGroupShown = hiddenAll || hiddenShown.length > 0;
   const dataShown = confirming || show(DATA_TITLE, CLEAR_EVERYTHING);
   const privacyShown = has(PRIVACY_TITLE) ? PRIVACY_LINES : PRIVACY_LINES.filter((line) => has(line));
+  const languageSaid = languageLine(LANGUAGE_NAMES[deviceSays()]);
+  const languageShown = show(LANGUAGE_GROUP, LANGUAGE_LABEL, languageSaid, ...Object.values(LANGUAGE_NAMES));
   const creatorShown = CREATOR_GROUP_SHOWN && (studioShown || tierShown);
   const playingShown = personalShown || soundShown || motionShown || dataSaverShown || keepShown;
-  const nothing = !creatorShown && !playingShown && !offlineShown && !hiddenGroupShown && !dataShown && privacyShown.length === 0;
+  const nothing = !languageShown && !creatorShown && !playingShown && !offlineShown && !hiddenGroupShown && !dataShown && privacyShown.length === 0;
 
   const clearSearch = () => {
     setQuery('');
@@ -325,6 +341,35 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
               </section>
             ) : null}
 
+            {languageShown ? (
+              <SettingGroup title={LANGUAGE_GROUP}>
+                <SettingRow icon={LanguageIcon} testId="settings-language">
+                  <div className="settings__text settings__language">
+                    <span className="settings__line">{languageSaid}</span>
+                    <div className="settings__languages" role="group" aria-label={LANGUAGE_LABEL}>
+                      {(['auto', ...LANGUAGES] as const).map((choice) => (
+                        <button
+                          key={choice}
+                          type="button"
+                          className="chip"
+                          lang={choice === 'auto' ? undefined : choice}
+                          aria-pressed={picked === choice}
+                          data-testid={`language-${choice}`}
+                          onClick={() => {
+                            if (picked === choice) return;
+                            setPicked(choice);
+                            onLanguage(choice);
+                          }}
+                        >
+                          {choice === 'auto' ? LANGUAGE_AUTO : LANGUAGE_NAMES[choice]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </SettingRow>
+              </SettingGroup>
+            ) : null}
+
             {playingShown ? (
               <SettingGroup title={PLAYING_GROUP}>
                 {personalShown ? <SettingSwitch name="personalized" icon={FeedIcon} on={current.personalized} onFlip={() => flip('personalized')} /> : null}
@@ -374,7 +419,7 @@ export function Settings({ backLabel, onBack, onClear, games: given, settings: s
                     <SettingRow icon={HiddenIcon}>
                       <span className="settings__text">
                         <span className="settings__line settings__line--alone" data-testid="hidden-empty">
-                          {games ? HIDDEN_EMPTY : 'Finding your hidden games'}
+                          {games ? HIDDEN_EMPTY : t('Finding your hidden games')}
                         </span>
                       </span>
                     </SettingRow>

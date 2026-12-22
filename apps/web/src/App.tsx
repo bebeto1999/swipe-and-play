@@ -1,3 +1,5 @@
+import { language, t } from '@sap/shared/i18n';
+import { deviceSays } from './i18n/start';
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { APP_NAME, createChallenge, HOUSE_NAME, isHandle, tasteSteers, type ReportReason } from '@sap/shared';
@@ -861,7 +863,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     if (!moment) return;
     reports.report(momentReportTarget(moment.id), reason, note);
     setReportingMoment(null);
-    setReportNote(reportedNote(`@${moment.player.handle}’s moment`));
+    setReportNote(reportedNote(t`@${moment.player.handle}’s moment`));
   };
 
   // Part 2 of docs/home-b-and-teasers.md, "Teasers", and docs/stories.md (2026-12-11): 24-hour STORIES, a photo or a video
@@ -940,7 +942,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     if (!reported) return;
     reports.report(teaserReportTarget(reported.teaser.id), reason, note);
     setReportingTeaser(null);
-    setReportNote(reportedNote(`${teaserWho(reported.creator)}’s story`));
+    setReportNote(reportedNote(t`${teaserWho(reported.creator)}’s story`));
   };
   const removeTeaser = async (teaser: StoryRow): Promise<boolean> => {
     if (!teasersSource) return false;
@@ -1070,6 +1072,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     const stores = signedIn ? [local_(history), local_(reactions), local_(challenges), reports, settingsStore] : [history, reactions, challenges, reports, settingsStore];
     // Step 36: the creator's own pictures are on this device only: their database goes too.
     await clearEverything({ local, session, events, guest: { forget: forgetGuest }, stores, databases: [PHOTOS_DB_NAME] });
+    // 2026-12-22: the picked language went too. When the device speaks another one, the app opens again in it.
+    if (language() !== deviceSays()) return void window.location.assign('/');
     navigate('/');
   };
 
@@ -1090,13 +1094,13 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   let stage: ReactNode;
   if (eventsPage && EventsPage) {
     stage = (
-      <Suspense fallback={<p className="feed__note">Opening the events</p>}>
+      <Suspense fallback={<p className="feed__note">{t('Opening the events')}</p>}>
         <EventsPage events={events} />
       </Suspense>
     );
   } else if (resultsPage) {
     stage = (
-      <Suspense fallback={<p className="feed__note">Opening the results</p>}>
+      <Suspense fallback={<p className="feed__note">{t('Opening the results')}</p>}>
         <ResultsPage events={events} />
       </Suspense>
     );
@@ -1105,7 +1109,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   else if (creator) stage = <CreatorPage key={creator} handle={creator} games={catalog} actions={creatorActions} onBack={leaveCreator} onPlay={playCreatorGames} onReport={setReportingCreator} paused={held} events={events} reactions={reactions} reports={reports} seed={SEED_ALLOWED && !devRoute && query.get(CREATOR_SEED_PARAM) === 'seed'} />;
   else if (route.tab === 'create') {
     stage = (
-      <Suspense fallback={<p className="feed__note">Opening Create</p>}>
+      <Suspense fallback={<p className="feed__note">{t('Opening Create')}</p>}>
         <CreatePage key={createKey} seedAllowed={SEED_ALLOWED} accounts={accounts} onSignIn={() => setSignIn(true)} />
       </Suspense>
     );
@@ -1133,7 +1137,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       ) : (
         <header className="topbar" inert={held}>
           <h1 className="wordmark">
-            <a className="wordmark__link" href={ABOUT_HREF} title={`About ${APP_NAME}`} aria-current={welcome ? 'page' : undefined} onClick={openAbout}>
+            <a className="wordmark__link" href={ABOUT_HREF} title={t`About ${APP_NAME}`} aria-current={welcome ? 'page' : undefined} onClick={openAbout}>
               {APP_NAME}
             </a>
           </h1>
@@ -1186,8 +1190,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       {signIn ? <SignInSheet onClose={() => setSignIn(false)} accounts={accounts} /> : null}
       {reporting ? <ReportSheet title={reporting.title} onReport={submitReport} onCancel={() => setReporting(null)} /> : null}
       {reportingCreator ? <ReportSheet target="creator" title={creatorLabel(reportingCreator)} onReport={submitCreatorReport} onCancel={() => setReportingCreator(null)} /> : null}
-      {reportingMoment ? <ReportSheet target="moment" title={`@${reportingMoment.player.handle}’s moment`} onReport={submitMomentReport} onCancel={() => setReportingMoment(null)} /> : null}
-      {reportingTeaser ? <ReportSheet target="teaser" title={`${teaserWho(reportingTeaser.creator)}’s story`} onReport={submitTeaserReport} onCancel={() => setReportingTeaser(null)} /> : null}
+      {reportingMoment ? <ReportSheet target="moment" title={t`@${reportingMoment.player.handle}’s moment`} onReport={submitMomentReport} onCancel={() => setReportingMoment(null)} /> : null}
+      {reportingTeaser ? <ReportSheet target="teaser" title={t`${teaserWho(reportingTeaser.creator)}’s story`} onReport={submitTeaserReport} onCancel={() => setReportingTeaser(null)} /> : null}
       {teaserMake && teaserActions && teaserAccount() ? (
         <Suspense fallback={null}>
           <StoryMaker

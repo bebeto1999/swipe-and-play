@@ -5,6 +5,8 @@
  * Branch app-without-engine (2026-12-07): the makers (the template editor, Lite, Studio, a game's stats) went with the
  * engine, and their parameters with them; the new engine's makers add their screens back here.
  */
+
+import { t } from '@sap/shared/i18n';
 export const CREATE_PARAM = 'create';
 /** The dev and design-lint seeds' parameter (`&seed=...`): a tab move drops it with the Create parameters. */
 export const CREATE_SEED_PARAM = 'seed';
@@ -15,7 +17,7 @@ export const CREATE_PARAMS = [CREATE_PARAM, CREATE_SUBMIT_PARAM] as const;
 
 export const CREATE_HREF = `/?${CREATE_PARAM}=1`;
 /** The profile's entry. */
-export const CREATE_ENTRY = 'Create';
+export const CREATE_ENTRY = t('Create');
 
 export type CreateView = { kind: 'home' } | { kind: 'submit' };
 

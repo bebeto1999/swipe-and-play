@@ -1,3 +1,4 @@
+import { t, tn } from '@sap/shared/i18n';
 import {
   TEASER_ID,
   TEASER_PHOTO_PIECE,
@@ -193,8 +194,8 @@ export function teasersSourceOf({ rpc, token, fetchImpl = (input, init) => fetch
 }
 
 /** The two daily limits as the maker says them (docs/stories.md 2.2 and 2.3: `today >= limit`, `opens >= opensLimit`). */
-export const storyLimitText = (limit: number = TEASERS_PER_DAY): string => `You have shared ${limit} ${limit === 1 ? 'story' : 'stories'} today.`;
-export const STORY_TRIES_TEXT = 'Too many tries today. Come back tomorrow.';
+export const storyLimitText = (limit: number = TEASERS_PER_DAY): string => tn(limit, 'You have shared {n} story today.', 'You have shared {n} stories today.');
+export const STORY_TRIES_TEXT = t('Too many tries today. Come back tomorrow.');
 
 /** Which daily limit an account has reached, by the status it read: the stories that count first, then the uploads. */
 export function storyLimitReached(status: Pick<StoryStatusAnswer, 'today' | 'limit' | 'opens' | 'opensLimit'> | null | undefined): 'limit' | 'tries' | null {
@@ -216,29 +217,29 @@ export function storyPostProblemText(error: string, options: { kind?: TeaserKind
     case 'tries':
       return STORY_TRIES_TEXT;
     case 'caption':
-      return options.why === 'contact' ? 'A caption can’t have links, emails, phone numbers or @names.' : 'Some words in the caption aren’t allowed.';
+      return options.why === 'contact' ? t('A caption can’t have links, emails, phone numbers or @names.') : t('Some words in the caption aren’t allowed.');
     case 'caption-long':
-      return 'The caption is too long.';
+      return t('The caption is too long.');
     case 'not-found':
-      return 'This game can’t be tagged.';
+      return t('This game can’t be tagged.');
     case 'age':
-      return 'Faces, voices and captions are for 16 and over.';
+      return t('Faces, voices and captions are for 16 and over.');
     case 'too-big':
-      return 'The file is too big.';
+      return t('The file is too big.');
     case 'media-type':
-      return 'This file can’t be used.';
+      return t('This file can’t be used.');
     case 'media-length':
-      return 'The video is too short or too long.';
+      return t('The video is too short or too long.');
     case 'session':
-      return 'Sign in again to share a story.';
+      return t('Sign in again to share a story.');
     case 'not-allowed':
-      return 'Stories need an account with a name.';
+      return t('Stories need an account with a name.');
     case 'unavailable':
     case 'not-configured':
-      return 'Try again in a moment.';
+      return t('Try again in a moment.');
     default:
       // `shape`, `media-missing`, `method`, or a code this app does not know: a fault of the app.
-      return 'Something went wrong.';
+      return t('Something went wrong.');
   }
 }
 

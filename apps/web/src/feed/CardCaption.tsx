@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { descriptionOf } from '@sap/shared';
 
@@ -49,7 +50,7 @@ export function CardCaption({ text }: { text: unknown }) {
       </p>
       {clipped || open ? (
         <button type="button" className="card__caption-more" aria-expanded={open} aria-controls={id} onClick={toggle} data-testid="card-caption-more">
-          {open ? <span className="visually-hidden">Less</span> : <span className="card__caption-word">… more</span>}
+          {open ? <span className="visually-hidden">{t('Less')}</span> : <span className="card__caption-word">{t('… more')}</span>}
         </button>
       ) : null}
     </div>

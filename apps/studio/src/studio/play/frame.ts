@@ -8,6 +8,7 @@
  * installPlayFrame() (main.tsx) switches the engine's script checks to the frame's answers. Without it
  * (Node tests, scripts) every helper here runs locally instead, as the engine always did.
  */
+import { t } from '@sap/shared/i18n';
 import type { BootOptions } from '@sap/mminer/runtime/bridge';
 import type { Project, Script } from '@sap/mminer/core/schema';
 import type { ScriptCheck } from '@sap/mminer/play/check-script';
@@ -38,14 +39,14 @@ function toolsWindow(): Promise<Window> {
   if (tools) return tools;
   tools = new Promise<Window>((resolve, reject) => {
     const f = document.createElement('iframe');
-    f.title = 'Play tools';
+    f.title = t('Play tools');
     f.tabIndex = -1;
     f.setAttribute('aria-hidden', 'true');
     f.setAttribute('sandbox', 'allow-scripts');
     // Laid out (not display:none): screenshots measure the game's texts and buttons.
     f.style.cssText = 'position:fixed;left:-10000px;top:0;width:390px;height:844px;border:0;opacity:0;pointer-events:none';
     const give = (e: Error) => { window.removeEventListener('message', onMsg); f.remove(); tools = null; reject(e); };
-    const timer = setTimeout(() => give(new Error('The play frame did not load.')), 30_000);
+    const timer = setTimeout(() => give(new Error(t('The play frame did not load.'))), 30_000);
     const onMsg = (ev: MessageEvent<{ mminerTools?: boolean; type?: string; id?: number; ok?: boolean; result?: unknown; error?: string }>) => {
       if (ev.source !== f.contentWindow) return;
       const m = ev.data;
@@ -55,7 +56,7 @@ function toolsWindow(): Promise<Window> {
       if (!p) return;
       pending.delete(m.id!);
       clearTimeout(p.timer);
-      if (m.ok) p.resolve(m.result); else p.reject(new Error(m.error || 'The play frame failed.'));
+      if (m.ok) p.resolve(m.result); else p.reject(new Error(m.error || t('The play frame failed.')));
     };
     window.addEventListener('message', onMsg);
     f.src = `${playFrameUrl()}tools.html`;
@@ -68,7 +69,7 @@ async function call<T>(method: string, args: unknown[], timeoutMs = 120_000): Pr
   const w = await toolsWindow();
   const id = nextId++;
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => { pending.delete(id); reject(new Error('The play frame did not answer in time.')); }, timeoutMs);
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error(t('The play frame did not answer in time.'))); }, timeoutMs);
     pending.set(id, { resolve: resolve as (v: unknown) => void, reject, timer });
     w.postMessage({ mminerTools: true, id, method, args }, '*');
   });

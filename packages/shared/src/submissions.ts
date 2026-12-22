@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { CATEGORIES, GAME_LENGTHS, GAME_MOODS_MAX, isCategory, isMood } from './vocabulary';
 
 /**
@@ -75,15 +76,15 @@ export type SubmissionIssues = Partial<Record<SubmissionField, string>>;
 export function submissionFieldIssues(fields: SubmissionFields): SubmissionIssues {
   const issues: SubmissionIssues = {};
   const title = fields.title.trim();
-  if (!title) issues.title = 'Give your game a title.';
-  else if (title.length > SUBMISSION_TITLE_MAX) issues.title = `Keep the title to ${SUBMISSION_TITLE_MAX} characters.`;
-  if (fields.moods.length < 1 || fields.moods.length > GAME_MOODS_MAX || new Set(fields.moods).size !== fields.moods.length) issues.moods = `Pick one to ${GAME_MOODS_MAX === 3 ? 'three' : GAME_MOODS_MAX} moods.`;
-  else if (!fields.moods.every(isMood)) issues.moods = 'Pick moods from the list.';
-  if (!(GAME_LENGTHS as ReadonlyArray<string>).includes(fields.length)) issues.length = 'Pick how long a run lasts.';
-  if (!isCategory(fields.category) || !(SUBMISSION_CATEGORIES as ReadonlyArray<string>).includes(fields.category)) issues.category = 'Pick what kind of game it is.';
-  if (fields.note.trim().length > SUBMISSION_NOTE_MAX) issues.note = `Keep the note to ${SUBMISSION_NOTE_MAX} characters.`;
-  if (fields.rights !== true) issues.rights = 'Tick that the game is yours to share.';
-  if (fields.rules !== true) issues.rules = 'Tick that the game follows the rules.';
+  if (!title) issues.title = t('Give your game a title.');
+  else if (title.length > SUBMISSION_TITLE_MAX) issues.title = t`Keep the title to ${SUBMISSION_TITLE_MAX} characters.`;
+  if (fields.moods.length < 1 || fields.moods.length > GAME_MOODS_MAX || new Set(fields.moods).size !== fields.moods.length) issues.moods = t('Pick one to three moods.');
+  else if (!fields.moods.every(isMood)) issues.moods = t('Pick moods from the list.');
+  if (!(GAME_LENGTHS as ReadonlyArray<string>).includes(fields.length)) issues.length = t('Pick how long a run lasts.');
+  if (!isCategory(fields.category) || !(SUBMISSION_CATEGORIES as ReadonlyArray<string>).includes(fields.category)) issues.category = t('Pick what kind of game it is.');
+  if (fields.note.trim().length > SUBMISSION_NOTE_MAX) issues.note = t`Keep the note to ${SUBMISSION_NOTE_MAX} characters.`;
+  if (fields.rights !== true) issues.rights = t('Tick that the game is yours to share.');
+  if (fields.rules !== true) issues.rules = t('Tick that the game follows the rules.');
   return issues;
 }
 
@@ -116,18 +117,18 @@ export interface ZipRefusal {
 
 /** The plain words for each problem (the page shows them; the function answers the code). */
 export const ZIP_PROBLEM_WORDS: Readonly<Record<ZipProblem, string>> = {
-  empty: 'That file is empty.',
-  'too-big': 'The zip is over 15 MB. Make the build smaller (squeeze the pictures and sounds) and zip it again.',
-  'not-a-zip': 'That file isn’t a zip. Zip your build folder and pick the zip.',
-  zip64: 'That zip can’t be read. Zip the build folder again with a standard zip tool.',
-  damaged: 'That zip can’t be read. Zip the build folder again with a standard zip tool.',
-  'too-many-files': 'The zip has more than 10,000 files.',
-  'too-large-unpacked': 'The zip unpacks to more than 250 MB, or holds a file over 100 MB.',
-  'unsafe-path': 'A path in the zip climbs out of its folder. Zip the build folder itself.',
-  encrypted: 'The zip has a password. Zip it again without one.',
-  method: 'The zip uses a compression we can’t read. Zip it again with a standard zip tool.',
-  'no-index': 'There’s no index.html at the top of the zip. The game must start from index.html.',
-  native: 'This is an app, not an HTML5 build. Export it for the web first (Unity: WebGL, Godot: Web) and zip that folder.',
+  empty: t('That file is empty.'),
+  'too-big': t('The zip is over 15 MB. Make the build smaller (squeeze the pictures and sounds) and zip it again.'),
+  'not-a-zip': t('That file isn’t a zip. Zip your build folder and pick the zip.'),
+  zip64: t('That zip can’t be read. Zip the build folder again with a standard zip tool.'),
+  damaged: t('That zip can’t be read. Zip the build folder again with a standard zip tool.'),
+  'too-many-files': t('The zip has more than 10,000 files.'),
+  'too-large-unpacked': t('The zip unpacks to more than 250 MB, or holds a file over 100 MB.'),
+  'unsafe-path': t('A path in the zip climbs out of its folder. Zip the build folder itself.'),
+  encrypted: t('The zip has a password. Zip it again without one.'),
+  method: t('The zip uses a compression we can’t read. Zip it again with a standard zip tool.'),
+  'no-index': t('There’s no index.html at the top of the zip. The game must start from index.html.'),
+  native: t('This is an app, not an HTML5 build. Export it for the web first (Unity: WebGL, Godot: Web) and zip that folder.'),
 };
 
 const EOCD = 0x06054b50;

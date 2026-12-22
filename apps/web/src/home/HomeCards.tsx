@@ -1,3 +1,4 @@
+import { t, tn } from '@sap/shared/i18n';
 import type { MouseEvent, ReactNode } from 'react';
 import { Face } from '../identity/Face';
 import { StoryFace } from '../teasers/StoryRing';
@@ -12,18 +13,18 @@ import { personLabel } from './HomePost';
  * Every number on them is the server's real one; a teen's entry shows the handle and the drawn avatar only, and no count.
  */
 export const HOME_PEOPLE_COPY = {
-  circles: 'New from people you follow',
-  circleOpen: (who: string, title: string) => `${who}: ${title}, new`,
-  circleSeen: (who: string, title: string) => `${who}: ${title}`,
-  rising: 'Rising creators',
-  risingLine: 'Most new followers and plays this week',
-  risingFollowers: (n: number) => `+${n.toLocaleString('en-US')} ${n === 1 ? 'follower' : 'followers'} this week`,
-  risingPlays: (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'play' : 'plays'} this week`,
-  risingTeen: 'Rising this week',
-  week: 'Player of the week',
-  crowns: (n: number) => `${n} ${n === 1 ? 'crown' : 'crowns'} this week`,
-  improved: (n: number) => `${n} more than last week`,
-  seeProfile: 'See profile',
+  circles: t('New from people you follow'),
+  circleOpen: (who: string, title: string) => t`${who}: ${title}, new`,
+  circleSeen: (who: string, title: string) => t`${who}: ${title}`,
+  rising: t('Rising creators'),
+  risingLine: t('Most new followers and plays this week'),
+  risingFollowers: (n: number) => tn(n, '+{n} follower this week', '+{n} followers this week'),
+  risingPlays: (n: number) => tn(n, '{n} play this week', '{n} plays this week'),
+  risingTeen: t('Rising this week'),
+  week: t('Player of the week'),
+  crowns: (n: number) => tn(n, '{n} crown this week', '{n} crowns this week'),
+  improved: (n: number) => tn(n, '{n} more than last week', '{n} more than last week'),
+  seeProfile: t('See profile'),
 } as const;
 
 const isPlainClick = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;

@@ -1,3 +1,4 @@
+import { t, tn } from '@sap/shared/i18n';
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { descriptionOf, flag, formatCount, HOUSE_NAME } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
@@ -32,16 +33,16 @@ import { PostMedia } from './PostMedia';
  * and over), and how long ago the game came out (a house game has no date: none).
  */
 export const POST_COPY = {
-  play: (title: string) => `Play ${title}`,
-  more: 'More',
-  moreFor: (title: string) => `More for ${title}`,
-  report: 'Report',
-  like: 'Like',
-  save: 'Save',
-  likes: (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'like' : 'likes'}`,
-  comments: (n: number) => (n === 1 ? 'View 1 comment' : `View all ${n.toLocaleString('en-US')} comments`),
-  captionMore: '… more',
-  captionLess: 'Less',
+  play: (title: string) => t`Play ${title}`,
+  more: t('More'),
+  moreFor: (title: string) => t`More for ${title}`,
+  report: t('Report'),
+  like: t('Like'),
+  save: t('Save'),
+  likes: (n: number) => tn(n, '{n} like', '{n} likes'),
+  comments: (n: number) => tn(n, 'View 1 comment', 'View all {n} comments'),
+  captionMore: t('… more'),
+  captionLess: t('Less'),
 } as const;
 
 /** The name a post's head shows: the house's name, else the bare handle (Instagram's way). */
@@ -238,7 +239,7 @@ export function HomePost({ item, now, today, stats, reactions, events, onPlay, r
           <HeartIcon />
         </button>
         {comments && talk?.open ? (
-          <button type="button" className="post__icon" aria-haspopup="dialog" aria-label={said === null ? COMMENT_COPY.button : `${COMMENT_COPY.button}, ${said.toLocaleString('en-US')} ${said === 1 ? 'comment' : 'comments'}`} data-action="comment" onClick={() => comments.open(entry)}>
+          <button type="button" className="post__icon" aria-haspopup="dialog" aria-label={said === null ? COMMENT_COPY.button : `${COMMENT_COPY.button}, ${tn(said, '{n} comment', '{n} comments')}`} data-action="comment" onClick={() => comments.open(entry)}>
             <CommentIcon />
             {said === null ? null : (
               <span className="post__count" aria-hidden="true">
@@ -247,7 +248,7 @@ export function HomePost({ item, now, today, stats, reactions, events, onPlay, r
             )}
           </button>
         ) : null}
-        <button type="button" className="post__icon" aria-haspopup="dialog" aria-label={shares === null ? SHARE_COPY.button : `${SHARE_COPY.button}, ${shares.toLocaleString('en-US')} ${shares === 1 ? 'share' : 'shares'}`} data-action="share" onClick={openSheet}>
+        <button type="button" className="post__icon" aria-haspopup="dialog" aria-label={shares === null ? SHARE_COPY.button : `${SHARE_COPY.button}, ${tn(shares, '{n} share', '{n} shares')}`} data-action="share" onClick={openSheet}>
           <PlaneIcon />
           {shares === null ? null : (
             <span className="post__count" aria-hidden="true">
@@ -255,7 +256,7 @@ export function HomePost({ item, now, today, stats, reactions, events, onPlay, r
             </span>
           )}
         </button>
-        <button type="button" className="post__icon post__icon--end" aria-pressed={saved} aria-label={saves === null ? POST_COPY.save : `${POST_COPY.save}, ${saves.toLocaleString('en-US')} saves`} data-action="save" onClick={() => react('save')}>
+        <button type="button" className="post__icon post__icon--end" aria-pressed={saved} aria-label={saves === null ? POST_COPY.save : `${POST_COPY.save}, ${tn(saves, '{n} saves', '{n} saves')}`} data-action="save" onClick={() => react('save')}>
           <SaveIcon />
           {saves === null ? null : (
             <span className="post__count" aria-hidden="true">

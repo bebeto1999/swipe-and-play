@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import type { AdContext, AdOutcome, AdProvider, AdResult } from './provider';
 
 /**
@@ -14,8 +15,8 @@ import type { AdContext, AdOutcome, AdProvider, AdResult } from './provider';
  * The countdown holds while the page is hidden. Drawn as plain DOM into the slot, as a real SDK owns its
  * own markup; styles in `styles/ads.css`.
  */
-export const AD_LABEL = 'Ad';
-export const HOUSE_FROM = 'From Swipe And Play';
+export const AD_LABEL = t('Ad');
+export const HOUSE_FROM = t('From Swipe And Play');
 /** Seconds before an interstitial can be skipped. */
 export const INTERSTITIAL_SKIP_SECONDS = 5;
 /** The placeholder interstitial's whole length: waited out, it is `completed`. */
@@ -23,13 +24,13 @@ export const PLACEHOLDER_INTERSTITIAL_SECONDS = 15;
 /** Seconds a rewarded placeholder runs before its reward is earned. */
 export const REWARDED_SECONDS = 5;
 
-export const skipIn = (seconds: number) => `Skip in ${seconds}`;
-export const SKIP_AD = 'Skip ad';
-export const NEXT_GAME = 'Next game';
-export const rewardIn = (seconds: number) => `Continue in ${seconds}`;
-export const REWARD_READY = 'Continue playing';
-export const CLOSE_AD = 'Close the ad';
-export const REWARD_NOTE = 'Stay to the end to keep playing.';
+export const skipIn = (seconds: number) => t`Skip in ${seconds}`;
+export const SKIP_AD = t('Skip ad');
+export const NEXT_GAME = t('Next game');
+export const rewardIn = (seconds: number) => t`Continue in ${seconds}`;
+export const REWARD_READY = t('Continue playing');
+export const CLOSE_AD = t('Close the ad');
+export const REWARD_NOTE = t('Stay to the end to keep playing.');
 
 /** One house card: what the placeholder promotes. */
 export interface HouseCard {
@@ -40,9 +41,9 @@ export interface HouseCard {
 
 /** The rotation, first one first: the creator tools on the way, then two features players have today. */
 export const HOUSE_CARDS: readonly HouseCard[] = [
-  { id: 'create', title: 'Make your own game', line: 'A new game maker is on the way. Made a game already? Send it to us from Create.' },
-  { id: 'challenge', title: 'Dare a friend', line: 'After a run, Challenge a friend sends a link with your score to beat. No names, no chat.' },
-  { id: 'save', title: 'Keep the good ones', line: 'Tap Save on a game and find it again under Saved, at the top of the screen.' },
+  { id: 'create', title: t('Make your own game'), line: t('A new game maker is on the way. Made a game already? Send it to us from Create.') },
+  { id: 'challenge', title: t('Dare a friend'), line: t('After a run, Challenge a friend sends a link with your score to beat. No names, no chat.') },
+  { id: 'save', title: t('Keep the good ones'), line: t('Tap Save on a game and find it again under Saved, at the top of the screen.') },
 ];
 
 export interface PlaceholderOptions {
@@ -148,12 +149,12 @@ export function createPlaceholderProvider(options: PlaceholderOptions = {}): AdP
         if (!hidden()) elapsed += 1;
         if (phase === 'counting' && elapsed >= wait) {
           phase = rewarded ? 'ended' : 'skippable';
-          say(rewarded ? 'You can continue playing now.' : 'You can skip the ad now.');
+          say(rewarded ? t('You can continue playing now.') : t('You can skip the ad now.'));
           if (!rewarded) ctx.onSkippable?.();
         }
         if (!rewarded && phase === 'skippable' && elapsed >= length) {
           phase = 'ended';
-          say('The ad is over.');
+          say(t('The ad is over.'));
         }
         render();
         if (phase !== 'ended') timer = timers.set(tick, 1000);
@@ -172,7 +173,7 @@ export function createPlaceholderProvider(options: PlaceholderOptions = {}): AdP
       }
       ctx.signal.addEventListener('abort', onAbort);
       render();
-      say(rewarded ? `An ad. You can continue playing in ${wait} seconds.` : `An ad. You can skip it in ${wait} seconds.`);
+      say(rewarded ? t`An ad. You can continue playing in ${wait} seconds.` : t`An ad. You can skip it in ${wait} seconds.`);
       ctx.slot.replaceChildren(root);
       ctx.onShown?.();
       if (wait <= 0) tick();

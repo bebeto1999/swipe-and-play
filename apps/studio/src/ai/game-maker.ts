@@ -13,6 +13,7 @@
  * The studio writes every prompt itself (prompts.ts) and talks to Claude through the thin /api/ai
  * pass-through (claude.ts): each step is one streamed answer, read and checked here.
  */
+import { t as tr } from '@sap/shared/i18n';
 import type { Project } from '@sap/mminer/core/schema';
 import { addMissingPolish, polishName } from '@sap/mminer/library/polish';
 import { aiMode, aiTokensLeft } from '@/studio/store';
@@ -21,7 +22,7 @@ import { capabilitySheet } from './capabilities';
 import { AiError, aiAuthHeaders, aiBase, ask, noteTokensLeft, type AiProgress, type SystemPart, aiCharged } from './claude';
 import { buildProjectFromPlan, NO_ENDING, type BuildResult, type GameOutline, type GamePlan } from './game-plan';
 import { endsRuns } from '@sap/mminer/export/swipeandplay';
-import { answersText, OPEN_PICKS, REVIEW_RULES, SYSTEM_BUILD, SYSTEM_CLARIFY } from './prompts';
+import { answersText, languageLine, OPEN_PICKS, REVIEW_RULES, SYSTEM_BUILD, SYSTEM_CLARIFY } from './prompts';
 import { ClarifyOut, DecideOut, GamePlanOut, ReviewOut } from './schemas';
 import type { Shot, ShotReport } from '@sap/mminer/play/snapshots';
 import { captureGame, playCheck, scriptTest, warmProject, warmScripts } from '@/studio/play/frame';
@@ -79,10 +80,10 @@ export function parseClarify(raw: unknown, from: ClarifyResponse['from'] = 'clau
   const r = (raw ?? {}) as Record<string, unknown>;
   const questions: ClarifyQuestion[] = (Array.isArray(r.questions) ? r.questions : []).slice(0, 3).map((q: Record<string, unknown>, i: number) => {
     const options = (Array.isArray(q.options) ? q.options : []).slice(0, 4).map((o: Record<string, unknown>, j: number) => ({
-      id: s(o.id) || `o${j + 1}`, label: s(o.label) || `Option ${j + 1}`, ...(s(o.detail) ? { detail: s(o.detail) } : {}), ...(s(o.emoji) ? { emoji: s(o.emoji) } : {}),
+      id: s(o.id) || `o${j + 1}`, label: s(o.label) || tr`Option ${j + 1}`, ...(s(o.detail) ? { detail: s(o.detail) } : {}), ...(s(o.emoji) ? { emoji: s(o.emoji) } : {}),
     }));
     const rec = options.some((o) => o.id === q.recommended) ? s(q.recommended) : options[0]?.id ?? '';
-    return { id: s(q.id) || `q${i + 1}`, question: s(q.question) || 'Which do you prefer?', ...(s(q.why) ? { why: s(q.why) } : {}), options, recommended: rec };
+    return { id: s(q.id) || `q${i + 1}`, question: s(q.question) || tr('Which do you prefer?'), ...(s(q.why) ? { why: s(q.why) } : {}), options, recommended: rec };
   }).filter((q) => q.options.length >= 2);
   const o = r.outline as GameOutline | null | undefined;
   const outline: GameOutline | null = o && typeof o === 'object' && s(o.title)
@@ -110,18 +111,18 @@ export class MakerError extends Error {
 function makerError(e: unknown): MakerError {
   if (e instanceof MakerError) return e;
   if (e instanceof AiError) {
-    if (e.kind === 'offline') { aiMode.value = 'offline'; return new MakerError('The AI is not set up here.', 'offline'); }
-    if (e.kind === 'refused') return new MakerError('The AI declined this description. Try describing the game differently.', 'refused');
+    if (e.kind === 'offline') { aiMode.value = 'offline'; return new MakerError(tr('The AI is not set up here.'), 'offline'); }
+    if (e.kind === 'refused') return new MakerError(tr('The AI declined this description. Try describing the game differently.'), 'refused');
     return new MakerError(e.message, e.kind === 'too-long' ? 'server' : e.kind, e.code);
   }
-  return new MakerError((e as Error)?.message ?? 'Something went wrong.');
+  return new MakerError((e as Error)?.message ?? tr('Something went wrong.'));
 }
 
 /** The AI answers only when the pass-through said it is set up (aiMode 'claude'). */
 export function usingAi(): boolean { return aiMode.value === 'claude'; }
 
 function needAi(): void {
-  if (aiMode.value === 'offline') throw new MakerError('The AI is not set up on this computer.', 'offline');
+  if (aiMode.value === 'offline') throw new MakerError(tr('The AI is not set up on this computer.'), 'offline');
 }
 
 /** The capability sheet as the second, cached system block (none when empty). */
@@ -134,7 +135,7 @@ function sheetPart(text: string | undefined): SystemPart[] {
 export function clarifyPrompt(req: ClarifyRequest, pick = OPEN_PICKS[Math.floor(Math.random() * OPEN_PICKS.length)]): string {
   // Open requests ("make a game") would otherwise always get the same recommended genre.
   const openPick = (req.answers ?? []).length ? '' : `Open-request pick (use it only if the idea names no kind of game): ${pick}\n\n`;
-  return `The creator's idea: """${req.description.slice(0, 4000)}"""\n\n${openPick}Answers so far:\n${answersText(req.answers)}\n\n${req.mustDecide ? 'Do not ask anything more: decide the rest yourself (take your recommended option wherever they let you decide, and the most likely reading of the idea) and give the outline.' : 'Ask, or say you are ready and give the outline.'}`;
+  return `The creator's idea: """${req.description.slice(0, 4000)}"""\n\n${openPick}Answers so far:\n${answersText(req.answers)}\n\n${req.mustDecide ? 'Do not ask anything more: decide the rest yourself (take your recommended option wherever they let you decide, and the most likely reading of the idea) and give the outline.' : 'Ask, or say you are ready and give the outline.'}${languageLine() && `\n\n${languageLine()}`}`;
 }
 
 /** The longest change request sent (the sheet's text box holds as much). */
@@ -151,15 +152,16 @@ export function buildPrompt(req: GameBuildRequest): string {
     prev?.change
       ? `Your current plan (the game as it is now):\n${plan}\n\nThe creator played it and asks for this change:\n"""${prev.change.slice(0, CHANGE_MAX)}"""\n\nReturn the whole plan with that change made. Keep everything else as it is.`
       : prev ? `Your previous plan:\n${plan}\n\nProblems the studio found when it built and test-played it:\n${(prev.problems ?? []).map((p) => `- ${p}`).join('\n')}\n\nReturn the whole corrected plan.` : 'Write the complete game plan.',
+    languageLine(),
   ].filter(Boolean).join('\n\n');
 }
 
 export async function clarify(description: string, answers: ClarifyAnswer[], mustDecide: boolean): Promise<ClarifyResponse> {
   const left = aiTokensLeft.value;
-  if (left !== null && left < CLARIFY_TOKENS) throw new MakerError('Your AI for today is used up. It comes back after midnight UTC.', 'quota', 'limit');
+  if (left !== null && left < CLARIFY_TOKENS) throw new MakerError(tr('Your AI for today is used up. It comes back after midnight UTC.'), 'quota', 'limit');
   needAi();
   const req = clarifyRequest(description, answers, mustDecide);
-  if (!req.description) throw new MakerError('Describe the game first.');
+  if (!req.description) throw new MakerError(tr('Describe the game first.'));
   const system: SystemPart[] = [{ text: SYSTEM_CLARIFY + API_DOC }, ...sheetPart(req.capabilities)];
   const user = clarifyPrompt(req);
   try {
@@ -227,6 +229,7 @@ export async function headlessTest(project: Project, opts: { bots?: boolean } = 
   }
   return {
     ok: errors.length === 0, errors: [...new Set(errors)].slice(0, 8), findings: [...new Set(findings)].slice(0, 8),
+    // In English: the AI reads it too (`facts`); the screens say it with `saidTest`.
     summary: `${parts.join(', ')} played, ${errors.length ? `${errors.length} errors` : 'no errors'}${findings.length ? `, ${findings.length} play problems` : ''}.`,
   };
 }
@@ -365,7 +368,7 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
   needAi();
   // Swipe & Play reserves the plan's max_tokens when it starts: with less left today it would be refused.
   const left = aiTokensLeft.value;
-  if (left !== null && left < PLAN_TOKENS) throw new MakerError(`Your AI for today is used up for building: a ${opts.change ? 'change' : 'build'} needs ${PLAN_TOKENS.toLocaleString('en')} tokens free to start and ${left.toLocaleString('en')} are left. It comes back after midnight UTC.`, 'quota', 'limit');
+  if (left !== null && left < PLAN_TOKENS) throw new MakerError(tr`Your AI for today is used up for building: a ${opts.change ? 'change' : 'build'} needs ${PLAN_TOKENS.toLocaleString('en')} tokens free to start and ${left.toLocaleString('en')} are left. It comes back after midnight UTC.`, 'quota', 'limit');
   const spentBefore = aiCharged();
   const say = opts.onProgress ?? (() => undefined);
   const tester = opts.tester ?? headlessTest;
@@ -383,9 +386,9 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
     // (whatever the plan left out), before the game is tested, so the bots play the polished game.
     const polished = addMissingPolish(built.project);
     if (polished.length) built.fixes.push(`Polish added: ${polished.map(polishName).join(', ')}.`);
-    say({ stage: 'test', round, detail: 'Errors, then two bots play it' });
+    say({ stage: 'test', round, detail: tr('Errors, then two bots play it') });
     const test = await safeTest(tester, built.project, true);
-    say({ stage: 'look', round, detail: 'Phone-size pictures of every scene' });
+    say({ stage: 'look', round, detail: tr('Phone-size pictures of every scene') });
     let shots: Shot[] = [], layout: string[] = [];
     try { const r = await looker(built.project); shots = r.shots; layout = r.findings; } catch (e) { layout = [`Screenshots could not be taken (${(e as Error).message}).`]; }
     say({ stage: 'look', round, shots });
@@ -394,7 +397,7 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
 
   // 1. The design (for a change: the plan the game was made from, with the creator's change made).
   const change = opts.change ? opts.change.request.trim().slice(0, CHANGE_MAX) : '';
-  if (opts.change && !change) throw new MakerError('Say what should change first.');
+  if (opts.change && !change) throw new MakerError(tr('Say what should change first.'));
   say({ stage: 'design' });
   const previous = opts.change ? { plan: opts.change.plan, problems: [], change } : undefined;
   const plan = await buildPlanOnline(buildRequest(description, answers, outline, previous), (ai) => say({ stage: 'design', ai }), opts.signal);
@@ -405,7 +408,7 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
   // 2. Look and polish: the AI sees the pictures and the findings, scores the game, returns a better plan.
   for (let round = 1; round <= maxRounds; round++) {
     if (opts.signal?.aborted) break;
-    say({ stage: 'review', round, detail: `Looking at ${current.shots.length} screenshots`, shots: current.shots });
+    say({ stage: 'review', round, detail: tr`Looking at ${current.shots.length} screenshots`, shots: current.shots });
     let out: { review: Review; plan: GamePlan | null };
     try {
       const problems = problemsOf(current).slice(0, 30);
@@ -417,7 +420,7 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
       }, (ai) => say({ stage: 'review', round, ai, shots }), opts.signal);
     } catch (e) {
       if (e instanceof MakerError && (e.kind === 'refused' || e.kind === 'offline')) throw e;
-      if (opts.signal?.aborted) throw new MakerError('Stopped.', 'network');
+      if (opts.signal?.aborted) throw new MakerError(tr('Stopped.'), 'network');
       break; // a failed review still leaves the game as it is
     }
     rounds++;
@@ -450,7 +453,7 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
   //    breaks the game, leaves the game as it is, and the result says it does not end yet.
   if (hasNoEnding(best.built) && !opts.signal?.aborted && await roomForPlan()) {
     const round = rounds + 1;
-    say({ stage: 'ending', round, detail: 'Making sure every run ends' });
+    say({ stage: 'ending', round, detail: tr('Making sure every run ends') });
     try {
       const fixedPlan = await buildPlanOnline(buildRequest(description, answers, outline, { plan: best.plan, problems: endingProblems(best) }), (ai) => say({ stage: 'ending', round, ai }), opts.signal);
       const fixed = await evaluate(fixedPlan, round);
@@ -461,7 +464,7 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
         best = pick();
       }
     } catch (e) {
-      if (opts.signal?.aborted) throw new MakerError('Stopped.', 'network');
+      if (opts.signal?.aborted) throw new MakerError(tr('Stopped.'), 'network');
       void e; // anything else (the AI busy or gone, the day used up, a broken answer): the game stays as it is, and says so
     }
   }

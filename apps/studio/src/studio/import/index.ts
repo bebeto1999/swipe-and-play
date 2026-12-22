@@ -9,6 +9,7 @@
  *
  * Blob keys are `${projectId}/${asset.id}`; `bytes` is what the asset adds to an export.
  */
+import { t as tr, tn } from '@sap/shared/i18n';
 import type { Asset, Project } from '@sap/mminer/core/schema';
 import { newAsset } from '@sap/mminer/core/defaults';
 import { blobUrl, deleteBlob, forgetBlobUrl, putBlob } from '@sap/mminer/storage/db';
@@ -47,10 +48,10 @@ export async function importFiles(files: File[], projectId: string, opts: Import
       const a = await importFile(f, projectId, opts);
       if (a) { upsertAsset(a); out.push(a); }
     } catch (e) {
-      opts.warn?.(`Could not import ${f.name}: ${e instanceof Error ? e.message : String(e)}`);
+      opts.warn?.(tr`Could not import ${f.name}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
-  if (full.length) opts.warn?.(`${full.length === 1 ? `${full[0]} was` : `${full.length} files were`} not added. ${OWN_PICTURES_FULL}`);
+  if (full.length) opts.warn?.(`${full.length === 1 ? tr`${full[0]} was not added.` : tn(full.length, '{n} file was not added.', '{n} files were not added.')} ${tr(OWN_PICTURES_FULL)}`);
   return out;
 }
 
@@ -62,7 +63,7 @@ export async function importFile(file: File, projectId: string, opts: ImportOpti
     case 'model': return importModel(file, projectId, opts);
     case 'json': return importJson(file, projectId, opts);
     default:
-      opts.warn?.(`${file.name} is not a file mMiner can use. Images, audio, .glb and .gltf work.`);
+      opts.warn?.(tr`${file.name} is not a file mMiner can use. Images, audio, .glb and .gltf work.`);
       return null;
   }
 }
@@ -83,7 +84,7 @@ async function decodeImage(file: Blob): Promise<Decoded> {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const i = new Image();
       i.onload = () => resolve(i);
-      i.onerror = () => reject(new Error('not an image the browser can read'));
+      i.onerror = () => reject(new Error(tr('not an image the browser can read')));
       i.src = url;
     });
     return { source: img, width: img.naturalWidth, height: img.naturalHeight, close: () => URL.revokeObjectURL(url) };
@@ -91,7 +92,7 @@ async function decodeImage(file: Blob): Promise<Decoded> {
 }
 
 function canvasToBlob(c: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> {
-  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('could not encode the image'))), type, quality));
+  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error(tr('could not encode the image')))), type, quality));
 }
 
 async function importImage(file: File, projectId: string, opts: ImportOptions): Promise<Asset> {
@@ -108,7 +109,7 @@ async function importImage(file: File, projectId: string, opts: ImportOptions): 
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     const ctx = c.getContext('2d');
-    if (!ctx) throw new Error('no canvas');
+    if (!ctx) throw new Error(tr('no canvas'));
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img.source, 0, 0, w, h);
@@ -205,14 +206,14 @@ async function importModel(file: File, projectId: string, opts: ImportOptions, j
     const s = summarizeGltf(json);
     // Draco needs decoder workers, which the game feed and its play page do not allow: refuse it here, at the door.
     if (s.draco) {
-      opts.warn?.(`${file.name} is compressed with Draco, which games can't open in the feed. Export it again without Draco compression (in Blender: glTF export, Compression off) and import that file.`);
+      opts.warn?.(tr`${file.name} is compressed with Draco, which games can't open in the feed. Export it again without Draco compression (in Blender: glTF export, Compression off) and import that file.`);
       return null;
     }
     Object.assign(meta, s);
-    if (s.external) opts.warn?.(`${file.name} points at files outside itself (textures or buffers). Those are not bundled: a .glb with everything inside works best.`);
+    if (s.external) opts.warn?.(tr`${file.name} points at files outside itself (textures or buffers). Those are not bundled: a .glb with everything inside works best.`);
   } else {
     meta.unparsed = true;
-    opts.warn?.(`${file.name} could not be read as glTF. It is stored anyway; if it does not show, re-export it as a .glb.`);
+    opts.warn?.(tr`${file.name} could not be read as glTF. It is stored anyway; if it does not show, re-export it as a .glb.`);
   }
   const asset = newAsset(cleanName(file.name), 'model', 'import', file.size, meta);
   asset.mime = binary ? 'model/gltf-binary' : 'model/gltf+json';
@@ -227,9 +228,9 @@ async function importJson(file: File, projectId: string, opts: ImportOptions): P
   let json: unknown = null;
   try { json = JSON.parse(text); } catch { /* not JSON */ }
   if (json && typeof json === 'object' && 'frames' in (json as Record<string, unknown>)) {
-    opts.warn?.(`${file.name} describes a sprite sheet. Import the sheet image itself and name it like hero_8x1.png so mMiner knows the grid.`);
+    opts.warn?.(tr`${file.name} describes a sprite sheet. Import the sheet image itself and name it like hero_8x1.png so mMiner knows the grid.`);
   } else {
-    opts.warn?.(`${file.name} is a JSON file mMiner does not know what to do with.`);
+    opts.warn?.(tr`${file.name} is a JSON file mMiner does not know what to do with.`);
   }
   return null;
 }
@@ -250,7 +251,7 @@ export function assetUsage(p: Project, assetId: string): string[] {
     if (refs.includes(assetId)) out.push(p.scenes.length > 1 ? `${o.name} (${s.name})` : o.name);
   }
   for (const sc of p.screens) if (sc.elements.some((e) => e.image === assetId)) out.push(`screen ${sc.name}`);
-  if (p.settings.icon === assetId) out.push('the game icon');
+  if (p.settings.icon === assetId) out.push(tr('the game icon'));
   return out;
 }
 

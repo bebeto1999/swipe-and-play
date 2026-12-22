@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useSyncExternalStore } from 'react';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
 
@@ -31,14 +32,14 @@ export const TIP_DELAY_MS = 600;
 
 /** The words on screen, the owner's own (decided in step 10+). */
 export const TIP_WORDS: Record<TipId, string> = {
-  play: 'Tap to play',
-  again: 'Tap to play again, swipe up for the next',
-  like: 'Double tap to like',
+  play: t('Tap to play'),
+  again: t('Tap to play again, swipe up for the next'),
+  like: t('Double tap to like'),
 };
 /** `again` on an opened game (Discover, Saved, the profile, Activity, Create's test): no feed to swipe there. */
-export const TIP_AGAIN_ALONE = 'Tap to play again';
+export const TIP_AGAIN_ALONE = t('Tap to play again');
 /** The tip's way out, for good: its accessible name (the button is the pointer's; the keyboard never meets a tip). */
-export const SKIP_TIPS = 'Skip the tips';
+export const SKIP_TIPS = t('Skip the tips');
 
 /** Where a card asks: its preview, or its end state. */
 export type TipPlace = 'preview' | 'over';

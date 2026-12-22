@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import type { NavTab } from '@sap/shared';
 import { CREATE_PARAM, CREATE_PARAMS, CREATE_SEED_PARAM } from '../create/route';
 import { GAME_PARAM } from '../feed/session';
@@ -33,15 +34,15 @@ export const ACTIVITY_PARAM = 'activity';
 
 /** The short words under the icons (each tab's accessible name). */
 export const TAB_LABELS: Readonly<Record<Tab, string>> = {
-  home: 'Home',
-  feed: 'Feed',
-  create: 'Create',
-  activity: 'Activity',
-  profile: 'Profile',
+  home: t('Home'),
+  feed: t('Feed'),
+  create: t('Create'),
+  activity: t('Activity'),
+  profile: t('Profile'),
 };
 
 /** The bar's own name for assistive tech. */
-export const TAB_BAR_LABEL = 'Main';
+export const TAB_BAR_LABEL = t('Main');
 
 /** The screens the app keeps inside a tab itself (the lists' opened games and Create's screens keep their own). */
 export type TabSub = 'saved' | 'settings' | null;

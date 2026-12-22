@@ -4,6 +4,7 @@
  * tried again later, for up to 2 days), live on the card, or not used with the calm reason why. The game is never
  * held up by its preview: a preview that is not used leaves the game live with its usual card.
  */
+import { t } from '@sap/shared/i18n';
 import { PREVIEW_STATUSES, previewRefusalText, previewUploadPath, type PreviewStatus } from '@sap/shared/preview';
 
 export interface PreviewState {
@@ -34,12 +35,12 @@ export async function readPreview(reviewId: string, token: string, opts: { fetch
 export const previewPending = (state: PreviewState | null): boolean => state?.status === 'queued' || state?.status === 'making' || state?.status === 'waiting';
 
 /** A preview waiting for its next try: the checks were busy (@sap/shared PREVIEW_RETRY: for up to 48 hours). */
-export const PREVIEW_WAITING_TEXT = 'Waiting to be checked. Our checks are busy, so it will be tried again later. Your game is live and does not wait for it.';
+export const PREVIEW_WAITING_TEXT = t('Waiting to be checked. Our checks are busy, so it will be tried again later. Your game is live and does not wait for it.');
 
 /** The panel's line for it. */
 export function previewLine(state: PreviewState): { tone: 'ok' | 'warn' | 'bad'; text: string } {
-  if (state.status === 'ready') return { tone: 'ok', text: 'Your preview is live on your game’s card.' };
+  if (state.status === 'ready') return { tone: 'ok', text: t('Your preview is live on your game’s card.') };
   if (state.status === 'waiting') return { tone: 'warn', text: PREVIEW_WAITING_TEXT };
-  if (previewPending(state)) return { tone: 'warn', text: 'Checking your preview… It shows on your card once it passes. Your game does not wait for it.' };
+  if (previewPending(state)) return { tone: 'warn', text: t('Checking your preview… It shows on your card once it passes. Your game does not wait for it.') };
   return { tone: 'bad', text: previewRefusalText(state.reason) };
 }

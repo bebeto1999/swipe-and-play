@@ -5,6 +5,8 @@
  * what waits for the server.
  */
 
+import { t } from './i18n';
+
 /**
  * Why a player reports a game: a closed list, append only (the review queue of step 33 counts by
  * it). The report's optional note stays on the device in the report queue, never in an event.
@@ -14,12 +16,12 @@ export type ReportReason = (typeof REPORT_REASONS)[number];
 
 /** What the report sheet's select says for each reason (sentence case, plain words). */
 export const REPORT_REASON_LABELS: Readonly<Record<ReportReason, string>> = {
-  broken: 'Broken or won’t load',
-  scary: 'Scary or violent',
-  hateful: 'Rude or hateful',
-  sexual: 'Sexual',
-  copied: 'Copies someone else’s game',
-  other: 'Something else',
+  broken: t('Broken or won’t load'),
+  scary: t('Scary or violent'),
+  hateful: t('Rude or hateful'),
+  sexual: t('Sexual'),
+  copied: t('Copies someone else’s game'),
+  other: t('Something else'),
 };
 
 export const isReportReason = (value: unknown): value is ReportReason => typeof value === 'string' && (REPORT_REASONS as readonly string[]).includes(value);

@@ -14,6 +14,7 @@
  *
  * Plain TS. It reuses part 5b's pieces (the face bubble's shape, the sniffing, the seal, the retry rule) from `./preview`.
  */
+import { t } from './i18n';
 import { BUBBLE_CORNERS, PREVIEW_BUBBLE, PREVIEW_RETRY, mimeBase, sniffContainer, type BubbleCorner } from './preview';
 
 export { BUBBLE_CORNERS as MOMENT_CORNERS, PREVIEW_BUBBLE as MOMENT_BUBBLE, PREVIEW_RETRY as MOMENT_RETRY };
@@ -196,20 +197,20 @@ export type MomentRefusal = (typeof MOMENT_REFUSALS)[number];
 /** The calm line Activity shows for a moment that was not used. */
 export function momentRefusalText(reason: string | null | undefined): string {
   switch (reason) {
-    case 'media': return 'the video could not be read.';
-    case 'picture': return 'something in it did not pass the picture check.';
-    case 'words': return 'something said in it did not pass the word check.';
-    case 'age': return 'faces and voices are for players 16 and over.';
-    case 'claim': return 'the score was no longer the best.';
-    case 'game': return 'the game is no longer published.';
-    case 'time': return "we couldn't check it in time.";
-    default: return 'it could not be checked right now.';
+    case 'media': return t('the video could not be read.');
+    case 'picture': return t('something in it did not pass the picture check.');
+    case 'words': return t('something said in it did not pass the word check.');
+    case 'age': return t('faces and voices are for players 16 and over.');
+    case 'claim': return t('the score was no longer the best.');
+    case 'game': return t('the game is no longer published.');
+    case 'time': return t('we couldn\'t check it in time.');
+    default: return t('it could not be checked right now.');
   }
 }
 
 /** Activity's lines (the game's title in them). */
-export const momentLiveText = (title: string): string => `Your moment on ${title} is live`;
-export const momentRefusedText = (title: string, reason: string | null | undefined): string => `Your moment on ${title} couldn't be used: ${momentRefusalText(reason)}`;
+export const momentLiveText = (title: string): string => t`Your moment on ${title} is live`;
+export const momentRefusedText = (title: string, reason: string | null | undefined): string => t`Your moment on ${title} couldn't be used: ${momentRefusalText(reason)}`;
 
 // ---------- what the reads answer (the database's JSON; apps/web parses it again, field by field) ----------
 

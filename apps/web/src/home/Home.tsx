@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { Fragment, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import type { StudioCatalog } from '../catalog/studioGames';
@@ -53,16 +54,16 @@ import { localShelves, shelfGameIds, shelvesFrom, visibleShelves, type ShelvesVi
  * the card's are.
  */
 export const HOME_COPY = {
-  title: 'Home',
+  title: t('Home'),
   search: SHELF_COPY.search,
-  finding: 'Finding the games',
-  empty: 'No games yet.',
-  failed: (message: string) => `The games could not be read: ${message}`,
-  more: 'Show more',
-  end: 'You are all caught up.',
-  news: 'New from Swipe And Play',
-  following: 'From people you follow',
-  forYou: 'More for you',
+  finding: t('Finding the games'),
+  empty: t('No games yet.'),
+  failed: (message: string) => t`The games could not be read: ${message}`,
+  more: t('Show more'),
+  end: t('You are all caught up.'),
+  news: t('New from Swipe And Play'),
+  following: t('From people you follow'),
+  forYou: t('More for you'),
 } as const;
 
 /** The history state key of the screen open over Home (`HomeOver`: the search, This week's crowns, Trending's See all). */

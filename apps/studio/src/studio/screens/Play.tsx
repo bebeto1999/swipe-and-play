@@ -1,3 +1,5 @@
+import { t as tr } from '@sap/shared/i18n';
+import { tn } from '@sap/shared/i18n';
 import { mediaBase } from '@sap/mminer/library/media';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { QualityTier } from '@sap/mminer/core/schema';
@@ -127,7 +129,7 @@ export function PlayScreen() {
     startFrom = from;
     send({ type: 'goToScene', sceneId: from === 'start' ? p.start : sceneId.value });
     setMenu(false);
-    showToast(from === 'start' ? 'Playing from the start' : 'Playing this scene again');
+    showToast(from === 'start' ? tr('Playing from the start') : tr('Playing this scene again'));
   };
   const fixInWords = () => {
     const id = lastObject.current ?? p.scenes.find((s) => s.id === sceneId.value)?.objects.find((o) => o.behaviours.some((b) => b.kind === 'script'))?.id;
@@ -139,29 +141,29 @@ export function PlayScreen() {
   return (
     <div style={{ position: 'relative', flex: 1, minHeight: 0, background: 'var(--bg)' }}>
       <div style={{ position: 'absolute', inset: 0 }}>
-        {src ? <iframe ref={frame} title="Play test" sandbox="allow-scripts allow-pointer-lock" src={src} style={{ width: '100%', height: '100%', border: 0, display: 'block', background: '#0E0A14' }} /> : null}
+        {src ? <iframe ref={frame} title={tr('Play test')} sandbox="allow-scripts allow-pointer-lock" src={src} style={{ width: '100%', height: '100%', border: 0, display: 'block', background: '#0E0A14' }} /> : null}
       </div>
-      {status === 'loading' ? <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', pointerEvents: 'none' }}>Starting the game…</div> : null}
+      {status === 'loading' ? <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', pointerEvents: 'none' }}>{tr('Starting the game…')}</div> : null}
 
       {/* Top bar: the only studio chrome over the game. */}
       <div style={{ position: 'absolute', left: 8, right: 8, top: 8, display: 'flex', gap: 6, alignItems: 'center', pointerEvents: 'none' }}>
-        <span style={bar} class="mm-icon-btn"><IconButton icon="stop" label="Stop and go back to the editor" size={16} onClick={() => go('scene')} /></span>
-        <span style={bar} class="mm-icon-btn"><IconButton icon={status === 'paused' ? 'play' : 'pause'} label={status === 'paused' ? 'Resume' : 'Pause'} size={16} onClick={togglePause} /></span>
-        <button class="mm-btn is-sm" aria-pressed={editing} style={{ ...bar, height: 44, borderRadius: 12, background: editing ? 'var(--primary)' : bar.background, color: editing ? 'var(--on-primary)' : undefined }} onClick={toggleEdit}>
-          <Icon.edit size={16} />{editing ? 'Editing' : 'Edit'}
+        <span style={bar} class="mm-icon-btn"><IconButton icon="stop" label={tr('Stop and go back to the editor')} size={16} onClick={() => go('scene')} /></span>
+        <span style={bar} class="mm-icon-btn"><IconButton icon={status === 'paused' ? 'play' : 'pause'} label={status === 'paused' ? tr('Resume') : tr('Pause')} size={16} onClick={togglePause} /></span>
+        <button class="mm-btn is-sm" aria-pressed={editing} aria-label={editing ? tr('Editing') : tr('Edit')} style={{ ...bar, height: 44, borderRadius: 12, background: editing ? 'var(--primary)' : bar.background, color: editing ? 'var(--on-primary)' : undefined }} onClick={toggleEdit}>
+          <Icon.edit size={16} /><span class="mm-wide-only">{editing ? tr('Editing') : tr('Edit')}</span>
         </button>
         <button class="mm-btn is-sm" aria-pressed={rec === 'on'} aria-label={rec === 'on' ? RECORD_WORDS.stop : RECORD_WORDS.start} data-testid="record-play"
           style={{ ...bar, height: 44, borderRadius: 12, gap: 6, background: rec === 'on' ? 'var(--red, #E5484D)' : bar.background, color: rec === 'on' ? '#fff' : undefined }}
           disabled={rec === 'starting' || rec === 'saving'} onClick={toggleRecord}>
           <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: rec === 'on' ? 2 : 6, background: rec === 'on' ? '#fff' : '#E5484D', flex: 'none' }} />
-          {rec === 'on' ? `0:${String(recSeconds).padStart(2, '0')}` : rec === 'saving' ? 'Saving…' : 'Rec'}
+          {rec === 'on' ? `0:${String(recSeconds).padStart(2, '0')}` : rec === 'saving' ? tr('Saving…') : tr('Rec')}
         </button>
         <span style={{ flex: 1 }} />
-        {errors.length > 0 ? <button class="mm-btn is-xs" style={{ ...bar, color: 'var(--red-text)' }} onClick={() => { setShowLog(true); setMenu(false); }}>{errors.length} error{errors.length > 1 ? 's' : ''}</button> : null}
-        <button class="mm-btn is-sm" style={{ ...bar, flexDirection: 'column', gap: 0, lineHeight: 1.1, height: 44, minWidth: 56 }} onClick={() => { if (!fps) return; const next = TIERS[(TIERS.indexOf(fps.tier) + 1) % TIERS.length]; send({ type: 'quality', tier: next }); showToast(`Quality: ${next}`); }}>
-          <span>{fps ? `${fps.fps} fps` : '… fps'}</span><span class="mm-small mm-muted" style={{ textTransform: 'capitalize' }}>{fps?.tier ?? 'auto'}</span>
+        {errors.length > 0 ? <button class="mm-btn is-xs" style={{ ...bar, color: 'var(--red-text)' }} onClick={() => { setShowLog(true); setMenu(false); }}>{tn(errors.length, '{n} error', '{n} errors')}</button> : null}
+        <button class="mm-btn is-sm" style={{ ...bar, flexDirection: 'column', gap: 0, lineHeight: 1.1, height: 44, minWidth: 56 }} onClick={() => { if (!fps) return; const next = TIERS[(TIERS.indexOf(fps.tier) + 1) % TIERS.length]; send({ type: 'quality', tier: next }); showToast(tr`Quality: ${tr(next)}`); }}>
+          <span>{fps ? `${fps.fps} fps` : tr('… fps')}</span><span class="mm-small mm-muted" style={{ textTransform: 'capitalize' }}>{fps ? tr(fps.tier) : tr('auto')}</span>
         </button>
-        <span style={bar} class="mm-icon-btn"><IconButton icon="more" label="More" size={18} onClick={() => setMenu(!menu)} /></span>
+        <span style={bar} class="mm-icon-btn"><IconButton icon="more" label={tr('More')} size={18} onClick={() => setMenu(!menu)} /></span>
       </div>
 
       {forPreview && rec === 'off' && !editing ? (
@@ -171,28 +173,28 @@ export function PlayScreen() {
       ) : null}
       {editing ? (
         <div class="mm-fade-in" style={{ position: 'absolute', left: 8, right: 8, bottom: 12, padding: '8px 12px', borderRadius: 12, background: 'var(--primary)', color: 'var(--on-primary)', fontWeight: 600, fontSize: 13, pointerEvents: 'none', textAlign: 'center' }}>
-          Game paused. Tap anything to change it.
+          {tr('Game paused. Tap anything to change it.')}
         </div>
       ) : null}
 
-      {error ? <div class="mm-card is-bad" style={{ position: 'absolute', left: 8, right: 8, top: 60 }}><b>This game could not start.</b><span class="mm-muted mm-small">{error}</span></div> : null}
+      {error ? <div class="mm-card is-bad" style={{ position: 'absolute', left: 8, right: 8, top: 60 }}><b>{tr('This game could not start.')}</b><span class="mm-muted mm-small">{error}</span></div> : null}
 
       {/* Debug panels: hidden unless asked for. */}
       {showLog || showVars ? (
         <div style={{ position: 'absolute', left: 8, right: 8, bottom: 8, display: 'flex', flexDirection: 'column', gap: 6, pointerEvents: 'none' }}>
           {showLog ? (
             <div class="mm-card mm-fade-in" style={{ background: 'rgba(20,22,27,0.9)', pointerEvents: 'auto', gap: 2, maxHeight: 180, overflowY: 'auto' }}>
-              <div class="mm-row"><span class="mm-label grow">Rules and scripts</span><button class="mm-btn is-xs" onClick={() => setShowLog(false)}>Hide</button></div>
-              {logs.length === 0 ? <div class="mm-mono mm-muted">Nothing has fired yet.</div> : logs.slice(-8).map((l, i) => (
+              <div class="mm-row"><span class="mm-label grow">{tr('Rules and scripts')}</span><button class="mm-btn is-xs" onClick={() => setShowLog(false)}>{tr('Hide')}</button></div>
+              {logs.length === 0 ? <div class="mm-mono mm-muted">{tr('Nothing has fired yet.')}</div> : logs.slice(-8).map((l, i) => (
                 <div key={i} class="mm-mono" style={{ color: l.kind === 'error' ? 'var(--red-text)' : l.kind === 'rule' ? 'var(--accent)' : undefined }}><span class="mm-muted">{l.at.toFixed(1)}s</span> {l.text}</div>
               ))}
             </div>
           ) : null}
           {showVars ? (
             <div class="mm-card mm-fade-in" style={{ background: 'rgba(20,22,27,0.9)', pointerEvents: 'auto', gap: 6 }}>
-              <div class="mm-row"><span class="mm-label grow">Variables</span><button class="mm-btn is-xs" onClick={() => setShowVars(false)}>Hide</button></div>
+              <div class="mm-row"><span class="mm-label grow">{tr('Variables')}</span><button class="mm-btn is-xs" onClick={() => setShowVars(false)}>{tr('Hide')}</button></div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {Object.entries(vars).length === 0 ? <span class="mm-muted mm-small">No variables yet.</span> : Object.entries(vars).map(([k, v]) => <Chip key={k}>{k} <span class="mm-muted">{String(v)}</span></Chip>)}
+                {Object.entries(vars).length === 0 ? <span class="mm-muted mm-small">{tr('No variables yet.')}</span> : Object.entries(vars).map(([k, v]) => <Chip key={k}>{k} <span class="mm-muted">{String(v)}</span></Chip>)}
               </div>
             </div>
           ) : null}
@@ -202,23 +204,23 @@ export function PlayScreen() {
       {menu ? (
         <div class="mm-sheet mm-fade-in" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 5 }}>
           <div class="mm-handle" />
-          <div class="mm-row"><div class="mm-sheet-title grow">Play test</div><button class="mm-btn is-xs" onClick={() => setMenu(false)}>Close</button></div>
+          <div class="mm-row"><div class="mm-sheet-title grow">{tr('Play test')}</div><button class="mm-btn is-xs" onClick={() => setMenu(false)}>{tr('Close')}</button></div>
           <div class="mm-grid-2">
-            <Button variant="ghost" size="sm" onClick={() => restart('start')}>Play from the start</Button>
-            <Button variant="ghost" size="sm" onClick={() => restart('scene')}>Play this scene</Button>
+            <Button variant="ghost" size="sm" onClick={() => restart('start')}>{tr('Play from the start')}</Button>
+            <Button variant="ghost" size="sm" onClick={() => restart('scene')}>{tr('Play this scene')}</Button>
           </div>
           <div class="mm-chips" style={{ flexWrap: 'wrap' }}>
-            <Chip on={showLog} outline={!showLog} onClick={() => setShowLog(!showLog)}>Rules log</Chip>
-            <Chip on={showVars} outline={!showVars} onClick={() => setShowVars(!showVars)}>Variables</Chip>
-            <Chip on={slow} outline={!slow} onClick={() => { const n = !slow; setSlow(n); send({ type: 'slowMotion', factor: n ? 0.3 : 1 }); }}>Slow motion</Chip>
-            <Chip on={colliders} outline={!colliders} onClick={() => { const n = !colliders; setColliders(n); send({ type: 'colliders', on: n }); }}>Show colliders</Chip>
-            <Chip outline onClick={() => { void saveNow(); const first = startFrom === 'start' ? p.start : sceneId.value; if (!openFullScreen(p, collectAssetDataUrls(p, false).then((blobs) => ({ sceneId: first, blobs, splash: false, showColliders: colliders })))) showToast('The browser blocked the new tab', true); }}>Full screen</Chip>
+            <Chip on={showLog} outline={!showLog} onClick={() => setShowLog(!showLog)}>{tr('Rules log')}</Chip>
+            <Chip on={showVars} outline={!showVars} onClick={() => setShowVars(!showVars)}>{tr('Variables')}</Chip>
+            <Chip on={slow} outline={!slow} onClick={() => { const n = !slow; setSlow(n); send({ type: 'slowMotion', factor: n ? 0.3 : 1 }); }}>{tr('Slow motion')}</Chip>
+            <Chip on={colliders} outline={!colliders} onClick={() => { const n = !colliders; setColliders(n); send({ type: 'colliders', on: n }); }}>{tr('Show colliders')}</Chip>
+            <Chip outline onClick={() => { void saveNow(); const first = startFrom === 'start' ? p.start : sceneId.value; if (!openFullScreen(p, collectAssetDataUrls(p, false).then((blobs) => ({ sceneId: first, blobs, splash: false, showColliders: colliders })))) showToast(tr('The browser blocked the new tab'), true); }}>{tr('Full screen')}</Chip>
           </div>
           <div class="mm-grid-2">
-            <Button variant="primary" icon="sparkle" onClick={fixInWords}>Fix something in words</Button>
-            <Button variant="ghost" onClick={() => go('scene')}>Stop, back to editor</Button>
+            <Button variant="primary" icon="sparkle" onClick={fixInWords}>{tr('Fix something in words')}</Button>
+            <Button variant="ghost" onClick={() => go('scene')}>{tr('Stop, back to editor')}</Button>
           </div>
-          <div class="mm-hint">Edit pauses the game: tap any object to open it. Swipes and taps reach the game otherwise.</div>
+          <div class="mm-hint">{tr('Edit pauses the game: tap any object to open it. Swipes and taps reach the game otherwise.')}</div>
         </div>
       ) : null}
     </div>

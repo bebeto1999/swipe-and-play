@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Challenge, EventDataMap } from '@sap/shared';
@@ -84,7 +85,7 @@ import { useArrangedGames } from './useRanked';
  *   A swipe past it (either way, unanswered) is the skip: `taste {skipped}` once, and the card goes.
  */
 /** The live region's words while the break is on screen. */
-export const AD_ANNOUNCEMENT = 'Ad break';
+export const AD_ANNOUNCEMENT = t('Ad break');
 /** Step 34, the design lint's seeds (dev and lint builds): a break before the first card, or a card on its result with a Continue offer. */
 export interface FeedSeed {
   /** The feed opens on a placeholder break before the first card. */
@@ -216,9 +217,9 @@ export const supportsScrollEnd = (win: Window = window): boolean => 'onscrollend
  * fast after a key press.
  */
 export const FEED_MOVE_GRACE_MS = 200;
-export const END_TITLE = 'You’ve played them all';
+export const END_TITLE = t('You’ve played them all');
 /** Step 25: the closing card while the ranked feed is still dealing (the next cards are on their way). */
-export const MORE_TITLE = 'Finding more games';
+export const MORE_TITLE = t('Finding more games');
 
 export interface FeedProps {
   /** `/?debug=1` (for the e2e proofs): exposes the perf log (`window.__sapPerf`) outside dev builds too. */
@@ -304,18 +305,18 @@ export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, per
   }, [games]);
 
   // Step 25: the ranked deal's first page is on its way: the finding note stays a moment longer.
-  if (lookup.status === 'loading' || arranged?.status === 'waiting') return <p className="feed__note">Finding a game</p>;
+  if (lookup.status === 'loading' || arranged?.status === 'waiting') return <p className="feed__note">{t('Finding a game')}</p>;
   if (lookup.status === 'empty') {
     return (
       <p className="feed__note" role="alert">
-        The catalog has no games yet.
+        {t('The catalog has no games yet.')}
       </p>
     );
   }
   if (lookup.status === 'failed') {
     return (
       <p className="feed__note" role="alert">
-        The catalog could not be read: {lookup.message}
+        {t('The catalog could not be read:')} {lookup.message}
       </p>
     );
   }
@@ -953,14 +954,14 @@ export function FeedList({ games, marks = NO_MARKS, debug = false, gamesOrigin, 
   const { first, last } = windowAround(index, total);
   const active = items[index];
   const warmIndex = warmIndexOf(items, index);
-  const announcement = isAdBreakItem(active) ? AD_ANNOUNCEMENT : isMoodCardItem(active) ? TASTE_TITLE : active ? `${active.title}, ${positionOf(items, index) + 1} of ${games.length}` : more ? MORE_TITLE : END_TITLE;
+  const announcement = isAdBreakItem(active) ? AD_ANNOUNCEMENT : isMoodCardItem(active) ? TASTE_TITLE : active ? t`${active.title}, ${positionOf(items, index) + 1} of ${games.length}` : more ? MORE_TITLE : END_TITLE;
   const atEnd = index === endIndex;
   // The game a break follows: the `ad` events' game.
   const adGame = adSlot?.after ? (games.find((game) => game.id === adSlot.after) ?? undefined) : undefined;
 
   return (
     <>
-      <ol className="feed" ref={scroller} role="list" aria-label="Games" data-testid="feed" data-active-index={index} data-play={playing ? 'true' : undefined} data-lock={locked || adLocked ? 'true' : undefined}>
+      <ol className="feed" ref={scroller} role="list" aria-label={t('Games')} data-testid="feed" data-active-index={index} data-play={playing ? 'true' : undefined} data-lock={locked || adLocked ? 'true' : undefined}>
         {items.map((entry, i) => {
           const isActive = i === index;
           if (isAdBreakItem(entry)) {
@@ -1004,9 +1005,9 @@ export function FeedList({ games, marks = NO_MARKS, debug = false, gamesOrigin, 
               <h2 className="feed__end-title" id={endId}>
                 {END_TITLE}
               </h2>
-              <p className="feed__end-line">That is every game in the catalog for now. New ones land here as creators publish them.</p>
+              <p className="feed__end-line">{t('That is every game in the catalog for now. New ones land here as creators publish them.')}</p>
               <button type="button" className="btn btn--ghost" onClick={() => goTo(0, true)}>
-                Back to the first game
+                {t('Back to the first game')}
               </button>
             </div>
           </section>

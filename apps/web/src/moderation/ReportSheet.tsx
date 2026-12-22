@@ -1,3 +1,4 @@
+import { t, tn } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { REPORT_NOTE_MAX, REPORT_REASONS, REPORT_REASON_LABELS, isReportReason, type ReportReason } from '@sap/shared';
 import { CheckIcon } from '../feed/icons';
@@ -16,31 +17,31 @@ import { useSheetViewport } from '../shell/keyboard';
  * focus starts on the group's first reason (the picked one once there is one). Nothing picked on Report and hide: the
  * group is marked invalid and says "Pick a reason first." under it.
  */
-export const REPORT_TITLE = 'Report this game';
+export const REPORT_TITLE = t('Report this game');
 /** v1.1 step 3: the same sheet on a creator's page. */
-export const REPORT_CREATOR_TITLE = 'Report this creator';
-export const reportCreatorLead = (name: string): string => `Tell us what’s wrong with ${name}. Their page and games disappear from this device right away.`;
+export const REPORT_CREATOR_TITLE = t('Report this creator');
+export const reportCreatorLead = (name: string): string => t`Tell us what’s wrong with ${name}. Their page and games disappear from this device right away.`;
 /** Part 6: the same sheet on a player's moment (Home's post, the profile's Moments). */
-export const REPORT_MOMENT_TITLE = 'Report this moment';
+export const REPORT_MOMENT_TITLE = t('Report this moment');
 /** Part 2: the same sheet on someone's story (the viewer's ···; "teaser" before 2026-12-11). */
-export const REPORT_TEASER_TITLE = 'Report this story';
-export const REPORT_REASON_LABEL = 'What’s wrong?';
+export const REPORT_TEASER_TITLE = t('Report this story');
+export const REPORT_REASON_LABEL = t('What’s wrong?');
 /** The select's empty choice before Afterglow; kept for callers (the radio group starts with nothing picked). */
-export const REPORT_REASON_UNSAID = 'Pick a reason';
-export const REPORT_NOTE_LABEL = 'Anything else? (optional)';
-export const REPORT_NOTE_HINT = 'Only the review team reads this. Other players never see it.';
-export const REPORT_SUBMIT = 'Report and hide';
-export const REPORT_CANCEL = 'Cancel';
-export const REPORT_PICK_ONE = 'Pick a reason first.';
+export const REPORT_REASON_UNSAID = t('Pick a reason');
+export const REPORT_NOTE_LABEL = t('Anything else? (optional)');
+export const REPORT_NOTE_HINT = t('Only the review team reads this. Other players never see it.');
+export const REPORT_SUBMIT = t('Report and hide');
+export const REPORT_CANCEL = t('Cancel');
+export const REPORT_PICK_ONE = t('Pick a reason first.');
 
 /** The line under the head: what happens, before anything is sent. */
-export const reportLead = (title: string): string => `Tell us what’s wrong with ${title}. It disappears from this device right away.`;
+export const reportLead = (title: string): string => t`Tell us what’s wrong with ${title}. It disappears from this device right away.`;
 /** Said (politely) once the game is hidden; honest that the report has not left the device (it waits for step 33). */
-export const reportedNote = (title: string): string => `${title} is hidden on this device. Thanks, your report is saved here to send later.`;
+export const reportedNote = (title: string): string => t`${title} is hidden on this device. Thanks, your report is saved here to send later.`;
 /** How much of the note is left. */
 export const noteLeft = (note: string): string => {
   const left = Math.max(0, REPORT_NOTE_MAX - note.length);
-  return left === 1 ? '1 character left' : `${left} characters left`;
+  return tn(left, '1 character left', '{n} characters left');
 };
 
 export interface ReportSheetProps {

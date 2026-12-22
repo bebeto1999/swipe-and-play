@@ -1,3 +1,5 @@
+import { t } from '@sap/shared/i18n';
+import { named } from '@/i18n/say';
 import { signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
 import { EXAMPLES, type Example } from '@sap/mminer/examples';
@@ -36,17 +38,17 @@ export function ExampleGallery() {
     const sec = SECTIONS.find((s) => s.id === sectionOf(ex));
     return (
       <button key={ex.id} class="mm-gcard" onClick={() => void open(ex.id)} disabled={!!busy && busy !== ex.id}
-        aria-label={`${ex.name}, ${ex.mode.toUpperCase()}${ex.genre ? ` ${ex.genre}` : ''}, ${sec?.label ?? ''}. ${ex.blurb}`}>
+        aria-label={`${ex.name}, ${ex.mode.toUpperCase()}${ex.genre ? ` ${named(ex.genre, 'library')}` : ''}, ${named(sec?.label ?? '', 'library')}. ${named(ex.blurb, 'library')}`}>
         <span class="mm-gcard-pic">
           <Picture src={publicUrl(ex.image)} color={ex.color} name={ex.name} mode={ex.mode} size="lg" />
           <span class="mm-badge is-left">{ex.mode.toUpperCase()}</span>
-          {ex.category?.includes('collection') ? <span class="mm-badge is-right">Collection</span> : null}
-          {busy === ex.id ? <span class="mm-gcard-busy">Opening…</span> : null}
+          {ex.category?.includes('collection') ? <span class="mm-badge is-right">{t('Collection')}</span> : null}
+          {busy === ex.id ? <span class="mm-gcard-busy">{t('Opening…')}</span> : null}
         </span>
         <span class="mm-gcard-text">
-          <span class="mm-gcard-genre">{showSection && sec ? `${sec.emoji} ${sec.label}` : ex.genre ?? sec?.label}</span>
+          <span class="mm-gcard-genre">{showSection && sec ? `${sec.emoji} ${named(sec.label, 'library')}` : named(ex.genre ?? sec?.label ?? '', 'library')}</span>
           <b>{ex.name}</b>
-          <span class="mm-gcard-blurb">{ex.blurb}</span>
+          <span class="mm-gcard-blurb">{named(ex.blurb, 'library')}</span>
         </span>
       </button>
     );
@@ -54,20 +56,20 @@ export function ExampleGallery() {
 
   return (
     <>
-      <TopBar title="Examples" subtitle={`${EXAMPLES.length} games to play and make yours`} left={<IconButton icon="back" label="Back to home" onClick={() => go('games')} />} />
+      <TopBar title={t('Examples')} subtitle={t`${EXAMPLES.length} games to play and make yours`} left={<IconButton icon="back" label={t('Back to home')} onClick={() => go('games')} />} />
       <div class="mm-gallery-head">
         <div class="mm-gallery-tools">
           <label class="mm-search mm-gallery-search">
             <Icon.search size={16} />
-            <input type="search" placeholder="Search examples" value={query.value} aria-label="Search examples" onInput={(e) => { query.value = (e.currentTarget as HTMLInputElement).value; }} />
+            <input type="search" placeholder={t('Search examples')} value={query.value} aria-label={t('Search examples')} onInput={(e) => { query.value = (e.currentTarget as HTMLInputElement).value; }} />
           </label>
-          <div class="mm-seg" role="radiogroup" aria-label="2D or 3D">
+          <div class="mm-seg" role="radiogroup" aria-label={t('2D or 3D')}>
             {MODES.map((m) => (
               <button key={m.id} role="radio" aria-checked={mode.value === m.id} class={mode.value === m.id ? 'is-on' : ''} onClick={() => { mode.value = m.id; }}>{m.label}</button>
             ))}
           </div>
         </div>
-        <div class="mm-filters" role="toolbar" aria-label="Categories">
+        <div class="mm-filters" role="toolbar" aria-label={t('Categories')}>
           {chips.map((f) => (
             <button key={f.id} class={`mm-filter${section.value === f.id ? ' is-on' : ''}`} aria-pressed={section.value === f.id} onClick={() => { section.value = f.id; }}>
               {f.emoji ? <span aria-hidden="true">{f.emoji}</span> : null}{f.label}<small>{counts[f.id]}</small>
@@ -77,13 +79,13 @@ export function ExampleGallery() {
       </div>
       <div class="mm-body" style={{ paddingTop: 14, paddingBottom: 24 }}>
         {list.length === 0 ? (
-          <Empty><div>No examples match.</div><button class="mm-filter" onClick={reset}>Show all</button></Empty>
+          <Empty><div>{t('No examples match.')}</div><button class="mm-filter" onClick={reset}>{t('Show all')}</button></Empty>
         ) : grouped ? (
           groupBySection(list).map((g) => (
             <section key={g.section.id} class="mm-gsection">
-              <button class="mm-gsection-head" onClick={() => { section.value = g.section.id; }} aria-label={`Show only ${g.section.label}`}>
+              <button class="mm-gsection-head" onClick={() => { section.value = g.section.id; }} aria-label={t`Show only ${named(g.section.label, 'library')}`}>
                 <span class="mm-gsection-emoji" aria-hidden="true">{g.section.emoji}</span>
-                <span class="mm-gsection-text"><b>{g.section.label}</b><small>{g.section.about}</small></span>
+                <span class="mm-gsection-text"><b>{named(g.section.label, 'library')}</b><small>{named(g.section.about, 'library')}</small></span>
                 <span class="mm-gsection-count">{g.items.length}<Icon.chevron size={14} /></span>
               </button>
               <div class="mm-gallery">{g.items.map((ex) => card(ex, false))}</div>
@@ -91,7 +93,7 @@ export function ExampleGallery() {
           ))
         ) : (
           <>
-            {section.value !== 'all' ? <p class="mm-gsection-about">{SECTIONS.find((s) => s.id === section.value)?.about}</p> : null}
+            {section.value !== 'all' ? <p class="mm-gsection-about">{named(SECTIONS.find((s) => s.id === section.value)?.about ?? '', 'library')}</p> : null}
             <div class="mm-gallery">{list.map((ex) => card(ex, section.value === 'all'))}</div>
           </>
         )}

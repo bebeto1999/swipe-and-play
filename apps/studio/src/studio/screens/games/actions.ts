@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { badmintonProject } from '@sap/mminer/examples/badminton';
 import { EXAMPLES, type Example } from '@sap/mminer/examples';
 import { newProject } from '@sap/mminer/core/defaults';
@@ -39,7 +40,7 @@ export function openDraft(p: Project, worth = false) {
 export async function openSaved(id: string) {
   if (!(await readyToLeave())) return;
   const p = await loadProject(id);
-  if (!p) { showToast('That game is gone', true); return; }
+  if (!p) { showToast(t('That game is gone'), true); return; }
   openProject(p);
   go('scene');
 }

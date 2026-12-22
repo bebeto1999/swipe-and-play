@@ -1,11 +1,13 @@
+import { t } from '@sap/shared/i18n';
 import { useEffect, useState } from 'react';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
+import { takeEarlyPrompt } from './earlyPrompt';
 
 /**
  * The install offer (2026-12-09, the owner: "I want the app to propose the user to install it"). The app is a PWA
  * (vite-plugin-pwa's manifest, `display: standalone`); a browser that can install it says so with `beforeinstallprompt`
- * (Chrome, Edge, Samsung Internet on Android and desktop), which the app keeps (`listenForInstall`, from `main.tsx`
- * before the first render) to show its own offer and call the browser's prompt from the offer's button. iOS has no such
+ * (Chrome, Edge, Samsung Internet on Android and desktop), which the app keeps (`listenForInstall`, from `boot.tsx`
+ * before the first render; one that came sooner is caught by `earlyPrompt.ts`) to show its own offer and call the browser's prompt from the offer's button. iOS has no such
  * event: there, the offer says the two taps that add it (Share, then Add to Home Screen).
  *
  * When (`InstallOffer.tsx`): after the player has played `INSTALL_AFTER_GAMES` games in this page load, between games
@@ -21,14 +23,14 @@ export const INSTALL_AFTER_GAMES = 2;
 /** How long "Not now" puts the offer away. */
 export const INSTALL_SNOOZE_DAYS = 7;
 
-export const INSTALL_TITLE = 'Get the app';
-export const INSTALL_LINE = 'Add Swipe And Play to your home screen: full screen, one tap away.';
-export const INSTALL_BUTTON = 'Install';
-export const INSTALL_LATER = 'Not now';
-export const INSTALL_IOS_LINE = 'Tap Share, then “Add to Home Screen”.';
-export const INSTALL_IOS_OK = 'Got it';
+export const INSTALL_TITLE = t('Get the app');
+export const INSTALL_LINE = t('Add Swipe And Play to your home screen: full screen, one tap away.');
+export const INSTALL_BUTTON = t('Install');
+export const INSTALL_LATER = t('Not now');
+export const INSTALL_IOS_LINE = t('Tap Share, then “Add to Home Screen”.');
+export const INSTALL_IOS_OK = t('Got it');
 /** The offer's accessible name (a region). */
-export const INSTALL_LABEL = 'Install Swipe And Play';
+export const INSTALL_LABEL = t('Install Swipe And Play');
 
 /** The browser's install prompt (`beforeinstallprompt`), as far as the offer needs it. */
 export interface InstallPromptEvent extends Event {
@@ -49,6 +51,8 @@ const notify = () => subscribers.forEach((fn) => fn());
 export function listenForInstall(target: Window | null = typeof window === 'undefined' ? null : window, storage: KeyValueStore | null = safeLocalStorage()): void {
   if (!target || listeningOn === target) return;
   listeningOn = target;
+  const early = takeEarlyPrompt();
+  if (early) deferred = early as InstallPromptEvent;
   target.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault(); // the browser's own mini bar stays away: the offer shows when it suits the player
     deferred = event as InstallPromptEvent;

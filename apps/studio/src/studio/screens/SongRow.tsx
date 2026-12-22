@@ -4,6 +4,7 @@
  * songs, each with a listen button; left alone, the feed picks one that goes with the game. Only for a game without a
  * preview video: a preview made in the editor has its own sound (a song, the game's own sound, a voice-over).
  */
+import { t } from '@sap/shared/i18n';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Project } from '@sap/mminer/core/schema';
 import { isFeedSong } from '@sap/mminer/export/song';
@@ -38,14 +39,14 @@ export function SongRow({ p }: { p: Project }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }} data-testid="song-row">
       <div class="mm-row" style={{ gap: 8, fontSize: 12, alignItems: 'center' }}>
-        <label for="sap-song" style={{ width: 84, flex: 'none' }}>Sound</label>
+        <label for="sap-song" style={{ width: 84, flex: 'none' }}>{t('Sound')}</label>
         <select id="sap-song" style={{ minHeight: 32, padding: '0 8px', fontSize: 12, flex: 1, minWidth: 0 }} value={song} onChange={(e) => pick((e.currentTarget as HTMLSelectElement).value)}>
-          <option value="">Picked for your game</option>
+          <option value="">{t('Picked for your game')}</option>
           {PREVIEW_MUSIC.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
-        <Button size="xs" variant="ghost" disabled={!song} onClick={listen}>{playing ? <Icon.pause size={14} /> : <Icon.play size={14} />}{playing ? 'Stop' : 'Listen'}</Button>
+        <Button size="xs" variant="ghost" disabled={!song} onClick={listen}>{playing ? <Icon.pause size={14} /> : <Icon.play size={14} />}{playing ? t('Stop') : t('Listen')}</Button>
       </div>
-      <span class="mm-muted" style={{ fontSize: 11, lineHeight: 1.4 }}>Players hear this song on your card until they tap Play. For your game's own sound or your voice, make a preview video.</span>
+      <span class="mm-muted" style={{ fontSize: 11, lineHeight: 1.4 }}>{t('Players hear this song on your card until they tap Play. For your game\'s own sound or your voice, make a preview video.')}</span>
     </div>
   );
 }

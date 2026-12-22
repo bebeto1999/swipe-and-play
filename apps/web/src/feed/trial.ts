@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import type { CatalogEntry } from '../catalog/catalog';
 import type { GameStats } from './thompson';
 
@@ -12,8 +13,8 @@ export const TRIAL_DAYS = 14;
 /** Decayed showings after which a game's trial is over (players have had their say). */
 export const TRIAL_SHOWN = 150;
 /** The chip's word and what it says to a screen reader. */
-export const NEW_TAG = 'New';
-export const NEW_TAG_LABEL = ': a player’s new game, still being tried out';
+export const NEW_TAG = t('New');
+export const NEW_TAG_LABEL = t(': a player’s new game, still being tried out');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

@@ -1,3 +1,5 @@
+import { t as tr } from '@sap/shared/i18n';
+import { tn } from '@sap/shared/i18n';
 import { HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import type { GameStats } from '../feed/thompson';
@@ -159,16 +161,16 @@ export function circlesOf(items: readonly PostItem[], games: readonly CatalogEnt
 /** How long ago, Instagram's way: "now", "5 min", "2 h", "3 d", "2 w", "1 y"; and in words for a screen reader. */
 export function timeAgo(at: number, now: number): { short: string; long: string } {
   const minutes = Math.max(0, Math.floor((now - at) / 60_000));
-  const unit = (n: number, short: string, word: string) => ({ short: `${n} ${short}`, long: `${n} ${word}${n === 1 ? '' : 's'} ago` });
-  if (minutes < 1) return { short: 'now', long: 'just now' };
-  if (minutes < 60) return unit(minutes, 'min', 'minute');
+  if (minutes < 1) return { short: tr('now'), long: tr('just now') };
+  if (minutes < 60) return { short: `${minutes} min`, long: tn(minutes, '{n} minute ago', '{n} minutes ago') };
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return unit(hours, 'h', 'hour');
+  if (hours < 24) return { short: `${hours} h`, long: tn(hours, '{n} hour ago', '{n} hours ago') };
   const days = Math.floor(hours / 24);
-  if (days < 7) return unit(days, 'd', 'day');
+  if (days < 7) return { short: tr`${days} d`, long: tn(days, '{n} day ago', '{n} days ago') };
   const weeks = Math.floor(days / 7);
-  if (days < 365) return unit(weeks, 'w', 'week');
-  return unit(Math.floor(days / 365), 'y', 'year');
+  if (days < 365) return { short: tr`${weeks} w`, long: tn(weeks, '{n} week ago', '{n} weeks ago') };
+  const years = Math.floor(days / 365);
+  return { short: tr`${years} y`, long: tn(years, '{n} year ago', '{n} years ago') };
 }
 
 /** The games a search finds, by title or description (house games and Studio games alike): title first, best first. */

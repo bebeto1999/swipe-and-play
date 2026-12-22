@@ -1,4 +1,6 @@
 // Pure helpers for the first screen (gallery filters, project search, labels). Tested in test/games-screen.test.ts.
+import { t as tr, tn } from '@sap/shared/i18n';
+import { bothWords, named } from '@/i18n/say';
 import { SECTIONS, type Example, type ExampleSection } from '@sap/mminer/examples/types';
 
 export type GalleryFilter = 'all' | ExampleSection;
@@ -7,8 +9,8 @@ export interface GalleryQuery { section: GalleryFilter; mode: ModeFilter; q: str
 
 /** All, then one chip per section (sections with no examples are left out by the screen). */
 export const GALLERY_FILTERS: Array<{ id: GalleryFilter; label: string; emoji?: string }> = [
-  { id: 'all', label: 'All' },
-  ...SECTIONS.map((s) => ({ id: s.id, label: s.label, emoji: s.emoji })),
+  { id: 'all', label: tr('All') },
+  ...SECTIONS.map((s) => ({ id: s.id, label: named(s.label, 'library'), emoji: s.emoji })),
 ];
 
 /** An example with no category is listed as a game. */
@@ -27,7 +29,7 @@ export function matchesQuery(ex: Listed, f: Partial<GalleryQuery>): boolean {
   if (f.section && f.section !== 'all' && sectionOf(ex) !== f.section) return false;
   if (f.mode && f.mode !== 'any' && ex.mode !== f.mode) return false;
   const q = (f.q ?? '').trim().toLowerCase();
-  if (q && ![ex.name, ex.blurb, ex.genre, SECTIONS.find((s) => s.id === sectionOf(ex))?.label].some((t) => (t ?? '').toLowerCase().includes(q))) return false;
+  if (q && ![ex.name, ex.blurb, ex.genre, SECTIONS.find((s) => s.id === sectionOf(ex))?.label].some((t) => bothWords(t, 'library').toLowerCase().includes(q))) return false;
   return true;
 }
 
@@ -67,11 +69,11 @@ export function inkOn(hex: string): string {
 
 export function ago(t: number, now = Date.now()): string {
   const d = now - t;
-  if (d < 60_000) return 'just now';
-  if (d < 3_600_000) return `${Math.round(d / 60_000)} min ago`;
-  if (d < 86_400_000) return `${Math.round(d / 3_600_000)} h ago`;
+  if (d < 60_000) return tr('just now');
+  if (d < 3_600_000) return tr`${Math.round(d / 60_000)} min ago`;
+  if (d < 86_400_000) return tr`${Math.round(d / 3_600_000)} h ago`;
   const days = Math.round(d / 86_400_000);
-  return days === 1 ? 'yesterday' : `${days} days ago`;
+  return days === 1 ? tr('yesterday') : tn(days, '{n} day ago', '{n} days ago');
 }
 
 export function searchProjects<T extends { name: string }>(list: T[], q: string): T[] {
@@ -88,6 +90,6 @@ export const SEARCH_FROM = 6;
  * and deleting the one never touches the other (2026-12-16: a creator hides or deletes a game from Your games there).
  */
 export function deleteProjectQuestion(name: string, hasGame: boolean): string {
-  const base = `Delete "${name}"? This cannot be undone.`;
-  return hasGame ? `${base} Your game on Swipe & Play stays: hide or delete it from Your games there.` : base;
+  const base = tr`Delete "${name}"? This cannot be undone.`;
+  return hasGame ? `${base} ${tr('Your game on Swipe & Play stays: hide or delete it from Your games there.')}` : base;
 }

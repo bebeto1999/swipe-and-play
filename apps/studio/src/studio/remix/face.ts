@@ -4,6 +4,7 @@
  * picture of the remix (meta.face for a photo, meta.drawn for a drawn one) and worn by the object the player tapped
  * (packages/mminer/src/remix/remix.ts setFace).
  */
+import { t } from '@sap/shared/i18n';
 import { DRAWN_FACES, FACE_MAX_BYTES, FACE_SIDE, type DrawnFace } from '@sap/shared/remix';
 
 export { DRAWN_FACES };
@@ -28,7 +29,7 @@ export function drawnFaceSvg(face: DrawnFace): string {
 export const drawnFaceUrl = (face: DrawnFace): string => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(drawnFaceSvg(face))}`;
 
 /** The drawn faces' names, as the picker says them. */
-export const DRAWN_FACE_NAMES: Record<DrawnFace, string> = { fox: 'Fox', cat: 'Cat', robot: 'Robot', alien: 'Alien', bear: 'Bear', lion: 'Lion' };
+export const DRAWN_FACE_NAMES: Record<DrawnFace, string> = { fox: t('Fox'), cat: t('Cat'), robot: t('Robot'), alien: t('Alien'), bear: t('Bear'), lion: t('Lion') };
 
 /**
  * Where the face is in a camera frame: the oval the camera screen draws (centred, a little above the middle), as a

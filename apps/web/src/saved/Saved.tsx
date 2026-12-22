@@ -1,3 +1,4 @@
+import { t, tn } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
 import type { StudioCatalog } from '../catalog/studioGames';
@@ -38,10 +39,10 @@ export const SAVED_PARAM = 'saved';
 export const SAVED_SEED_PARAM = 'seed';
 export const SAVED_HREF = `/?${SAVED_PARAM}=1`;
 /** The top bar's entry. */
-export const SAVED_ENTRY = 'Saved';
-export const SAVED_TITLE = 'Saved games';
-export const BACK_TO_FEED = 'Back to the feed';
-export const BACK_TO_SAVED = 'Back to Saved';
+export const SAVED_ENTRY = t('Saved');
+export const SAVED_TITLE = t('Saved games');
+export const BACK_TO_FEED = t('Back to the feed');
+export const BACK_TO_SAVED = t('Back to Saved');
 /** The history state key of a game opened from the list: the browser's Back closes it. */
 export const SAVED_GAME_STATE = 'sapSavedGame';
 
@@ -54,19 +55,19 @@ export interface SavedFilter {
 
 /** The chips, in order: what was saved first (the screen's name), then what was liked. */
 export const SAVED_FILTERS: readonly SavedFilter[] = [
-  { kind: 'save', label: 'Saved', list: 'Saved games' },
-  { kind: 'like', label: 'Liked', list: 'Liked games' },
+  { kind: 'save', label: t('Saved'), list: t('Saved games') },
+  { kind: 'like', label: t('Liked'), list: t('Liked games') },
 ];
 
 /** The empty states: how to fill the list, said once, without a button that pushes. */
 export const SAVED_EMPTY: Record<ReactionKind, { title: string; line: string }> = {
   save: {
-    title: 'Nothing saved yet',
-    line: 'Tap Save on a game’s card and it waits here, ready to replay.',
+    title: t('Nothing saved yet'),
+    line: t('Tap Save on a game’s card and it waits here, ready to replay.'),
   },
   like: {
-    title: 'No liked games yet',
-    line: 'Tap Like on a game’s card and it shows up here too.',
+    title: t('No liked games yet'),
+    line: t('Tap Like on a game’s card and it shows up here too.'),
   },
 };
 
@@ -75,12 +76,11 @@ export const savedWanted = (search: string): boolean =>
   new URLSearchParams(search).get(SAVED_PARAM) === '1';
 
 /** How many, at the head's right. */
-export const savedCount = (count: number): string => (count === 1 ? '1 game' : `${count} games`);
+export const savedCount = (count: number): string => tn(count, '1 game', '{n} games');
 
 /** The line under the head: how many, and the order. */
 export function savedLine(kind: ReactionKind, count: number): string {
-  const verb = kind === 'save' ? 'saved' : 'liked';
-  return count === 1 ? `One game you ${verb}.` : `${count} games you ${verb}, newest first.`;
+  return kind === 'save' ? tn(count, 'One game you saved.', '{n} games you saved, newest first.') : tn(count, 'One game you liked.', '{n} games you liked, newest first.');
 }
 
 /** The catalog games of a reaction list, in its order (newest first); ids no longer in the catalog are left out. */
@@ -149,11 +149,11 @@ export function Saved({ games, studio, ...rest }: SavedProps) {
     return () => controller.abort();
   }, [games]);
 
-  if (lookup.status === 'loading') return <p className="feed__note">Finding your games</p>;
+  if (lookup.status === 'loading') return <p className="feed__note">{t('Finding your games')}</p>;
   if (lookup.status === 'failed') {
     return (
       <p className="feed__note" role="alert">
-        The catalog could not be read: {lookup.message}
+        {t('The catalog could not be read:')} {lookup.message}
       </p>
     );
   }
@@ -238,10 +238,10 @@ export function SavedList({
               <p className="grid__line" data-testid="saved-line">
                 {listed.length
                   ? savedLine(filter, listed.length)
-                  : 'Your games, kept on this device.'}
+                  : t('Your games, kept on this device.')}
               </p>
             </div>
-            <div className="saved__filters" role="group" aria-label="Show">
+            <div className="saved__filters" role="group" aria-label={t('Show')}>
               {SAVED_FILTERS.map(({ kind, label }, i) => (
                 <button
                   key={kind}

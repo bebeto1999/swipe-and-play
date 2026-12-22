@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import type { Tracker } from '../events/track';
 import type { ReportsStore } from '../moderation/reports';
@@ -67,14 +68,14 @@ export const SIGN_OUT_FLUSH_MS = 6000;
 
 /** The one plain lines the player is told (the app shows them under the top bar). */
 export const ACCOUNT_NOTES = {
-  linked: 'Signed in. Your games, bests and likes are saved to your account now.',
-  merged: 'You already had an account, so you’re signed in to it. This device’s games and likes were added to it.',
-  cancelled: 'Sign-in was cancelled. You’re still playing as a guest.',
-  failed: 'Sign-in didn’t work this time. You’re still playing as a guest, and nothing was lost.',
-  signedOut: 'Signed out. Your account keeps your games; sign in to see them again.',
-  signedOutKept: 'Signed out. Your newest games weren’t saved yet: they stay on this device until you sign in here again.',
-  deleted: 'Your data is deleted and this device is signed out.',
-  lost: 'This device was signed out of your account. Sign in to see your games again.',
+  linked: t('Signed in. Your games, bests and likes are saved to your account now.'),
+  merged: t('You already had an account, so you’re signed in to it. This device’s games and likes were added to it.'),
+  cancelled: t('Sign-in was cancelled. You’re still playing as a guest.'),
+  failed: t('Sign-in didn’t work this time. You’re still playing as a guest, and nothing was lost.'),
+  signedOut: t('Signed out. Your account keeps your games; sign in to see them again.'),
+  signedOutKept: t('Signed out. Your newest games weren’t saved yet: they stay on this device until you sign in here again.'),
+  deleted: t('Your data is deleted and this device is signed out.'),
+  lost: t('This device was signed out of your account. Sign in to see your games again.'),
 } as const;
 export type AccountNote = (typeof ACCOUNT_NOTES)[keyof typeof ACCOUNT_NOTES];
 

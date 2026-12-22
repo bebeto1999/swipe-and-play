@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { createContext } from 'react';
 import type { SapEvent } from '@sap/shared';
 
@@ -9,9 +10,9 @@ import type { SapEvent } from '@sap/shared';
  * told the player is under 13, never during onboarding, and it steps aside when a game starts.
  */
 export const PROMPT_KEY = 'sap:signin-prompt';
-export const PROMPT_TEXT = 'Keep your bests on any device';
-export const PROMPT_SIGN_IN = 'Sign in';
-export const PROMPT_NOT_NOW = 'Not now';
+export const PROMPT_TEXT = t('Keep your bests on any device');
+export const PROMPT_SIGN_IN = t('Sign in');
+export const PROMPT_NOT_NOW = t('Not now');
 
 export type PromptReason = 'best' | 'save';
 

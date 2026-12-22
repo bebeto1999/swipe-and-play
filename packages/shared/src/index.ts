@@ -1,5 +1,9 @@
 // Shared constants and types used by the web app, the game origin, the functions and the tools.
+
+import { t } from './i18n';
 export * from './events';
+// The app's languages (2026-12-22): `t`, `tn`, `num`, `told` and the word list they read.
+export * from './i18n';
 export * from './vocabulary';
 export * from './sources';
 export * from './clips';
@@ -39,7 +43,7 @@ export * from './remix';
 // names-allow.ts), never this index: the main bundle and the player must not host the list.
 
 export const APP_NAME = 'Swipe And Play';
-export const TAGLINE = 'Swipe. Play. No more choosing.';
+export const TAGLINE = t('Swipe. Play. No more choosing.');
 
 /** Dev origins. Production values come from env in later steps. */
 export const DEV_ORIGINS = {

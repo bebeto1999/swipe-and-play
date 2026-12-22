@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { isAvatar, isHandle, isScreenedPhotoPath, profileNameOf } from '@sap/shared';
 import {
   MOMENT_FILE_KEY,
@@ -258,23 +259,23 @@ export function momentsSourceOf({ rpc, token, fetchImpl = (input, init) => fetch
 export function postProblemText(error: string): string {
   switch (error) {
     case 'limit':
-      return 'You have shared 3 moments today. Try again tomorrow.';
+      return t('You have shared 3 moments today. Try again tomorrow.');
     case 'claim':
-      return 'This run is no longer your best. Play again!';
+      return t('This run is no longer your best. Play again!');
     case 'posted':
-      return 'You already shared this run.';
+      return t('You already shared this run.');
     case 'age':
-      return 'Faces and voices are for players 16 and over.';
+      return t('Faces and voices are for players 16 and over.');
     case 'too-big':
     case 'media-type':
     case 'media-missing':
     case 'media-length':
-      return 'This clip could not be sent. Try another run.';
+      return t('This clip could not be sent. Try another run.');
     case 'session':
     case 'not-allowed':
-      return 'Sign in again to share your run.';
+      return t('Sign in again to share your run.');
     default:
-      return 'This could not be sent right now. Try again.';
+      return t('This could not be sent right now. Try again.');
   }
 }
 

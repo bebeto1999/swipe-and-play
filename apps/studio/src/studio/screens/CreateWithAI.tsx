@@ -10,6 +10,8 @@
  *
  * The flow state lives in module signals, so a build keeps going if the creator looks elsewhere.
  */
+import { t as tr, tn } from '@sap/shared/i18n';
+import { said, saidTest } from '@/i18n/say';
 import { signal } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import { buildsLeft, clarify, makeGame, MakerError, type MakeProgress, type MakeResult } from '@/ai/game-maker';
@@ -69,7 +71,7 @@ function restore(): Flow {
     // A build streams its answer to this page, so a reload stopped it: say so, and offer it again.
     if (f.phase === 'building') {
       f.phase = 'error';
-      f.error = { title: 'The build stopped', text: 'The page reloaded while the AI was making the game, so it stopped. Your idea and answers are kept: build it again.', retry: 'outline' };
+      f.error = { title: tr('The build stopped'), text: tr('The page reloaded while the AI was making the game, so it stopped. Your idea and answers are kept: build it again.'), retry: 'outline' };
     }
     return f;
   } catch { return fresh(); }
@@ -85,12 +87,12 @@ let stopper: AbortController | null = null;
 const tick = signal(0);
 
 const EXAMPLES = [
-  { emoji: '🎣', text: 'a fishing game' },
-  { emoji: '🏎️', text: 'a racing game for my little brother' },
-  { emoji: '🌻', text: 'a cosy farm game' },
-  { emoji: '🚀', text: 'a space shooter with a boss' },
-  { emoji: '🧺', text: 'catch the falling fruit' },
-  { emoji: '🧠', text: 'a quiz game with maths' },
+  { emoji: '🎣', text: tr('a fishing game') },
+  { emoji: '🏎️', text: tr('a racing game for my little brother') },
+  { emoji: '🌻', text: tr('a cosy farm game') },
+  { emoji: '🚀', text: tr('a space shooter with a boss') },
+  { emoji: '🧺', text: tr('catch the falling fruit') },
+  { emoji: '🧠', text: tr('a quiz game with maths') },
 ];
 
 const explain = (e: unknown): Flow['error'] => explainAiError(e, 'build');
@@ -110,7 +112,7 @@ function summaryOf(result: MakeResult, name: string): NonNullable<Flow['summary'
 async function ask(description: string, answers: ClarifyAnswer[], mustDecide: boolean) {
   set({ phase: 'thinking', error: null });
   try {
-    if (!(await aiReady())) throw new MakerError('The AI is not set up.', 'offline');
+    if (!(await aiReady())) throw new MakerError(tr('The AI is not set up.'), 'offline');
     const r = await clarify(description, answers, mustDecide);
     if (flow.value.phase !== 'thinking') return;
     if (r.ready && r.outline) { set({ phase: 'outline', outline: r.outline, understood: r.understood || flow.value.understood }); return; }
@@ -146,7 +148,7 @@ async function build() {
   stopper = new AbortController();
   set({ phase: 'building', progress: { stage: 'design' }, startedAt: Date.now(), error: null, summary: null, shots: [] });
   try {
-    if (!(await aiReady())) throw new MakerError('The AI is not set up.', 'offline');
+    if (!(await aiReady())) throw new MakerError(tr('The AI is not set up.'), 'offline');
     const result = await makeGame(f.description, f.answers, f.outline, {
       signal: stopper.signal,
       onProgress: (p) => {
@@ -162,7 +164,7 @@ async function build() {
     await keepAiVersion(result.project, result.plan, { description: f.description, answers: f.answers });
     set({ phase: 'ready', projectId: result.project.id, summary: summaryOf(result, result.project.name) });
     track('ai_game_made', { repaired: result.repaired, rounds: result.rounds, score: result.review?.score ?? 0, issues: result.issues.length, ok: result.test.ok });
-    showToast(result.noEnding ? `${result.project.name} is built, but it does not end yet.` : `${result.project.name} is ready. Tap Play to try it.`);
+    showToast(result.noEnding ? tr`${result.project.name} is built, but it does not end yet.` : tr`${result.project.name} is ready. Tap Play to try it.`);
     if ('vibrate' in navigator) try { navigator.vibrate(30); } catch { /* ignore */ }
   } catch (e) {
     // Stopped by the creator: the screen has already gone back to the outline.
@@ -196,21 +198,21 @@ export function CreateWithAIScreen() {
   const back = () => {
     if (f.phase === 'questions' && f.step > 0) { set({ step: f.step - 1 }); return; }
     if (f.phase === 'questions' || f.phase === 'outline' || f.phase === 'error' || f.phase === 'thinking') { set({ phase: 'idea' }); return; }
-    if (f.phase === 'building') { if (!confirm('Stop building this game?')) return; set({ phase: 'outline' }); stopper?.abort(); return; }
+    if (f.phase === 'building') { if (!confirm(tr('Stop building this game?'))) return; set({ phase: 'outline' }); stopper?.abort(); return; }
     go('games');
   };
   const b = buildsLeft(aiTokensLeft.value);
-  const builds = !b ? '' : b.n === 0 ? ' · no builds left today' : !b.sure ? ' · enough AI for a build today' : ` · about ${b.n} build${b.n === 1 ? '' : 's'} left today`;
-  const mode = aiMode.value === 'claude' ? `AI · Claude${builds}` : aiMode.value === 'unknown' ? 'Checking the AI…' : 'AI offline';
+  const builds = !b ? '' : b.n === 0 ? tr(' · no builds left today') : !b.sure ? tr(' · enough AI for a build today') : tn(b.n, ' · about {n} build left today', ' · about {n} builds left today');
+  const mode = aiMode.value === 'claude' ? tr`AI · Claude${builds}` : aiMode.value === 'unknown' ? tr('Checking the AI…') : tr('AI offline');
 
   return (
     <>
       <style>{CSS}</style>
-      <TopBar title="Make a game with AI" subtitle={mode} left={<IconButton icon="back" label="Back" onClick={back} />}
-        right={f.phase !== 'idea' && f.phase !== 'building' ? <IconButton icon="close" label="Start over" onClick={() => set(fresh())} /> : undefined} />
+      <TopBar title={tr('Make a game with AI')} subtitle={mode} left={<IconButton icon="back" label={tr('Back')} onClick={back} />}
+        right={f.phase !== 'idea' && f.phase !== 'building' ? <IconButton icon="close" label={tr('Start over')} onClick={() => set(fresh())} /> : undefined} />
       <div class="mm-body cw-body">
         {f.phase === 'idea' ? <Idea /> : null}
-        {f.phase === 'thinking' ? <Thinking text={f.answers.length ? 'Putting your plan together…' : 'Reading your idea…'} sub={f.description} /> : null}
+        {f.phase === 'thinking' ? <Thinking text={f.answers.length ? tr('Putting your plan together…') : tr('Reading your idea…')} sub={f.description} /> : null}
         {f.phase === 'questions' ? <Questions /> : null}
         {f.phase === 'outline' ? <Outline /> : null}
         {f.phase === 'building' ? <Building /> : null}
@@ -230,22 +232,22 @@ function Idea() {
     <div class="cw-stack mm-fade-in">
       <div class="cw-hero">
         <span class="cw-hero-ico"><Icon.sparkle size={30} /></span>
-        <h1>What game do you want to make?</h1>
-        <p>One line is enough. I'll ask a couple of quick questions, build the whole game, play it, look at it on a phone screen and polish it.</p>
+        <h1>{tr('What game do you want to make?')}</h1>
+        <p>{tr('One line is enough. I\'ll ask a couple of quick questions, build the whole game, play it, look at it on a phone screen and polish it.')}</p>
       </div>
       {aiMode.value === 'offline' ? (
         <div class="cw-offline-note" role="status">
-          <b>The AI is offline</b>
-          <span>The game maker needs the AI service running on the computer that runs mMiner (npm run dev, with the Anthropic key in .env).</span>
-          <button class="cw-ghost" onClick={() => void aiHealth()}>Check again</button>
+          <b>{tr('The AI is offline')}</b>
+          <span>{tr('The game maker needs the AI service running on the computer that runs mMiner (npm run dev, with the Anthropic key in .env).')}</span>
+          <button class="cw-ghost" onClick={() => void aiHealth()}>{tr('Check again')}</button>
         </div>
       ) : null}
       <div class="cw-prompt">
-        <textarea ref={area} rows={3} maxLength={1500} placeholder="make me a fishing game…" defaultValue={f.description}
+        <textarea ref={area} rows={3} maxLength={1500} placeholder={tr('make me a fishing game…')} defaultValue={f.description}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }} />
-        <button class="cw-go" onClick={submit} aria-label="Next"><Icon.chevron size={22} /></button>
+        <button class="cw-go" onClick={submit} aria-label={tr('Next')}><Icon.chevron size={22} /></button>
       </div>
-      <div class="cw-label">Try one</div>
+      <div class="cw-label">{tr('Try one')}</div>
       <div class="cw-chips">
         {EXAMPLES.map((x) => <button key={x.text} class="cw-chip" onClick={() => start(x.text)}><span>{x.emoji}</span>{x.text}</button>)}
       </div>
@@ -271,9 +273,9 @@ function Questions() {
   return (
     <div class="cw-stack mm-fade-in" key={q.id}>
       {f.understood && f.step === 0 ? <div class="cw-understood"><Icon.sparkle size={16} /> {f.understood}</div> : null}
-      <div class="cw-dots" aria-label={`Question ${f.step + 1} of ${f.questions.length}`}>
+      <div class="cw-dots" aria-label={tr`Question ${f.step + 1} of ${f.questions.length}`}>
         {f.questions.map((_, i) => <i key={i} class={i < f.step ? 'is-done' : i === f.step ? 'is-on' : ''} />)}
-        <span>{f.step + 1} of {f.questions.length}</span>
+        <span>{tr`${f.step + 1} of ${f.questions.length}`}</span>
       </div>
       <h2 class="cw-q">{q.question}</h2>
       {q.why ? <p class="cw-why">{q.why}</p> : null}
@@ -282,11 +284,11 @@ function Questions() {
           <button key={o.id} role="listitem" class={`cw-option${chosen?.optionId === o.id && !chosen?.skipped ? ' is-on' : ''}`} onClick={() => answer(q, o.id)}>
             <span class="cw-emoji" aria-hidden="true">{o.emoji ?? '✨'}</span>
             <span class="cw-opt-text"><b>{o.label}</b>{o.detail ? <span>{o.detail}</span> : null}</span>
-            {o.id === q.recommended ? <span class="cw-rec">Recommended</span> : null}
+            {o.id === q.recommended ? <span class="cw-rec">{tr('Recommended')}</span> : null}
           </button>
         ))}
       </div>
-      <button class="cw-skip" onClick={() => answer(q, null)}>Skip, you decide</button>
+      <button class="cw-skip" onClick={() => answer(q, null)}>{tr('Skip, you decide')}</button>
     </div>
   );
 }
@@ -298,7 +300,7 @@ function Outline() {
   const roleIcon = (r: string) => (r === 'menu' ? '🏠' : r === 'play' ? '🎮' : r === 'results' ? '🏆' : '🎬');
   return (
     <div class="cw-stack mm-fade-in">
-      <div class="cw-label">Here's the plan</div>
+      <div class="cw-label">{tr('Here\'s the plan')}</div>
       <div class="cw-plan">
         <div class="cw-plan-head">
           <span class="cw-badge">{o.mode === '3d' ? '3D' : '2D'}</span>
@@ -307,13 +309,13 @@ function Outline() {
         </div>
         {o.howToPlay.length ? (
           <div class="cw-section">
-            <b>How to play</b>
+            <b>{tr('How to play')}</b>
             <ol>{o.howToPlay.map((h) => <li key={h}>{h}</li>)}</ol>
           </div>
         ) : null}
         {o.scenes.length ? (
           <div class="cw-section">
-            <b>Scenes</b>
+            <b>{tr('Scenes')}</b>
             <div class="cw-scenes">
               {o.scenes.map((s, i) => <span key={s.name} class="cw-scene">{i > 0 ? <i>›</i> : null}<span>{roleIcon(s.role)} {s.name}</span></span>)}
             </div>
@@ -321,17 +323,17 @@ function Outline() {
         ) : null}
         {o.features.length ? (
           <div class="cw-section">
-            <b>Highlights</b>
+            <b>{tr('Highlights')}</b>
             <ul>{o.features.map((h) => <li key={h}>{h}</li>)}</ul>
           </div>
         ) : null}
       </div>
-      <button class="cw-build" onClick={() => void build()}><Icon.sparkle size={20} /> Build it</button>
+      <button class="cw-build" onClick={() => void build()}><Icon.sparkle size={20} /> {tr('Build it')}</button>
       <div class="cw-row">
-        {f.questions.length ? <button class="cw-ghost" onClick={() => set({ phase: 'questions', step: 0 })}>Change answers</button> : null}
-        <button class="cw-ghost" onClick={() => set({ phase: 'idea' })}>New idea</button>
+        {f.questions.length ? <button class="cw-ghost" onClick={() => set({ phase: 'questions', step: 0 })}>{tr('Change answers')}</button> : null}
+        <button class="cw-ghost" onClick={() => set({ phase: 'idea' })}>{tr('New idea')}</button>
       </div>
-      <p class="cw-note">The AI takes its time to do it well: it designs the game, plays it, looks at it on a phone screen and polishes it. Usually 10-15 minutes. You can change everything afterwards.</p>
+      <p class="cw-note">{tr('The AI takes its time to do it well: it designs the game, plays it, looks at it on a phone screen and polishes it. Usually 10-15 minutes. You can change everything afterwards.')}</p>
     </div>
   );
 }
@@ -353,28 +355,28 @@ function Building() {
   const round = p?.round ?? 0;
   const secs = Math.round((Date.now() - f.startedAt) / 1000);
   const ai = p?.ai;
-  const words = ai ? `${STAGE_WORDS[ai.stage] ?? 'Working'}${ai.chars ? ` · ${Math.round(ai.chars / 100) / 10}k characters` : ''}` : undefined;
+  const words = ai ? `${STAGE_WORDS[ai.stage] ?? tr('Working')}${ai.chars ? tr` · ${Math.round(ai.chars / 100) / 10}k characters` : ''}` : undefined;
   // Polish rounds repeat build, test and look: they all count as the polish step.
   const cur = stage === 'done' ? 4 : stage === 'design' ? 0 : round >= 1 || stage === 'review' || stage === 'ending' ? 3 : stage === 'look' ? 2 : 1;
   const polishDetail = stage === 'ending'
-    ? `Making sure every round ends${words ? ` · ${words}` : ''}`
+    ? tr`Making sure every round ends${words ? ` · ${words}` : ''}`
     : stage === 'review'
-    ? `Round ${round} of 2 · ${words ?? 'Looking at the screenshots'}`
-    : `Round ${Math.min(2, round)} of 2 · ${stage === 'assemble' ? 'Building the improved version' : stage === 'test' ? 'Bots play the improved version' : 'New screenshots'}`;
+    ? tr`Round ${round} of 2 · ${words ?? tr('Looking at the screenshots')}`
+    : tr`Round ${Math.min(2, round)} of 2 · ${stage === 'assemble' ? tr('Building the improved version') : stage === 'test' ? tr('Bots play the improved version') : tr('New screenshots')}`;
   const steps: Array<{ label: string; detail?: string }> = [
-    { label: 'Designing the game', detail: words ?? 'Thinking it through' },
-    { label: 'Building it and test play', detail: stage === 'test' ? 'Bots play it to find errors and dead ends' : 'Objects, art, rules and screens' },
-    { label: 'Looking at it on a phone screen', detail: p?.detail ?? 'Screenshots of every scene' },
-    { label: 'Polishing what the AI sees', detail: polishDetail },
-    { label: 'Ready to play' },
+    { label: tr('Designing the game'), detail: words ?? tr('Thinking it through') },
+    { label: tr('Building it and test play'), detail: stage === 'test' ? tr('Bots play it to find errors and dead ends') : tr('Objects, art, rules and screens') },
+    { label: tr('Looking at it on a phone screen'), detail: p?.detail ?? tr('Screenshots of every scene') },
+    { label: tr('Polishing what the AI sees'), detail: polishDetail },
+    { label: tr('Ready to play') },
   ];
   const mins = Math.floor(secs / 60), rest = secs % 60;
   return (
     <div class="cw-stack mm-fade-in">
       <div class="cw-center" style={{ paddingTop: 8 }}>
         <div class="cw-orb is-busy"><Icon.sparkle size={34} /></div>
-        <b class="cw-big">Building {f.outline?.title ?? 'your game'}</b>
-        <span class="mm-muted">{mins ? `${mins} min ` : ''}{rest} s · usually 10-15 minutes</span>
+        <b class="cw-big">{tr`Building ${f.outline?.title ?? tr('your game')}`}</b>
+        <span class="mm-muted">{tr`${mins ? `${mins} min ` : ''}${rest} s · usually 10-15 minutes`}</span>
       </div>
       <ol class="cw-steps">
         {steps.map((s, i) => (
@@ -384,8 +386,8 @@ function Building() {
           </li>
         ))}
       </ol>
-      {f.shots.length && cur >= 2 ? <><div class="cw-label">What the AI sees</div><Shots shots={f.shots} /></> : null}
-      <p class="cw-note">You can leave this screen; the build keeps going.</p>
+      {f.shots.length && cur >= 2 ? <><div class="cw-label">{tr('What the AI sees')}</div><Shots shots={f.shots} /></> : null}
+      <p class="cw-note">{tr('You can leave this screen; the build keeps going.')}</p>
     </div>
   );
 }
@@ -396,7 +398,7 @@ function Ready() {
   if (!r) return null;
   const open = async (where: 'play' | 'scene') => {
     let p = project.value;
-    if (!p || p.id !== f.projectId) { const loaded = f.projectId ? await openGameById(f.projectId) : undefined; if (!loaded) { showToast('That game is gone', true); return; } p = loaded; }
+    if (!p || p.id !== f.projectId) { const loaded = f.projectId ? await openGameById(f.projectId) : undefined; if (!loaded) { showToast(tr('That game is gone'), true); return; } p = loaded; }
     if (where === 'play') setScene(p.start);
     go(where);
   };
@@ -407,36 +409,36 @@ function Ready() {
     <div class="cw-stack mm-fade-in">
       <div class="cw-center">
         <div class={`cw-orb ${r.noEnding ? 'is-bad' : 'is-done'}`}>{r.noEnding ? <Icon.warn size={30} /> : <Icon.check size={34} />}</div>
-        <b class="cw-big">{r.noEnding ? ENDING_WORDS.title : `${r.name} is ready`}</b>
+        <b class="cw-big">{r.noEnding ? ENDING_WORDS.title : tr`${r.name} is ready`}</b>
         <span class="mm-muted">{r.pitch}</span>
       </div>
       {r.noEnding ? (
         <div class="cw-report is-warn" role="status" data-ending="missing">
-          <b>{r.name} is built, but it is not finished</b>
+          <b>{tr`${r.name} is built, but it is not finished`}</b>
           <span>{ENDING_WORDS.text}</span>
           {canChange ? <button class="cw-build" onClick={() => { fixEnding({ onDone: refresh }); }}><Icon.sparkle size={20} /> {ENDING_WORDS.fix}</button> : null}
         </div>
       ) : null}
-      <button class="cw-build" onClick={() => void open('play')}><Icon.play size={20} /> Play</button>
-      <button class="cw-ghost is-wide" onClick={() => void open('scene')}><Icon.edit size={18} /> Open in the studio</button>
+      <button class="cw-build" onClick={() => void open('play')}><Icon.play size={20} /> {tr('Play')}</button>
+      <button class="cw-ghost is-wide" onClick={() => void open('scene')}><Icon.edit size={18} /> {tr('Open in the studio')}</button>
       {canChange ? (
         <button class="cw-ghost is-wide" onClick={() => openChange({ onDone: refresh })}>
-          <Icon.sparkle size={18} /> Change with AI
+          <Icon.sparkle size={18} /> {tr('Change with AI')}
         </button>
       ) : null}
       <Shots shots={r.shots} big />
       <div class={`cw-report ${good ? 'is-ok' : 'is-warn'}`}>
-        <b>{r.score !== null ? <>The AI rates it {r.score}/10</> : r.testOk ? 'Test play passed' : 'Builds, but the test play found errors'}</b>
+        <b>{r.score !== null ? <>{tr`The AI rates it ${r.score}/10`}</> : r.testOk ? tr('Test play passed') : tr('Builds, but the test play found errors')}</b>
         {r.verdict ? <span>{r.verdict}</span> : null}
-        <span>{r.testSummary}{r.rounds ? ` Reviewed ${r.rounds === 1 ? 'once' : `${r.rounds} times`} from screenshots${r.repaired ? '; the polished version was kept.' : '.'}` : ''}</span>
+        <span>{saidTest(r.testSummary)}{r.rounds ? ` ${(r.rounds === 1 ? tr('Reviewed once from screenshots') : tn(r.rounds, 'Reviewed {n} times from screenshots', 'Reviewed {n} times from screenshots'))}${r.repaired ? tr('; the polished version was kept.') : '.'}` : ''}</span>
         {r.problems.length ? (
           <details>
-            <summary>Still worth improving ({r.problems.length})</summary>
-            <ul>{r.problems.map((x) => <li key={x}>{x}</li>)}</ul>
+            <summary>{tr`Still worth improving (${r.problems.length})`}</summary>
+            <ul>{r.problems.map((x) => <li key={x}>{said(x)}</li>)}</ul>
           </details>
         ) : null}
       </div>
-      <button class="cw-skip" onClick={() => set(fresh())}>Make another game</button>
+      <button class="cw-skip" onClick={() => set(fresh())}>{tr('Make another game')}</button>
     </div>
   );
 }
@@ -459,13 +461,13 @@ function ErrorCard() {
       </div>
       {e.signIn ? (
         <>
-          <a class="cw-build" href={SIGN_IN_URL}>Sign in</a>
-          <button class="cw-ghost is-wide" onClick={retry}>I signed in: try again</button>
+          <a class="cw-build" href={SIGN_IN_URL}>{tr('Sign in')}</a>
+          <button class="cw-ghost is-wide" onClick={retry}>{tr('I signed in: try again')}</button>
         </>
       ) : (
         <>
-          <button class="cw-build" onClick={retry}>Try again</button>
-          <button class="cw-ghost is-wide" onClick={() => set({ phase: 'idea' })}>Change the idea</button>
+          <button class="cw-build" onClick={retry}>{tr('Try again')}</button>
+          <button class="cw-ghost is-wide" onClick={() => set({ phase: 'idea' })}>{tr('Change the idea')}</button>
         </>
       )}
     </div>

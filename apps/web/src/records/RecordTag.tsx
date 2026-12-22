@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   BEST_REPORT_ASK,
@@ -42,9 +43,9 @@ import { StoryFace } from '../teasers/StoryRing';
  * same menu ("Report this score"): it asks in place first (the comments' pattern: one muted line, "Keep it" focused, "Report
  * it"), then says one calm muted line under the tag (a polite live region); 3 accounts' reports hide it until the owner looks.
  */
-export const RECORD_ARM = (score: number) => `Beat ${recordScore(score)}`;
-export const RECORD_PAGE = (record: GameRecord) => `${holderName(record)}’s page`;
-export const RECORD_CHALLENGE = 'Challenge a friend to beat it';
+export const RECORD_ARM = (score: number) => t`Beat ${recordScore(score)}`;
+export const RECORD_PAGE = (record: GameRecord) => t`${holderName(record)}’s page`;
+export const RECORD_CHALLENGE = t('Challenge a friend to beat it');
 
 /**
  * The tag's words, the holder's face drawn before their handle when they picked one (2026-12-09; decorative: the words name
@@ -214,7 +215,7 @@ export function CrownTag({ week, className, testId = 'crown-tag' }: { week: Week
   return (
     <p className={`tag record-tag__tag crown-tag${className ? ` ${className}` : ''}`} data-testid={testId} data-mine={first.mine ? 'true' : 'false'}>
       <CrownIcon width={16} height={16} strokeWidth={2.2} />
-      <span className="visually-hidden">This week’s crown: </span>
+      <span className="visually-hidden">{t('This week’s crown:')} </span>
       <HolderAvatar avatar={other?.avatar} photo={other?.photo} className="record-tag__avatar" />
       {name}
       {other?.verified ? <VerifiedBadge className="record-tag__verified" /> : null}
@@ -272,11 +273,11 @@ export interface RecordResultProps {
 }
 
 /** The line under a beaten best the server would not show (no run it knew of, the day's claims spent, beaten first, offline). */
-export const RECORD_REFUSED_LINE = 'This run wasn’t kept, so the best score stays as it was.';
+export const RECORD_REFUSED_LINE = t('This run wasn’t kept, so the best score stays as it was.');
 /** The same on a game nobody holds yet (2026-12-09: every new game; "stays as it was" would claim a best that isn't there). */
-export const RECORD_REFUSED_FIRST_LINE = 'This run wasn’t kept, so there’s no best score here yet.';
+export const RECORD_REFUSED_FIRST_LINE = t('This run wasn’t kept, so there’s no best score here yet.');
 /** The line under a beaten best held for a look (a jump far past the best: shown only once the owner has looked). */
-export const RECORD_HELD_LINE = 'Big jump! It shows once we’ve had a look.';
+export const RECORD_HELD_LINE = t('Big jump! It shows once we’ve had a look.');
 
 /**
  * The result sticker's best-score lines: how the run did against the best, the next rung, and the best's tag. v2.0 step 25

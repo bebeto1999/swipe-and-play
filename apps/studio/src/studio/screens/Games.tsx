@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { EXAMPLES } from '@sap/mminer/examples';
 import { route, go } from '../router';
@@ -40,28 +41,28 @@ function Home() {
   return (
     <>
       {/* The owner, 2026-12-09: the back arrow returns to Swipe & Play's Create tab (the open game settled first). */}
-      <TopBar title="mMiner" subtitle="Make phone games on your phone" left={<IconButton icon="back" label={BACK_TO_APP} onClick={() => void leaveStudio()} />} right={<><IconButton icon="help" label="Help" onClick={() => go('help')} /><IconButton icon="settings" label="Settings" onClick={() => go('settings')} /></>} />
+      <TopBar title={t('mMiner')} subtitle={t('Make phone games on your phone')} left={<IconButton icon="back" label={BACK_TO_APP} onClick={() => void leaveStudio()} />} right={<><IconButton icon="help" label={t('Help')} onClick={() => go('help')} /><IconButton icon="settings" label={t('Settings')} onClick={() => go('settings')} /></>} />
       <div class="mm-body mm-home">
         <button class="mm-ai-box" onClick={goCreateWithAI}>
           <span class="mm-ai-ico"><Icon.sparkle size={28} /></span>
           <span style={{ flex: 1, minWidth: 0, position: 'relative', zIndex: 1 }}>
-            <b>Make a game with AI</b>
-            <span>Say what you want to play. AI builds it, you change anything.</span>
+            <b>{t('Make a game with AI')}</b>
+            <span>{t('Say what you want to play. AI builds it, you change anything.')}</span>
           </span>
           <Icon.chevron size={20} />
         </button>
 
         <div class="mm-boxes">
-          <button class="mm-box" onClick={() => go('games', 'examples')} aria-label={`Examples: ${EXAMPLES.length} games to open and change`}>
+          <button class="mm-box" onClick={() => go('games', 'examples')} aria-label={t`Examples: ${EXAMPLES.length} games to open and change`}>
             <span class="mm-box-art" aria-hidden="true">
               {mosaic.map((e) => <Picture key={e.id} src={publicUrl(e.image)} color={e.color} name={e.name} mode={e.mode} size="sm" />)}
             </span>
             <span class="mm-box-text">
-              <b>Examples <Icon.chevron size={16} /></b>
-              <span>{EXAMPLES.length} games to open and change</span>
+              <b>{t('Examples')} <Icon.chevron size={16} /></b>
+              <span>{t`${EXAMPLES.length} games to open and change`}</span>
             </span>
           </button>
-          <button class="mm-box" onClick={() => go('games', 'projects')} aria-label={`My projects: ${list ? `${list.length} saved` : 'loading'}`}>
+          <button class="mm-box" onClick={() => go('games', 'projects')} aria-label={t`My projects: ${list ? t`${list.length} saved` : t('loading')}`}>
             {list && list.length ? (
               <span class={`mm-box-art${list.length === 1 ? ' is-full' : list.length < 4 ? ' is-pair' : ''}`} aria-hidden="true">
                 {list.slice(0, list.length < 4 ? 2 : 4).map((p) => <Picture key={p.id} src={p.thumb} color={p.color} name={p.name} mode={p.mode} size={list.length === 1 ? 'md' : 'sm'} />)}
@@ -70,46 +71,46 @@ function Home() {
               <span class="mm-box-art is-one" aria-hidden="true"><Icon.folder size={40} /></span>
             )}
             <span class="mm-box-text">
-              <b>My projects <Icon.chevron size={16} /></b>
-              <span>{list === null ? 'Loading…' : list.length === 0 ? 'Nothing saved yet' : `${list.length} saved · last ${ago(list[0].updatedAt)}`}</span>
+              <b>{t('My projects')} <Icon.chevron size={16} /></b>
+              <span>{list === null ? t('Loading…') : list.length === 0 ? t('Nothing saved yet') : t`${list.length} saved · last ${ago(list[0].updatedAt)}`}</span>
             </span>
           </button>
         </div>
 
         {draft ? (
           <>
-            <div class="mm-label">Continue</div>
-            <button class="mm-continue" onClick={() => go('scene')} aria-label={`Continue ${draft.name}, not saved yet`}>
+            <div class="mm-label">{t('Continue')}</div>
+            <button class="mm-continue" onClick={() => go('scene')} aria-label={t`Continue ${draft.name}, not saved yet`}>
               <Picture src={publicUrl(draftEx?.image)} color={draftEx?.color ?? '#5B7CFA'} name={draft.name} mode={draft.mode} size="sm" />
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <b style={{ fontFamily: 'var(--font-head)', fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{draft.name}</b>
-                <span class="mm-muted" style={{ fontSize: 12 }}>{draft.mode.toUpperCase()} · not saved yet</span>
+                <span class="mm-muted" style={{ fontSize: 12 }}>{t`${draft.mode.toUpperCase()} · not saved yet`}</span>
               </span>
               <span class="mm-icon-btn is-surface" aria-hidden="true"><Icon.play size={16} /></span>
             </button>
           </>
         ) : recent ? (
           <>
-            <div class="mm-label">Continue</div>
-            <button class="mm-continue" onClick={() => void openSaved(recent.id)} aria-label={`Continue ${recent.name}`}>
+            <div class="mm-label">{t('Continue')}</div>
+            <button class="mm-continue" onClick={() => void openSaved(recent.id)} aria-label={t`Continue ${recent.name}`}>
               <Picture src={recent.thumb} color={recent.color} name={recent.name} mode={recent.mode} size="sm" />
               <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <b style={{ fontFamily: 'var(--font-head)', fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{recent.name}</b>
-                <span class="mm-muted" style={{ fontSize: 12 }}>{recent.mode.toUpperCase()} · saved {ago(recent.updatedAt)}</span>
+                <span class="mm-muted" style={{ fontSize: 12 }}>{t`${recent.mode.toUpperCase()} · saved ${ago(recent.updatedAt)}`}</span>
               </span>
               <span class="mm-icon-btn is-surface" aria-hidden="true"><Icon.play size={16} /></span>
             </button>
           </>
         ) : null}
 
-        <div class="mm-label">Start empty</div>
+        <div class="mm-label">{t('Start empty')}</div>
         <div class="mm-grid-2">
-          <Button variant="ghost" icon="scene" disabled={busy} onClick={() => void create('3d')}>New 3D game</Button>
-          <Button variant="ghost" icon="sprite" disabled={busy} onClick={() => void create('2d')}>New 2D game</Button>
+          <Button variant="ghost" icon="scene" disabled={busy} onClick={() => void create('3d')}>{t('New 3D game')}</Button>
+          <Button variant="ghost" icon="sprite" disabled={busy} onClick={() => void create('2d')}>{t('New 2D game')}</Button>
         </div>
         <div class="mm-hint">{accountsOn()
-          ? 'Save a game to keep it in My projects, in this browser. Publish sends a game to the Swipe & Play review; Export gives you an HTML file you own.'
-          : 'Save a game to keep it in My projects, in this browser, until you export it. No account, no upload. Export gives you an HTML file you own.'}</div>
+          ? t('Save a game to keep it in My projects, in this browser. Publish sends a game to the Swipe & Play review; Export gives you an HTML file you own.')
+          : t('Save a game to keep it in My projects, in this browser, until you export it. No account, no upload. Export gives you an HTML file you own.')}</div>
       </div>
     </>
   );

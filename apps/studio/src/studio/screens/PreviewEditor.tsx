@@ -11,6 +11,7 @@
  * Cancel; Done keeps the edit beside the project (keep.ts), so a reload keeps it. Under 16 the face and voice controls
  * do not show at all.
  */
+import { t as tr } from '@sap/shared/i18n';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { PREVIEW_LIMITS, PREVIEW_MUSIC, checkPreviewEdit, previewProblemText, type PreviewEdit, type PreviewLayout } from '@sap/shared/preview';
 import { project, showToast } from '../store';
@@ -34,29 +35,29 @@ const L = PREVIEW_LIMITS;
 const UNDO_MAX = 50;
 
 export const PREVIEW_WORDS = {
-  title: 'Make a preview',
-  empty: 'First, record your play. Play your game for up to a minute, then pick the best part here.',
-  record: 'Record my play',
-  recordAgain: 'Record again',
-  short: 'That take is under 5 seconds. Record a longer one.',
-  band: (ms: number, takeMs: number) => `${clock(ms)} of your ${clock(takeMs)} take`,
-  whole: 'Show the whole screen',
-  layoutBefore: 'Before and after',
-  layoutBubble: 'Face bubble',
-  faceBefore: 'Before the game',
-  faceAfter: 'After the game',
-  faceHere: 'Add my face here',
-  noRoom: 'No room for another face clip. Your game needs at least half of the preview.',
-  faceGone: 'Delete my face and voice',
-  faceGoneAsk: 'Delete every face clip and the voice-over from this device?',
-  voiceOver: 'Record a voice-over',
-  voiceAgain: 'Record it again',
-  leaveAsk: 'Leave without keeping this preview?',
-  kept: 'Preview kept. It goes with your game when you publish.',
-  keptLocal: 'Preview kept on this device.',
+  title: tr('Make a preview'),
+  empty: tr('First, record your play. Play your game for up to a minute, then pick the best part here.'),
+  record: tr('Record my play'),
+  recordAgain: tr('Record again'),
+  short: tr('That take is under 5 seconds. Record a longer one.'),
+  band: (ms: number, takeMs: number) => tr`${clock(ms)} of your ${clock(takeMs)} take`,
+  whole: tr('Show the whole screen'),
+  layoutBefore: tr('Before and after'),
+  layoutBubble: tr('Face bubble'),
+  faceBefore: tr('Before the game'),
+  faceAfter: tr('After the game'),
+  faceHere: tr('Add my face here'),
+  noRoom: tr('No room for another face clip. Your game needs at least half of the preview.'),
+  faceGone: tr('Delete my face and voice'),
+  faceGoneAsk: tr('Delete every face clip and the voice-over from this device?'),
+  voiceOver: tr('Record a voice-over'),
+  voiceAgain: tr('Record it again'),
+  leaveAsk: tr('Leave without keeping this preview?'),
+  kept: tr('Preview kept. It goes with your game when you publish.'),
+  keptLocal: tr('Preview kept on this device.'),
 };
 
-const TAKE_LABEL = (i: number, ms: number) => `Take ${i + 1} · ${clock(ms)}`;
+const TAKE_LABEL = (i: number, ms: number) => tr`Take ${i + 1} · ${clock(ms)}`;
 
 export function PreviewEditorScreen() {
   const p = project.value;
@@ -165,7 +166,7 @@ export function PreviewEditorScreen() {
     const own = record ? dropMissing(edit, record) : edit;
     const local = faceAndVoiceShown(access ?? 'game-only', saidSixteen) ? own : withoutFaceAndVoice(own);
     const checked = checkPreviewEdit(local, { band: local.face.length || local.voiceOver ? 'adult' : band });
-    if (!checked.ok) { showToast(previewProblemText(checked.problems[0]!.code), true); return; }
+    if (!checked.ok) { showToast(tr(previewProblemText(checked.problems[0]!.code)), true); return; }
     await saveEdit(p.id, local);
     track('preview_made', { ms: local.durationMs, layout: local.layout, faces: local.face.length, voice: !!local.voiceOver, music: local.music?.id ?? null });
     showToast(PREVIEW_WORDS.kept);
@@ -220,7 +221,7 @@ export function PreviewEditorScreen() {
     setRecord(r);
     change(normalize({ ...edit, face: [], voiceOver: null, layout: 'before-after', bubble: null }));
     setSelected(null);
-    showToast('Your face clips and voice-over are deleted from this device.');
+    showToast(tr('Your face clips and voice-over are deleted from this device.'));
   };
   const deletePiece = async (i: number) => {
     if (!edit) return;
@@ -240,17 +241,17 @@ export function PreviewEditorScreen() {
 
   // ---------- empty states ----------
   if (!record || !account) {
-    return <><TopBar title={PREVIEW_WORDS.title} left={<IconButton icon="close" label="Cancel" onClick={() => go('export')} />} /><div class="mm-body"><div class="mm-empty">Opening…</div></div></>;
+    return <><TopBar title={PREVIEW_WORDS.title} left={<IconButton icon="close" label={tr('Cancel')} onClick={() => go('export')} />} /><div class="mm-body"><div class="mm-empty">{tr('Opening…')}</div></div></>;
   }
   if (!edit || !take) {
     const newest = record.takes[record.takes.length - 1];
     return (
       <>
-        <TopBar title={PREVIEW_WORDS.title} left={<IconButton icon="close" label="Cancel" onClick={() => go('export')} />} />
+        <TopBar title={PREVIEW_WORDS.title} left={<IconButton icon="close" label={tr('Cancel')} onClick={() => go('export')} />} />
         <div class="mm-body" style={{ justifyContent: 'center', padding: 16, gap: 12 }} data-testid="preview-empty">
           <div class="mm-card" style={{ gap: 10, padding: '16px 14px' }}>
             <b>{newest ? PREVIEW_WORDS.short : PREVIEW_WORDS.empty}</b>
-            <span class="mm-muted" style={{ lineHeight: 1.4, fontSize: 13 }}>Skip this and your card plays the game's own preview.</span>
+            <span class="mm-muted" style={{ lineHeight: 1.4, fontSize: 13 }}>{tr('Skip this and your card plays the game\'s own preview.')}</span>
             <Button variant="primary" icon="play" block onClick={() => go('play', 'record')}>{PREVIEW_WORDS.record}</Button>
           </div>
         </div>
@@ -264,11 +265,11 @@ export function PreviewEditorScreen() {
 
   return (
     <>
-      <TopBar title={PREVIEW_WORDS.title} subtitle={`${clock(edit.durationMs)} · up to 0:20`}
-        left={<IconButton icon="close" label="Cancel" onClick={cancel} />}
+      <TopBar title={PREVIEW_WORDS.title} subtitle={tr`${clock(edit.durationMs)} · up to 0:20`}
+        left={<IconButton icon="close" label={tr('Cancel')} onClick={cancel} />}
         right={<>
-          <IconButton icon="undo" label="Undo" onClick={undo} disabled={history.length === 0} />
-          <button class="mm-btn is-primary is-sm" onClick={() => void done()} data-testid="preview-done">Done</button>
+          <IconButton icon="undo" label={tr('Undo')} onClick={undo} disabled={history.length === 0} />
+          <button class="mm-btn is-primary is-sm" onClick={() => void done()} data-testid="preview-done">{tr('Done')}</button>
         </>} />
       <div class="mm-body" style={{ gap: 10, padding: '10px 14px 16px' }} data-testid="preview-editor">
 
@@ -280,7 +281,7 @@ export function PreviewEditorScreen() {
           </div>
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <button class="mm-btn is-accent" style={{ height: 48, borderRadius: 14 }} onClick={togglePlay} data-testid="preview-play">
-              {playing ? <Icon.pause size={20} /> : <Icon.play size={20} />}{playing ? 'Pause' : 'Play'}
+              {playing ? <Icon.pause size={20} /> : <Icon.play size={20} />}{playing ? tr('Pause') : tr('Play')}
             </button>
             <span class="mm-mono mm-muted" style={{ fontSize: 12, textAlign: 'center' }} data-testid="preview-time">{clock(time)} / {clock(edit.durationMs)}</span>
             <Sequence edit={edit} time={time} onSeek={(ms) => player.current?.seek(ms)} />
@@ -293,7 +294,7 @@ export function PreviewEditorScreen() {
 
         {/* Face lane: 16 and over only. */}
         {showFaces ? (
-          <Lane title="Face" hint={edit.layout === 'bubble' ? 'in the bubble, over your game' : 'before or after your game'}>
+          <Lane title={tr('Face')} hint={edit.layout === 'bubble' ? tr('in the bubble, over your game') : tr('before or after your game')}>
             <FaceLane edit={edit} selected={selected} onSelect={setSelected}
               onMove={(i, atMs, first) => change(moveBubbleFace(edit, i, atMs), { push: first })} />
             <div class="mm-row" style={{ gap: 6, flexWrap: 'wrap' }}>
@@ -306,12 +307,12 @@ export function PreviewEditorScreen() {
             </div>
             {pieceSel && selected !== null ? (
               <div class="mm-card" style={{ gap: 8, padding: '8px 10px' }} data-testid="face-piece">
-                <TrimRow label="Clip" inMs={pieceSel.inMs} outMs={pieceSel.outMs} max={mediaMs(record, pieceSel.media)}
+                <TrimRow label={tr('Clip')} inMs={pieceSel.inMs} outMs={pieceSel.outMs} max={mediaMs(record, pieceSel.media)}
                   onChange={(a, b, first) => change(trimFace(edit, selected, a, b, mediaMs(record, pieceSel.media)), { push: first })} />
                 <div class="mm-row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                  {edit.layout === 'before-after' ? <Button size="xs" variant="ghost" onClick={() => change(flipFace(edit, selected))}>{pieceSel.atMs < edit.game.atMs ? 'Move after the game' : 'Move before the game'}</Button> : null}
-                  <Button size="xs" variant="ghost" onClick={() => change(normalize({ ...edit, face: edit.face.map((f, i) => (i === selected ? { ...f, mirror: !f.mirror } : f)) }))}>{pieceSel.mirror ? 'Mirrored' : 'Not mirrored'}</Button>
-                  <Button size="xs" variant="ghost" icon="trash" onClick={() => void deletePiece(selected)}>Delete</Button>
+                  {edit.layout === 'before-after' ? <Button size="xs" variant="ghost" onClick={() => change(flipFace(edit, selected))}>{pieceSel.atMs < edit.game.atMs ? tr('Move after the game') : tr('Move before the game')}</Button> : null}
+                  <Button size="xs" variant="ghost" onClick={() => change(normalize({ ...edit, face: edit.face.map((f, i) => (i === selected ? { ...f, mirror: !f.mirror } : f)) }))}>{pieceSel.mirror ? tr('Mirrored') : tr('Not mirrored')}</Button>
+                  <Button size="xs" variant="ghost" icon="trash" onClick={() => void deletePiece(selected)}>{tr('Delete')}</Button>
                 </div>
               </div>
             ) : null}
@@ -319,7 +320,7 @@ export function PreviewEditorScreen() {
         ) : null}
 
         {/* Game lane: the band. */}
-        <Lane title="Game" hint={PREVIEW_WORDS.band(bandMs(edit), take.ms)}>
+        <Lane title={tr('Game')} hint={PREVIEW_WORDS.band(bandMs(edit), take.ms)}>
           {record.takes.length > 1 ? (
             <Segmented<string> value={take.id} options={record.takes.map((t, i) => ({ value: t.id, label: TAKE_LABEL(i, t.ms) }))}
               onChange={(id) => { const t = record.takes.find((x) => x.id === id); if (t) change(useTake(edit, t)); }} />
@@ -328,45 +329,45 @@ export function PreviewEditorScreen() {
             onMove={(inMs, first) => change(moveBand(edit, inMs, take.ms), { push: first })}
             onResize={(side, ms, first) => change(resizeBand(edit, side, ms, take.ms), { push: first })} />
           <div class="mm-row" style={{ justifyContent: 'space-between', fontSize: 11 }}>
-            <span class="mm-muted">at least {clock(minBand(edit))}</span>
-            <span class="mm-muted">at most {clock(maxBand(edit, take.ms))}</span>
+            <span class="mm-muted">{tr`at least ${clock(minBand(edit))}`}</span>
+            <span class="mm-muted">{tr`at most ${clock(maxBand(edit, take.ms))}`}</span>
           </div>
           <div class="mm-row" style={{ gap: 6, flexWrap: 'wrap' }}>
             <button class={`mm-chip${edit.game.fit === 'contain' ? ' is-on' : ' is-outline'}`} aria-pressed={edit.game.fit === 'contain'}
               onClick={() => change({ ...edit, game: { ...edit.game, fit: edit.game.fit === 'contain' ? 'cover' : 'contain' } })}>{PREVIEW_WORDS.whole}</button>
             <Button size="xs" variant="ghost" icon="play" onClick={() => go('play', 'record')}>{PREVIEW_WORDS.recordAgain}</Button>
-            {takeIndex >= 0 && record.takes.length > 1 ? <span class="mm-muted" style={{ fontSize: 11 }}>The last {record.takes.length} takes are kept.</span> : null}
+            {takeIndex >= 0 && record.takes.length > 1 ? <span class="mm-muted" style={{ fontSize: 11 }}>{tr`The last ${record.takes.length} takes are kept.`}</span> : null}
           </div>
         </Lane>
 
         {/* Sound lane. */}
-        <Lane title="Sound" hint="one song, your voice and the game">
+        <Lane title={tr('Sound')} hint={tr('one song, your voice and the game')}>
           <div class="mm-chips" style={{ flexWrap: 'wrap' }} data-testid="music">
-            <button class={`mm-chip${!edit.music ? ' is-on' : ' is-outline'}`} onClick={() => change(setMusic(edit, null))}>No song</button>
+            <button class={`mm-chip${!edit.music ? ' is-on' : ' is-outline'}`} onClick={() => change(setMusic(edit, null))}>{tr('No song')}</button>
             {PREVIEW_MUSIC.map((m) => <button key={m.id} class={`mm-chip${edit.music?.id === m.id ? ' is-on' : ' is-outline'}`} onClick={() => change(setMusic(edit, m.id))}>{m.name}</button>)}
           </div>
           {edit.music ? (<>
-            <Slider label="Song" value={edit.music.volume} text={`${Math.round(edit.music.volume * 100)}%`} onChange={(v, first) => change(setLevel(edit, 'music', v), { push: first })} />
-            <Slider label="Song starts at" min={0} max={Math.max(1, maxMusicOffset(edit))} step={100} value={edit.music.offsetMs} text={clock(edit.music.offsetMs)}
+            <Slider label={tr('Song')} value={edit.music.volume} text={`${Math.round(edit.music.volume * 100)}%`} onChange={(v, first) => change(setLevel(edit, 'music', v), { push: first })} />
+            <Slider label={tr('Song starts at')} min={0} max={Math.max(1, maxMusicOffset(edit))} step={100} value={edit.music.offsetMs} text={clock(edit.music.offsetMs)}
               onChange={(v, first) => change(setMusicOffset(edit, v), { push: first })} disabled={maxMusicOffset(edit) === 0} />
           </>) : null}
-          {take.sound ? <Slider label="Game sound" value={edit.game.volume} text={`${Math.round(edit.game.volume * 100)}%`} onChange={(v, first) => change(setLevel(edit, 'game', v), { push: first })} /> : <span class="mm-muted" style={{ fontSize: 11 }}>This take has no game sound.</span>}
-          {showFaces && edit.face.length ? <Slider label="Voice in face clips" value={edit.face[0]!.volume} text={`${Math.round(edit.face[0]!.volume * 100)}%`} onChange={(v, first) => change(setLevel(edit, 'face', v), { push: first })} /> : null}
+          {take.sound ? <Slider label={tr('Game sound')} value={edit.game.volume} text={`${Math.round(edit.game.volume * 100)}%`} onChange={(v, first) => change(setLevel(edit, 'game', v), { push: first })} /> : <span class="mm-muted" style={{ fontSize: 11 }}>{tr('This take has no game sound.')}</span>}
+          {showFaces && edit.face.length ? <Slider label={tr('Voice in face clips')} value={edit.face[0]!.volume} text={`${Math.round(edit.face[0]!.volume * 100)}%`} onChange={(v, first) => change(setLevel(edit, 'face', v), { push: first })} /> : null}
           {showFaces ? (
             edit.voiceOver ? (<>
-              <Slider label={`Voice-over from ${clock(edit.voiceOver.atMs)}`} value={edit.voiceOver.volume} text={`${Math.round(edit.voiceOver.volume * 100)}%`} onChange={(v, first) => change(setLevel(edit, 'voice', v), { push: first })} />
+              <Slider label={tr`Voice-over from ${clock(edit.voiceOver.atMs)}`} value={edit.voiceOver.volume} text={`${Math.round(edit.voiceOver.volume * 100)}%`} onChange={(v, first) => change(setLevel(edit, 'voice', v), { push: first })} />
               <div class="mm-row" style={{ gap: 6 }}>
                 <Button size="xs" variant="ghost" icon="mic" onClick={askVoice}>{PREVIEW_WORDS.voiceAgain}</Button>
-                <Button size="xs" variant="ghost" icon="trash" onClick={() => change(setVoiceOver(edit, null))}>Remove</Button>
+                <Button size="xs" variant="ghost" icon="trash" onClick={() => change(setVoiceOver(edit, null))}>{tr('Remove')}</Button>
               </div>
-            </>) : <Button size="sm" variant="ghost" icon="mic" onClick={askVoice}>{`${PREVIEW_WORDS.voiceOver} from ${clock(time)}`}</Button>
+            </>) : <Button size="sm" variant="ghost" icon="mic" onClick={askVoice}>{tr`${PREVIEW_WORDS.voiceOver} from ${clock(time)}`}</Button>
           ) : null}
         </Lane>
 
         {showFaces && (record.faces.length || record.voice) ? (
           <button class="mm-btn is-xs" style={{ alignSelf: 'center', color: 'var(--red-text)' }} onClick={() => void forgetFaces()}>{PREVIEW_WORDS.faceGone}</button>
         ) : null}
-        <div class="mm-hint" style={{ lineHeight: 1.4 }}>Your recordings stay on this device. The preview is checked when you publish, then made into one video.</div>
+        <div class="mm-hint" style={{ lineHeight: 1.4 }}>{tr('Your recordings stay on this device. The preview is checked when you publish, then made into one video.')}</div>
       </div>
 
       {sheet?.kind === 'consent' ? (
@@ -423,7 +424,7 @@ function Sequence({ edit, time, onSeek }: { edit: PreviewEdit; time: number; onS
     ? [{ at: 0, len: total, kind: 'game' as const }]
     : [...edit.face.map((f) => ({ at: f.atMs, len: span(f), kind: 'face' as const })), { at: edit.game.atMs, len: span(edit.game), kind: 'game' as const }];
   return (
-    <div ref={bar} role="slider" aria-label="Where the preview is" aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.round(time)} tabIndex={0}
+    <div ref={bar} role="slider" aria-label={tr('Where the preview is')} aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.round(time)} tabIndex={0}
       data-testid="preview-sequence"
       style={{ position: 'relative', height: 28, borderRadius: 8, overflow: 'hidden', background: 'var(--surface-2)', touchAction: 'none', cursor: 'pointer' }}
       onPointerDown={(e) => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); seekAt(e.clientX); }}
@@ -474,7 +475,7 @@ function BandStrip({ edit, takeMs, onMove, onResize }: { edit: PreviewEdit; take
   });
   const left = (edit.game.inMs / takeMs) * 100, width = (span(edit.game) / takeMs) * 100;
   const handle = (side: 'in' | 'out') => (
-    <div role="slider" aria-label={side === 'in' ? 'Band start' : 'Band end'} aria-valuenow={side === 'in' ? edit.game.inMs : edit.game.outMs} aria-valuemin={0} aria-valuemax={takeMs} tabIndex={0}
+    <div role="slider" aria-label={side === 'in' ? tr('Band start') : tr('Band end')} aria-valuenow={side === 'in' ? edit.game.inMs : edit.game.outMs} aria-valuemin={0} aria-valuemax={takeMs} tabIndex={0}
       data-testid={`band-${side}`}
       onPointerDown={drag.down(side)} onPointerMove={drag.move} onPointerUp={drag.up} onPointerCancel={drag.up}
       onKeyDown={(e) => { const d = e.key === 'ArrowRight' ? 250 : e.key === 'ArrowLeft' ? -250 : 0; if (d) onResize(side, (side === 'in' ? edit.game.inMs : edit.game.outMs) + d, true); }}
@@ -484,7 +485,7 @@ function BandStrip({ edit, takeMs, onMove, onResize }: { edit: PreviewEdit; take
   );
   return (
     <div data-drag-host data-testid="band-strip" style={{ position: 'relative', height: 44, margin: '4px 14px', borderRadius: 8, background: 'repeating-linear-gradient(90deg, var(--surface-2) 0 10px, var(--line) 10px 11px)' }}>
-      <div data-testid="band" role="slider" aria-label="The game band" aria-valuenow={edit.game.inMs} aria-valuemin={0} aria-valuemax={takeMs} tabIndex={0}
+      <div data-testid="band" role="slider" aria-label={tr('The game band')} aria-valuenow={edit.game.inMs} aria-valuemin={0} aria-valuemax={takeMs} tabIndex={0}
         onPointerDown={drag.down('band')} onPointerMove={drag.move} onPointerUp={drag.up} onPointerCancel={drag.up}
         onKeyDown={(e) => { const d = e.key === 'ArrowRight' ? 250 : e.key === 'ArrowLeft' ? -250 : 0; if (d) onMove(edit.game.inMs + d, true); }}
         style={{ position: 'absolute', top: 0, bottom: 0, left: `${left}%`, width: `${width}%`, borderRadius: 8, background: 'color-mix(in srgb, var(--primary) 55%, transparent)', border: '2px solid var(--primary)', touchAction: 'none', cursor: 'grab' }}>
@@ -501,12 +502,12 @@ function FaceLane({ edit, selected, onSelect, onMove }: { edit: PreviewEdit; sel
   const from = useRef(0);
   const which = useRef(0);
   const drag = useDrag((share, first) => { if (first) from.current = edit.face[which.current]?.atMs ?? 0; onMove(which.current, from.current + share * total, first); });
-  if (!edit.face.length) return <span class="mm-muted" style={{ fontSize: 12 }}>No face clips yet. They're optional.</span>;
+  if (!edit.face.length) return <span class="mm-muted" style={{ fontSize: 12 }}>{tr('No face clips yet. They\'re optional.')}</span>;
   return (
     <div data-drag-host data-testid="face-lane" style={{ position: 'relative', height: 36, borderRadius: 8, background: 'var(--surface-2)' }}>
       {edit.layout === 'before-after' ? <div style={{ position: 'absolute', top: 4, bottom: 4, left: `${(edit.game.atMs / total) * 100}%`, width: `${(bandMs(edit) / total) * 100}%`, borderRadius: 6, border: '1px dashed var(--line-2)' }} /> : null}
       {edit.face.map((f, i) => (
-        <button key={i} data-testid="face-piece-chip" aria-pressed={selected === i} aria-label={`Face clip ${i + 1}, ${clock(span(f))}`}
+        <button key={i} data-testid="face-piece-chip" aria-pressed={selected === i} aria-label={tr`Face clip ${i + 1}, ${clock(span(f))}`}
           onClick={() => onSelect(selected === i ? null : i)}
           onPointerDown={edit.layout === 'bubble' ? (e) => { which.current = i; drag.down('face')(e); } : undefined}
           onPointerMove={edit.layout === 'bubble' ? drag.move : undefined} onPointerUp={edit.layout === 'bubble' ? drag.up : undefined}
@@ -522,8 +523,8 @@ function FaceLane({ edit, selected, onSelect, onMove }: { edit: PreviewEdit; sel
 function TrimRow({ label, inMs, outMs, max, onChange }: { label: string; inMs: number; outMs: number; max: number; onChange: (inMs: number, outMs: number, first: boolean) => void }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <Slider label={`${label} starts at`} min={0} max={Math.max(1, max)} step={100} value={inMs} text={clock(inMs)} onChange={(v, first) => onChange(v, v + (outMs - inMs), first)} />
-      <Slider label={`${label} length`} min={L.facePieceMinMs} max={Math.max(L.facePieceMinMs + 1, Math.min(L.faceClipMaxMs, max - inMs))} step={100} value={outMs - inMs} text={clock(outMs - inMs)} onChange={(v, first) => onChange(inMs, inMs + v, first)} />
+      <Slider label={tr`${label} starts at`} min={0} max={Math.max(1, max)} step={100} value={inMs} text={clock(inMs)} onChange={(v, first) => onChange(v, v + (outMs - inMs), first)} />
+      <Slider label={tr`${label} length`} min={L.facePieceMinMs} max={Math.max(L.facePieceMinMs + 1, Math.min(L.faceClipMaxMs, max - inMs))} step={100} value={outMs - inMs} text={clock(outMs - inMs)} onChange={(v, first) => onChange(inMs, inMs + v, first)} />
     </div>
   );
 }
@@ -540,7 +541,7 @@ function BubbleHandle({ edit, onCorner }: { edit: PreviewEdit; onCorner: (c: Ret
     ? { left: `calc(${drag.x * 100}% - ${box.size * 50}%)`, top: `calc(${drag.y * 100}% - ${box.size * 50 * (480 / 854)}%)` }
     : { left: `${box.left * 100}%`, top: `${box.top * 100}%` };
   return (
-    <div role="button" aria-label={`Face bubble, ${edit.bubble!.corner.replace('-', ' ')}. Drag it to a corner.`} data-testid="bubble" data-corner={edit.bubble!.corner} tabIndex={0}
+    <div role="button" aria-label={tr`Face bubble, ${edit.bubble!.corner.replace('-', ' ')}. Drag it to a corner.`} data-testid="bubble" data-corner={edit.bubble!.corner} tabIndex={0}
       onPointerDown={(e) => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); setDrag(pos(e)); }}
       onPointerMove={(e) => { if (drag) setDrag(pos(e)); }}
       onPointerUp={(e) => { if (drag) { const p = pos(e); onCorner(nearestCorner(p.x, p.y)); } setDrag(null); }}
@@ -554,17 +555,17 @@ function BubbleHandle({ edit, onCorner }: { edit: PreviewEdit; onCorner: (c: Ret
 function ConsentSheet({ onAgree, onCancel }: { onAgree: () => void; onCancel: () => void }) {
   const [ok, setOk] = useState(false);
   return (
-    <div class="mm-sheet mm-fade-in" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20 }} role="dialog" aria-label="Your face and voice" data-testid="preview-consent">
+    <div class="mm-sheet mm-fade-in" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20 }} role="dialog" aria-label={tr('Your face and voice')} data-testid="preview-consent">
       <div class="mm-handle" />
-      <div class="mm-sheet-title">Your face and voice</div>
+      <div class="mm-sheet-title">{tr('Your face and voice')}</div>
       <p style={{ margin: 0, lineHeight: 1.45 }}>{CONSENT_TEXT}</p>
       <label class="mm-toggle" style={{ border: 0, background: 'transparent', padding: 0, minHeight: 40 }}>
         <span>{CONSENT_BOX}</span>
         <input type="checkbox" checked={ok} onChange={(e) => setOk((e.currentTarget as HTMLInputElement).checked)} data-testid="consent-box" />
       </label>
       <div class="mm-grid-2">
-        <Button variant="ghost" onClick={onCancel}>Not now</Button>
-        <Button variant="primary" disabled={!ok} onClick={onAgree}>Continue</Button>
+        <Button variant="ghost" onClick={onCancel}>{tr('Not now')}</Button>
+        <Button variant="primary" disabled={!ok} onClick={onAgree}>{tr('Continue')}</Button>
       </div>
     </div>
   );
@@ -611,7 +612,7 @@ function FaceRecorder({ onDone }: { onDone: (clip: Recording | null) => void }) 
       const tick = setInterval(() => setElapsed(performance.now() - t0), 100);
       void r.done.then((c) => {
         clearInterval(tick); rec.current = null;
-        if (!c) { setPhase('ready'); showToast('Nothing was recorded. Try again.', true); return; }
+        if (!c) { setPhase('ready'); showToast(tr('Nothing was recorded. Try again.'), true); return; }
         setClip(c); setClipUrl(URL.createObjectURL(c.blob)); setPhase('review');
       });
     }, 800);
@@ -619,7 +620,7 @@ function FaceRecorder({ onDone }: { onDone: (clip: Recording | null) => void }) 
   const retake = () => { setClip(null); if (clipUrl) URL.revokeObjectURL(clipUrl); setClipUrl(null); setElapsed(0); setPhase('ready'); };
 
   return (
-    <div class="mm-fade-in" role="dialog" aria-label="Record your face" data-testid="face-recorder"
+    <div class="mm-fade-in" role="dialog" aria-label={tr('Record your face')} data-testid="face-recorder"
       style={{ position: 'fixed', inset: 0, zIndex: 20, background: '#000', display: 'flex', flexDirection: 'column' }}>
       <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
         <video ref={live} muted playsInline style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)', visibility: phase === 'review' ? 'hidden' : 'visible' }} />
@@ -630,17 +631,17 @@ function FaceRecorder({ onDone }: { onDone: (clip: Recording | null) => void }) 
             <div style={{ width: `${Math.min(100, (elapsed / FACE_MAX_MS) * 100)}%`, height: '100%', borderRadius: 3, background: '#E5484D' }} />
           </div>
         ) : null}
-        {phase === 'opening' ? <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>Opening the camera…</div> : null}
+        {phase === 'opening' ? <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>{tr('Opening the camera…')}</div> : null}
       </div>
       <div style={{ flex: 'none', padding: '14px 16px calc(14px + env(safe-area-inset-bottom))', display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'center', background: '#111' }}>
         {phase === 'review' ? (<>
-          <Button variant="ghost" onClick={retake}>Retake</Button>
-          <Button variant="primary" onClick={() => onDone(clip)}>Use this</Button>
+          <Button variant="ghost" onClick={retake}>{tr('Retake')}</Button>
+          <Button variant="primary" onClick={() => onDone(clip)}>{tr('Use this')}</Button>
         </>) : (<>
-          <Button variant="ghost" onClick={() => { rec.current?.stop(); onDone(null); }}>Cancel</Button>
+          <Button variant="ghost" onClick={() => { rec.current?.stop(); onDone(null); }}>{tr('Cancel')}</Button>
           {phase === 'recording'
-            ? <button class="mm-btn is-primary" style={{ height: 56, borderRadius: 28, padding: '0 22px' }} onClick={() => rec.current?.stop()} data-testid="face-stop">Stop · {Math.ceil((FACE_MAX_MS - elapsed) / 1000)} s</button>
-            : <button class="mm-btn is-primary" style={{ height: 56, borderRadius: 28, padding: '0 22px' }} disabled={phase !== 'ready'} onClick={start} data-testid="face-record">Record up to 10 s</button>}
+            ? <button class="mm-btn is-primary" style={{ height: 56, borderRadius: 28, padding: '0 22px' }} onClick={() => rec.current?.stop()} data-testid="face-stop">{tr`Stop · ${Math.ceil((FACE_MAX_MS - elapsed) / 1000)} s`}</button>
+            : <button class="mm-btn is-primary" style={{ height: 56, borderRadius: 28, padding: '0 22px' }} disabled={phase !== 'ready'} onClick={start} data-testid="face-record">{tr('Record up to 10 s')}</button>}
         </>)}
       </div>
     </div>
@@ -682,11 +683,11 @@ function VoiceRecorder({ player, from, onDone }: { player: PreviewPlayer | null;
     return () => { alive = false; rec.current?.stop(); stopStream(stream.current); if (player) player.silent = false; };
   }, []);
   return (
-    <div class="mm-sheet mm-fade-in" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20 }} role="dialog" aria-label="Voice-over" data-testid="voice-recorder">
+    <div class="mm-sheet mm-fade-in" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20 }} role="dialog" aria-label={tr('Voice-over')} data-testid="voice-recorder">
       <div class="mm-handle" />
-      <div class="mm-sheet-title">{phase === 'recording' ? 'Recording your voice…' : phase === 'count' ? `Starting in ${count}` : 'Opening the microphone…'}</div>
-      <span class="mm-muted" style={{ lineHeight: 1.4, fontSize: 13 }}>The preview plays without sound while you talk. Headphones help.</span>
-      <Button variant="primary" icon="stop" onClick={() => { if (rec.current) rec.current.stop(); else onDone(null, from); }}>{phase === 'recording' ? 'Stop' : 'Cancel'}</Button>
+      <div class="mm-sheet-title">{phase === 'recording' ? tr('Recording your voice…') : phase === 'count' ? tr`Starting in ${count}` : tr('Opening the microphone…')}</div>
+      <span class="mm-muted" style={{ lineHeight: 1.4, fontSize: 13 }}>{tr('The preview plays without sound while you talk. Headphones help.')}</span>
+      <Button variant="primary" icon="stop" onClick={() => { if (rec.current) rec.current.stop(); else onDone(null, from); }}>{phase === 'recording' ? tr('Stop') : tr('Cancel')}</Button>
     </div>
   );
 }

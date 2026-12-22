@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { HOUSE_HANDLE } from '@sap/shared';
 import { pictureUrls, type CatalogEntry } from '../catalog/catalog';
@@ -22,20 +23,20 @@ import { tileTone } from './PostMedia';
  * of the Home order: "Games to try"). A game opens in the Feed; a player's row opens their page, with Follow beside it.
  */
 export const SEARCH_COPY = {
-  field: 'Search games and players',
-  back: 'Back to Home',
-  clear: 'Clear the search',
-  tabs: 'Results',
-  games: 'Games',
-  players: 'Players',
-  recent: 'Recent',
-  forget: (query: string) => `Remove ${query} from recent searches`,
-  trending: 'Trending',
-  toTry: 'Games to try',
-  noGames: (query: string) => `No games for “${query}”.`,
-  noPlayers: (query: string) => `No players for “${query}”.`,
-  looking: 'Looking',
-  studio: 'Studio',
+  field: t('Search games and players'),
+  back: t('Back to Home'),
+  clear: t('Clear the search'),
+  tabs: t('Results'),
+  games: t('Games'),
+  players: t('Players'),
+  recent: t('Recent'),
+  forget: (query: string) => t`Remove ${query} from recent searches`,
+  trending: t('Trending'),
+  toTry: t('Games to try'),
+  noGames: (query: string) => t`No games for “${query}”.`,
+  noPlayers: (query: string) => t`No players for “${query}”.`,
+  looking: t('Looking'),
+  studio: t('Studio'),
 } as const;
 
 /** How long the field waits after the last key before it asks the server for players. */

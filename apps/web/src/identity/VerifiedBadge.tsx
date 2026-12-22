@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { CheckIcon } from '../feed/icons';
 
 /**
@@ -6,7 +7,7 @@ import { CheckIcon } from '../feed/icons';
  * feed card's creator chip, the comments, the best's and the crown's pills, Activity and the "Made by" cards. Its word is for
  * assistive tech ("Verified"); `title` gives it to a pointer.
  */
-export const VERIFIED = 'Verified';
+export const VERIFIED = t('Verified');
 
 export function VerifiedBadge({ className }: { className?: string }) {
   return (

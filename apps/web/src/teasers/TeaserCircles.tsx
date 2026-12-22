@@ -1,3 +1,4 @@
+import { t, tn } from '@sap/shared/i18n';
 import { useContext, type ReactNode } from 'react';
 import { HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME } from '@sap/shared';
 import type { StoryCreator, StoryRow } from '@sap/shared/teasers';
@@ -21,11 +22,11 @@ import { useTeasers } from './useTeasers';
  * server says may post (`can`), with or without a published game.
  */
 export const TEASER_CIRCLE_COPY = {
-  yours: 'Your story',
-  make: 'New story',
-  watchMine: (n: number) => (n === 1 ? 'Your story, 1 live' : `Your story, ${n} live`),
-  open: (who: string, n: number) => `${who}: ${n === 1 ? '1 story' : `${n} stories`}, new`,
-  seen: (who: string, n: number) => `${who}: ${n === 1 ? '1 story' : `${n} stories`}`,
+  yours: t('Your story'),
+  make: t('New story'),
+  watchMine: (n: number) => tn(n, 'Your story, 1 live', 'Your story, {n} live'),
+  open: (who: string, n: number) => t`${who}: ${tn(n, '1 story', '{n} stories')}, new`,
+  seen: (who: string, n: number) => t`${who}: ${tn(n, '1 story', '{n} stories')}`,
 } as const;
 
 export interface YourTeaserCircleProps {

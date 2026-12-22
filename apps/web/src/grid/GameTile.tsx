@@ -1,10 +1,11 @@
+import { t } from '@sap/shared/i18n';
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { pictureUrls, type CatalogEntry } from '../catalog/catalog';
 import { mediaCrossOrigin } from '../media/media';
 import { GAME_PARAM } from '../feed/session';
 
 /** The tag on a Studio game's tile (a game a player made in Studio; it lived with Discover's shelves until part 4a). */
-export const STUDIO_TAG = 'Studio';
+export const STUDIO_TAG = t('Studio');
 
 /**
  * A game tile (step 18, shared since step 29 by the grid and the Saved screen, step 30 by the profile, v1.1 step 3 by a
@@ -84,7 +85,7 @@ export function GameTile({ entry, href, eager = false, onOpen, detail, studio = 
       ) : null}
       <span className="tile__title">{entry.title}</span>
       <span className="tile__by">
-        <span className="visually-hidden">by </span>
+        <span className="visually-hidden">{t('by')} </span>
         {entry.creator}
       </span>
       {detail ? <span className="tile__detail">{detail}</span> : null}

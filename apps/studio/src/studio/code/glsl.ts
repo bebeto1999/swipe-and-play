@@ -2,6 +2,7 @@
  * GLSL for the shader editor: a small stream-language for highlighting, the default shader pair a
  * new shader asset starts from, and a WebGL2 compile check that mirrors the PlayCanvas preamble.
  */
+import { t } from '@sap/shared/i18n';
 import { StreamLanguage, type StreamParser } from '@codemirror/language';
 
 const KEYWORDS = new Set(['attribute', 'varying', 'uniform', 'in', 'out', 'inout', 'const', 'void', 'if', 'else', 'for', 'while', 'do', 'return', 'break', 'continue', 'discard', 'precision', 'highp', 'mediump', 'lowp', 'struct', 'layout', 'flat', 'smooth', 'invariant', 'centroid']);
@@ -113,7 +114,7 @@ function tidy(log: string, offset: number, stage: string): string[] {
     const line = raw.trim();
     if (!line) continue;
     const m = line.match(/^ERROR:\s*\d+:(\d+):\s*(.*)$/);
-    if (m) out.push(`${stage} line ${Math.max(1, Number(m[1]) - offset)}: ${m[2]}`);
+    if (m) out.push(t`${stage} line ${Math.max(1, Number(m[1]) - offset)}: ${m[2]}`);
     else out.push(`${stage}: ${line}`);
   }
   return out.slice(0, 4);
@@ -130,19 +131,19 @@ export function checkGlsl(vertex: string, fragment: string): GlslCheck | null {
     g.shaderSource(sh, preamble + src.replace(/^\s*#version[^\n]*\n/, ''));
     g.compileShader(sh);
     if (!g.getShaderParameter(sh, g.COMPILE_STATUS)) {
-      errors.push(...tidy(g.getShaderInfoLog(sh) ?? 'unknown error', preamble.split('\n').length - 1, stage));
+      errors.push(...tidy(g.getShaderInfoLog(sh) ?? t('unknown error'), preamble.split('\n').length - 1, stage));
       g.deleteShader(sh);
       return null;
     }
     return sh;
   };
-  const vs = compile(g.VERTEX_SHADER, VERTEX_PREAMBLE, vertex, 'Vertex');
-  const fs = compile(g.FRAGMENT_SHADER, FRAGMENT_PREAMBLE, fragment, 'Fragment');
+  const vs = compile(g.VERTEX_SHADER, VERTEX_PREAMBLE, vertex, t('Vertex'));
+  const fs = compile(g.FRAGMENT_SHADER, FRAGMENT_PREAMBLE, fragment, t('Fragment'));
   if (vs && fs) {
     const prog = g.createProgram();
     if (prog) {
       g.attachShader(prog, vs); g.attachShader(prog, fs); g.linkProgram(prog);
-      if (!g.getProgramParameter(prog, g.LINK_STATUS)) errors.push(`Link: ${(g.getProgramInfoLog(prog) ?? 'unknown error').trim()}`);
+      if (!g.getProgramParameter(prog, g.LINK_STATUS)) errors.push(t`Link: ${(g.getProgramInfoLog(prog) ?? t('unknown error')).trim()}`);
       g.deleteProgram(prog);
     }
   }

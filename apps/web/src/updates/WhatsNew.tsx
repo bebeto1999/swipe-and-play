@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import { CloseIcon } from '../feed/icons';
 import { updateDay, type UpdateNote } from './updates';
@@ -9,9 +10,9 @@ import { updateDay, type UpdateNote } from './updates';
  * makes the rest inert and holds a game under it still), keys stop at it, focus starts on Got it and goes back to where
  * it was.
  */
-export const WHATS_NEW_TITLE = 'What’s new';
-export const WHATS_NEW_OK = 'Got it';
-export const WHATS_NEW_CLOSE = 'Close';
+export const WHATS_NEW_TITLE = t('What’s new');
+export const WHATS_NEW_OK = t('Got it');
+export const WHATS_NEW_CLOSE = t('Close');
 
 export interface WhatsNewProps {
   /** Newest first; the sheet shows them all (the caller caps the list). */

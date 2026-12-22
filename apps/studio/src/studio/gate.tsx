@@ -7,6 +7,7 @@
  *
  * On its own (accounts off) the studio opens as it always has: no check, no wait.
  */
+import { t } from '@sap/shared/i18n';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { accessToken, accountsOn, APP_CREATE_URL, BACK_TO_APP, onAccountChange, SIGN_IN_URL } from './account';
@@ -18,9 +19,9 @@ export type Gate = 'checking' | 'open' | 'sign-in';
 export const gateFor = (token: string | null): 'open' | 'sign-in' => (token ? 'open' : 'sign-in');
 
 export const GATE_WORDS = {
-  title: 'Sign in to make games',
-  body: 'The game maker is for Swipe & Play accounts, for players 13 and over. Sign in on Swipe & Play to start.',
-  still: 'You are not signed in yet. Sign in on Swipe & Play, then come back here.',
+  title: t('Sign in to make games'),
+  body: t('The game maker is for Swipe & Play accounts, for players 13 and over. Sign in on Swipe & Play to start.'),
+  still: t('You are not signed in yet. Sign in on Swipe & Play, then come back here.'),
 };
 
 export function AccountGate({ children }: { children: ComponentChildren }) {
@@ -52,13 +53,13 @@ export function AccountGate({ children }: { children: ComponentChildren }) {
       </div>
       <div class="mm-body" style={{ justifyContent: 'center' }}>
         {gate === 'checking' ? (
-          <div class="mm-empty" data-testid="gate-checking">Opening the game maker…</div>
+          <div class="mm-empty" data-testid="gate-checking">{t('Opening the game maker…')}</div>
         ) : (
           <div class="mm-card" style={{ gap: 12, padding: '18px 16px', borderRadius: 16 }} data-testid="gate-sign-in">
             <b style={{ fontSize: 17 }}>{GATE_WORDS.title}</b>
             <span class="mm-muted" style={{ lineHeight: 1.45 }}>{GATE_WORDS.body}</span>
-            <a class="mm-btn is-primary is-lg is-block" href={SIGN_IN_URL} data-testid="gate-sign-in-link">Sign in</a>
-            <Button variant="ghost" block onClick={() => void check().then((g) => { if (live.current) setAsked(g === 'sign-in'); })}>I signed in</Button>
+            <a class="mm-btn is-primary is-lg is-block" href={SIGN_IN_URL} data-testid="gate-sign-in-link">{t('Sign in')}</a>
+            <Button variant="ghost" block onClick={() => void check().then((g) => { if (live.current) setAsked(g === 'sign-in'); })}>{t('I signed in')}</Button>
             {asked ? <span class="mm-muted" style={{ fontSize: 12, lineHeight: 1.4 }} role="status">{GATE_WORDS.still}</span> : null}
           </div>
         )}

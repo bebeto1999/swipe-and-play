@@ -15,6 +15,7 @@
  * plain words, with a button that sends that fix (fixEnding); and the Scene's "Edit with AI" button
  * opens this sheet for a game the AI made (EditWithAiButton).
  */
+import { t as tr } from '@sap/shared/i18n';
 import { batch, computed, effect, signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Project } from '@sap/mminer/core/schema';
@@ -246,14 +247,14 @@ async function run(request: string, version: AiVersion, r: AiRecord): Promise<vo
   changeFlow.value = { ...changeFlow.peek()!, phase: 'working', words: request, progress: { stage: 'design' }, startedAt: Date.now(), error: null };
   const working = () => changeFlow.peek()?.phase === 'working' && !stop.signal.aborted;
   try {
-    if (!(await aiReady())) throw new MakerError('The AI is not set up.', 'offline');
+    if (!(await aiReady())) throw new MakerError(tr('The AI is not set up.'), 'offline');
     if (!working()) return; // cancelled before anything was sent
     const result = await makeGame(r.idea.description, r.idea.answers, null, {
       ...makeWith, signal: stop.signal, change: { plan: version.plan, request },
       onProgress: (pr) => { const cur = changeFlow.peek(); if (cur?.phase === 'working') changeFlow.value = { ...cur, progress: pr }; },
     });
     if (!working()) return;
-    if (project.peek()?.id !== r.id) { changeFlow.value = null; showToast('The change finished after its game was closed, so nothing was changed.', true); return; }
+    if (project.peek()?.id !== r.id) { changeFlow.value = null; showToast(tr('The change finished after its game was closed, so nothing was changed.'), true); return; }
     applyChange(result.project);
     await keepAiVersion(project.peek()!, result.plan);
     track('ai_game_changed', { repaired: result.repaired, rounds: result.rounds, score: result.review?.score ?? 0, ok: result.test.ok, ends: !result.noEnding });
@@ -287,27 +288,27 @@ export function EditWithAiButton() {
   const made = changeShown.value;
   return <Button variant="primary" size="lg" block icon="sparkle" onClick={() => { if (made) openChange(); else go('logic', 'sentence'); }}>{EDIT_WITH_AI}</Button>;
 }
-export const EDIT_WITH_AI = 'Edit with AI';
+export const EDIT_WITH_AI = tr('Edit with AI');
 
 /** A game with no ending, in the creator's words: never code. `request` is what the fix button sends as the change. */
 export const ENDING_WORDS = {
-  title: 'This game does not end yet',
-  text: 'A round never reaches its result, so nobody can finish it or get a score. The AI can fix that.',
-  after: 'Your change is in, but a round still never reaches its result, so nobody can finish it or get a score. The AI can fix that.',
-  fix: 'Fix it with AI',
-  later: 'Not now',
+  title: tr('This game does not end yet'),
+  text: tr('A round never reaches its result, so nobody can finish it or get a score. The AI can fix that.'),
+  after: tr('Your change is in, but a round still never reaches its result, so nobody can finish it or get a score. The AI can fix that.'),
+  fix: tr('Fix it with AI'),
+  later: tr('Not now'),
   request: 'The game does not end yet. Make every round end: when the player loses, and when the player wins, go to the results scene that shows the score with Play again.',
 };
 
-export const CHANGE_EXAMPLES = ['Make it easier', 'Add a timer', 'Faster enemies', 'Change the colors'];
+export const CHANGE_EXAMPLES = [tr('Make it easier'), tr('Add a timer'), tr('Faster enemies'), tr('Change the colors')];
 /** The sheet's words. */
 export const CHANGE_WORDS = {
-  button: 'Change with AI',
-  ask: 'What should change?',
-  replaceTitle: 'Replace your own changes?',
-  replace: 'Your own changes since the AI’s last version will be replaced. You can undo afterwards.',
-  done: 'Changed. Undo brings back the version before.',
-  stopped: 'Stopped. Nothing was changed.',
+  button: tr('Change with AI'),
+  ask: tr('What should change?'),
+  replaceTitle: tr('Replace your own changes?'),
+  replace: tr('Your own changes since the AI’s last version will be replaced. You can undo afterwards.'),
+  done: tr('Changed. Undo brings back the version before.'),
+  stopped: tr('Stopped. Nothing was changed.'),
 };
 
 const tick = signal(0);
@@ -344,20 +345,20 @@ function Ask({ f }: { f: ChangeFlow }) {
     area.current?.focus();
   };
   const b = buildsLeft(aiTokensLeft.value);
-  const left = !b ? '' : b.n === 0 ? ' No AI left for a change today.' : b.sure ? ` About ${b.n} left today.` : '';
+  const left = !b ? '' : b.n === 0 ? ' No AI left for a change today.' : b.sure ? tr` About ${b.n} left today.` : '';
   return (
     <>
       <div class="mm-sheet-title" id="cg-title">{CHANGE_WORDS.ask}</div>
-      <div class="mm-sheet-sub">Say it in your own words. The AI changes {f.name}, plays it and checks it again.</div>
-      <textarea ref={area} class="cg-words" rows={3} maxLength={CHANGE_MAX} placeholder="make the enemies slower…" aria-label="What should change"
+      <div class="mm-sheet-sub">{tr`Say it in your own words. The AI changes ${f.name}, plays it and checks it again.`}</div>
+      <textarea ref={area} class="cg-words" rows={3} maxLength={CHANGE_MAX} placeholder={tr('make the enemies slower…')} aria-label={tr('What should change')}
         value={words} onInput={(e) => setWords((e.currentTarget as HTMLTextAreaElement).value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
       <div class="cg-chips">
         {CHANGE_EXAMPLES.map((x) => <button key={x} type="button" class="mm-chip is-outline cg-chip" onClick={() => add(x)}>{x}</button>)}
       </div>
-      <Button variant="primary" block icon="sparkle" disabled={!words.trim()} onClick={send}>Send</Button>
-      <Button variant="ghost" block onClick={closeChange}>Cancel</Button>
-      <div class="cg-note">It takes about as long as making a game, and uses as much of your AI.{left} You can undo it.</div>
+      <Button variant="primary" block icon="sparkle" disabled={!words.trim()} onClick={send}>{tr('Send')}</Button>
+      <Button variant="ghost" block onClick={closeChange}>{tr('Cancel')}</Button>
+      <div class="cg-note">{tr`It takes about as long as making a game, and uses as much of your AI.${left} You can undo it.`}</div>
     </>
   );
 }
@@ -368,8 +369,8 @@ function Confirm() {
     <>
       <div class="mm-sheet-title" id="cg-title">{CHANGE_WORDS.replaceTitle}</div>
       <div class="mm-sheet-sub">{CHANGE_WORDS.replace}</div>
-      <Button variant="primary" block onClick={() => void sendChange(f.words, { confirmed: true })}>Continue</Button>
-      <Button variant="ghost" block onClick={closeChange}>Cancel</Button>
+      <Button variant="primary" block onClick={() => void sendChange(f.words, { confirmed: true })}>{tr('Continue')}</Button>
+      <Button variant="ghost" block onClick={closeChange}>{tr('Cancel')}</Button>
     </>
   );
 }
@@ -396,21 +397,21 @@ function Working({ f }: { f: ChangeFlow }) {
   const stage = p?.stage ?? 'design';
   const round = p?.round ?? 0;
   const ai = p?.ai;
-  const words = ai ? `${STAGE_WORDS[ai.stage] ?? 'Working'}${ai.chars ? ` · ${Math.round(ai.chars / 100) / 10}k characters` : ''}` : undefined;
+  const words = ai ? `${STAGE_WORDS[ai.stage] ?? tr('Working')}${ai.chars ? tr` · ${Math.round(ai.chars / 100) / 10}k characters` : ''}` : undefined;
   // Polish rounds repeat build, test and look: they all count as the polish step.
   const cur = stage === 'done' ? 4 : stage === 'design' ? 0 : round >= 1 || stage === 'review' || stage === 'ending' ? 3 : stage === 'look' ? 2 : 1;
   const steps: Array<{ label: string; detail?: string }> = [
-    { label: 'Changing the game', detail: words ?? 'Reading your words' },
-    { label: 'Building it and test play', detail: stage === 'test' ? 'Bots play it to find errors and dead ends' : 'Objects, art, rules and screens' },
-    { label: 'Looking at it on a phone screen', detail: p?.detail ?? 'Screenshots of every scene' },
-    { label: 'Polishing what the AI sees', detail: stage === 'ending' ? `Making sure every round ends${words ? ` · ${words}` : ''}` : `Round ${Math.min(2, Math.max(1, round))} of 2${stage === 'review' && words ? ` · ${words}` : ''}` },
+    { label: tr('Changing the game'), detail: words ?? tr('Reading your words') },
+    { label: tr('Building it and test play'), detail: stage === 'test' ? tr('Bots play it to find errors and dead ends') : tr('Objects, art, rules and screens') },
+    { label: tr('Looking at it on a phone screen'), detail: p?.detail ?? tr('Screenshots of every scene') },
+    { label: tr('Polishing what the AI sees'), detail: stage === 'ending' ? tr`Making sure every round ends${words ? ` · ${words}` : ''}` : tr`Round ${Math.min(2, Math.max(1, round))} of 2${stage === 'review' && words ? ` · ${words}` : ''}` },
   ];
   const secs = Math.max(0, Math.round((Date.now() - f.startedAt) / 1000));
   const mins = Math.floor(secs / 60), rest = secs % 60;
   return (
     <>
-      <div class="mm-sheet-title" id="cg-title">Changing {f.name}</div>
-      <div class="mm-sheet-sub">{mins ? `${mins} min ` : ''}{rest} s · usually 10-15 minutes</div>
+      <div class="mm-sheet-title" id="cg-title">{tr`Changing ${f.name}`}</div>
+      <div class="mm-sheet-sub">{tr`${mins ? `${mins} min ` : ''}${rest} s · usually 10-15 minutes`}</div>
       <div class="cg-quote">“{f.words}”</div>
       <ol class="cg-steps">
         {steps.map((s, i) => (
@@ -420,8 +421,8 @@ function Working({ f }: { f: ChangeFlow }) {
           </li>
         ))}
       </ol>
-      <Button variant="ghost" block onClick={closeChange}>Cancel</Button>
-      <div class="cg-note">Keep this page open. Cancel stops it and leaves the game as it was.</div>
+      <Button variant="ghost" block onClick={closeChange}>{tr('Cancel')}</Button>
+      <div class="cg-note">{tr('Keep this page open. Cancel stops it and leaves the game as it was.')}</div>
     </>
   );
 }
@@ -436,16 +437,16 @@ function Trouble({ f }: { f: ChangeFlow }) {
       <div class="mm-sheet-sub">{e.text}</div>
       {e.signIn ? (
         <>
-          <a class="mm-btn is-primary is-block" href={SIGN_IN_URL}>Sign in</a>
-          <Button variant="ghost" block onClick={again}>I signed in: try again</Button>
+          <a class="mm-btn is-primary is-block" href={SIGN_IN_URL}>{tr('Sign in')}</a>
+          <Button variant="ghost" block onClick={again}>{tr('I signed in: try again')}</Button>
         </>
       ) : (
         <>
-          <Button variant="primary" block onClick={again}>Try again</Button>
-          <Button variant="ghost" block onClick={() => { changeFlow.value = { ...f, phase: 'ask', error: null }; }}>Change my words</Button>
+          <Button variant="primary" block onClick={again}>{tr('Try again')}</Button>
+          <Button variant="ghost" block onClick={() => { changeFlow.value = { ...f, phase: 'ask', error: null }; }}>{tr('Change my words')}</Button>
         </>
       )}
-      <Button variant="ghost" block onClick={closeChange}>Close</Button>
+      <Button variant="ghost" block onClick={closeChange}>{tr('Close')}</Button>
     </>
   );
 }

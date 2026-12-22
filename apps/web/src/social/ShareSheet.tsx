@@ -1,3 +1,4 @@
+import { num, t } from '@sap/shared/i18n';
 import { createContext, useEffect, useId, useRef, useState } from 'react';
 import { FlagIcon, ShareIcon } from '../feed/icons';
 
@@ -17,16 +18,16 @@ import { FlagIcon, ShareIcon } from '../feed/icons';
  */
 export const SHARE_COPY = {
   /** The rail's button (its accessible name; "Share, 12 shares" with a count). */
-  button: 'Share',
-  title: 'Share',
-  lead: (title: string) => `Send ${title} to a friend.`,
-  share: 'Share link',
-  shareLine: 'Send it with your phone’s share menu.',
-  copy: 'Copy link',
-  copyLine: 'Paste it anywhere to send it.',
-  challenge: 'Challenge a friend',
-  challengeLine: (score: number) => `They get your ${Math.round(score).toLocaleString('en-US')} to beat.`,
-  cancel: 'Cancel',
+  button: t('Share'),
+  title: t('Share'),
+  lead: (title: string) => t`Send ${title} to a friend.`,
+  share: t('Share link'),
+  shareLine: t('Send it with your phone’s share menu.'),
+  copy: t('Copy link'),
+  copyLine: t('Paste it anywhere to send it.'),
+  challenge: t('Challenge a friend'),
+  challengeLine: (score: number) => t`They get your ${num(Math.round(score))} to beat.`,
+  cancel: t('Cancel'),
 } as const;
 
 /** What the rail hands the sheet: the game's title, how its link goes, and a challenge when there is a score to beat. */

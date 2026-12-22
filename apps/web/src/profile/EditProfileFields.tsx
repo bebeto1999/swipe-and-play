@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import { PROFILE_BIO_MAX, PROFILE_NAME_MAX, bioProblems, profileNameProblems, profileTextLength, profileTextProblemLine, tidyBio, tidyProfileName } from '@sap/shared';
 import { LockIcon } from '../feed/icons';
@@ -15,48 +16,48 @@ import { profileChanged, type PhotoProblem, type ProfileSource, type SaveTextPro
  *   counter; the rule is `@sap/shared` profiles.ts, checked as the player types; the words are checked on Save, on the server.
  * - 13 to 15: the bio only, and one lock line on the rest.
  */
-export const EDIT_PROFILE_TITLE = 'Edit profile';
-export const EDIT_PROFILE_LINE = 'Your photo, name and bio show on your page. Your handle and avatar show on your games.';
+export const EDIT_PROFILE_TITLE = t('Edit profile');
+export const EDIT_PROFILE_LINE = t('Your photo, name and bio show on your page. Your handle and avatar show on your games.');
 /** 13 to 15: the bio is theirs; the photo and the name wait. */
-export const EDIT_PROFILE_LINE_TEEN = 'Your bio shows on your page. Your handle and avatar show on your games.';
-export const PHOTO_LABEL = 'Photo';
-export const NAME_LABEL = 'Name';
-export const BIO_LABEL = 'Bio';
-export const PROFILE_TEEN_LOCK = 'A photo and your name open at 16.';
+export const EDIT_PROFILE_LINE_TEEN = t('Your bio shows on your page. Your handle and avatar show on your games.');
+export const PHOTO_LABEL = t('Photo');
+export const NAME_LABEL = t('Name');
+export const BIO_LABEL = t('Bio');
+export const PROFILE_TEEN_LOCK = t('A photo and your name open at 16.');
 export const PHOTO_COPY = {
-  take: 'Take a photo',
-  pick: 'Choose a photo',
-  use: 'Use this photo',
-  cancel: 'Cancel',
-  remove: 'Remove photo',
-  preparing: 'Getting your photo ready',
-  checking: 'Checking your photo',
-  saved: 'Your photo is on your page.',
-  removed: 'Your photo is off your page.',
-  ready: 'This is how it will look. Every photo is checked before it shows.',
+  take: t('Take a photo'),
+  pick: t('Choose a photo'),
+  use: t('Use this photo'),
+  cancel: t('Cancel'),
+  remove: t('Remove photo'),
+  preparing: t('Getting your photo ready'),
+  checking: t('Checking your photo'),
+  saved: t('Your photo is on your page.'),
+  removed: t('Your photo is off your page.'),
+  ready: t('This is how it will look. Every photo is checked before it shows.'),
 } as const;
 export const PHOTO_PROBLEMS: Readonly<Record<PhotoProblem | 'too-small', string>> = {
-  refused: 'This photo can’t be used. Try another one.',
-  'too-big': 'That picture didn’t work. Try another one.',
-  'too-small': 'That picture is too small. Try another one.',
-  'not-a-picture': 'That file isn’t a picture we can use. Try another one.',
-  limit: 'That’s enough photos for today. Try again tomorrow.',
-  'not-allowed': 'Photos are for players of 16 and over.',
-  session: 'Sign in again to change your photo.',
-  unavailable: 'Couldn’t check your photo right now. Try again in a moment.',
-  offline: 'Couldn’t check your photo right now. Try again in a moment.',
+  refused: t('This photo can’t be used. Try another one.'),
+  'too-big': t('That picture didn’t work. Try another one.'),
+  'too-small': t('That picture is too small. Try another one.'),
+  'not-a-picture': t('That file isn’t a picture we can use. Try another one.'),
+  limit: t('That’s enough photos for today. Try again tomorrow.'),
+  'not-allowed': t('Photos are for players of 16 and over.'),
+  session: t('Sign in again to change your photo.'),
+  unavailable: t('Couldn’t check your photo right now. Try again in a moment.'),
+  offline: t('Couldn’t check your photo right now. Try again in a moment.'),
 };
 export const TEXT_PROBLEMS: Readonly<Record<SaveTextProblem, string>> = {
-  refused: 'That can’t be used. Change it and try again.',
-  limit: 'That’s enough changes for today. Try again tomorrow.',
-  'not-allowed': 'A name is for players of 16 and over.',
-  fields: 'Check your name and bio and try again.',
-  session: 'Sign in again to save your profile.',
-  unavailable: 'Couldn’t save it right now. Try again in a moment.',
-  offline: 'Couldn’t save it. Check your connection and try again.',
+  refused: t('That can’t be used. Change it and try again.'),
+  limit: t('That’s enough changes for today. Try again tomorrow.'),
+  'not-allowed': t('A name is for players of 16 and over.'),
+  fields: t('Check your name and bio and try again.'),
+  session: t('Sign in again to save your profile.'),
+  unavailable: t('Couldn’t save it right now. Try again in a moment.'),
+  offline: t('Couldn’t save it. Check your connection and try again.'),
 };
-export const NAME_REFUSED = 'That name can’t be used. Try another.';
-export const BIO_REFUSED = 'That bio can’t be used. Change it and try again.';
+export const NAME_REFUSED = t('That name can’t be used. Try another.');
+export const BIO_REFUSED = t('That bio can’t be used. Change it and try again.');
 
 type PhotoState =
   | { kind: 'idle' }

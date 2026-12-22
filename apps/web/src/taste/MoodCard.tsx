@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useId, useRef, useState } from 'react';
 import { MOODS, MOOD_LABELS, TASTE_MOODS_MAX, TASTE_TIMES, TASTE_TIME_LABELS, type MoodId, type TasteTime } from '@sap/shared';
 import { appEvents } from '../events/app';
@@ -21,12 +22,12 @@ import { CheckIcon } from '../feed/icons';
  * line, then the six moods as glass tiles two a row (picked: light with a tick), "How long have you got?" over three
  * tiles, and the coral Deal me these across the column. Styles: `styles/taste.css`.
  */
-export const TASTE_TITLE = 'What’s your mood?';
-export const MOOD_CARD_LINE = 'Pick up to three and the next games fit. Or swipe on.';
-export const TASTE_TIME_LABEL = 'How long have you got?';
-export const DEAL_ME_THESE = 'Deal me these';
+export const TASTE_TITLE = t('What’s your mood?');
+export const MOOD_CARD_LINE = t('Pick up to three and the next games fit. Or swipe on.');
+export const TASTE_TIME_LABEL = t('How long have you got?');
+export const DEAL_ME_THESE = t('Deal me these');
 /** The step 20 screen's line, kept for anything that still quotes it. */
-export const TASTE_LINE = 'Pick up to three and we deal games that fit first.';
+export const TASTE_LINE = t('Pick up to three and we deal games that fit first.');
 
 export interface MoodCardProps {
   /** The card is the one on screen. */

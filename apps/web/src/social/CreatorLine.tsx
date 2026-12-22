@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { createContext, useContext, useRef, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
@@ -16,8 +17,8 @@ import type { FollowsStore } from './follows';
  * The app hands the line what it needs through `CreatorContext` (tests render it without: a link, no pill).
  */
 export const CREATOR_PARAM = 'creator';
-export const FOLLOW = 'Follow';
-export const FOLLOWING = 'Following';
+export const FOLLOW = t('Follow');
+export const FOLLOWING = t('Following');
 
 export interface CreatorActions {
   follows: FollowsStore;

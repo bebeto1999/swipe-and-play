@@ -2,16 +2,17 @@
  * Game flow helpers: pure functions over the project document (no DOM, no store), so they are
  * testable in node. The Flow screen and the Screen editor build on them.
  */
+import { t as tr, tn } from '@sap/shared/i18n';
 import type { Action, Project, Scene, Screen, ScreenElement, Transition } from '@sap/mminer/core/schema';
 import { findObject, findScene } from '@sap/mminer/core/schema';
 import { clone } from '@sap/mminer/core/defaults';
 import { uid } from '@sap/mminer/core/ids';
-import { describeCondition } from '@sap/mminer/runtime/rules';
+import { describeCondition } from '../logic/say';
 
 export const TRANSITIONS: Transition[] = ['cut', 'fade', 'slide'];
-export const TRANSITION_NAMES: Record<Transition, string> = { cut: 'Cut', fade: 'Fade', slide: 'Slide' };
+export const TRANSITION_NAMES: Record<Transition, string> = { cut: tr('Cut'), fade: tr('Fade'), slide: tr('Slide') };
 
-export const SCREEN_KIND_NAMES: Record<Screen['kind'], string> = { hud: 'HUD', overlay: 'Overlay', loading: 'Loading' };
+export const SCREEN_KIND_NAMES: Record<Screen['kind'], string> = { hud: tr('HUD'), overlay: tr('Overlay'), loading: tr('Loading') };
 
 // ---------- lookups ----------
 
@@ -74,7 +75,7 @@ export function overlaysFor(p: Project, scene: Scene): Screen[] {
 
 // ---------- links between scenes ----------
 
-export interface SceneLink { label: string; to: Scene; via: 'rule' | 'button'; }
+export interface SceneLink { label: string; to: Scene; via: 'rule' | 'button'; /** The button's own words, when a tap makes the link. */ tap?: string; }
 
 /** Every way out of a scene: rules whose actions go to a scene, and buttons on its HUDs and overlays. */
 export function linksFrom(p: Project, scene: Scene): SceneLink[] {
@@ -86,14 +87,14 @@ export function linksFrom(p: Project, scene: Scene): SceneLink[] {
     for (const a of r.then) {
       const to = target(a);
       if (!to) continue;
-      out.push({ label: r.when.length ? describeCondition(r.when[0], name) : (r.name ?? 'always'), to, via: 'rule' });
+      out.push({ label: r.when.length ? describeCondition(r.when[0], name) : (r.name ?? tr('always')), to, via: 'rule' });
     }
   }
   for (const s of [...hudScreens(p, scene), ...overlaysFor(p, scene)]) {
     for (const b of buttonsOf(s)) for (const a of b.actions ?? []) {
       const to = target(a);
       if (!to) continue;
-      out.push({ label: `tap ${b.text?.trim() || 'Button'}`, to, via: 'button' });
+      out.push({ label: tr`tap ${b.text?.trim() || tr('Button')}`, tap: b.text?.trim() || tr('Button'), to, via: 'button' });
     }
   }
   // Dedupe (same label to the same scene).
@@ -107,7 +108,7 @@ export function linksBetween(p: Project, a: Scene, b: Scene): string[] {
 }
 
 export function joinLinks(labels: string[]): string {
-  return labels.join(' · or ');
+  return labels.join(tr(' · or '));
 }
 
 /** Links out of a scene that do not go to `except` (the next card in the chain), as "Play again → Match". */
@@ -115,7 +116,7 @@ export function otherLinks(p: Project, scene: Scene, except?: Scene): string[] {
   return linksFrom(p, scene)
     .filter((l) => !except || l.to.id !== except.id)
     .filter((l) => l.to.id !== scene.id)
-    .map((l) => `${l.label.replace(/^tap /, '')} → ${l.to.name}`);
+    .map((l) => `${l.tap ?? l.label} → ${l.to.name}`);
 }
 
 // ---------- summaries ----------
@@ -132,30 +133,30 @@ export function variablesSetBy(p: Project, scene: Scene): string[] {
   return names;
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 /** "Scene · 14 objects, 12 rules · HUD: Scoreboard" or "Scene · sets variable: player". */
 export function sceneSummary(p: Project, scene: Scene): string {
   const sets = variablesSetBy(p, scene);
-  if (sets.length) return `Scene · sets variable: ${sets.join(', ')}`;
-  const parts = [`${plural(scene.objects.length, 'object')}, ${plural(scene.rules.length, 'rule')}`];
+  if (sets.length) return tr`Scene · sets variable: ${sets.join(', ')}`;
+  const parts = [`${tn(scene.objects.length, '{n} object', '{n} objects')}, ${tn(scene.rules.length, '{n} rule', '{n} rules')}`];
   const hud = hudScreens(p, scene).map((s) => s.name);
-  if (hud.length) parts.push(`HUD: ${hud.join(', ')}`);
-  return `Scene · ${parts.join(' · ')}`;
+  if (hud.length) parts.push(tr`HUD: ${hud.join(', ')}`);
+  return tr`Scene · ${parts.join(' · ')}`;
 }
+
+const ANCHOR_WORDS = { top: tr('top'), center: tr('center'), bottom: tr('bottom') } as const;
 
 /** "HUD · top", "Resume, Quit" (overlay button texts) or "Loading". */
 export function screenSummary(screen: Screen): string {
   if (screen.kind === 'hud') {
     const anchors = (['top', 'center', 'bottom'] as const).filter((a) => screen.elements.some((e) => e.anchor === a));
-    return `HUD · ${anchors.length ? anchors.join(', ') : 'empty'}`;
+    return `HUD · ${anchors.length ? anchors.map((a) => ANCHOR_WORDS[a]).join(', ') : tr('empty')}`;
   }
   if (screen.kind === 'overlay') {
-    const texts = buttonsOf(screen).map((b) => b.text?.trim() || 'Button');
+    const texts = buttonsOf(screen).map((b) => b.text?.trim() || tr('Button'));
     if (texts.length) return texts.join(', ');
-    return screen.elements.length ? `Overlay · ${plural(screen.elements.length, 'element')}` : 'Overlay · empty';
+    return screen.elements.length ? tr`Overlay · ${tn(screen.elements.length, '{n} element', '{n} elements')}` : tr('Overlay · empty');
   }
-  return 'Loading';
+  return tr('Loading');
 }
 
 export function savedVariables(p: Project): string[] {
@@ -194,7 +195,7 @@ export function deepCloneScene(scene: Scene, name = `${scene.name} copy`): Scene
 }
 
 /** A scene name not yet used: "Scene 2", "Scene 3"... */
-export function freeSceneName(p: Project, base = 'Scene'): string {
+export function freeSceneName(p: Project, base = tr('Scene')): string {
   let n = p.scenes.length + 1;
   const taken = new Set(p.scenes.map((s) => s.name));
   while (taken.has(`${base} ${n}`)) n++;
@@ -284,30 +285,30 @@ export function newElement(type: ScreenElement['type'], p: Project, kind: Screen
   const anchor: ScreenElement['anchor'] = kind === 'hud' ? 'top' : 'center';
   const base: ScreenElement = { id: uid('e'), type, anchor };
   switch (type) {
-    case 'text': return { ...base, text: 'Text', size: 'normal' };
-    case 'button': return { ...base, text: 'Button', style: 'primary', actions: [] };
+    case 'text': return { ...base, text: tr('Text'), size: 'normal' };
+    case 'button': return { ...base, text: tr('Button'), style: 'primary', actions: [] };
     case 'bar': return { ...base, bind: p.variables.find((v) => v.type === 'number')?.name, max: 100 };
     case 'image': return { ...base, image: p.assets.find((a) => a.kind === 'image')?.id };
     default: return base;
   }
 }
 
-export const ELEMENT_NAMES: Record<ScreenElement['type'], string> = { text: 'Text', button: 'Button', image: 'Image', bar: 'Bar', spacer: 'Spacer' };
+export const ELEMENT_NAMES: Record<ScreenElement['type'], string> = { text: tr('Text'), button: tr('Button'), image: tr('Image'), bar: tr('Bar'), spacer: tr('Spacer') };
 
 /** One line about an element, for the card header. */
 export function elementSummary(e: ScreenElement): string {
-  const when = e.showWhen?.name ? ` · when ${e.showWhen.name} ${SHOW_OPS.find((o) => o.value === e.showWhen!.op)?.label ?? e.showWhen.op} ${e.showWhen.other ?? String(e.showWhen.value ?? '')}` : '';
+  const when = e.showWhen?.name ? tr` · when ${e.showWhen.name} ${SHOW_OPS.find((o) => o.value === e.showWhen!.op)?.label ?? e.showWhen.op} ${e.showWhen.other ?? String(e.showWhen.value ?? '')}` : '';
   switch (e.type) {
-    case 'text': return (e.text?.trim() || 'empty') + when;
-    case 'button': return `${e.text?.trim() || 'Button'} · ${(e.actions ?? []).length ? `${plural((e.actions ?? []).length, 'action')}` : 'does nothing yet'}${e.fireOnPress ? ' · on press' : ''}${when}`;
-    case 'bar': return (e.bind ? `shows ${e.bind} of ${e.maxVar ?? e.max ?? 100}` : 'no variable yet') + when;
-    case 'image': return (e.image ? 'image' : 'no image yet') + when;
-    default: return '12 px gap' + when;
+    case 'text': return (e.text?.trim() || tr('empty')) + when;
+    case 'button': return `${e.text?.trim() || tr('Button')} · ${(e.actions ?? []).length ? tn((e.actions ?? []).length, '{n} action', '{n} actions') : tr('does nothing yet')}${e.fireOnPress ? tr(' · on press') : ''}${when}`;
+    case 'bar': return (e.bind ? tr`shows ${e.bind} of ${e.maxVar ?? e.max ?? 100}` : tr('no variable yet')) + when;
+    case 'image': return (e.image ? tr('image') : tr('no image yet')) + when;
+    default: return tr('12 px gap') + when;
   }
 }
 
 /** Operators for a screen element's "Show when", in words. */
 export const SHOW_OPS: Array<{ value: NonNullable<ScreenElement['showWhen']>['op']; label: string }> = [
-  { value: 'eq', label: 'is' }, { value: 'ne', label: 'is not' }, { value: 'lt', label: 'is under' },
-  { value: 'lte', label: 'is at most' }, { value: 'gt', label: 'is over' }, { value: 'gte', label: 'reaches' },
+  { value: 'eq', label: tr('is') }, { value: 'ne', label: tr('is not') }, { value: 'lt', label: tr('is under') },
+  { value: 'lte', label: tr('is at most') }, { value: 'gt', label: tr('is over') }, { value: 'gte', label: tr('reaches') },
 ];

@@ -2,6 +2,7 @@
  * Snippets for the phone toolbar and the API sheet, built from the engine API document so the
  * sheet never drifts from what the runtime offers.
  */
+import { t } from '@sap/shared/i18n';
 import { API_DOC } from '@/ai/api-doc';
 
 export interface SnippetRow {
@@ -100,7 +101,7 @@ export function apiSnippets(): SnippetGroup[] {
     if (row) group.rows.push(row);
   }
   const out = groups.filter((g) => g.rows.length > 0);
-  if (events.length > 0) out.push({ title: 'events (inside on: { })', rows: events });
+  if (events.length > 0) out.push({ title: t('events (inside on: { })'), rows: events });
   cached = out;
   return out;
 }

@@ -6,6 +6,8 @@
  * made on the phone (`apps/web/src/activity/milestonePicture.ts`). Under 16 the row shows and Share hands on the plain link:
  * no picture with numbers (`docs/safety.md`).
  */
+
+import { num, t } from './i18n';
 export const MILESTONE_KINDS = ['plays', 'followers'] as const;
 export type MilestoneKind = (typeof MILESTONE_KINDS)[number];
 
@@ -24,17 +26,17 @@ export interface Milestone {
 }
 
 /** A step as the app writes it: "100", "1,000", "10,000" (whole, en-US grouping: a milestone says the number in full). */
-export const milestoneNumber = (step: number): string => Math.round(step).toLocaleString('en-US');
+export const milestoneNumber = (step: number): string => num(Math.round(step));
 
 /** The row's words: "Your game Hoop Hero reached 1,000 plays", "You reached 100 followers". */
 export function milestoneLine(milestone: Pick<Milestone, 'kind' | 'step' | 'title'>): string {
   const n = milestoneNumber(milestone.step);
-  if (milestone.kind === 'followers') return `You reached ${n} followers`;
-  return `Your game ${milestone.title ?? 'a game'} reached ${n} plays`;
+  if (milestone.kind === 'followers') return t`You reached ${n} followers`;
+  return t`Your game ${milestone.title ?? t('a game')} reached ${n} plays`;
 }
 
 /** The picture's word under the number: "plays" or "followers". */
-export const milestoneUnit = (kind: MilestoneKind): string => (kind === 'followers' ? 'followers' : 'plays');
+export const milestoneUnit = (kind: MilestoneKind): string => (kind === 'followers' ? t('followers') : t('plays'));
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isKind = (value: unknown): value is MilestoneKind => typeof value === 'string' && (MILESTONE_KINDS as readonly string[]).includes(value);

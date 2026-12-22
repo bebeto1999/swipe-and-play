@@ -1,3 +1,4 @@
+import { t, tn } from '@sap/shared/i18n';
 import { useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { MOMENTS_TAB, MomentsGrid } from '../moments/MomentsGrid';
 import { MomentsContext } from '../moments/offer';
@@ -44,20 +45,20 @@ import { appStudioCatalog } from '../supabase/studioGamesSource';
  * Records (the games whose all-time best they hold now, each with its score).
  */
 export const CREATOR_GAME_STATE = 'sapCreatorGame';
-export const BACK_FROM_CREATOR = 'Back';
-export const CREATOR_HOUSE_LINE = 'The team behind Swipe And Play. Every game in the first catalog is ours.';
-export const CREATOR_GAMES_TITLE = 'Games';
-export const CREATOR_REPORT = 'Report';
+export const BACK_FROM_CREATOR = t('Back');
+export const CREATOR_HOUSE_LINE = t('The team behind Swipe And Play. Every game in the first catalog is ours.');
+export const CREATOR_GAMES_TITLE = t('Games');
+export const CREATOR_REPORT = t('Report');
 /** The cyan tag by the name: a page with published games. */
 export { CREATOR_TAG };
-export const CREATOR_MORE = 'More';
+export const CREATOR_MORE = t('More');
 export const CREATOR_SHARE = SHARE_PROFILE;
-export const PLAY_THEIR_GAMES = 'Play their games';
-export const CREATOR_RECORDS_TITLE = 'Records';
-export const CREATOR_RECORDS_EMPTY = 'No all-time bests held right now.';
+export const PLAY_THEIR_GAMES = t('Play their games');
+export const CREATOR_RECORDS_TITLE = t('Records');
+export const CREATOR_RECORDS_EMPTY = t('No all-time bests held right now.');
 /** 2026-12-09: a player with a handle and no published game has a page too (a best's or a crown's holder). */
-export const CREATOR_GAMES_EMPTY = 'No games yet.';
-export const CREATOR_PLAYER_LINE = 'A player on Swipe And Play.';
+export const CREATOR_GAMES_EMPTY = t('No games yet.');
+export const CREATOR_PLAYER_LINE = t('A player on Swipe And Play.');
 export type CreatorTab = 'games' | 'records' | 'moments';
 export const CREATOR_TABS: readonly { id: CreatorTab; label: string }[] = [
   { id: 'games', label: CREATOR_GAMES_TITLE },
@@ -65,18 +66,18 @@ export const CREATOR_TABS: readonly { id: CreatorTab; label: string }[] = [
 ];
 /** Part 6: a player's moments, the third tab where moments are on (`MomentsContext`); never on the house's page. */
 export const CREATOR_MOMENTS_TAB: { id: CreatorTab; label: string } = { id: 'moments', label: MOMENTS_TAB };
-export const followingLabel = (): string => 'following';
-export const gamesLabel = (n: number): string => (n === 1 ? 'game' : 'games');
-export const CREATOR_MISSING = { title: 'No creator here', line: 'This page isn’t there, or it’s waiting for a review.' } as const;
-export const CREATOR_HIDDEN = { title: 'Hidden on this device', line: 'You reported this creator. Settings can show them again.' } as const;
-export const CREATOR_FINDING = 'Finding the creator';
+export const followingLabel = (): string => t('following');
+export const gamesLabel = (n: number): string => tn(n, 'game', 'games');
+export const CREATOR_MISSING = { title: t('No creator here'), line: t('This page isn’t there, or it’s waiting for a review.') } as const;
+export const CREATOR_HIDDEN = { title: t('Hidden on this device'), line: t('You reported this creator. Settings can show them again.') } as const;
+export const CREATOR_FINDING = t('Finding the creator');
 /** v2.0 step 30, dev and design-lint builds only: `?creator=<handle>&creatorseed=seed` gives the device's page its figures (the lint renders them; the Studio tag, the remix line and the remixes figure went with the old engine). */
 export const CREATOR_SEED_PARAM = 'creatorseed';
 
 export const creatorLine = (page: Pick<CreatorPageData, 'house' | 'handle' | 'games'>): string =>
-  page.house ? CREATOR_HOUSE_LINE : !page.games.length ? CREATOR_PLAYER_LINE : `${page.games.length === 1 ? 'One game' : `${page.games.length} games`} by @${page.handle}.`;
-export const followersLabel = (n: number): string => (n === 1 ? 'follower' : 'followers');
-export const playsLabel = (n: number): string => (n === 1 ? 'play' : 'plays');
+  page.house ? CREATOR_HOUSE_LINE : !page.games.length ? CREATOR_PLAYER_LINE : t`${tn(page.games.length, 'One game', '{n} games')} by @${page.handle}.`;
+export const followersLabel = (n: number): string => tn(n, 'follower', 'followers');
+export const playsLabel = (n: number): string => tn(n, 'play', 'plays');
 
 export interface CreatorPageProps {
   handle: string;
@@ -461,7 +462,7 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
                       {CREATOR_GAMES_EMPTY}
                     </p>
                   ) : tab === 'games' ? (
-                    <ol className="creator__grid" role="list" aria-label={`${CREATOR_GAMES_TITLE} by ${creatorLabel(handle)}`} data-testid="creator-games">
+                    <ol className="creator__grid" role="list" aria-label={t`${CREATOR_GAMES_TITLE} by ${creatorLabel(handle)}`} data-testid="creator-games">
                       {visible.map((entry, i) => (
                         <li key={entry.id} className="creator__cell" data-index={i} data-game={entry.id}>
                           {/* The poster alone (its title stays the link's name); a Studio game wears the cyan Studio tag. */}
@@ -470,7 +471,7 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
                       ))}
                     </ol>
                   ) : records.length ? (
-                    <ol className="creator__grid" role="list" aria-label={`${CREATOR_RECORDS_TITLE}: ${creatorLabel(handle)}`} data-testid="creator-records">
+                    <ol className="creator__grid" role="list" aria-label={t`${CREATOR_RECORDS_TITLE}: ${creatorLabel(handle)}`} data-testid="creator-records">
                       {records.map(({ entry, score }, i) => (
                         <li key={entry.id} className="creator__cell" data-index={i} data-game={entry.id}>
                           <GameTile
@@ -480,7 +481,7 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
                             onOpen={(game, tile) => open(game.id, tile)}
                             detail={
                               <span className="tile__best" data-testid="record-score">
-                                Best <strong>{formatScore(score)}</strong>
+                                {t('Best')} <strong>{formatScore(score)}</strong>
                               </span>
                             }
                           />
@@ -506,7 +507,7 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
         </p>
       </div>
       {opened ? (
-        <GamePlayer entry={opened} backLabel={`Back to ${creatorLabel(handle)}`} onBack={back} testId="creator-player" perf={perf} events={events} reactions={reactions} gamesOrigin={gamesOrigin} paused={paused} />
+        <GamePlayer entry={opened} backLabel={t`Back to ${creatorLabel(handle)}`} onBack={back} testId="creator-player" perf={perf} events={events} reactions={reactions} gamesOrigin={gamesOrigin} paused={paused} />
       ) : null}
     </div>
   );

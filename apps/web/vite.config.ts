@@ -110,6 +110,30 @@ function connectCsp(supabaseOrigin: string | null, gamesOrigin: string, mediaOri
   };
 }
 
+/**
+ * 2026-12-22: the page's script waits for the player's language, then loads the app (`src/main.tsx`, `src/boot.tsx`). The app's
+ * own file and what it needs are preloaded from the page's head, so the first screen comes as fast as when they were one file.
+ */
+function preloadApp(): Plugin {
+  return {
+    name: 'sap:preload-app',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (_html, { bundle }) => {
+        const chunks = Object.values(bundle ?? {}).filter((file) => file.type === 'chunk');
+        // By what it holds: a file that others import from too has no facade module.
+        const app = chunks.find((chunk) => chunk.moduleIds.some((id) => id.replace(/\\/g, '/').endsWith('/src/boot.tsx')));
+        const entry = chunks.find((chunk) => chunk.isEntry);
+        if (!app) throw new Error('sap:preload-app: the build has no chunk for src/boot.tsx');
+        return [app.fileName, ...app.imports]
+          .filter((name) => name !== entry?.fileName && !entry?.imports.includes(name))
+          .map((name) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${name}` }, injectTo: 'head' as const }));
+      },
+    },
+  };
+}
+
 const WEB_DIR = fileURLToPath(new URL('.', import.meta.url));
 
 // The feed PWA. The game origin (apps/games) runs on 5174 so iframes stay cross-origin.
@@ -124,6 +148,7 @@ export default defineConfig(({ mode }) => {
       connectCsp(supabaseConfig({ ...env, MODE: mode })?.url ?? null, gamesOrigin, mediaOrigin),
       catalogCors(),
       devPreviewMusic(),
+      preloadApp(),
       react(),
       VitePWA({
         registerType: 'autoUpdate',

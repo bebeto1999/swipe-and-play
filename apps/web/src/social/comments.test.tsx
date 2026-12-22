@@ -199,7 +199,7 @@ describe('the comment parsers and words (v1.1 step 6)', () => {
     expect(mentionOf('mia_plays')).toBe('@mia_plays ');
     expect(likeLabel('mia_plays', 0)).toBe('Like @mia_plays’s comment');
     expect(likeLabel('mia_plays', 1)).toBe('Like @mia_plays’s comment, 1 like');
-    expect(likeLabel('mia_plays', 1200)).toBe('Like @mia_plays’s comment, 1200 likes');
+    expect(likeLabel('mia_plays', 1200)).toBe('Like @mia_plays’s comment, 1,200 likes');
     // The owner's row (heart, raised hands, fire, clapping, crying, heart eyes, open mouth, tears of joy), by code point; the
     // heart keeps its emoji style so it shows red.
     expect(QUICK_EMOJI.map((e) => [...e].map((c) => c.codePointAt(0)!.toString(16)).join(' '))).toEqual([

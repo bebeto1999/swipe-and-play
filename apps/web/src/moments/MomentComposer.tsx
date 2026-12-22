@@ -1,3 +1,4 @@
+import { t, tn } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { openCamera as openFrontCamera, recordStream, stopStream, type CaptureProblem, type Recording } from '@sap/shared/capture';
@@ -24,37 +25,37 @@ import { postProblemText, type MomentClaim, type MomentsSource } from './momentS
  * stops at the sheet, so nothing reaches the card or the feed under it.
  */
 export const MOMENT_COPY = {
-  offer: 'Share my run',
-  offerLine: 'Post the last 10 seconds to Home.',
-  title: 'Share my run',
-  react: 'Add my reaction',
-  reactLine: 'Your face and voice while it plays.',
-  consentTitle: 'Your face and voice',
-  consent: 'Your face and voice will be checked before anyone sees them, and shown with your moment. You can delete it any time.',
-  consentYes: 'I understand',
-  consentNo: 'Not now',
-  opening: 'Opening the camera…',
-  recording: 'Recording',
-  retake: 'Retake',
-  remove: 'Remove reaction',
-  corner: 'Bubble corner',
-  corners: { 'top-left': 'Top left', 'top-right': 'Top right', 'bottom-left': 'Bottom left', 'bottom-right': 'Bottom right' } as Record<MomentCorner, string>,
-  sound: 'Sound',
-  post: 'Post',
-  posting: 'Posting…',
-  checking: 'Checking your moment…',
-  checkingLine: 'You’ll see in Activity when it’s live.',
-  done: 'Done',
-  cancel: 'Cancel',
-  left: (n: number) => (n === 1 ? '1 more moment today.' : `${n} more moments today.`),
+  offer: t('Share my run'),
+  offerLine: t('Post the last 10 seconds to Home.'),
+  title: t('Share my run'),
+  react: t('Add my reaction'),
+  reactLine: t('Your face and voice while it plays.'),
+  consentTitle: t('Your face and voice'),
+  consent: t('Your face and voice will be checked before anyone sees them, and shown with your moment. You can delete it any time.'),
+  consentYes: t('I understand'),
+  consentNo: t('Not now'),
+  opening: t('Opening the camera…'),
+  recording: t('Recording'),
+  retake: t('Retake'),
+  remove: t('Remove reaction'),
+  corner: t('Bubble corner'),
+  corners: { 'top-left': t('Top left'), 'top-right': t('Top right'), 'bottom-left': t('Bottom left'), 'bottom-right': t('Bottom right') } as Record<MomentCorner, string>,
+  sound: t('Sound'),
+  post: t('Post'),
+  posting: t('Posting…'),
+  checking: t('Checking your moment…'),
+  checkingLine: t('You’ll see in Activity when it’s live.'),
+  done: t('Done'),
+  cancel: t('Cancel'),
+  left: (n: number) => tn(n, '1 more moment today.', '{n} more moments today.'),
   camera: (problem: CaptureProblem) =>
     problem === 'denied'
-      ? 'The camera is not allowed. Allow it in your browser’s settings, then try again.'
+      ? t('The camera is not allowed. Allow it in your browser’s settings, then try again.')
       : problem === 'no-device'
-        ? 'No camera was found on this device.'
+        ? t('No camera was found on this device.')
         : problem === 'unsupported'
-          ? 'This browser can’t record your reaction.'
-          : 'The camera did not start. Try again.',
+          ? t('This browser can’t record your reaction.')
+          : t('The camera did not start. Try again.'),
 } as const;
 
 /** The device keeps the face and voice consent (when it was given), so it is asked once. */
@@ -336,7 +337,7 @@ export function MomentComposer({ clip, game, title, score, claim, account, sourc
             playsInline
             autoPlay
             preload="auto"
-            aria-label={`Your run on ${title}`}
+            aria-label={t`Your run on ${title}`}
             data-testid="moment-clip"
             onLoadedMetadata={restart}
             onEnded={onClipEnded}

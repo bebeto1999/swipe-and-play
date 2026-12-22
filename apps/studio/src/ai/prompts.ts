@@ -3,6 +3,7 @@
  * The studio builds every request itself and sends it through the thin /api/ai pass-through
  * (claude.ts), so the prompts always match the engine the creator runs.
  */
+import { language } from '@sap/shared/i18n';
 import { API_DOC } from './api-doc.js';
 import type { ClarifyAnswer } from './game-types';
 
@@ -95,6 +96,9 @@ Otherwise set changed = true and return the WHOLE improved plan: fix every probl
 
 /** Open requests ("make a game") would otherwise always get the same recommended genre. */
 export const OPEN_PICKS = ['a platform jumper (tap to jump over gaps and enemies)', 'a fishing game (drop the hook, reel in fish, avoid junk)', 'a tower stacker (tap to drop blocks, keep the tower straight)', 'a tap-to-fly flapper through gaps', 'a catch game (slide a basket to catch falling treats, dodge bombs)', 'a snake game (steer a growing snake to eat apples)', 'a block puzzle (drag pieces onto a grid, clear lines)', 'a fruit slicer (swipe to slice, avoid bombs)', 'a 3-lane endless runner (swipe to dodge, jump and slide)', 'a mini golf / flick game (drag back and release to shoot)'];
+
+/** For a maker who reads the studio in French (2026-12-22); nothing for English, so those requests stay as they were. */
+export const languageLine = (): string => (language() === 'fr' ? 'The creator reads French. Write everything they read in French, saying "tu": questions, options, the outline, steps, notes, setting labels and what you understood. Words players read inside the game are in the language of the creator\'s own text. Ids, types, keys and code stay as this format needs them.' : '');
 
 /** The creator's answers as lines; a skipped question carries the option that was recommended. */
 export function answersText(answers: ClarifyAnswer[] | undefined): string {

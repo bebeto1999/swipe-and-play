@@ -39,6 +39,7 @@
  * Plain TS. It reuses part 5b's pieces (the face bubble, the music library, the sniffing, the seal, the retry rule) from
  * `./preview`, part 6's clip checks from `./moments`, and the comments' normalizing from `./comments`.
  */
+import { num, t as tr } from './i18n';
 import { commentLength, normalizeComment } from './comments';
 import { BUBBLE_CORNERS, PREVIEW_BUBBLE, PREVIEW_MUSIC, PREVIEW_RETRY, type BubbleCorner } from './preview';
 
@@ -84,23 +85,23 @@ export const teaserStickerNeedsGame = (sticker: TeaserSticker | null | undefined
 
 /** The sticker's words as the maker's chips say them. */
 export const TEASER_STICKER_NAMES: Record<TeaserSticker, string> = {
-  'new-game': 'New game',
-  'beat-my-score': 'Beat my score',
-  update: 'Update',
-  'coming-soon': 'Coming soon',
-  devlog: 'Devlog',
-  'behind-the-scenes': 'Behind the scenes',
+  'new-game': tr('New game'),
+  'beat-my-score': tr('Beat my score'),
+  update: tr('Update'),
+  'coming-soon': tr('Coming soon'),
+  devlog: tr('Devlog'),
+  'behind-the-scenes': tr('Behind the scenes'),
 };
 
 /** A score as stickers and captions write it: a whole one as 1,535, else with one decimal (the database's moment_score_text). */
 export function teaserScoreText(score: number): string {
   if (!Number.isFinite(score)) return '';
-  return Number.isInteger(score) ? score.toLocaleString('en-US') : score.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return Number.isInteger(score) ? num(score) : num(score, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
 /** The words a sticker shows over the video: "Beat my 1,535" with the creator's best (none yet: "Beat my score"). */
 export function teaserStickerText(sticker: TeaserSticker, best: number | null | undefined): string {
-  if (sticker === 'beat-my-score' && typeof best === 'number' && Number.isFinite(best) && best > 0) return `Beat my ${teaserScoreText(best)}`;
+  if (sticker === 'beat-my-score' && typeof best === 'number' && Number.isFinite(best) && best > 0) return tr`Beat my ${teaserScoreText(best)}`;
   return TEASER_STICKER_NAMES[sticker];
 }
 
@@ -424,20 +425,20 @@ export type TeaserRefusal = (typeof TEASER_REFUSALS)[number];
 /** The calm reason Activity gives for a teaser that was not used. */
 export function teaserRefusalText(reason: string | null | undefined): string {
   switch (reason) {
-    case 'media': return 'the video could not be read.';
-    case 'picture': return 'something in it did not pass the picture check.';
-    case 'words': return 'something said in it did not pass the word check.';
-    case 'age': return 'faces and voices are for creators 16 and over.';
-    case 'game': return 'the game is no longer published.';
-    case 'time': return "we couldn't check it within 48 hours.";
-    default: return 'it could not be checked right now.';
+    case 'media': return tr('the video could not be read.');
+    case 'picture': return tr('something in it did not pass the picture check.');
+    case 'words': return tr('something said in it did not pass the word check.');
+    case 'age': return tr('faces and voices are for creators 16 and over.');
+    case 'game': return tr('the game is no longer published.');
+    case 'time': return tr('we couldn\'t check it within 48 hours.');
+    default: return tr('it could not be checked right now.');
   }
 }
 
 /** Activity's lines (the game's title in them). A teaser not checked within 48 hours is DROPPED, said as such. */
-export const teaserLiveText = (title: string): string => `Your teaser for ${title} is live`;
-export const teaserRefusedText = (title: string, reason: string | null | undefined): string => `Your teaser for ${title} couldn't be used: ${teaserRefusalText(reason)}`;
-export const teaserDroppedText = (title: string): string => `Your teaser for ${title} was dropped: ${teaserRefusalText('time')}`;
+export const teaserLiveText = (title: string): string => tr`Your teaser for ${title} is live`;
+export const teaserRefusedText = (title: string, reason: string | null | undefined): string => tr`Your teaser for ${title} couldn't be used: ${teaserRefusalText(reason)}`;
+export const teaserDroppedText = (title: string): string => tr`Your teaser for ${title} was dropped: ${teaserRefusalText('time')}`;
 
 // ---------- why a story was refused, and where (2026-12-11) ----------
 
@@ -478,14 +479,14 @@ export function teaserClockText(ms: number): string {
  */
 export function teaserRefusalDetailText(reason: string | null | undefined, detail: Partial<TeaserRefusalDetail> | null | undefined, kind: TeaserKind = 'video'): string | null {
   if (reason === 'picture' && detail?.rule === 'person') {
-    const where = kind === 'photo' ? 'in the photo' : typeof detail.atMs === 'number' ? `at ${teaserClockText(detail.atMs)}` : 'in it';
-    return `The picture check saw a real person ${where}. Under 16, a story can't show one.`;
+    const where = kind === 'photo' ? tr('in the photo') : typeof detail.atMs === 'number' ? tr`at ${teaserClockText(detail.atMs)}` : tr('in it');
+    return tr`The picture check saw a real person ${where}. Under 16, a story can't show one.`;
   }
   if (reason === 'picture') {
-    if (kind === 'photo') return 'The picture check flagged the photo.';
-    return typeof detail?.atMs === 'number' ? `The picture check flagged the frame at ${teaserClockText(detail.atMs)}.` : 'The picture check flagged a frame.';
+    if (kind === 'photo') return tr('The picture check flagged the photo.');
+    return typeof detail?.atMs === 'number' ? tr`The picture check flagged the frame at ${teaserClockText(detail.atMs)}.` : tr('The picture check flagged a frame.');
   }
-  if (reason === 'words') return 'The word check flagged something said in it.';
+  if (reason === 'words') return tr('The word check flagged something said in it.');
   return null;
 }
 

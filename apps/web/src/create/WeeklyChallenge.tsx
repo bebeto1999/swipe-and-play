@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useId } from 'react';
 
 /**
@@ -13,20 +14,20 @@ export interface Challenge {
 }
 
 export const CHALLENGES: readonly Challenge[] = [
-  { title: 'One tap to play', tip: 'The whole game works with a single tap. Easy to learn, hard to put down.' },
-  { title: 'Clear in 5 seconds', tip: 'A new player knows what to do in the first 5 seconds, without reading.' },
-  { title: 'Make it juicy', tip: 'Every tap answers with a sound, a flash or a little shake.' },
-  { title: 'One more try', tip: 'A run lasts under a minute and the next try is one tap away.' },
-  { title: 'Chase the score', tip: 'The score climbs fast and the best score is worth beating.' },
-  { title: 'Getting faster', tip: 'Start gentle, then speed up a little every few seconds.' },
-  { title: 'Tiny puzzle', tip: 'One small idea, a few levels that each teach something new.' },
-  { title: 'Calm game', tip: 'No timer, soft sounds: a game to relax with.' },
+  { title: t('One tap to play'), tip: t('The whole game works with a single tap. Easy to learn, hard to put down.') },
+  { title: t('Clear in 5 seconds'), tip: t('A new player knows what to do in the first 5 seconds, without reading.') },
+  { title: t('Make it juicy'), tip: t('Every tap answers with a sound, a flash or a little shake.') },
+  { title: t('One more try'), tip: t('A run lasts under a minute and the next try is one tap away.') },
+  { title: t('Chase the score'), tip: t('The score climbs fast and the best score is worth beating.') },
+  { title: t('Getting faster'), tip: t('Start gentle, then speed up a little every few seconds.') },
+  { title: t('Tiny puzzle'), tip: t('One small idea, a few levels that each teach something new.') },
+  { title: t('Calm game'), tip: t('No timer, soft sounds: a game to relax with.') },
 ];
 
 export const CHALLENGE_COPY = {
-  title: 'This week’s challenge',
-  judges: 'Players decide: games they keep playing become Players’ picks, with a badge and a place on Discover.',
-  daysLeft: (days: number): string => (days <= 1 ? 'Last day' : `${days} days left`),
+  title: t('This week’s challenge'),
+  judges: t('Players decide: games they keep playing become Players’ picks, with a badge and a place on Discover.'),
+  daysLeft: (days: number): string => (days <= 1 ? t('Last day') : t`${days} days left`),
 };
 
 const DAY_MS = 86_400_000;

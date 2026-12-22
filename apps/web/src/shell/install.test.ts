@@ -12,6 +12,7 @@ import {
   resetInstallForTests,
   snoozeInstall,
 } from './install';
+import { catchEarlyPrompt, takeEarlyPrompt } from './earlyPrompt';
 
 function memory() {
   const map = new Map<string, string>();
@@ -92,5 +93,19 @@ describe('the install offer: what the device can do (2026-12-09)', () => {
     expect(installPutAway(storage, now + 1)).toBe(true);
     expect(installPutAway(storage, now + INSTALL_SNOOZE_DAYS * DAY - 1)).toBe(true);
     expect(installPutAway(storage, now + INSTALL_SNOOZE_DAYS * DAY)).toBe(false);
+  });
+});
+
+describe('a prompt that came before the app (2026-12-22)', () => {
+  it('is kept for the offer', () => {
+    const page = new EventTarget() as unknown as Window;
+    catchEarlyPrompt(page);
+    const event = promptEvent('dismissed');
+    page.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    const android = fakeWindow(ANDROID);
+    listenForInstall(android, null);
+    expect(installChance(android)).toBe('prompt');
+    expect(takeEarlyPrompt()).toBeNull();
   });
 });

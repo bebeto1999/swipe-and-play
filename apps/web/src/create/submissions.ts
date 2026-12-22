@@ -1,3 +1,5 @@
+import { told } from '@sap/shared/i18n';
+import { t } from '@sap/shared/i18n';
 import {
   SUBMISSION_MAX_BYTES,
   SUBMISSION_NOTE_MAX,
@@ -97,10 +99,10 @@ export interface SubmissionForm extends SubmissionFields {
   song?: string;
 }
 
-/** The note as sent: what the creator typed, then the song they picked, for the person who adds the game. */
+/** The note as sent (in English whatever the creator's language: the review reads it): what the creator typed, then the song they picked, for the person who adds the game. */
 export function noteWithSong(note: string, song: string | undefined): string {
   const track = previewTrack(song);
-  return [note.trim(), track ? `Preview song: ${track.name}` : ''].filter(Boolean).join('\n');
+  return [note.trim(), track ? `Preview song: ${track.id.charAt(0).toUpperCase()}${track.id.slice(1)}` : ''].filter(Boolean).join('\n');
 }
 /** The note's room for typing: the song's line always fits after it. */
 export const NOTE_TYPED_MAX = SUBMISSION_NOTE_MAX - 30;
@@ -188,92 +190,94 @@ export function createSubmissionsApi(options: SubmissionsApiOptions): Submission
 
 /** The page's words (the locked voice: plain, short, sentence case). */
 export const SUBMIT_COPY = {
-  entryTitle: 'Made a game elsewhere?',
-  entryLine: 'Upload an HTML5 build for review, and see where all your games stand.',
-  entry: 'Submit a game',
-  title: 'Submit a game',
-  line: 'Made an HTML5 game? Upload it here. We check every build and review it before anyone else plays it.',
-  back: 'Back to your games',
-  mineTitle: 'Your submissions',
-  mineLine: 'Builds you uploaded and games you made in Create, and where each one stands.',
-  mineEmpty: 'Nothing sent yet. Games you publish from Create and builds you upload show up here.',
-  mineLoading: 'Getting your submissions.',
-  mineFailed: 'Your submissions could not be loaded. Check your connection and try again.',
-  mineNone: 'Sign in or publish a game to see your submissions here.',
-  tryAgain: 'Try again',
-  formTitle: 'Upload a build',
-  rulesTitle: 'Before you upload',
-  sdk: 'Download the SDK',
-  guide: 'Read the guide for game makers',
-  sdkLine: 'One script file for your build: it tells the feed when your game is ready, when a run starts, the score and the end.',
-  guest: 'Sign in on your profile to upload a game. Uploads are for players 16 and over.',
-  teen: 'Uploading games is for players 16 and over. Games you make in Create are listed above.',
-  unknown: 'Checking your account. Come back to this page in a moment.',
-  gameTitle: 'Title',
-  moods: 'Moods (one to three)',
-  length: 'How long is a run?',
-  category: 'What kind of game is it?',
-  song: 'Sound on your card (optional)',
-  songListen: (name: string) => `Listen to ${name}`,
-  songStop: 'Stop',
-  songHint: 'Players hear this song on your card until they tap Play. Pick one of ours, or leave it and we pick one that fits your game.',
-  note: 'A note for the review (optional)',
-  noteHint: 'Anything we should know: controls, credits, where it was made.',
-  file: 'Your build, zipped',
-  fileHint: 'A zip of the build folder, with index.html at the top. At most 15 MB.',
-  pick: 'Pick a zip',
-  another: 'Pick another zip',
-  rights: 'I made this game, or I have the rights to share it.',
-  rules: 'It follows the rules above: nothing from other sites, no ads of its own, and it tells the feed if it uses up or down drags.',
-  send: 'Send for review',
-  sending: 'Sending your game. Keep this page open.',
-  fixFirst: 'Fix the marked fields first.',
-  sent: (title: string) => `${title} is in review. We’ll check it and decide soon; it shows up in the list above.`,
-  already: (title: string) => `You sent this exact build before. ${title} is in the list above.`,
-  failed: 'Your game didn’t send. Check your connection and try again.',
+  entryTitle: t('Made a game elsewhere?'),
+  entryLine: t('Upload an HTML5 build for review, and see where all your games stand.'),
+  entry: t('Submit a game'),
+  title: t('Submit a game'),
+  line: t('Made an HTML5 game? Upload it here. We check every build and review it before anyone else plays it.'),
+  back: t('Back to your games'),
+  mineTitle: t('Your submissions'),
+  mineLine: t('Builds you uploaded and games you made in Create, and where each one stands.'),
+  mineEmpty: t('Nothing sent yet. Games you publish from Create and builds you upload show up here.'),
+  mineLoading: t('Getting your submissions.'),
+  mineFailed: t('Your submissions could not be loaded. Check your connection and try again.'),
+  mineNone: t('Sign in or publish a game to see your submissions here.'),
+  tryAgain: t('Try again'),
+  formTitle: t('Upload a build'),
+  rulesTitle: t('Before you upload'),
+  sdk: t('Download the SDK'),
+  guide: t('Read the guide for game makers'),
+  sdkLine: t('One script file for your build: it tells the feed when your game is ready, when a run starts, the score and the end.'),
+  guest: t('Sign in on your profile to upload a game. Uploads are for players 16 and over.'),
+  teen: t('Uploading games is for players 16 and over. Games you make in Create are listed above.'),
+  unknown: t('Checking your account. Come back to this page in a moment.'),
+  gameTitle: t('Title'),
+  moods: t('Moods (one to three)'),
+  length: t('How long is a run?'),
+  category: t('What kind of game is it?'),
+  song: t('Sound on your card (optional)'),
+  songListen: (name: string) => t`Listen to ${name}`,
+  songStop: t('Stop'),
+  songHint: t('Players hear this song on your card until they tap Play. Pick one of ours, or leave it and we pick one that fits your game.'),
+  note: t('A note for the review (optional)'),
+  noteHint: t('Anything we should know: controls, credits, where it was made.'),
+  file: t('Your build, zipped'),
+  fileHint: t('A zip of the build folder, with index.html at the top. At most 15 MB.'),
+  pick: t('Pick a zip'),
+  another: t('Pick another zip'),
+  rights: t('I made this game, or I have the rights to share it.'),
+  rules: t('It follows the rules above: nothing from other sites, no ads of its own, and it tells the feed if it uses up or down drags.'),
+  send: t('Send for review'),
+  sending: t('Sending your game. Keep this page open.'),
+  fixFirst: t('Fix the marked fields first.'),
+  sent: (title: string) => t`${title} is in review. We’ll check it and decide soon; it shows up in the list above.`,
+  already: (title: string) => t`You sent this exact build before. ${title} is in the list above.`,
+  failed: t('Your game didn’t send. Check your connection and try again.'),
 } as const;
 
 /** The rules a build must follow, in a few plain lines (the public guide, `/sdk/guide.html`, says the rest; docs/sdk.md is its source). */
 export const SUBMIT_RULES: readonly string[] = [
-  'Add the SDK to your build and call SAP.ready() once the game can start.',
-  'In preview the game plays itself, silent, and never ends.',
-  'No sound from your game before the player taps Play. Your card plays the song you pick below.',
+  t('Add the SDK to your build and call SAP.ready() once the game can start.'),
+  t('In preview the game plays itself, silent, and never ends.'),
+  t('No sound from your game before the player taps Play. Your card plays the song you pick below.'),
   // 2026-12-22: drags in any direction are a normal choice a game declares (the feed then holds still while it plays).
-  'Taps, holds and sideways drags work as they are. If your game uses drags or swipes that go up or down, say so: SAP.ready({ needsVerticalInput: true }).',
-  'Everything loads from your build: no other sites, no ads, no tracking.',
-  'Portrait, index.html at the top of the zip, 15 MB at most. WebAssembly is fine; workers aren’t.',
+  t('Taps, holds and sideways drags work as they are. If your game uses drags or swipes that go up or down, say so: SAP.ready({ needsVerticalInput: true }).'),
+  // 2026-12-22: the app speaks English and French; a game's language is its maker's choice.
+  t('Your game can be in any language. Players see it as you made it: the app does not translate it.'),
+  t('Everything loads from your build: no other sites, no ads, no tracking.'),
+  t('Portrait, index.html at the top of the zip, 15 MB at most. WebAssembly is fine; workers aren’t.'),
   // v2.0 step 9: other games' names, characters, art, sounds and layouts (docs/safety.md "Other games' names").
   NAME_POLICY,
 ];
 
-export const LENGTH_WORDS: Readonly<Record<string, string>> = { short: 'Short: a run up to a minute', medium: 'Medium: up to five minutes' };
-export const CATEGORY_WORDS: Readonly<Record<string, string>> = { timing: 'Timing', runner: 'Runner', physics: 'Physics' };
+export const LENGTH_WORDS: Readonly<Record<string, string>> = { short: t('Short: a run up to a minute'), medium: t('Medium: up to five minutes') };
+export const CATEGORY_WORDS: Readonly<Record<string, string>> = { timing: t('Timing'), runner: t('Runner'), physics: t('Physics') };
 
 /** Where a submission stands, in a few words (the row's lime tag). */
-export const STATUS_WORDS: Readonly<Record<SubmissionStatus, string>> = { review: 'In review', checked: 'Checked', published: 'Published', rejected: 'Not accepted' };
+export const STATUS_WORDS: Readonly<Record<SubmissionStatus, string>> = { review: t('In review'), checked: t('Checked'), published: t('Published'), rejected: t('Not accepted') };
 
 /** The row's line: what it is, and for a checked or rejected one, what happened. */
 export function submissionLine(item: SubmissionItem): string {
-  const what = item.kind === 'build' ? 'Uploaded build' : 'Made in Create';
-  if (item.status === 'rejected') return item.reason ? `${what}. ${item.reason}` : `${what}. Not accepted by the review.`;
-  if (item.status === 'checked') return item.verdict === 'fail' ? `${what}. It didn’t pass every check: the review says why.` : `${what}. It passed the checks: a decision comes next.`;
-  if (item.status === 'published') return `${what}. Live for players.`;
-  return `${what}. Waiting for the checks and the review.`;
+  const what = item.kind === 'build' ? t('Uploaded build') : t('Made in Create');
+  if (item.status === 'rejected') return item.reason ? `${what}. ${told(item.reason)}` : t`${what}. Not accepted by the review.`;
+  if (item.status === 'checked') return item.verdict === 'fail' ? t`${what}. It didn’t pass every check: the review says why.` : t`${what}. It passed the checks: a decision comes next.`;
+  if (item.status === 'published') return t`${what}. Live for players.`;
+  return t`${what}. Waiting for the checks and the review.`;
 }
 
 /** What the server said no to, in plain words (fields are marked one by one beside them). */
 export function refusalWords(result: Extract<SendResult, { outcome: 'refused' }>): string {
-  if (result.reason === 'session') return 'Your session ended. Sign in again on your profile, then send it.';
+  if (result.reason === 'session') return t('Your session ended. Sign in again on your profile, then send it.');
   if (result.reason === 'not-allowed') return SUBMIT_COPY.guest;
   if (result.reason === 'too-big') return ZIP_PROBLEM_WORDS['too-big'];
-  if (result.reason === 'limit') return 'You’ve sent three builds today. Send this one tomorrow.';
+  if (result.reason === 'limit') return t('You’ve sent three builds today. Send this one tomorrow.');
   if (result.reason === 'zip') return ZIP_PROBLEM_WORDS[result.problem ?? 'damaged'];
   return SUBMIT_COPY.fixFirst;
 }
 
 /** The file's problem before anything is sent (its name, its size, then its contents as a zip), or null. */
 export async function fileIssue(file: File | null): Promise<string | null> {
-  if (!file) return 'Pick the zip of your build.';
+  if (!file) return t('Pick the zip of your build.');
   if (file.size === 0) return ZIP_PROBLEM_WORDS.empty;
   if (file.size > SUBMISSION_MAX_BYTES) return ZIP_PROBLEM_WORDS['too-big'];
   if (!/\.zip$/i.test(file.name)) return ZIP_PROBLEM_WORDS['not-a-zip'];
@@ -281,7 +285,7 @@ export async function fileIssue(file: File | null): Promise<string | null> {
   try {
     bytes = new Uint8Array(await file.arrayBuffer());
   } catch {
-    return 'That file didn’t open. Pick it again.';
+    return t('That file didn’t open. Pick it again.');
   }
   const zip = inspectZip(bytes);
   return zip.ok ? null : ZIP_PROBLEM_WORDS[zip.problem];

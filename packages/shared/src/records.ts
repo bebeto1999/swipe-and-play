@@ -1,3 +1,4 @@
+import { language, num, t } from './i18n';
 import { COUNTS_MIN, HOUSE_NAME, isAvatar, isHandle } from './creators';
 import { isScreenedPhotoPath } from './photo';
 
@@ -73,20 +74,20 @@ export const parseBestReportAnswer = (value: unknown): BestReportAnswer | null =
  * The report's words, in the best's tap menu (the comments' pattern, design.md: ask in place first, "Keep it" focused, then
  * one calm muted line). Offered to a signed-in account on someone else's best only.
  */
-export const BEST_REPORT_LABEL = 'Report this score';
-export const BEST_REPORT_ASK = 'Report this score as not a real run?';
-export const BEST_REPORT_KEEP = 'Keep it';
-export const BEST_REPORT_SEND = 'Report it';
+export const BEST_REPORT_LABEL = t('Report this score');
+export const BEST_REPORT_ASK = t('Report this score as not a real run?');
+export const BEST_REPORT_KEEP = t('Keep it');
+export const BEST_REPORT_SEND = t('Report it');
 /** The line after a report that did not go (offline, a server failure): nothing was counted. */
-export const BEST_REPORT_FAILED_LINE = 'That didn’t send. Try again later.';
+export const BEST_REPORT_FAILED_LINE = t('That didn’t send. Try again later.');
 const BEST_REPORT_LINES: Record<BestReportAnswer, string> = {
-  reported: 'Thanks, we’ll take a look.',
-  hidden: 'Thanks, we’ll take a look.',
-  already: 'You’ve reported this score already.',
-  own: 'This best score is yours.',
-  none: 'This score isn’t shown any more.',
-  account: 'Sign in on your profile to report a score.',
-  limit: 'That’s a lot of reports for one day. Try again tomorrow.',
+  reported: t('Thanks, we’ll take a look.'),
+  hidden: t('Thanks, we’ll take a look.'),
+  already: t('You’ve reported this score already.'),
+  own: t('This best score is yours.'),
+  none: t('This score isn’t shown any more.'),
+  account: t('Sign in on your profile to report a score.'),
+  limit: t('That’s a lot of reports for one day. Try again tomorrow.'),
 };
 /** The calm line under the tag after `report_best` answered. */
 export const bestReportLine = (answer: BestReportAnswer): string => BEST_REPORT_LINES[answer];
@@ -174,35 +175,34 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const isScore = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 1_000_000_000;
 
 /** A score as the app writes it: whole, en-US grouping ("1,300"). */
-export const recordScore = (score: number): string => Math.round(score).toLocaleString('en-US');
+export const recordScore = (score: number): string => num(Math.round(score));
 
 /** The holder's name in the app's words: "you", the house account's name, "@handle", or "a player". */
 export function holderName(record: Pick<GameRecord, 'holder' | 'mine'>): string {
-  if (record.mine) return 'you';
+  if (record.mine) return t('you');
   if (record.holder?.house) return HOUSE_NAME;
   if (record.holder?.handle) return `@${record.holder.handle}`;
-  return 'a player';
+  return t('a player');
 }
 
 /** The holder's name at the start of a sentence ("@sam’s 1,300", "A player’s 1,300"). */
 const possessive = (record: Pick<GameRecord, 'holder' | 'mine'>): string => {
-  const name = holderName(record);
-  if (name === 'you') return 'Your';
-  return `${name === 'a player' ? 'A player' : name}’s`;
+  if (record.mine) return 'Your';
+  return record.holder?.house || record.holder?.handle ? `${holderName(record)}’s` : 'A player’s';
 };
 
 /** The card's and the result's tag: "Best · @sam · 1,300", "Best · you · 1,340"; null without a held best. */
 export function recordTagText(record: GameRecord | null | undefined): string | null {
   if (!record || record.score === null) return null;
-  return `Best · ${holderName(record)} · ${recordScore(record.score)}`;
+  return t`Best · ${holderName(record)} · ${recordScore(record.score)}`;
 }
 
 /** The target a best score arms ("Beat the best · 1,300"), on the card's shoulder and under the live score. */
-export const recordTargetLabel = (score: number): string => `Beat the best · ${recordScore(score)}`;
+export const recordTargetLabel = (score: number): string => t`Beat the best · ${recordScore(score)}`;
 
 /** The result's heading when the best score falls (and only then), and its tag. */
-export const RECORD_FELL_TITLE = 'You did it!';
-export const NEW_RECORD = 'New best score';
+export const RECORD_FELL_TITLE = t('You did it!');
+export const NEW_RECORD = t('New best score');
 
 /** Whether a run's score takes the best: above it, or above 0 on a game whose best nobody holds yet. */
 export function takesRecord(record: Pick<GameRecord, 'score'> | null | undefined, score: number): boolean {
@@ -226,33 +226,32 @@ export function nextRung(score: number, ladder: RecordLadder | null | undefined,
  */
 export function rungLine(rung: RecordRung): string {
   if (rung.rung === 'record') return RECORD_RUNG_LINE;
-  const what = rung.rung === 'top10' ? 'top 10' : 'top 3';
-  return `Next rung: ${what} at ${recordScore(rung.at)}.`;
+  return rung.rung === 'top10' ? t`Next rung: top 10 at ${recordScore(rung.at)}.` : t`Next rung: top 3 at ${recordScore(rung.at)}.`;
 }
 
 /** v2.0 step 25: the rung line when the next rung is the best score itself. */
-export const RECORD_RUNG_LINE = 'Next rung: the best score.';
+export const RECORD_RUNG_LINE = t('Next rung: the best score.');
 
 /** The line under a run that did not take the best: "@sam’s 1,300 still stands." ("Your 1,340 is still the best score."). */
 export function standsLine(record: GameRecord): string | null {
   if (record.score === null) return null;
-  if (record.mine) return `Your ${recordScore(record.score)} is still the best score.`;
-  return `${possessive(record)} ${recordScore(record.score)} still stands.`;
+  if (record.mine) return t`Your ${recordScore(record.score)} is still the best score.`;
+  return language() === 'en' ? `${possessive(record)} ${recordScore(record.score)} still stands.` : t`The ${recordScore(record.score)} of ${holderName(record)} still stands.`;
 }
 
 /** The line under a run that took it: "You beat @sam’s 1,300." ("You beat your own 1,300."; the first best on a game says so). */
 export function beatLine(record: GameRecord): string {
-  if (record.score === null) return 'You set the first best score on this game.';
-  if (record.mine) return `You beat your own ${recordScore(record.score)}.`;
+  if (record.score === null) return t('You set the first best score on this game.');
+  if (record.mine) return t`You beat your own ${recordScore(record.score)}.`;
   const name = holderName(record);
-  return `You beat ${name}’s ${recordScore(record.score)}.`;
+  return t`You beat ${name}’s ${recordScore(record.score)}.`;
 }
 
 /** A guest's run that would take the best: the best score is an account's, so it says how. */
-export const RECORD_SIGN_IN_LINE = 'Sign in on your profile to hold the best score.';
+export const RECORD_SIGN_IN_LINE = t('Sign in on your profile to hold the best score.');
 
 /** 2026-12-09: a guest's run on a game nobody holds yet (now every new game): theirs would be the first, once signed in. */
-export const RECORD_GUEST_FIRST_LINE = 'Yours would be the first best score here.';
+export const RECORD_GUEST_FIRST_LINE = t('Yours would be the first best score here.');
 
 /** The line over a guest's run that would take the best: "You beat @sam’s 1,300.", or on an open game, `RECORD_GUEST_FIRST_LINE`. */
 export function guestBeatLine(record: GameRecord): string {
@@ -260,10 +259,10 @@ export function guestBeatLine(record: GameRecord): string {
 }
 
 /** The week's crown on the card's shoulder: "@kim · this week" ("you · this week", "a player · this week"); null with nobody yet. */
-export const CROWN_WORDS = 'this week';
+export const CROWN_WORDS = t('this week');
 export function crownName(place: Pick<WeekPlace, 'handle' | 'mine'>): string {
-  if (place.mine) return 'you';
-  return place.handle ? `@${place.handle}` : 'a player';
+  if (place.mine) return t('you');
+  return place.handle ? `@${place.handle}` : t('a player');
 }
 export function crownTagText(week: WeekBoard | null | undefined): string | null {
   const first = week?.top[0];
@@ -271,10 +270,11 @@ export function crownTagText(week: WeekBoard | null | undefined): string | null 
 }
 
 /** The result panel's weekly board. */
-export const WEEK_BOARD_TITLE = 'Top 3 this week';
+export const WEEK_BOARD_TITLE = t('Top 3 this week');
 
 /** 1st, 2nd, 3rd, 4th, 11th, 21st. */
 export function ordinal(n: number): string {
+  if (language() === 'fr') return n === 1 ? '1er' : `${n}e`;
   const tens = n % 100;
   if (tens >= 11 && tens <= 13) return `${n}th`;
   return `${n}${n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th'}`;
@@ -284,11 +284,11 @@ export function ordinal(n: number): string {
 export function weekPlaceLine(week: WeekBoard | null | undefined): string | null {
   const mine = week?.mine;
   if (!mine) return null;
-  return mine.place === 1 ? 'You hold this week’s crown.' : `You’re ${ordinal(mine.place)} this week.`;
+  return mine.place === 1 ? t('You hold this week’s crown.') : t`You’re ${ordinal(mine.place)} this week.`;
 }
 
 /** A guest's run that would have counted for the week. */
-export const WEEK_SIGN_IN_LINE = 'Sign in on your profile to get on this week’s board.';
+export const WEEK_SIGN_IN_LINE = t('Sign in on your profile to get on this week’s board.');
 
 /** Whether a run counts for the week: above 0 and above the viewer's own best of the week (false before the server keeps weeks). */
 export function takesWeek(week: WeekBoard | null | undefined, score: number): boolean {
@@ -306,7 +306,7 @@ export function weekTopPlace(week: WeekBoard | null | undefined, score: number):
 
 /** The Activity row when someone took a crown the player held: "@kim took your crown on Hop — take it back". */
 export function crownAlertLine(byHandle: string | null, title: string): string {
-  return `${byHandle ? `@${byHandle}` : 'A player'} took your crown on ${title} — take it back`;
+  return t`${byHandle ? `@${byHandle}` : t('A player')} took your crown on ${title} — take it back`;
 }
 
 /** `week` of `records_for` and `claim_best` (`private.crown_week_json`), or null when it does not read. */

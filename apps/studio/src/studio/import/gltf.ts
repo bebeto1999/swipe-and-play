@@ -3,6 +3,9 @@
  * No DOM here so they can run in tests and in a worker.
  */
 
+import { t } from '@sap/shared/i18n';
+import { tn } from '@sap/shared/i18n';
+
 export interface GltfSummary {
   /** Uses KHR_draco_mesh_compression: needs the Draco decoder at load time. */
   draco: boolean;
@@ -131,7 +134,7 @@ export function cleanName(fileName: string): string {
   if (/^\.[a-z0-9]{1,5}$/i.test(n)) n = ''; // ".png": only an extension
   n = n.replace(/(?:^|[_\-\s.])\d{1,3}x\d{1,3}(?=$|[_\-\s.])/i, '');
   n = n.replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!n) return 'Import';
+  if (!n) return t('Import');
   return n[0].toUpperCase() + n.slice(1);
 }
 
@@ -182,8 +185,8 @@ export function describeModelMeta(meta: Record<string, unknown>): string {
   const parts: string[] = [];
   if (meta.draco) parts.push('compressed');
   if (meta.skinned) parts.push('rigged');
-  if (typeof meta.animations === 'number' && meta.animations > 0) parts.push(`${meta.animations} animation${meta.animations === 1 ? '' : 's'}`);
+  if (typeof meta.animations === 'number' && meta.animations > 0) parts.push(tn(meta.animations, '{n} animation', '{n} animations'));
   if (typeof meta.triangles === 'number' && meta.triangles > 0) parts.push(`${meta.triangles >= 1000 ? `${Math.round(meta.triangles / 1000)}k` : meta.triangles} triangles`);
-  if (meta.external) parts.push('needs outside files');
+  if (meta.external) parts.push(t('needs outside files'));
   return parts.join(' · ');
 }

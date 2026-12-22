@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { isScreenedPhotoPath } from '@sap/shared';
 import type { PhotoProblem } from '../profile/profileData';
 import { PHOTO_CHECK_PATH, deleteServerPhoto, timeoutSignal } from '../supabase/photosApi';
@@ -149,30 +150,30 @@ export function seedGameLooks(): GameLooks {
 // ---------------------------------------------------------------------------------------------
 
 export const COVER_COPY = {
-  label: 'Screenshot',
-  none: 'Players see the game’s name on your page. Add a screenshot to show it instead.',
-  picture: 'Players see your preview’s picture on your page. Add a screenshot to show it instead.',
-  has: 'Players see this screenshot on your page.',
-  add: 'Add a screenshot',
-  change: 'Change it',
-  remove: 'Remove',
-  checking: 'Checking your screenshot…',
-  removing: 'Removing it…',
-  saved: 'Your screenshot is on your page. Players may see it after a few minutes.',
-  removed: 'Your screenshot is off your page.',
-  teen: 'Your own screenshot opens at 16. Until then, players see the game’s name or its preview’s picture.',
+  label: t('Screenshot'),
+  none: t('Players see the game’s name on your page. Add a screenshot to show it instead.'),
+  picture: t('Players see your preview’s picture on your page. Add a screenshot to show it instead.'),
+  has: t('Players see this screenshot on your page.'),
+  add: t('Add a screenshot'),
+  change: t('Change it'),
+  remove: t('Remove'),
+  checking: t('Checking your screenshot…'),
+  removing: t('Removing it…'),
+  saved: t('Your screenshot is on your page. Players may see it after a few minutes.'),
+  removed: t('Your screenshot is off your page.'),
+  teen: t('Your own screenshot opens at 16. Until then, players see the game’s name or its preview’s picture.'),
 } as const;
 
 export const COVER_PROBLEMS: Readonly<Record<CoverProblem | 'too-small', string>> = {
-  refused: 'This picture can’t be used. Try another one.',
-  'too-big': 'That picture didn’t work. Try another one.',
-  'too-small': 'That picture is too small. Try another one.',
-  'not-a-picture': 'That file isn’t a picture we can use. Try another one.',
-  limit: 'That’s enough pictures for today. Try again tomorrow.',
-  'not-allowed': 'Your own screenshot is for players of 16 and over.',
-  session: 'Sign in again to add a screenshot.',
-  unavailable: 'Couldn’t check your screenshot right now. Try again in a moment.',
-  offline: 'That didn’t work. Check your connection and try again.',
-  held: 'This game is in review right now. Add a screenshot once it is back.',
-  gone: 'This game is no longer on Swipe And Play.',
+  refused: t('This picture can’t be used. Try another one.'),
+  'too-big': t('That picture didn’t work. Try another one.'),
+  'too-small': t('That picture is too small. Try another one.'),
+  'not-a-picture': t('That file isn’t a picture we can use. Try another one.'),
+  limit: t('That’s enough pictures for today. Try again tomorrow.'),
+  'not-allowed': t('Your own screenshot is for players of 16 and over.'),
+  session: t('Sign in again to add a screenshot.'),
+  unavailable: t('Couldn’t check your screenshot right now. Try again in a moment.'),
+  offline: t('That didn’t work. Check your connection and try again.'),
+  held: t('This game is in review right now. Add a screenshot once it is back.'),
+  gone: t('This game is no longer on Swipe And Play.'),
 };

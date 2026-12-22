@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { COMMENT_FLAGS } from './comments';
 import { contactFlags, type ContactFlag } from './descriptions';
 
@@ -74,22 +75,22 @@ export function bioProblems(text: string): ProfileTextProblem[] {
 
 /** What the player reads for each problem (the field's name first). */
 export function profileTextProblemLine(field: 'name' | 'bio', problem: ProfileTextProblem): string {
-  const what = field === 'name' ? 'Your name' : 'Your bio';
+  const what = field === 'name' ? t('Your name') : t('Your bio');
   switch (problem) {
     case 'long':
-      return `${what} is too long: ${field === 'name' ? PROFILE_NAME_MAX : PROFILE_BIO_MAX} characters at most.`;
+      return t`${what} is too long: ${field === 'name' ? PROFILE_NAME_MAX : PROFILE_BIO_MAX} characters at most.`;
     case 'lines':
-      return `Your bio has more than ${PROFILE_BIO_LINES_MAX} lines.`;
+      return t`Your bio has more than ${PROFILE_BIO_LINES_MAX} lines.`;
     case 'hidden':
-      return `${what} has a hidden character. Type it again.`;
+      return t`${what} has a hidden character. Type it again.`;
     case 'link':
-      return `${what} has a link: take it out.`;
+      return t`${what} has a link: take it out.`;
     case 'email':
-      return `${what} has an email address: take it out.`;
+      return t`${what} has an email address: take it out.`;
     case 'phone':
-      return `${what} has a phone number: take it out.`;
+      return t`${what} has a phone number: take it out.`;
     case 'handle':
-      return `${what} has an @name: take it out.`;
+      return t`${what} has an @name: take it out.`;
   }
 }
 

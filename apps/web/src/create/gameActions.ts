@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import type { ReactionStatus } from './reactions';
 
 /**
@@ -111,18 +112,18 @@ export function seedGameActions(): GameActions {
 // ---------------------------------------------------------------------------------------------
 
 export const GAME_ACTIONS_COPY = {
-  hide: 'Hide',
-  hiding: 'Hiding…',
-  show: 'Show again',
-  showing: 'Showing…',
-  delete: 'Delete',
-  confirmTitle: (title: string) => `Delete “${title}” for good?`,
-  confirmLine: 'It leaves Swipe And Play for everyone, with its likes, comments and best scores. This can’t be undone. If you made it in the game maker, your project there stays.',
-  confirmYes: 'Delete for good',
-  confirmNo: 'Keep it',
-  deleting: 'Deleting…',
-  deleted: (title: string) => `“${title}” was deleted.`,
-  failed: 'That didn’t work. Check your connection and try again.',
-  held: 'This game is in review right now, so only the review can bring it back.',
-  gone: 'This game is no longer on Swipe And Play.',
+  hide: t('Hide'),
+  hiding: t('Hiding…'),
+  show: t('Show again'),
+  showing: t('Showing…'),
+  delete: t('Delete'),
+  confirmTitle: (title: string) => t`Delete “${title}” for good?`,
+  confirmLine: t('It leaves Swipe And Play for everyone, with its likes, comments and best scores. This can’t be undone. If you made it in the game maker, your project there stays.'),
+  confirmYes: t('Delete for good'),
+  confirmNo: t('Keep it'),
+  deleting: t('Deleting…'),
+  deleted: (title: string) => t`“${title}” was deleted.`,
+  failed: t('That didn’t work. Check your connection and try again.'),
+  held: t('This game is in review right now, so only the review can bring it back.'),
+  gone: t('This game is no longer on Swipe And Play.'),
 } as const;

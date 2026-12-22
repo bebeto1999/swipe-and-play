@@ -4,6 +4,7 @@
  * JSON, root-relative to the feed origin (its previews' URLs are relative to it); `build` is the page
  * GameHost frames on the game origin.
  */
+import { language, t } from '@sap/shared/i18n';
 import { ENGINE_SOURCE, isThirdPartySource, type GameSource } from '@sap/shared';
 import { loadAppMedia, mediaKeyUrl, mediaUrl } from '../media/media';
 import { appStudioCatalog } from '../supabase/studioGamesSource';
@@ -156,6 +157,12 @@ export interface CatalogLoadOptions {
  * newest `STUDIO_GAMES_MAX`, and the one a deep link names when it is not among them), read in parallel with the index
  * and never waited for longer than `STUDIO_GAMES_WAIT_MS`; without Supabase, or when that read fails, the index alone.
  */
+/** 2026-12-22: the house games' lines in the player's language (the search reads them too); their names stay. A creator's own line is never touched. */
+function inPlayersLanguage(index: CatalogIndex): CatalogIndex {
+  if (language() === 'en' || !Array.isArray(index?.games)) return index;
+  return { ...index, games: index.games.map((game) => (game.description ? { ...game, description: t(game.description) } : game)) };
+}
+
 export async function loadCatalogIndex(signal?: AbortSignal, options: CatalogLoadOptions = {}): Promise<CatalogIndex> {
   const media = loadAppMedia();
   const studio = options.studio === undefined ? appStudioCatalog() : options.studio;
@@ -167,7 +174,7 @@ export async function loadCatalogIndex(signal?: AbortSignal, options: CatalogLoa
   // step 20) no longer join the index: they were engine games.
   const response = await fetch(new URL(CATALOG_INDEX_URL, window.location.href).toString(), { signal, cache: 'no-cache' });
   if (!response.ok) throw new Error(`The catalog index answered ${response.status}`);
-  const index = (await response.json()) as CatalogIndex;
+  const index = inPlayersLanguage((await response.json()) as CatalogIndex);
   await media;
   if (!joining || !Array.isArray(index?.games)) return index;
   const games = withStudioGames(index.games, await joining);

@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useContext, useEffect, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { HOUSE_HANDLE, HOUSE_NAME } from '@sap/shared';
 import type { StoryCreator } from '@sap/shared/teasers';
@@ -15,7 +16,7 @@ import { allSeen, firstUnseen, TeasersContext, useSeen } from './teaserState';
  * face is a button there).
  */
 export const STORY_RING_COPY = {
-  open: (who: string) => `View ${who}’s story`,
+  open: (who: string) => t`View ${who}’s story`,
 } as const;
 
 /** How a face's person is named to a screen reader. */

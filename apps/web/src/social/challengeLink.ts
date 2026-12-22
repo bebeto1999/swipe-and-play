@@ -1,3 +1,4 @@
+import { num, t } from '@sap/shared/i18n';
 import {
   createChallenge,
   decodeChallenge,
@@ -33,32 +34,31 @@ export const CHALLENGE_PARAM = 'c';
 /** Dev and design-lint builds only: `?g=<id>&c=seed` stands for a valid challenge of `SEED_TARGET` on that game. */
 export const CHALLENGE_SEED = 'seed';
 export const SEED_TARGET = 1240;
-export const CHALLENGE_A_FRIEND = 'Challenge a friend';
-export const CHALLENGE_BACK = 'Challenge back';
+export const CHALLENGE_A_FRIEND = t('Challenge a friend');
+export const CHALLENGE_BACK = t('Challenge back');
 /** The profile's short label on a personal best (its accessible name says the rest). */
-export const CHALLENGE_SHORT = 'Challenge';
+export const CHALLENGE_SHORT = t('Challenge');
 
-const SCORE_FORMAT = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
 /** A score as the challenge texts write it: 1,240. */
-export const formatScore = (score: number): string => SCORE_FORMAT.format(score);
+export const formatScore = (score: number): string => num(score, { maximumFractionDigits: 0 });
 
 /** The card's target sticker: "Beat 1,240". */
-export const targetLabel = (target: number): string => `Beat ${formatScore(target)}`;
+export const targetLabel = (target: number): string => t`Beat ${formatScore(target)}`;
 
 /** The share sheet's line, in the app's voice: "Beat my 1,240 on Dune Dash". */
-export const challengeText = (target: number, title: string): string => `Beat my ${formatScore(target)} on ${title}`;
+export const challengeText = (target: number, title: string): string => t`Beat my ${formatScore(target)} on ${title}`;
 
 /** The result sticker's line after a run against a friend's challenge. */
 export function outcomeLine(outcome: ChallengeOutcome, target: number): string {
-  const theirs = `your friend’s ${formatScore(target)}`;
-  if (outcome === 'beat') return `You beat ${theirs}.`;
-  if (outcome === 'tied') return `You tied ${theirs}.`;
-  return `Not this time: ${theirs} still stands.`;
+  const theirs = t`your friend’s ${formatScore(target)}`;
+  if (outcome === 'beat') return t`You beat ${theirs}.`;
+  if (outcome === 'tied') return t`You tied ${theirs}.`;
+  return t`Not this time: ${theirs} still stands.`;
 }
 
 /** The accessible name of the profile's Challenge on a best. */
-export const challengeBestLabel = (title: string, best: number): string => `${CHALLENGE_A_FRIEND} to beat your ${formatScore(best)} on ${title}`;
+export const challengeBestLabel = (title: string, best: number): string => t`${CHALLENGE_A_FRIEND} to beat your ${formatScore(best)} on ${title}`;
 
 /** The link that carries `challenge` (absolute, on the feed's own origin). */
 export function challengeUrl(challenge: Challenge, origin: string = window.location.origin): string {

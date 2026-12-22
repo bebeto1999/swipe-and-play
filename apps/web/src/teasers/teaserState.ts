@@ -1,3 +1,4 @@
+import { t as tr } from '@sap/shared/i18n';
 import { createContext, useEffect, useSyncExternalStore } from 'react';
 import { TEASER_CHECK_HOURS, TEASER_MEDIA_RULES, type StoryCreator, type StoryRow } from '@sap/shared/teasers';
 import type { TakenClip } from '../game/clip';
@@ -180,7 +181,7 @@ export interface TeaserAccount {
 }
 
 /** The offer on the result of a run of any game (feed/GameCard.tsx, next to "Share my run" when that shows). */
-export const SHARE_TO_STORY = 'Share to my story';
+export const SHARE_TO_STORY = tr('Share to my story');
 
 /** Opens the maker: on the camera, or straight on a run (a result card's: its game, that game's title, the clip). */
 export interface TeaserMakeRequest {

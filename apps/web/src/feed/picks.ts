@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import type { CatalogEntry } from '../catalog/catalog';
 import { priorOf, type GameStats } from './thompson';
 import { TRIAL_SHOWN } from './trial';
@@ -11,8 +12,8 @@ import { TRIAL_SHOWN } from './trial';
  */
 export const PICK_LIFT = 1.5;
 /** The chip's word and what it says to a screen reader. */
-export const PICK_TAG = 'Players’ pick';
-export const PICK_TAG_LABEL = ': players keep playing this game';
+export const PICK_TAG = t('Players’ pick');
+export const PICK_TAG_LABEL = t(': players keep playing this game');
 
 /** The card's mark: a player's game in its trial (`trial.ts`) or a players' pick. */
 export type CardMark = 'new' | 'pick';

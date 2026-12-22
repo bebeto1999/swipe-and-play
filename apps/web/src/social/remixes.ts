@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isHandle, studioBuildOf, studioGameBuildUrl } from '@sap/shared';
 import { parseRemixRow, type RemixRow } from '@sap/shared/remix';
@@ -15,7 +16,7 @@ import { createBatchCache, useGameCounts, type CountsCache } from './counts';
 
 export type WallOrder = 'top' | 'new' | 'following';
 export const WALL_ORDERS: readonly WallOrder[] = ['top', 'new', 'following'];
-export const WALL_ORDER_WORDS: Readonly<Record<WallOrder, string>> = { top: 'Most played', new: 'Newest', following: 'People you follow' };
+export const WALL_ORDER_WORDS: Readonly<Record<WallOrder, string>> = { top: t('Most played'), new: t('Newest'), following: t('People you follow') };
 /** How many faces one page of the wall shows (the server's own limit is 60). */
 export const WALL_PAGE = 30;
 

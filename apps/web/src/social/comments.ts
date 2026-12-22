@@ -1,3 +1,4 @@
+import { t, tn } from '@sap/shared/i18n';
 import { createContext } from 'react';
 import { COMMENT_MAX, isAvatar, isHandle, isScreenedPhotoPath } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
@@ -107,47 +108,47 @@ export const commentsViewer = (view: AccountView): boolean => view.kind === 'acc
 
 /** The sheet's words (the locked voice: plain, short, sentence case). A refusal never says why. */
 export const COMMENT_COPY = {
-  button: 'Comment',
-  title: 'Comments',
-  lead: 'Only players of 16 and over see comments. Be kind: every comment is checked first.',
-  close: 'Close comments',
-  loading: 'Loading comments',
-  failed: 'The comments didn’t load.',
-  retry: 'Try again',
-  empty: 'No comments yet. Say something nice.',
-  field: 'Add a comment…',
-  replyField: 'Add a reply…',
-  post: 'Post',
-  posting: 'Posting',
-  refused: 'That comment can’t be posted.',
-  limit: 'That’s all the comments for today. Try again tomorrow.',
-  handle: 'Pick a handle on your profile to comment.',
-  closed: 'Comments are off on this game.',
-  parent: 'That comment isn’t there any more.',
-  unavailable: 'Comments can’t be posted right now. Try again in a moment.',
+  button: t('Comment'),
+  title: t('Comments'),
+  lead: t('Only players of 16 and over see comments. Be kind: every comment is checked first.'),
+  close: t('Close comments'),
+  loading: t('Loading comments'),
+  failed: t('The comments didn’t load.'),
+  retry: t('Try again'),
+  empty: t('No comments yet. Say something nice.'),
+  field: t('Add a comment…'),
+  replyField: t('Add a reply…'),
+  post: t('Post'),
+  posting: t('Posting'),
+  refused: t('That comment can’t be posted.'),
+  limit: t('That’s all the comments for today. Try again tomorrow.'),
+  handle: t('Pick a handle on your profile to comment.'),
+  closed: t('Comments are off on this game.'),
+  parent: t('That comment isn’t there any more.'),
+  unavailable: t('Comments can’t be posted right now. Try again in a moment.'),
   // 2026-12-09, comments like Instagram.
-  reply: 'Reply',
-  stopReply: 'Stop replying',
-  hideReplies: 'Hide replies',
-  pinned: 'Pinned',
+  reply: t('Reply'),
+  stopReply: t('Stop replying'),
+  hideReplies: t('Hide replies'),
+  pinned: t('Pinned'),
   byCreator: 'by creator',
-  more: 'More',
-  pin: 'Pin',
-  unpin: 'Unpin',
-  pinnedNote: 'Comment pinned.',
-  unpinnedNote: 'Comment unpinned.',
-  cancel: 'Cancel',
-  emoji: 'Quick emoji',
-  report: 'Report',
-  reportAsk: 'Report this comment? It’s hidden for everyone while we check it.',
-  reportYes: 'Report it',
-  reported: 'Thanks. That comment is hidden while we check it.',
-  delete: 'Delete',
-  deleteAsk: 'Delete this comment?',
-  deleteYes: 'Delete it',
-  deleted: 'Comment deleted.',
-  keep: 'Keep it',
-  failedAct: 'That didn’t work. Try again.',
+  more: t('More'),
+  pin: t('Pin'),
+  unpin: t('Unpin'),
+  pinnedNote: t('Comment pinned.'),
+  unpinnedNote: t('Comment unpinned.'),
+  cancel: t('Cancel'),
+  emoji: t('Quick emoji'),
+  report: t('Report'),
+  reportAsk: t('Report this comment? It’s hidden for everyone while we check it.'),
+  reportYes: t('Report it'),
+  reported: t('Thanks. That comment is hidden while we check it.'),
+  delete: t('Delete'),
+  deleteAsk: t('Delete this comment?'),
+  deleteYes: t('Delete it'),
+  deleted: t('Comment deleted.'),
+  keep: t('Keep it'),
+  failedAct: t('That didn’t work. Try again.'),
 } as const;
 
 /** What the composer says after a refusal or a problem (never the filter's reason). */
@@ -164,10 +165,10 @@ export function postProblemLine(problem: PostProblem): string {
 export const QUICK_EMOJI = ['❤️', '🙌', '🔥', '👏', '😢', '😍', '😮', '😂'] as const;
 
 /** "Replying to @mia_plays". */
-export const replyingTo = (handle: string): string => `Replying to @${handle}`;
+export const replyingTo = (handle: string): string => t`Replying to @${handle}`;
 
 /** "View 1 reply", "View 12 replies". */
-export const viewReplies = (n: number): string => (n === 1 ? 'View 1 reply' : `View ${n} replies`);
+export const viewReplies = (n: number): string => tn(n, 'View 1 reply', 'View {n} replies');
 
 /** A reply to a reply starts with the handle it answers: "@mia_plays ". */
 export const mentionOf = (handle: string): string => `@${handle} `;
@@ -177,8 +178,8 @@ export const mentionOf = (handle: string): string => `@${handle} `;
  * liked), with its count when there is one.
  */
 export function likeLabel(handle: string, likes: number): string {
-  const base = `Like @${handle}’s comment`;
-  return likes > 0 ? `${base}, ${likes === 1 ? '1 like' : `${likes} likes`}` : base;
+  const base = t`Like @${handle}’s comment`;
+  return likes > 0 ? `${base}, ${tn(likes, '{n} like', '{n} likes')}` : base;
 }
 
 /**
@@ -206,7 +207,7 @@ export function threadOf(rows: readonly CommentRow[]): Array<{ comment: CommentR
 /** "300 characters left", "1 character left". */
 export function commentLeft(text: string): string {
   const left = Math.max(0, COMMENT_MAX - text.length);
-  return left === 1 ? '1 character left' : `${left} characters left`;
+  return tn(left, '1 character left', '{n} characters left');
 }
 
 /** A comment's age, short, as Instagram says it: "now", "5m", "3h", "2d", then weeks ("2w", since 2026-12-09). */
@@ -214,13 +215,13 @@ export function commentAge(at: string, now: number = Date.now()): string {
   const then = Date.parse(at);
   if (!Number.isFinite(then)) return '';
   const minutes = Math.max(0, Math.floor((now - then) / 60_000));
-  if (minutes < 1) return 'now';
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 1) return t('now');
+  if (minutes < 60) return t`${minutes}m`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return t`${hours}h`;
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
-  return `${Math.floor(days / 7)}w`;
+  if (days < 7) return t`${days}d`;
+  return t`${Math.floor(days / 7)}w`;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);

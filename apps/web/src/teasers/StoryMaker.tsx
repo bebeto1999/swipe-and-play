@@ -1,3 +1,4 @@
+import { t as tr, tn } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { commentLength } from '@sap/shared';
@@ -60,114 +61,114 @@ import { STORY_TRIES_TEXT, storyLimitReached, storyLimitText, storyPostProblemTe
  * Drawn in a portal; every event stops at the sheet (nothing reaches a card under it).
  */
 export const STORY_MAKER_COPY = {
-  title: 'New story',
-  close: 'Close',
-  change: 'Change',
-  changeLabel: 'Choose something else',
+  title: tr('New story'),
+  close: tr('Close'),
+  change: tr('Change'),
+  changeLabel: tr('Choose something else'),
   // The capture step.
-  shutter: 'Take a photo. Hold to record a video.',
-  hint: 'Tap for a photo. Hold for a video, up to 15 seconds.',
-  hintShooting: 'Recording. Let go when you are done.',
-  hintOff: 'Pick a photo or a video for your story.',
-  flip: 'Flip the camera',
-  gallery: 'Gallery',
-  lastRun: 'My last run',
-  cameraAsk: 'Take a photo or a video for your story.',
-  cameraOn: 'Turn on the camera',
-  cameraOpening: 'Opening the camera…',
+  shutter: tr('Take a photo. Hold to record a video.'),
+  hint: tr('Tap for a photo. Hold for a video, up to 15 seconds.'),
+  hintShooting: tr('Recording. Let go when you are done.'),
+  hintOff: tr('Pick a photo or a video for your story.'),
+  flip: tr('Flip the camera'),
+  gallery: tr('Gallery'),
+  lastRun: tr('My last run'),
+  cameraAsk: tr('Take a photo or a video for your story.'),
+  cameraOn: tr('Turn on the camera'),
+  cameraOpening: tr('Opening the camera…'),
   cameraOff: (problem: CaptureProblem) =>
     problem === 'denied'
-      ? 'The camera is not allowed here. Allow it in your browser’s settings, or use your phone’s camera.'
+      ? tr('The camera is not allowed here. Allow it in your browser’s settings, or use your phone’s camera.')
       : problem === 'no-device'
-        ? 'No camera was found here. Use your phone’s camera, or pick from the gallery.'
+        ? tr('No camera was found here. Use your phone’s camera, or pick from the gallery.')
         : problem === 'unsupported'
-          ? 'This browser can’t show the camera here. Use your phone’s camera, or pick from the gallery.'
-          : 'The camera did not start. Try again, or use your phone’s camera.',
-  cameraRetry: 'Try the camera again',
-  takePhoto: 'Take a photo',
-  takeVideo: 'Record a video',
+          ? tr('This browser can’t show the camera here. Use your phone’s camera, or pick from the gallery.')
+          : tr('The camera did not start. Try again, or use your phone’s camera.'),
+  cameraRetry: tr('Try the camera again'),
+  takePhoto: tr('Take a photo'),
+  takeVideo: tr('Record a video'),
   recording: (ms: number) => `0:${String(Math.min(99, Math.floor(ms / 1000))).padStart(2, '0')}`,
-  tooShort: 'Hold the button for at least 3 seconds to record a video.',
-  recordFailed: 'The camera did not record. Try again.',
-  photoing: 'Getting your photo ready…',
-  importing: 'Getting your video ready…',
-  importTapLine: 'One more tap to get your video ready.',
-  importTap: 'Get my video ready',
+  tooShort: tr('Hold the button for at least 3 seconds to record a video.'),
+  recordFailed: tr('The camera did not record. Try again.'),
+  photoing: tr('Getting your photo ready…'),
+  importing: tr('Getting your video ready…'),
+  importTapLine: tr('One more tap to get your video ready.'),
+  importTap: tr('Get my video ready'),
   importProblem: (problem: Exclude<ImportProblem, 'needs-tap'>) =>
     problem === 'short'
-      ? 'This video is shorter than 3 seconds. Pick a longer one.'
+      ? tr('This video is shorter than 3 seconds. Pick a longer one.')
       : problem === 'too-big'
-        ? 'This video came out too big to send. Pick a shorter one.'
+        ? tr('This video came out too big to send. Pick a shorter one.')
         : problem === 'unsupported'
-          ? 'This browser can’t get a video ready. Share a photo instead.'
-          : 'This video could not be read on this phone. Try another one.',
+          ? tr('This browser can’t get a video ready. Share a photo instead.')
+          : tr('This video could not be read on this phone. Try another one.'),
   photoProblem: (problem: StoryPhotoProblem) =>
     problem === 'shape'
-      ? 'This picture is too narrow for a story. Try another one.'
+      ? tr('This picture is too narrow for a story. Try another one.')
       : problem === 'too-big'
-        ? 'This picture came out too big to send. Try another one.'
+        ? tr('This picture came out too big to send. Try another one.')
         : problem === 'unsupported'
-          ? 'This browser can’t get a picture ready. Share a video instead.'
-          : 'This picture could not be read on this phone. Try another one.',
+          ? tr('This browser can’t get a picture ready. Share a video instead.')
+          : tr('This picture could not be read on this phone. Try another one.'),
   // The preview step.
-  photoLabel: 'Your photo',
-  videoLabel: 'Your video',
-  runLabel: (title: string) => `Your run on ${title}`,
-  tools: 'Add to your story',
-  text: 'Text',
-  caption: 'Caption',
-  captionPlaceholder: 'Say something…',
+  photoLabel: tr('Your photo'),
+  videoLabel: tr('Your video'),
+  runLabel: (title: string) => tr`Your run on ${title}`,
+  tools: tr('Add to your story'),
+  text: tr('Text'),
+  caption: tr('Caption'),
+  captionPlaceholder: tr('Say something…'),
   captionCount: (n: number) => `${n}/${TEASER_CAPTION_MAX}`,
-  captionClear: 'Remove the caption',
-  sticker: 'Sticker',
-  noSticker: 'No sticker',
-  stickerNeedsGame: '“Beat my score” needs a tagged game.',
-  music: 'Music',
-  noMusic: 'No music',
-  tag: 'Tag a game',
-  tagLine: 'Optional. A tagged game adds a Play button to your story.',
-  tagged: (title: string) => `Tagged: ${title}. Viewers get a Play button.`,
-  tagRun: (title: string) => `Your run is on ${title}: viewers get its Play button.`,
-  tagNone: 'No game',
-  tagSearch: 'Search a game',
-  tagNoResults: (query: string) => `No games for “${query}”.`,
-  tagLoading: 'Getting the games…',
-  play: (title: string) => `Play ${title}`,
-  face: 'Face',
-  faceLine: 'Your face and voice while it plays.',
-  record: 'Record my face',
-  teen: 'Under 16: no people in the picture, please.',
-  teenSound: 'A video’s own sound is taken out.',
-  rules: (limit: number) => `Checked before anyone sees it. Gone after 24 hours. ${limit} a day.`,
-  left: (n: number) => (n === 1 ? '1 more story today.' : `${n} more stories today.`),
-  share: 'Share story',
-  sharing: 'Sharing…',
-  checking: 'Checking your story…',
-  checkingLine: 'You’ll see in Activity when it’s live.',
-  done: 'Done',
-  loading: 'One moment…',
-  none: 'Stories need an account with a name.',
-  unread: 'Stories could not be read right now. Try again.',
-  consentTitle: 'Your face and voice',
-  consent: 'Your face and voice will be checked before anyone sees them, and shown with your story for 24 hours. You can delete it any time.',
-  consentYes: 'I understand',
-  consentNo: 'Not now',
-  opening: 'Opening the camera…',
-  faceRecording: 'Recording',
-  retake: 'Retake',
-  remove: 'Remove face',
-  corner: 'Bubble corner',
-  corners: { 'top-left': 'Top left', 'top-right': 'Top right', 'bottom-left': 'Bottom left', 'bottom-right': 'Bottom right' } as Record<TeaserCorner, string>,
-  sound: 'Sound',
+  captionClear: tr('Remove the caption'),
+  sticker: tr('Sticker'),
+  noSticker: tr('No sticker'),
+  stickerNeedsGame: tr('“Beat my score” needs a tagged game.'),
+  music: tr('Music'),
+  noMusic: tr('No music'),
+  tag: tr('Tag a game'),
+  tagLine: tr('Optional. A tagged game adds a Play button to your story.'),
+  tagged: (title: string) => tr`Tagged: ${title}. Viewers get a Play button.`,
+  tagRun: (title: string) => tr`Your run is on ${title}: viewers get its Play button.`,
+  tagNone: tr('No game'),
+  tagSearch: tr('Search a game'),
+  tagNoResults: (query: string) => tr`No games for “${query}”.`,
+  tagLoading: tr('Getting the games…'),
+  play: (title: string) => tr`Play ${title}`,
+  face: tr('Face'),
+  faceLine: tr('Your face and voice while it plays.'),
+  record: tr('Record my face'),
+  teen: tr('Under 16: no people in the picture, please.'),
+  teenSound: tr('A video’s own sound is taken out.'),
+  rules: (limit: number) => tr`Checked before anyone sees it. Gone after 24 hours. ${limit} a day.`,
+  left: (n: number) => tn(n, '1 more story today.', '{n} more stories today.'),
+  share: tr('Share story'),
+  sharing: tr('Sharing…'),
+  checking: tr('Checking your story…'),
+  checkingLine: tr('You’ll see in Activity when it’s live.'),
+  done: tr('Done'),
+  loading: tr('One moment…'),
+  none: tr('Stories need an account with a name.'),
+  unread: tr('Stories could not be read right now. Try again.'),
+  consentTitle: tr('Your face and voice'),
+  consent: tr('Your face and voice will be checked before anyone sees them, and shown with your story for 24 hours. You can delete it any time.'),
+  consentYes: tr('I understand'),
+  consentNo: tr('Not now'),
+  opening: tr('Opening the camera…'),
+  faceRecording: tr('Recording'),
+  retake: tr('Retake'),
+  remove: tr('Remove face'),
+  corner: tr('Bubble corner'),
+  corners: { 'top-left': tr('Top left'), 'top-right': tr('Top right'), 'bottom-left': tr('Bottom left'), 'bottom-right': tr('Bottom right') } as Record<TeaserCorner, string>,
+  sound: tr('Sound'),
   length: (ms: number) => `0:${String(Math.max(1, Math.round(ms / 1000))).padStart(2, '0')}`,
   camera: (problem: CaptureProblem) =>
     problem === 'denied'
-      ? 'The camera is not allowed. Allow it in your browser’s settings, then try again.'
+      ? tr('The camera is not allowed. Allow it in your browser’s settings, then try again.')
       : problem === 'no-device'
-        ? 'No camera was found on this device.'
+        ? tr('No camera was found on this device.')
         : problem === 'unsupported'
-          ? 'This browser can’t record your face.'
-          : 'The camera did not start. Try again.',
+          ? tr('This browser can’t record your face.')
+          : tr('The camera did not start. Try again.'),
 } as const;
 
 /** The device keeps the face and voice consent for stories (when it was given), so it is asked once (the key of before). */
@@ -1152,7 +1153,7 @@ export function StoryMaker({
                             <label className="visually-hidden" htmlFor={searchId}>
                               {STORY_MAKER_COPY.tagSearch}
                             </label>
-                            <input id={searchId} name="game" className="story-make__input" type="search" value={query} placeholder={STORY_MAKER_COPY.tagSearch} autoComplete="off" enterKeyHint="search" disabled={busy} onChange={(event) => setQuery(event.target.value)} data-testid="story-tag-search" />
+                            <input id={searchId} name={tr('game')} className="story-make__input" type="search" value={query} placeholder={STORY_MAKER_COPY.tagSearch} autoComplete="off" enterKeyHint="search" disabled={busy} onChange={(event) => setQuery(event.target.value)} data-testid="story-tag-search" />
                           </form>
                           <div className="story-make__chips" role="radiogroup" aria-label={STORY_MAKER_COPY.tag}>
                             <button type="button" className="chip" role="radio" aria-checked={tag === null} disabled={busy} onClick={() => pickTag(null)} data-testid="story-tag-none">

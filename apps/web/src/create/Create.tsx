@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import type { Accounts } from '../identity/account';
 import type { AgeBand } from '../identity/age';
@@ -35,7 +36,7 @@ import '../styles/create.css';
  * Moves between the screens are history entries (the phone's back works): a screen this module pushed carries where it
  * came from (`sapCreateFrom`), so its Back pops the entry; on a page opened at that address it replaces it instead.
  */
-export const BACK_TO_GAMES = 'Back to Create';
+export const BACK_TO_GAMES = t('Back to Create');
 
 interface FromState {
   sapCreateFrom?: CreateView;

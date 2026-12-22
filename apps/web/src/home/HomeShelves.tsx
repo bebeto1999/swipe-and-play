@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useId, useLayoutEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { recordTagText, type GameRecord } from '@sap/shared';
@@ -17,23 +18,23 @@ import { PostMedia, tileTone } from './PostMedia';
  * whole list behind the header's crown). A game opens in the full-screen Feed (`onPlay`), as a post's does.
  */
 export const SHELF_COPY = {
-  search: 'Search games and players',
-  crownsOpen: 'This week’s crowns',
-  day: 'Game of the day',
-  play: 'Play',
-  playGame: (title: string) => `Play ${title}`,
-  trending: 'Trending this week',
-  seeAll: 'See all',
-  seeAllOf: (what: string) => `See all: ${what}`,
+  search: t('Search games and players'),
+  crownsOpen: t('This week’s crowns'),
+  day: t('Game of the day'),
+  play: t('Play'),
+  playGame: (title: string) => t`Play ${title}`,
+  trending: t('Trending this week'),
+  seeAll: t('See all'),
+  seeAllOf: (what: string) => t`See all: ${what}`,
   rank: (n: number) => `#${n}`,
-  crowns: 'Crowns up for grabs',
-  crownsScreen: 'This week’s crowns',
-  crownsLead: 'The best scores on this week’s most played games. Beat one and it’s yours.',
-  crownsEmpty: 'No crowns to take yet. Play a game and set the first best.',
-  trendingEmpty: 'Nothing is trending yet.',
-  beat: 'Beat it',
-  beatGame: (title: string) => `Beat the best on ${title}`,
-  back: 'Back to Home',
+  crowns: t('Crowns up for grabs'),
+  crownsScreen: t('This week’s crowns'),
+  crownsLead: t('The best scores on this week’s most played games. Beat one and it’s yours.'),
+  crownsEmpty: t('No crowns to take yet. Play a game and set the first best.'),
+  trendingEmpty: t('Nothing is trending yet.'),
+  beat: t('Beat it'),
+  beatGame: (title: string) => t`Beat the best on ${title}`,
+  back: t('Back to Home'),
 } as const;
 
 /** Which screen lies over Home (a history entry each): the search, This week's crowns, or Trending's See all. */
@@ -86,7 +87,7 @@ function GameThumb({ entry, className }: { entry: CatalogEntry; className: strin
 /** A best's holder in words, their face before the handle and the badge after it (the record pill's face rules). */
 function HolderWords({ record, text }: { record: GameRecord; text: string }) {
   const holder = !record.mine && record.holder?.handle ? record.holder : null;
-  const name = record.mine ? 'you' : record.holder?.handle ? `@${record.holder.handle}` : '';
+  const name = record.mine ? t('you') : record.holder?.handle ? `@${record.holder.handle}` : '';
   const at = holder ? text.lastIndexOf(name) : -1;
   if (!holder || at < 0) return <>{text}</>;
   return (

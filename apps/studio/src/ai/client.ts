@@ -6,13 +6,14 @@
  * there and each answer says what is left (x-ai-left); on its own the studio keeps a daily count on this
  * device (the free plan gets fewer requests than the creator plan).
  */
+import { t } from '@sap/shared/i18n';
 import type { Project, Rule, Scene, SceneObject, SettingDef } from '@sap/mminer/core/schema';
 import { sceneMode } from '@sap/mminer/core/schema';
 import { describeRule } from '@sap/mminer/runtime/rules';
 import { uid } from '@sap/mminer/core/ids';
 import { offlineBehaviour, offlineRules } from './offline';
 import { aiAuthHeaders, aiBase, AiError, ask, noteTokensLeft, setAiModel, whenTokensLeft } from './claude';
-import { SYSTEM_BEHAVIOUR, SYSTEM_RULES } from './prompts';
+import { SYSTEM_BEHAVIOUR, SYSTEM_RULES, languageLine } from './prompts';
 import { BehaviourOut, RulesOut, toParams } from './schemas';
 import type { AiHealth, BehaviourRequest, BehaviourResponse, RulesRequest, RulesResponse, SceneSummary } from './types';
 import { aiMode, aiTokensLeft, quotaLeft } from '@/studio/store';
@@ -81,12 +82,13 @@ export function behaviourPrompt(req: BehaviourRequest): string {
     req.previous ? `Previous attempt:\n${req.previous.source}\n${req.previous.error ? `It failed with: ${req.previous.error}` : 'The creator asked for a rewrite.'}` : '',
     `The creator wrote: """${req.words}"""`,
     `Write the behaviour for ${req.object.name}.`,
+    languageLine(),
   ].filter(Boolean).join('\n\n');
 }
 
 /** The user message for rules: the scene, the other scenes and screens, the words. */
 export function rulesPrompt(req: RulesRequest): string {
-  return `Scene: ${JSON.stringify(req.scene)}\n\nScenes: ${JSON.stringify(req.scenes ?? [])}  Screens: ${JSON.stringify(req.screens ?? [])}\n\nThe creator wrote: """${req.words}"""\n\nWrite the rule(s).`;
+  return `Scene: ${JSON.stringify(req.scene)}\n\nScenes: ${JSON.stringify(req.scenes ?? [])}  Screens: ${JSON.stringify(req.screens ?? [])}\n\nThe creator wrote: """${req.words}"""\n\nWrite the rule(s).${languageLine() && `\n\n${languageLine()}`}`;
 }
 
 function normaliseSettings(raw: unknown): SettingDef[] {
@@ -101,12 +103,12 @@ export async function writeBehaviour(req: BehaviourRequest): Promise<BehaviourRe
   if (aiMode.value === 'offline') return offlineBehaviour(req);
   if (quotaRemaining() <= 0) {
     const r = offlineBehaviour(req);
-    r.notes.unshift(aiTokensLeft.value !== null ? 'Your AI for today is used up; it comes back after midnight UTC. The offline writer stepped in.' : `Today's AI quota is used up (${QUOTA[getPlan()]} on the ${getPlan()} plan). The offline writer stepped in.`);
+    r.notes.unshift(aiTokensLeft.value !== null ? t('Your AI for today is used up; it comes back after midnight UTC. The offline writer stepped in.') : t`Today's AI quota is used up (${QUOTA[getPlan()]} on the ${getPlan()} plan). The offline writer stepped in.`);
     return r;
   }
   try {
     const data = await ask({ system: [{ text: SYSTEM_BEHAVIOUR }], user: behaviourPrompt(req), schema: BehaviourOut, effort: 'high', maxTokens: 16000, signal: AbortSignal.timeout(180000) });
-    if (!data.source || typeof data.source !== 'string') throw new Error('The AI service returned no script');
+    if (!data.source || typeof data.source !== 'string') throw new Error(t('The AI service returned no script'));
     spendQuota();
     aiMode.value = 'claude';
     return {
@@ -118,7 +120,7 @@ export async function writeBehaviour(req: BehaviourRequest): Promise<BehaviourRe
     // Signed out, the day's AI used up, the AI unreachable: say so (the creator retries), no stand-in script.
     if (e instanceof AiError) throw e;
     const r = offlineBehaviour(req);
-    r.notes.unshift(`The AI's answer could not be used (${(e as Error).message}). The offline writer stepped in.`);
+    r.notes.unshift(t`The AI's answer could not be used (${(e as Error).message}). The offline writer stepped in.`);
     return r;
   }
 }
@@ -138,7 +140,7 @@ export async function writeRules(req: RulesRequest): Promise<RulesResponse> {
     if (e instanceof AiError && e.kind === 'offline') { aiMode.value = 'offline'; return offlineRules(req); }
     if (e instanceof AiError) throw e;
     const r = offlineRules(req);
-    r.notes.unshift(`The AI's answer could not be used (${(e as Error).message}). The offline writer stepped in.`);
+    r.notes.unshift(t`The AI's answer could not be used (${(e as Error).message}). The offline writer stepped in.`);
     return r;
   }
 }

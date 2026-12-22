@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import { APP_NAME, milestoneLine, milestoneNumber, type Milestone } from '@sap/shared';
 import { creatorHref } from '../social/CreatorLine';
@@ -13,24 +14,24 @@ import { makeMilestonePicture, pictureFileName, type MilestonePictureData } from
  * beside it. Cancel, Escape and the scrim close it. Nothing is sent anywhere by the app itself.
  */
 export const MILESTONE_SHARE_COPY = {
-  share: 'Share',
-  shareLabel: (line: string) => `Share: ${line}`,
-  title: 'Share your milestone',
-  making: 'Making your picture…',
-  failed: 'The picture couldn’t be made. You can still send the link.',
-  sharePicture: 'Share picture',
-  savePicture: 'Save picture',
-  whatsapp: 'Send on WhatsApp',
-  cancel: 'Cancel',
-  alt: (line: string) => `Your milestone picture: ${line}`,
+  share: t('Share'),
+  shareLabel: (line: string) => t`Share: ${line}`,
+  title: t('Share your milestone'),
+  making: t('Making your picture…'),
+  failed: t('The picture couldn’t be made. You can still send the link.'),
+  sharePicture: t('Share picture'),
+  savePicture: t('Save picture'),
+  whatsapp: t('Send on WhatsApp'),
+  cancel: t('Cancel'),
+  alt: (line: string) => t`Your milestone picture: ${line}`,
 } as const;
 
 /** The words that go with the picture or the link, and the link: the game's for plays, the creator's page for followers. */
 export function milestoneShareText(milestone: Milestone, handle: string, origin: string = window.location.origin): { text: string; url: string } {
   if (milestone.kind === 'followers') {
-    return { text: `I just reached ${milestoneNumber(milestone.step)} followers on ${APP_NAME}. See my games:`, url: new URL(creatorHref(handle), origin).href };
+    return { text: t`I just reached ${milestoneNumber(milestone.step)} followers on ${APP_NAME}. See my games:`, url: new URL(creatorHref(handle), origin).href };
   }
-  return { text: `My game ${milestone.title ?? ''} just reached ${milestoneNumber(milestone.step)} plays on ${APP_NAME}. Play it:`, url: shareUrl(milestone.game ?? '', origin) };
+  return { text: t`My game ${milestone.title ?? ''} just reached ${milestoneNumber(milestone.step)} plays on ${APP_NAME}. Play it:`, url: shareUrl(milestone.game ?? '', origin) };
 }
 
 /** WhatsApp's own link with the words and the link filled in (the player picks the chat there). */

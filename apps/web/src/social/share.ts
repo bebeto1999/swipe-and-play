@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { APP_NAME, ARRIVAL_SOURCES, type ArrivalSource, type EventDataMap } from '@sap/shared';
 import { GAME_PARAM } from '../feed/session';
 
@@ -17,8 +18,8 @@ export const ARRIVAL_PARAM = 's';
 export const SHARE_ARRIVAL: ArrivalSource = 'share';
 /** Step 31: a friend's challenge link (`/?g=<id>&c=<token>&s=challenge`, `social/challengeLink.ts`). */
 export const CHALLENGE_ARRIVAL: ArrivalSource = 'challenge';
-export const LINK_COPIED = 'Link copied';
-export const COPY_BY_HAND = 'Copy this link:';
+export const LINK_COPIED = t('Link copied');
+export const COPY_BY_HAND = t('Copy this link:');
 /** How long the copied note stays on the card. */
 export const SHARE_NOTE_MS = 2500;
 /** How long the note stays when the player must copy the link by hand. */
@@ -159,7 +160,7 @@ export async function shareGame(
 
 /** What sharing a game hands on: its title, "Play <title> on Swipe And Play" and its share link. */
 export function gameShareData(game: { id: string; title: string }, origin?: string): ShareLinkData {
-  return { title: game.title, text: `Play ${game.title} on ${APP_NAME}`, url: shareUrl(game.id, origin) };
+  return { title: game.title, text: t`Play ${game.title} on ${APP_NAME}`, url: shareUrl(game.id, origin) };
 }
 
 /** The note a share leaves on the card: Link copied, or the link to copy by hand; nothing for the sheet. */

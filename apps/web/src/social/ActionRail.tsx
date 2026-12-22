@@ -1,3 +1,4 @@
+import { t, tn } from '@sap/shared/i18n';
 import { useContext, useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { flag } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
@@ -57,11 +58,11 @@ export interface SideAction {
 /** v2.0 step 24: the rail's words (the stickers' accessible names). */
 export const RAIL_COPY = {
   share: SHARE_COPY.button,
-  more: 'More',
-  moreFor: (title: string) => `More for ${title}`,
-  report: 'Report',
+  more: t('More'),
+  moreFor: (title: string) => t`More for ${title}`,
+  report: t('Report'),
   remix: REMIX_WORDS.button,
-  remixFor: 'Remix this game',
+  remixFor: t('Remix this game'),
 } as const;
 
 /**
@@ -69,9 +70,9 @@ export const RAIL_COPY = {
  * More; since 2026-12-16 Remix after Save on a game that can be remixed.
  */
 export const SIDE_ACTIONS: readonly SideAction[] = [
-  { id: 'like', label: 'Like', Icon: HeartIcon },
+  { id: 'like', label: t('Like'), Icon: HeartIcon },
   { id: 'share', label: RAIL_COPY.share, Icon: PlaneIcon },
-  { id: 'save', label: 'Save', Icon: SaveIcon },
+  { id: 'save', label: t('Save'), Icon: SaveIcon },
   { id: 'remix', label: RAIL_COPY.remix, Icon: RemixIcon },
   { id: 'more', label: RAIL_COPY.more, Icon: MoreIcon },
 ];
@@ -224,7 +225,7 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
             type="button"
             className="rail__btn"
             aria-pressed={on}
-            aria-label={shown === null ? label : `${label}, ${shown.toLocaleString('en-US')} ${id === 'like' ? 'likes' : 'saves'}`}
+            aria-label={shown === null ? label : `${label}, ${id === 'like' ? tn(shown, '{n} likes', '{n} likes') : tn(shown, '{n} saves', '{n} saves')}`}
             data-action={id}
             data-count={shown === null ? undefined : shown}
             onClick={() => react(id)}
@@ -250,7 +251,7 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
               type="button"
               className="rail__btn"
               aria-haspopup="dialog"
-              aria-label={said === null ? COMMENT_COPY.button : `${COMMENT_COPY.button}, ${said.toLocaleString('en-US')} ${said === 1 ? 'comment' : 'comments'}`}
+              aria-label={said === null ? COMMENT_COPY.button : `${COMMENT_COPY.button}, ${tn(said, '{n} comment', '{n} comments')}`}
               data-action="comment"
               data-count={said === null ? undefined : said}
               data-testid="rail-comment"
@@ -303,7 +304,7 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
             type="button"
             className="rail__btn"
             aria-haspopup="dialog"
-            aria-label={shares === null ? label : `${label}, ${shares.toLocaleString('en-US')} ${shares === 1 ? 'share' : 'shares'}`}
+            aria-label={shares === null ? label : `${label}, ${tn(shares, '{n} share', '{n} shares')}`}
             data-action={id}
             data-count={shares === null ? undefined : shares}
             data-testid="rail-share"
@@ -378,7 +379,7 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
         // A tap anywhere else closes More (and does nothing else: it never plays the game under it).
         <div className="rail__scrim" aria-hidden="true" data-testid="rail-scrim" onClick={() => setMoreOpen(false)} />
       ) : null}
-      <ul className="card__rail" aria-label="Actions" data-more={moreOpen ? 'open' : undefined}>
+      <ul className="card__rail" aria-label={t('Actions')} data-more={moreOpen ? 'open' : undefined}>
         {items.map(({ key, node }) => (
           <li key={key}>{node}</li>
         ))}

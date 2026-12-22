@@ -1,3 +1,4 @@
+import { num, t as tr } from '@sap/shared/i18n';
 import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Mode } from '@sap/shared/bridge';
 import { GAME_WON_TITLE, HOUSE_HANDLE, NEW_RECORD, OVER_WORDS_EVENT, RECORD_FELL_TITLE, type RecordLadder, challengeOutcome, parseOverWords, clipSources, flag, isChallengeTarget, moodLabel, recordTargetLabel, type Challenge, type ChallengeOutcome, type ClipSource, type OverWords, type RewardKind } from '@sap/shared';
@@ -191,10 +192,10 @@ export const GRACE_MS = 5000;
 /** How long the handle hint stays, the one time per session it shows. */
 export const HINT_MS = 4000;
 export const HINT_SESSION_KEY = 'sap:handle-hint';
-export const HANDLE_HINT = 'Your drags play this game. Tap Skip to move on.';
+export const HANDLE_HINT = tr('Your drags play this game. Tap Skip to move on.');
 /** The Skip button's name for a screen reader and its one word on screen. */
-export const HANDLE_LABEL = 'Skip this game';
-export const HANDLE_WORD = 'Skip';
+export const HANDLE_LABEL = tr('Skip this game');
+export const HANDLE_WORD = tr('Skip');
 /**
  * v1.1 step 2: a standalone card's way out mid-run (a game opened from Discover, Saved, the profile,
  * Activity or Create's test has no feed swipe, and an iPhone no back button): a small round pause corner
@@ -202,10 +203,10 @@ export const HANDLE_WORD = 'Skip';
  * the top band the SDK keeps for the app), that stops the run in place like the handle: the Paused
  * sticker, with the player's Back and the tab bar again. Logged as the handle's stop (`handle`).
  */
-export const PAUSE_LABEL = 'Pause the game';
-export const PAUSED_CUE = 'Paused, swipe back to resume';
+export const PAUSE_LABEL = tr('Pause the game');
+export const PAUSED_CUE = tr('Paused, swipe back to resume');
 /** The result sticker's tag when the run beat the player's best on this game (step 30). */
-export const NEW_BEST = 'New best';
+export const NEW_BEST = tr('New best');
 
 /**
  * The fix after v2.0 step 25: the result sticker's lines for what the game's own over paper said, now that a card's game draws
@@ -227,12 +228,12 @@ export function overResultLines(words: OverWords | null): Array<{ kind: string; 
  */
 export function resultTitle(recordFell: boolean, words: OverWords | null): string {
   if (recordFell) return RECORD_FELL_TITLE;
-  return words?.won ? GAME_WON_TITLE : 'Game over';
+  return words?.won ? GAME_WON_TITLE : tr('Game over');
 }
 
 /** The canvas parity step (A2): the result's figure grouped as the record's words write a score ("1,340"); a fraction stays. */
 export function figureOf(score: number): string {
-  return Number.isInteger(score) ? score.toLocaleString('en-US') : String(score);
+  return Number.isInteger(score) ? num(score) : String(score);
 }
 
 /**
@@ -240,12 +241,11 @@ export function figureOf(score: number): string {
  * its numbers stay whole with en-US grouping ("3 of 1,240"), as the scores are; the rail's short counts ("1.2K") are not for it.
  */
 export function rankLine({ players, beaten }: ScoreRank): string {
-  const of = `${players.toLocaleString('en-US')} players`;
-  if (beaten === 0) return `None of ${of} beat this score.`;
-  return `${beaten.toLocaleString('en-US')} of ${of} beat this score.`;
+  if (beaten === 0) return tr`None of ${num(players)} players beat this score.`;
+  return tr`${num(beaten)} of ${num(players)} players beat this score.`;
 }
 /** Step 34: the result sticker's rewarded offer. */
-export const WATCH_TO_CONTINUE = 'Watch an ad to continue';
+export const WATCH_TO_CONTINUE = tr('Watch an ad to continue');
 /**
  * v2.0 step 10+: the end state takes taps (one plays again, two like) only this long after the run ended,
  * so the taps a player was still making in the game when it ended never replay it by accident.
@@ -432,8 +432,8 @@ export interface GameCardProps {
 }
 
 export const LENGTH_LABEL: Record<CatalogEntry['length'], string> = {
-  short: 'Short game',
-  medium: 'Medium game',
+  short: tr('Short game'),
+  medium: tr('Medium game'),
 };
 
 /**
@@ -441,20 +441,20 @@ export const LENGTH_LABEL: Record<CatalogEntry['length'], string> = {
  * rest of `LENGTH_LABEL` follows it visually hidden, so the tag reads "Short game" to a screen reader.
  */
 export const LENGTH_TAG: Record<CatalogEntry['length'], string> = {
-  short: 'Short',
-  medium: 'Medium',
+  short: tr('Short'),
+  medium: tr('Medium'),
 };
 
 /** v1.1 step 4: the words a screen reader hears before the card's one mood tag ("Mood: Rhythm"). */
 export const MOOD_PREFIX = 'Mood: ';
 
 /** Afterglow (AfterglowFeed): the words under the preview's play round (drawn for the eye; the quiet Play is the control). */
-export const CUE_LINE = 'Tap to play';
+export const CUE_LINE = tr('Tap to play');
 /** Afterglow (AfterglowChallenge): the banner across the top of a card that carries a friend's challenge. */
-export const DARE_HEAD = 'A friend challenged you';
-export const dareLine = (target: number, title: string): string => `${targetLabel(target)} on ${title}.`;
+export const DARE_HEAD = tr('A friend challenged you');
+export const dareLine = (target: number, title: string): string => tr`${targetLabel(target)} on ${title}.`;
 /** Afterglow (AfterglowChallenge): after the game's name on the result of a run against a friend's challenge. */
-export const DARE_RESULT = 'a friend’s challenge';
+export const DARE_RESULT = tr('a friend’s challenge');
 
 const midRun = (mode: Mode, state: GameHostState) => mode === 'play' && (state === 'playing' || state === 'paused');
 
@@ -1363,12 +1363,12 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
         ) : null}
         {phase === 'loading' && !posterUrl && kind !== 'clip' && !creatorShown ? (
           <div className="card__cover" aria-hidden="true">
-            <p className="card__note">Loading the game</p>
+            <p className="card__note">{tr('Loading the game')}</p>
           </div>
         ) : null}
         {phase === 'error' ? (
           <div className="card__cover" role="alert">
-            <p className="card__note card__note--error">{error?.kind === 'ready-timeout' ? 'The game did not answer.' : 'The game could not load.'}</p>
+            <p className="card__note card__note--error">{error?.kind === 'ready-timeout' ? tr('The game did not answer.') : tr('The game could not load.')}</p>
           </div>
         ) : null}
         {phase === 'paused' ? (
@@ -1402,7 +1402,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
         <MadeByTitle entry={entry} />
       ) : null}
       {playing && score !== null ? (
-        <p className="tag card__score" data-testid="score" aria-label="Score">
+        <p className="tag card__score" data-testid="score" aria-label={tr('Score')}>
           {score}
         </p>
       ) : null}
@@ -1572,20 +1572,20 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
             // Stopped in place by Escape or the handle: the same run waits. Resume keeps the landing size; the
             // score so far is the screen's one figure (the result is not up).
             <div className="card__result diecut" role="status" data-testid="paused">
-              <h3 className="card__result-title">Paused</h3>
+              <h3 className="card__result-title">{tr('Paused')}</h3>
               <p className="card__result-line">
-                <strong className="card__figure">{score ?? 0}</strong> points so far
+                <strong className="card__figure">{score ?? 0}</strong> {tr('points so far')}
               </p>
               <div className="card__result-actions">
                 <button type="button" className="btn btn--primary card__play" onClick={resume}>
-                  Resume
+                  {tr('Resume')}
                 </button>
                 <button type="button" className="btn btn--ghost" onClick={play}>
-                  Play again
+                  {tr('Play again')}
                 </button>
                 {standalone ? null : (
                   <button type="button" className="btn btn--ghost" onClick={skip} aria-disabled={onNext ? undefined : true} aria-describedby={onNext ? undefined : soonId}>
-                    Next
+                    {tr('Next')}
                   </button>
                 )}
               </div>
@@ -1616,7 +1616,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
                 ) : null}
               </div>
               <p className="card__result-line">
-                <strong className="card__figure">{figureOf(result.score)}</strong> points in {result.seconds} s
+                <strong className="card__figure">{figureOf(result.score)}</strong> {tr('points in')} {result.seconds} s
               </p>
               {entry.remix?.line ? (
                 // Remix, rethought: the line the remix's maker wrote for the end of a run, in their name.
@@ -1654,11 +1654,11 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
                 {/* v2.0 step 10+: no Play again or Next on screen (a tap plays again, a swipe pages on); the keyboard's
                     and a screen reader's quiet pair, seen only when the keyboard focuses one. */}
                 <button type="button" className="btn btn--primary card__play card__quiet" onClick={play}>
-                  Play again
+                  {tr('Play again')}
                 </button>
                 {standalone ? null : (
                   <button type="button" className="btn btn--ghost card__quiet" onClick={onNext} aria-disabled={onNext ? undefined : true} aria-describedby={onNext ? undefined : soonId}>
-                    Next
+                    {tr('Next')}
                   </button>
                 )}
                 {offerContinue ? (
@@ -1679,7 +1679,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
             // v2.0 step 10+: no Play pill (a tap on the screen plays): the keyboard's and a screen reader's quiet Play,
             // the pill again only while the keyboard focuses it.
             <button type="button" className="btn btn--primary card__play card__quiet" onClick={play} disabled={phase === 'error'}>
-              Play
+              {tr('Play')}
             </button>
           )}
         </div>
@@ -1689,7 +1689,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
         {/* Step 24: the gentle sign-in prompt, on the card whose best or save offered it (the app decides when). */}
         {signInOffer && signInOffer.game === entry.id && active && !hidden ? <SignInPrompt onSignIn={signInOffer.onSignIn} onDismiss={signInOffer.onDismiss} /> : null}
         <p className="visually-hidden" id={soonId}>
-          Coming soon
+          {tr('Coming soon')}
         </p>
       </div>
       {composing && momentOffer && runClip && result && momentActions && momentAccount ? (

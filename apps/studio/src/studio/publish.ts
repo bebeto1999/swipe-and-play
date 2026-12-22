@@ -23,6 +23,8 @@
  * downloads wait for a published game inside Swipe & Play (`downloadsLocked`).
  */
 
+import { t as tr } from '@sap/shared/i18n';
+
 /** Swipe & Play's REVIEWS_PATH. */
 export const REVIEWS_PATH = '/api/reviews';
 /** Swipe & Play's REVIEW_REPLACES_FIELD: the form field naming the game an update replaces. */
@@ -46,17 +48,17 @@ export type ReviewReason = (typeof REVIEW_REASONS)[number];
 export interface ReviewRefusal { reason: ReviewReason; text?: string }
 
 /** Swipe & Play's NAME_POLICY (@sap/shared/names): the names part of the rules the creator ticks. */
-export const NAME_POLICY = 'How a game plays is free to borrow. Its name, characters, art, sounds and level layouts are not: give your game your own. Your lines may talk about other games; the names you give may not be theirs.';
+export const NAME_POLICY = tr('How a game plays is free to borrow. Its name, characters, art, sounds and level layouts are not: give your game your own. Your lines may talk about other games; the names you give may not be theirs.');
 
 /** The rules the creator ticks before Publish (sent as rules=yes). */
 export const PUBLISH_RULES: readonly string[] = [
   NAME_POLICY,
-  'Pictures, models and sounds you add are yours to share. A face photo is only ever your own.',
-  'No rude words, and no links, emails or asks to talk on another app, in the game or its scripts.',
-  'Every game is checked before anyone plays it. A refused game tells you why; fix it and send it again.',
+  tr('Pictures, models and sounds you add are yours to share. A face photo is only ever your own.'),
+  tr('No rude words, and no links, emails or asks to talk on another app, in the game or its scripts.'),
+  tr('Every game is checked before anyone plays it. A refused game tells you why; fix it and send it again.'),
 ];
 /** What a teen (13 to 15) reads before publishing; the camera is already shut for them. */
-export const TEEN_PICTURE_RULE = 'You are under 16, so pictures of real people are refused: use drawn art, the library, or the AI maker\'s pictures.';
+export const TEEN_PICTURE_RULE = tr('You are under 16, so pictures of real people are refused: use drawn art, the library, or the AI maker\'s pictures.');
 
 const isStatus = (v: unknown): v is ReviewStatus => typeof v === 'string' && (REVIEW_STATUSES as readonly string[]).includes(v);
 const isReason = (v: unknown): v is ReviewReason => typeof v === 'string' && (REVIEW_REASONS as readonly string[]).includes(v);
@@ -188,29 +190,29 @@ export const pending = (status: ReviewStatus): boolean => status === 'uploading'
 /** What the creator reads when an upload does not go. */
 export function sendWords(problem: SendProblem): string {
   switch (problem) {
-    case 'session': return 'Your sign-in has run out. Sign in again on Swipe & Play, then publish.';
-    case 'not-allowed': return 'This account cannot publish games. Publishing is for accounts of 13 and over: check your age on your Swipe & Play profile.';
-    case 'too-big': return 'The build is over 15 MB. Remove some files in Assets, then publish.';
-    case 'fields': case 'zip': return 'The build did not arrive whole. Send it again.';
-    case 'limit': return `That's all the games you can send for review today. New creators can send ${REVIEWS_PER_DAY_NEW} a day; ${NEW_CREATOR_DAYS} days after your first game goes live, you can send ${REVIEWS_PER_DAY}. Publish this one tomorrow.`;
-    case 'unavailable': return 'Publishing is not answering right now. Try again in a few minutes.';
-    case 'not-configured': return 'Publishing is not switched on here yet.';
-    case 'update-gone': return 'The game this would update is no longer on Swipe And Play. Press the button again to publish it as a new game.';
-    case 'update-held': return 'Your game is not in the feed right now, so it cannot be updated yet. Try again when it is back.';
-    case 'update-same': return 'This is a version your game had before. Change something in the game, then update it.';
-    case 'network': return 'Your game did not send. Check your connection and try again.';
-    default: return 'Your game did not send. Try again in a moment.';
+    case 'session': return tr('Your sign-in has run out. Sign in again on Swipe & Play, then publish.');
+    case 'not-allowed': return tr('This account cannot publish games. Publishing is for accounts of 13 and over: check your age on your Swipe & Play profile.');
+    case 'too-big': return tr('The build is over 15 MB. Remove some files in Assets, then publish.');
+    case 'fields': case 'zip': return tr('The build did not arrive whole. Send it again.');
+    case 'limit': return tr`That's all the games you can send for review today. New creators can send ${REVIEWS_PER_DAY_NEW} a day; ${NEW_CREATOR_DAYS} days after your first game goes live, you can send ${REVIEWS_PER_DAY}. Publish this one tomorrow.`;
+    case 'unavailable': return tr('Publishing is not answering right now. Try again in a few minutes.');
+    case 'not-configured': return tr('Publishing is not switched on here yet.');
+    case 'update-gone': return tr('The game this would update is no longer on Swipe And Play. Press the button again to publish it as a new game.');
+    case 'update-held': return tr('Your game is not in the feed right now, so it cannot be updated yet. Try again when it is back.');
+    case 'update-same': return tr('This is a version your game had before. Change something in the game, then update it.');
+    case 'network': return tr('Your game did not send. Check your connection and try again.');
+    default: return tr('Your game did not send. Try again in a moment.');
   }
 }
 
 /** A review's state in a few words (`update`: the build was sent to update a game already in the feed). */
 export function statusWords(status: ReviewStatus, update = false): string {
   switch (status) {
-    case 'uploading': case 'queued': return 'Waiting for review';
-    case 'reviewing': return 'Being reviewed';
-    case 'published': return update ? 'Updated' : 'Published';
-    case 'refused': return update ? 'Not updated' : 'Not published';
-    case 'error': return 'The review could not finish';
+    case 'uploading': case 'queued': return tr('Waiting for review');
+    case 'reviewing': return tr('Being reviewed');
+    case 'published': return update ? tr('Updated') : tr('Published');
+    case 'refused': return update ? tr('Not updated') : tr('Not published');
+    case 'error': return tr('The review could not finish');
   }
 }
 
@@ -218,23 +220,23 @@ export function statusWords(status: ReviewStatus, update = false): string {
 export function statusLine(status: ReviewStatus, update = false): string {
   switch (status) {
     case 'uploading': case 'queued': return update
-      ? 'Your update is in line. A review takes seconds, a bit longer with your own pictures. Until it passes, the feed keeps the version it has. You can leave this page.'
-      : 'Your game is in line. A review takes seconds, a bit longer with your own pictures. You can leave this page.';
-    case 'reviewing': return 'The words, names and pictures are being checked.';
+      ? tr('Your update is in line. A review takes seconds, a bit longer with your own pictures. Until it passes, the feed keeps the version it has. You can leave this page.')
+      : tr('Your game is in line. A review takes seconds, a bit longer with your own pictures. You can leave this page.');
+    case 'reviewing': return tr('The words, names and pictures are being checked.');
     case 'published': return update
-      ? 'The feed plays this version now. Your game kept its likes, comments and best scores.'
-      : 'It is in the feed now. Your games and where they stand are also under Create on Swipe & Play.';
+      ? tr('The feed plays this version now. Your game kept its likes, comments and best scores.')
+      : tr('It is in the feed now. Your games and where they stand are also under Create on Swipe & Play.');
     case 'refused': return update
-      ? 'Here is why. The feed keeps the version it has. Fix these, then update again.'
-      : 'Here is why. Fix these, then send it again.';
-    case 'error': return 'Nothing is wrong with your game. Send it again: it does not count as another review.';
+      ? tr('Here is why. The feed keeps the version it has. Fix these, then update again.')
+      : tr('Here is why. Fix these, then send it again.');
+    case 'error': return tr('Nothing is wrong with your game. Send it again: it does not count as another review.');
   }
 }
 
 /** The big button's words: a project with a game in the feed updates it. */
-export const publishButtonWords = (hasGame: boolean): string => (hasGame ? 'Update my game' : 'Publish to Swipe And Play');
+export const publishButtonWords = (hasGame: boolean): string => (hasGame ? tr('Update my game') : tr('Publish to Swipe And Play'));
 /** What the creator reads above the button when the project already has a game in the feed. */
-export const UPDATE_LINE = 'This replaces your game in the feed with this version. It keeps its likes, comments and best scores.';
+export const UPDATE_LINE = tr('This replaces your game in the feed with this version. It keeps its likes, comments and best scores.');
 
 /** The four things Publish needs, in the order the Export screen lists them. */
 export type PublishConditionId = 'account' | 'end' | 'listing' | 'rules';
@@ -254,10 +256,10 @@ export interface PublishCondition {
 export function publishConditions(input: { account: 'checking' | 'guest' | 'account'; ends: boolean; problems: readonly string[]; blocked: boolean; rulesOk: boolean }): PublishCondition[] {
   const listed = input.problems.length === 0 && !input.blocked;
   return [
-    { id: 'account', ok: input.account === 'account', text: input.account === 'account' ? 'Signed in to Swipe And Play' : input.account === 'checking' ? 'Checking your account…' : 'Sign in to your Swipe And Play account' },
-    { id: 'end', ok: input.ends, text: input.ends ? 'The game has an end' : 'Give the game an end: a way to win or lose that finishes the run' },
-    { id: 'listing', ok: listed, text: listed ? 'Title and kind of game are set' : input.problems[0] ?? 'Fix the check marked "Blocks the build" above' },
-    { id: 'rules', ok: input.rulesOk, text: input.rulesOk ? 'You agreed to the rules' : 'Tick the rules' },
+    { id: 'account', ok: input.account === 'account', text: input.account === 'account' ? tr('Signed in to Swipe And Play') : input.account === 'checking' ? tr('Checking your account…') : tr('Sign in to your Swipe And Play account') },
+    { id: 'end', ok: input.ends, text: input.ends ? tr('The game has an end') : tr('Give the game an end: a way to win or lose that finishes the run') },
+    { id: 'listing', ok: listed, text: listed ? tr('Title and kind of game are set') : input.problems[0] ?? tr('Fix the check marked "Blocks the build" above') },
+    { id: 'rules', ok: input.rulesOk, text: input.rulesOk ? tr('You agreed to the rules') : tr('Tick the rules') },
   ];
 }
 
@@ -270,23 +272,23 @@ export const conditionsMet = (conditions: readonly PublishCondition[]): boolean 
  * has a published game; the studio on its own (no accounts) downloads as before.
  */
 export const downloadsLocked = (accounts: boolean, published: boolean): boolean => accounts && !published;
-export const DOWNLOAD_LOCKED_LINE = 'Publish it on Swipe And Play first, then you can download it.';
+export const DOWNLOAD_LOCKED_LINE = tr('Publish it on Swipe And Play first, then you can download it.');
 
 /** Calm words for one refusal (never the filters' flags). */
 export function reasonWords(r: ReviewRefusal): string {
   const t = r.text;
   switch (r.reason) {
-    case 'build': return t ? `The build: ${t}` : 'The build is not one the studio made as it is. Publish it again from here.';
-    case 'title': return 'The title: change it. It may not use rude words or another game\'s name, and it is 1 to 60 characters.';
-    case 'words': return t ? `Words the feed does not allow, in ${t}. Change them.` : 'Words the feed does not allow. Change them.';
-    case 'name': return t ? `Another game's name, in ${t}. Give yours its own names.` : 'Another game\'s name. Give yours its own names.';
-    case 'picture': return t ? `A picture did not pass the check: ${t}. Replace it in Assets.` : 'A picture did not pass the check. Replace it in Assets.';
-    case 'face': return 'Face photos are for players 16 and over. Remove the face picture in Assets.';
-    case 'person': return t ? `A picture of a real person (${t}). Under 16, use drawn or library art instead.` : 'A picture of a real person. Under 16, use drawn or library art instead.';
-    case 'account': return 'This account may not publish right now.';
+    case 'build': return t ? tr`The build: ${t}` : tr('The build is not one the studio made as it is. Publish it again from here.');
+    case 'title': return tr('The title: change it. It may not use rude words or another game\'s name, and it is 1 to 60 characters.');
+    case 'words': return t ? tr`Words the feed does not allow, in ${t}. Change them.` : tr('Words the feed does not allow. Change them.');
+    case 'name': return t ? tr`Another game's name, in ${t}. Give yours its own names.` : tr('Another game\'s name. Give yours its own names.');
+    case 'picture': return t ? tr`A picture did not pass the check: ${t}. Replace it in Assets.` : tr('A picture did not pass the check. Replace it in Assets.');
+    case 'face': return tr('Face photos are for players 16 and over. Remove the face picture in Assets.');
+    case 'person': return t ? tr`A picture of a real person (${t}). Under 16, use drawn or library art instead.` : tr('A picture of a real person. Under 16, use drawn or library art instead.');
+    case 'account': return tr('This account may not publish right now.');
     // Remix (2026-12-16).
-    case 'voice': return t ? `A recorded sound did not pass the check: ${t}. Record it again in your own words, or take it off.` : 'A recorded sound did not pass the check. Record it again, or take it off.';
-    case 'remix': return t ?? 'A remix needs something of you: your face, your voice or your words.';
+    case 'voice': return t ? tr`A recorded sound did not pass the check: ${t}. Record it again in your own words, or take it off.` : tr('A recorded sound did not pass the check. Record it again, or take it off.');
+    case 'remix': return t ?? tr('A remix needs something of you: your face, your voice or your words.');
   }
 }
 

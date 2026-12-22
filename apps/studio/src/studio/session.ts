@@ -2,6 +2,7 @@
  * Remembers the last open game so a reload (or PWA relaunch) lands back in it: the unsaved draft
  * when there is one (store.ts keeps it in the draft slot, out of My projects), else the last saved game.
  */
+import { t } from '@sap/shared/i18n';
 import { effect } from '@preact/signals';
 import type { Project } from '@sap/mminer/core/schema';
 import { loadProject, getMeta, setMeta } from '@sap/mminer/storage/db';
@@ -33,7 +34,7 @@ export async function restoreLastProject(): Promise<void> {
     }
     // Only when the app opened on its default page: a link to My games stays on My games.
     if (back && route.value.screen === 'games' && !location.hash.replace(/^#\/?/, '')) go('scene');
-    if (draft?.project && project.peek()?.id === draft.project.id) showToast(`${draft.project.name} is not saved yet. Save it to keep it in My projects.`);
+    if (draft?.project && project.peek()?.id === draft.project.id) showToast(t`${draft.project.name} is not saved yet. Save it to keep it in My projects.`);
   } finally { restoring = false; }
 }
 

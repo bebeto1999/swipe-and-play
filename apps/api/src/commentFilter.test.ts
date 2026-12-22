@@ -24,6 +24,17 @@ describe('the comment filter: words and patterns (v1.1 step 6)', () => {
     }
   });
 
+  it('reads French too (2026-12-22): everyday words pass, insults and asks to talk elsewhere do not', () => {
+    for (const text of [
+      'Trop bien ce jeu !', 'J’adore, encore un niveau', 'Désolé, je suis en retard', '5 minutes de retard sur le boss', 'Le retard du saut est bizarre',
+      'La ferme la plus belle du jeu', 'Le boss va mourir', 'Il manque une vie, ça bite pas', 'Le chat et la chatte sont mignons', 'Le violet et la viole',
+      'C’est une salopette bleue', 'Il faut de la connaissance', 'La musique est unique', 'Le puits est profond', 'Je peux battre ton record',
+    ]) expect([text, flagsOf(text)]).toEqual([text, []]);
+    for (const text of ['putain de jeu', 'connard', 'Quel connasse', 'enculé', 'fils de pute', 'sale pédé', 'ta gueule', 'tu es con', 't’es con', 'gros con', 'm3rde', 'tue-toi', 'personne ne t’aime', 'you are a retard', 'negre'])
+      expect([text, flagsOf(text)]).toEqual([text, ['word']]);
+    for (const text of ['ajoute-moi', 'mon snap c’est leo', 'donne ton numéro', 'écris-moi en privé', 'c’est quoi ton insta']) expect([text, flagsOf(text)]).toEqual([text, ['handle']]);
+  });
+
   it('refuses profanity, slurs and sexual words, through leetspeak, repeats and spacing', () => {
     for (const text of ['what the fuck', 'fuuuuck this', 'f u c k this level', 'f.u.c.k', 'sh1t game', 'you are an a$$hole', 'such a b1tch', 'n1gga', 'faggot', 'send nudes', 'so s3xy', 'kys', 'go kill yourself', 'K Y S']) {
       expect(flagsOf(text), text).toContain('word');

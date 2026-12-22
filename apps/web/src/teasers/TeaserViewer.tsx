@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useCallback, useContext, useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { flag, HOUSE_NAME } from '@sap/shared';
@@ -36,31 +37,31 @@ import { firstUnseen, useStoryViewerOpen, type TeaserSeenStore } from './teaserS
  *   in its place); ··· with Report (the app's report sheet, `teaser:<id>`), or Delete for one's own.
  */
 export const TEASER_VIEW_COPY = {
-  label: (who: string) => `${who}’s stories`,
-  story: (who: string) => `${who}’s story`,
-  photo: (who: string) => `${who}’s photo`,
-  close: 'Close',
-  lost: 'This story could not load.',
-  rising: 'Rising',
-  suggested: 'Suggested',
-  swipe: 'Swipe up to play',
-  play: (title: string) => `Play ${title}`,
-  like: 'Like the game',
-  share: 'Share the game',
-  more: 'More',
-  report: 'Report',
-  remove: 'Delete',
-  removeAsk: 'Delete this story? It goes for everyone, now.',
-  removeYes: 'Delete',
-  removeNo: 'Keep',
-  removeFailed: 'It could not be deleted right now. Try again.',
-  newTeaser: 'New story',
-  sound: 'Sound',
-  segment: (n: number, of: number) => `Story ${n} of ${of}`,
+  label: (who: string) => t`${who}’s stories`,
+  story: (who: string) => t`${who}’s story`,
+  photo: (who: string) => t`${who}’s photo`,
+  close: t('Close'),
+  lost: t('This story could not load.'),
+  rising: t('Rising'),
+  suggested: t('Suggested'),
+  swipe: t('Swipe up to play'),
+  play: (title: string) => t`Play ${title}`,
+  like: t('Like the game'),
+  share: t('Share the game'),
+  more: t('More'),
+  report: t('Report'),
+  remove: t('Delete'),
+  removeAsk: t('Delete this story? It goes for everyone, now.'),
+  removeYes: t('Delete'),
+  removeNo: t('Keep'),
+  removeFailed: t('It could not be deleted right now. Try again.'),
+  newTeaser: t('New story'),
+  sound: t('Sound'),
+  segment: (n: number, of: number) => t`Story ${n} of ${of}`,
   age: (ms: number) => {
     const minutes = Math.max(0, Math.floor(ms / 60_000));
-    if (minutes < 1) return 'now';
-    if (minutes < 60) return `${minutes} m`;
+    if (minutes < 1) return t('now');
+    if (minutes < 60) return t`${minutes} m`;
     return `${Math.min(24, Math.floor(minutes / 60))} h`;
   },
 } as const;
@@ -375,7 +376,7 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
             crossOrigin={mediaCrossOrigin(videoUrl)}
             playsInline
             preload="auto"
-            aria-label={game ? `${who}: ${game.title}` : TEASER_VIEW_COPY.story(who)}
+            aria-label={game ? t`${who}: ${game.title}` : TEASER_VIEW_COPY.story(who)}
             data-testid="teaser-video"
             onEnded={next}
             onError={() => setStillFailed(teaser.id)}

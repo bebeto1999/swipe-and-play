@@ -1,3 +1,4 @@
+import { t as tr } from '@sap/shared/i18n';
 import type { ComponentChildren, JSX } from 'preact';
 import { Icon, type IconName } from './icons';
 import { go, route, TAB_SCREENS, type Screen } from '../router';
@@ -34,23 +35,23 @@ export function TopBar({ title, subtitle, left, right }: { title: string; subtit
   );
 }
 
-export function BackButton({ to = 'scene', label = 'Back' }: { to?: Screen; label?: string }) {
+export function BackButton({ to = 'scene', label = tr('Back') }: { to?: Screen; label?: string }) {
   return <IconButton icon="back" label={label} onClick={() => go(to)} />;
 }
 
 const TABS: Array<{ screen: Screen; label: string; icon: IconName }> = [
-  { screen: 'scene', label: 'Scene', icon: 'scene' },
-  { screen: 'objects', label: 'Objects', icon: 'objects' },
-  { screen: 'logic', label: 'Logic', icon: 'logic' },
-  { screen: 'assets', label: 'Assets', icon: 'assets' },
-  { screen: 'flow', label: 'Flow', icon: 'flow' },
+  { screen: 'scene', label: tr('Scene'), icon: 'scene' },
+  { screen: 'objects', label: tr('Objects'), icon: 'objects' },
+  { screen: 'logic', label: tr('Logic'), icon: 'logic' },
+  { screen: 'assets', label: tr('Assets'), icon: 'assets' },
+  { screen: 'flow', label: tr('Flow'), icon: 'flow' },
 ];
 
 export function TabBar() {
   const cur = route.value.screen;
   const active: Screen = TAB_SCREENS.includes(cur) ? cur : cur === 'inspect' || cur === 'describe' ? 'scene' : cur === 'rule' || cur === 'variables' || cur === 'code' ? 'logic' : cur === 'screen' ? 'flow' : 'scene';
   return (
-    <nav class="mm-tabbar" aria-label="Studio tabs">
+    <nav class="mm-tabbar" aria-label={tr('Studio tabs')}>
       {TABS.map((t) => { const I = Icon[t.icon]; return <a key={t.screen} class={`mm-tab${active === t.screen ? ' is-on' : ''}`} href={`#/${t.screen}`}><I size={22} />{t.label}</a>; })}
     </nav>
   );

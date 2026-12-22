@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import { AVATARS, HANDLE_MAX, HANDLE_PROBLEM_WORDS, defaultAvatar, handleProblem, normalizeHandle, type HandleProblem } from '@sap/shared';
 import type { SocialSource } from '../social/creators';
@@ -27,29 +28,29 @@ import { tidyBio, tidyProfileName } from '@sap/shared';
  * avatar (`profile/EditProfileFields.tsx`). Save writes the handle and avatar when they changed, then the name and bio through
  * the filter when they changed; a refusal keeps the sheet open on the field it names. The photo saves on its own button.
  */
-export const IDENTITY_TITLE = 'Pick your handle';
-export const IDENTITY_LINE = 'Your handle and avatar show on your games and your creator page.';
-export const HANDLE_LABEL = 'Handle';
-export const HANDLE_HINT = 'Lower-case letters, numbers and underscores.';
-export const AVATAR_LABEL = 'Avatar';
-export const IDENTITY_SAVE = 'Save';
-export const IDENTITY_SAVING = 'Saving';
-export const IDENTITY_LATER = 'Not now';
-export const IDENTITY_FAILED = 'Couldn’t save it. Check your connection and try again.';
-export const IDENTITY_ACCOUNT_ONLY = 'Handles are for signed-in players.';
+export const IDENTITY_TITLE = t('Pick your handle');
+export const IDENTITY_LINE = t('Your handle and avatar show on your games and your creator page.');
+export const HANDLE_LABEL = t('Handle');
+export const HANDLE_HINT = t('Lower-case letters, numbers and underscores.');
+export const AVATAR_LABEL = t('Avatar');
+export const IDENTITY_SAVE = t('Save');
+export const IDENTITY_SAVING = t('Saving');
+export const IDENTITY_LATER = t('Not now');
+export const IDENTITY_FAILED = t('Couldn’t save it. Check your connection and try again.');
+export const IDENTITY_ACCOUNT_ONLY = t('Handles are for signed-in players.');
 export const AVATAR_NAMES: Readonly<Record<string, string>> = {
-  star: 'Star',
-  bolt: 'Bolt',
-  heart: 'Heart',
-  moon: 'Moon',
-  drop: 'Drop',
-  leaf: 'Leaf',
-  note: 'Note',
-  flower: 'Flower',
-  wave: 'Wave',
-  diamond: 'Diamond',
-  cloud: 'Cloud',
-  smile: 'Smile',
+  star: t('Star'),
+  bolt: t('Bolt'),
+  heart: t('Heart'),
+  moon: t('Moon'),
+  drop: t('Drop'),
+  leaf: t('Leaf'),
+  note: t('Note'),
+  flower: t('Flower'),
+  wave: t('Wave'),
+  diamond: t('Diamond'),
+  cloud: t('Cloud'),
+  smile: t('Smile'),
 };
 
 /** An avatar's name for assistive tech ("Star, coral": the ground it is drawn on). */

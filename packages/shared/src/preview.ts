@@ -9,6 +9,8 @@
  * carry it): the Studio, the upload function and the assembler share it.
  */
 
+import { t as tr } from './i18n';
+
 /** The edit list's version; a server refuses any other. */
 export const PREVIEW_EDIT_VERSION = 1;
 
@@ -138,12 +140,12 @@ export interface PreviewTrack {
  * from anywhere), ours and free to use; mono MP3, 64 kb/s. No uploaded songs, ever (the owner's rule).
  */
 export const PREVIEW_MUSIC: readonly PreviewTrack[] = [
-  { id: 'upbeat', name: 'Upbeat', file: 'upbeat.mp3', durationMs: 30968, bpm: 124, loudnessLufs: -17.9, bytes: 248266, sha256: '2be0961b0c6726f1e56b4460c824370d6339e60e23d9d3c8a8c36d4f80c155a4' },
-  { id: 'chill', name: 'Chill', file: 'chill.mp3', durationMs: 22857, bpm: 84, loudnessLufs: -18.7, bytes: 183483, sha256: '894870c13153f83dd24a50adb7e4fcb00a15709215b621671ce7a0d55858a86f' },
-  { id: 'epic', name: 'Epic', file: 'epic.mp3', durationMs: 28800, bpm: 100, loudnessLufs: -18.6, bytes: 230921, sha256: '79bb400dff65a396eee13cc37577e49a5d6eeec436d30e563a043202db2a0ef5' },
-  { id: 'funky', name: 'Funky', file: 'funky.mp3', durationMs: 26667, bpm: 108, loudnessLufs: -16.5, bytes: 213994, sha256: '54dd0039f081b1d5646e7494c28dfb999a425ca14e0da7bb2af86f21c47a883c' },
-  { id: 'retro', name: 'Retro', file: 'retro.mp3', durationMs: 27429, bpm: 140, loudnessLufs: -16.4, bytes: 220054, sha256: 'acc695b209e1a14eb01df672ce13621e1a33240d6d35bbb9c36f5c0b6e5c332b' },
-  { id: 'calm', name: 'Calm', file: 'calm.mp3', durationMs: 26667, bpm: 72, loudnessLufs: -16.5, bytes: 213994, sha256: '9ab05b8c1a3ae123517ed1917a61eac6c0a0e98b88c87f08c1ba81b01dfb9151' },
+  { id: 'upbeat', name: tr('Upbeat'), file: 'upbeat.mp3', durationMs: 30968, bpm: 124, loudnessLufs: -17.9, bytes: 248266, sha256: '2be0961b0c6726f1e56b4460c824370d6339e60e23d9d3c8a8c36d4f80c155a4' },
+  { id: 'chill', name: tr('Chill'), file: 'chill.mp3', durationMs: 22857, bpm: 84, loudnessLufs: -18.7, bytes: 183483, sha256: '894870c13153f83dd24a50adb7e4fcb00a15709215b621671ce7a0d55858a86f' },
+  { id: 'epic', name: tr('Epic'), file: 'epic.mp3', durationMs: 28800, bpm: 100, loudnessLufs: -18.6, bytes: 230921, sha256: '79bb400dff65a396eee13cc37577e49a5d6eeec436d30e563a043202db2a0ef5' },
+  { id: 'funky', name: tr('Funky'), file: 'funky.mp3', durationMs: 26667, bpm: 108, loudnessLufs: -16.5, bytes: 213994, sha256: '54dd0039f081b1d5646e7494c28dfb999a425ca14e0da7bb2af86f21c47a883c' },
+  { id: 'retro', name: tr('Retro'), file: 'retro.mp3', durationMs: 27429, bpm: 140, loudnessLufs: -16.4, bytes: 220054, sha256: 'acc695b209e1a14eb01df672ce13621e1a33240d6d35bbb9c36f5c0b6e5c332b' },
+  { id: 'calm', name: tr('Calm'), file: 'calm.mp3', durationMs: 26667, bpm: 72, loudnessLufs: -16.5, bytes: 213994, sha256: '9ab05b8c1a3ae123517ed1917a61eac6c0a0e98b88c87f08c1ba81b01dfb9151' },
 ];
 
 export const previewTrack = (id: string | null | undefined): PreviewTrack | undefined => PREVIEW_MUSIC.find((t) => t.id === id);
@@ -404,17 +406,17 @@ export type PreviewRefusal = (typeof PREVIEW_REFUSALS)[number];
 export function previewRefusalText(reason: string | null | undefined): string {
   const why = (() => {
     switch (reason) {
-      case 'edit': return 'something in it was outside the limits.';
-      case 'media': return 'a recording could not be read, or the video came out too big.';
-      case 'picture': return 'something in it did not pass the picture check.';
-      case 'words': return 'something said in it did not pass the word check.';
-      case 'age': return 'faces and voices are for creators 16 and over.';
-      case 'game': return 'the game itself was not published.';
-      case 'time': return "we couldn't check it in time.";
-      default: return 'it could not be checked right now.';
+      case 'edit': return tr('something in it was outside the limits.');
+      case 'media': return tr('a recording could not be read, or the video came out too big.');
+      case 'picture': return tr('something in it did not pass the picture check.');
+      case 'words': return tr('something said in it did not pass the word check.');
+      case 'age': return tr('faces and voices are for creators 16 and over.');
+      case 'game': return tr('the game itself was not published.');
+      case 'time': return tr('we couldn\'t check it in time.');
+      default: return tr('it could not be checked right now.');
     }
   })();
-  return reason === 'game' ? `Your preview couldn't be used: ${why}` : `Your preview couldn't be used: ${why} Your game is live without it.`;
+  return reason === 'game' ? tr`Your preview couldn't be used: ${why}` : tr`Your preview couldn't be used: ${why} Your game is live without it.`;
 }
 
 /** A piece's container, read from its first bytes: WebM (EBML with the `webm` doc type), MP4 (`ftyp`), Ogg; else null. */

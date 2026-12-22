@@ -1,3 +1,4 @@
+import { t, tn } from '@sap/shared/i18n';
 import { useContext, useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { formatCount } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
@@ -26,19 +27,19 @@ import { MediaWatchContext } from './PostMedia';
  * and how long ago it went live.
  */
 export const MOMENT_POST_COPY = {
-  play: (title: string) => `Play ${title}`,
-  moreFor: (handle: string) => `More for ${handle}’s moment`,
-  report: 'Report',
-  remove: 'Delete',
-  removeAsk: 'Delete this moment? It can’t be undone.',
-  removeYes: 'Delete',
-  removeNo: 'Keep it',
-  removed: 'Your moment was deleted.',
-  removeFailed: 'It could not be deleted right now. Try again.',
-  like: 'Like',
-  likes: (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'like' : 'likes'}`,
-  video: (handle: string, title: string) => `${handle}’s run on ${title}`,
-  shareTitle: (handle: string, title: string) => `${handle} on ${title}`,
+  play: (title: string) => t`Play ${title}`,
+  moreFor: (handle: string) => t`More for ${handle}’s moment`,
+  report: t('Report'),
+  remove: t('Delete'),
+  removeAsk: t('Delete this moment? It can’t be undone.'),
+  removeYes: t('Delete'),
+  removeNo: t('Keep it'),
+  removed: t('Your moment was deleted.'),
+  removeFailed: t('It could not be deleted right now. Try again.'),
+  like: t('Like'),
+  likes: (n: number) => tn(n, '{n} like', '{n} likes'),
+  video: (handle: string, title: string) => t`${handle}’s run on ${title}`,
+  shareTitle: (handle: string, title: string) => t`${handle} on ${title}`,
 } as const;
 
 /** The watch's id for a moment (a game post's is its game id). */
@@ -296,7 +297,7 @@ export function MomentPost({ moment, entry, now, onPlay, moments: momentsProp, a
             </span>
           )}
         </button>
-        <button type="button" className="post__icon" aria-haspopup="dialog" aria-label={shownShares === null ? SHARE_COPY.button : `${SHARE_COPY.button}, ${shownShares.toLocaleString('en-US')} ${shownShares === 1 ? 'share' : 'shares'}`} data-action="share" onClick={openSheet}>
+        <button type="button" className="post__icon" aria-haspopup="dialog" aria-label={shownShares === null ? SHARE_COPY.button : `${SHARE_COPY.button}, ${tn(shownShares, '{n} share', '{n} shares')}`} data-action="share" onClick={openSheet}>
           <PlaneIcon />
           {shownShares === null ? null : (
             <span className="post__count" aria-hidden="true">

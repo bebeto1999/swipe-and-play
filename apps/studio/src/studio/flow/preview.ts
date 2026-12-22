@@ -2,6 +2,7 @@
  * Live preview of a screen in the Screen editor: the runtime's own OverlayLayer on a plain div,
  * with a host that reads the variables' default values and turns button taps into a toast.
  */
+import { t } from '@sap/shared/i18n';
 import type { Project, Screen, ScreenElement, UiTheme } from '@sap/mminer/core/schema';
 import { LOOKS } from '@sap/mminer/core/defaults';
 import { OverlayLayer, type OverlayHost } from '@sap/mminer/runtime/overlays';
@@ -16,7 +17,7 @@ export function mountPreview(container: HTMLElement, project: Project, screen: S
   const urls: string[] = [];
   const host: OverlayHost = {
     getVar: (name) => project.variables.find((v) => v.name === name)?.value,
-    runActions: () => showToast('Buttons work in the play test'),
+    runActions: () => showToast(t('Buttons work in the play test')),
     preview: true,
     assetUrl: async (id) => {
       const a = project.assets.find((x) => x.id === id);
@@ -41,21 +42,21 @@ export function themeSampleProject(ui: UiTheme | undefined, kind: ThemeSampleKin
   const el = (e: Omit<ScreenElement, 'id'>, i: number): ScreenElement => ({ id: `s${i}`, ...e });
   const sample: Array<Omit<ScreenElement, 'id'>> = kind === 'hud'
     ? [
-      { type: 'text', text: 'Level 3', anchor: 'top', align: 'left', size: 'small' },
+      { type: 'text', text: t('Level 3'), anchor: 'top', align: 'left', size: 'small' },
       { type: 'text', text: '1280', anchor: 'top', align: 'center', size: 'big' },
-      { type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost' },
+      { type: 'button', text: t('II'), anchor: 'top', align: 'right', style: 'ghost' },
       { type: 'bar', bind: 'hp', max: 100, anchor: 'center' },
-      { type: 'button', text: 'Play', anchor: 'bottom', size: 'big' },
+      { type: 'button', text: t('Play'), anchor: 'bottom', size: 'big' },
     ]
     : [
-      { type: 'text', text: 'Paused', anchor: 'center', size: 'big' },
-      { type: 'text', text: 'Best 2450', anchor: 'center', size: 'small' },
+      { type: 'text', text: t('Paused'), anchor: 'center', size: 'big' },
+      { type: 'text', text: t('Best 2450'), anchor: 'center', size: 'small' },
       { type: 'bar', bind: 'hp', max: 100, anchor: 'center' },
-      { type: 'button', text: 'Resume', anchor: 'center' },
-      { type: 'button', text: 'Menu', anchor: 'center', style: 'ghost' },
+      { type: 'button', text: t('Resume'), anchor: 'center' },
+      { type: 'button', text: t('Menu'), anchor: 'center', style: 'ghost' },
     ];
   const elements = sample.map(el);
-  const screen: Screen = { id: 'sample', name: 'Sample', kind: kind === 'hud' ? 'hud' : 'overlay', elements, background: kind === 'menu' ? 'rgba(20,22,27,0.7)' : undefined };
+  const screen: Screen = { id: 'sample', name: t('Sample'), kind: kind === 'hud' ? 'hud' : 'overlay', elements, background: kind === 'menu' ? 'rgba(20,22,27,0.7)' : undefined };
   const project = { screens: [screen], variables: [{ name: 'hp', type: 'number', value: 68, saved: false }], assets: [], settings: { ui } } as unknown as Project;
   return { project, screen };
 }

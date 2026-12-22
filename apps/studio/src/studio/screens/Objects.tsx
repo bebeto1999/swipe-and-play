@@ -4,6 +4,8 @@
  * removes it. The bottom sheet adds lights, cameras, effects, sounds, screens, markers and shapes;
  * characters and models come from the Assets screen.
  */
+import { t as tr, tn } from '@sap/shared/i18n';
+import { named } from '@/i18n/say';
 import { useState } from 'preact/hooks';
 import type { ObjectKind, PrimitiveShape, Scene, SceneObject, Vec3 } from '@sap/mminer/core/schema';
 import { newObject } from '@sap/mminer/core/defaults';
@@ -69,25 +71,25 @@ export function worldPosition(objects: SceneObject[], o: SceneObject): Vec3 {
 export function kindLabel(o: SceneObject, all: SceneObject[]): string {
   const nameOf = (id: string) => all.find((x) => x.id === id)?.name ?? id;
   switch (o.kind) {
-    case 'camera': return o.camera?.main ? (o.camera.follow ? `follows ${nameOf(o.camera.follow)}` : 'fixed angle') : 'camera';
-    case 'light': return o.light?.shadows ? 'shadows on' : o.light?.type === 'directional' ? 'sun' : `${o.light?.type ?? 'point'} light`;
-    case 'model': return 'model';
+    case 'camera': return o.camera?.main ? (o.camera.follow ? tr`follows ${nameOf(o.camera.follow)}` : tr('fixed angle')) : named('camera', 'kind');
+    case 'light': return o.light?.shadows ? tr('shadows on') : named(o.light?.type === 'directional' ? 'sun' : `${o.light?.type ?? 'point'} light`, 'kind');
+    case 'model': return named('model', 'kind');
     case 'primitive': {
       const body = o.physics?.body ?? 'none';
-      if (body === 'static') return 'collider';
-      if (body === 'dynamic') return 'physics';
-      if (body === 'trigger') return 'trigger';
-      if (body === 'kinematic') return 'moves';
-      return o.render?.primitive ?? 'shape';
+      if (body === 'static') return named('collider', 'kind');
+      if (body === 'dynamic') return named('physics', 'kind');
+      if (body === 'trigger') return named('trigger', 'kind');
+      if (body === 'kinematic') return named('moves', 'kind');
+      return named(o.render?.primitive ?? 'shape', 'kind');
     }
-    case 'character': return 'character';
-    case 'sprite': return o.physics?.body === 'dynamic' ? 'physics' : o.physics?.body === 'trigger' ? 'trigger' : 'sprite';
-    case 'text': return 'text';
-    case 'effect': return 'effect';
-    case 'group': return `group · ${descendants(all, o.id).size}`;
-    case 'screen': return 'screen';
-    case 'marker': return 'marker';
-    case 'sound': return 'sound';
+    case 'character': return named('character', 'kind');
+    case 'sprite': return named(o.physics?.body === 'dynamic' ? 'physics' : o.physics?.body === 'trigger' ? 'trigger' : 'sprite', 'kind');
+    case 'text': return named('text', 'kind');
+    case 'effect': return named('effect', 'kind');
+    case 'group': return tr`group · ${descendants(all, o.id).size}`;
+    case 'screen': return named('screen', 'kind');
+    case 'marker': return named('marker', 'kind');
+    case 'sound': return named('sound', 'kind');
     default: return o.kind;
   }
 }
@@ -101,27 +103,27 @@ export function uniqueName(s: Scene, base: string): string {
 }
 
 const TILES: Array<{ id: ObjectKind | 'more'; label: string; icon: IconName }> = [
-  { id: 'character', label: 'Character', icon: 'character' },
-  { id: 'model', label: 'Model', icon: 'model' },
-  { id: 'light', label: 'Light', icon: 'light' },
-  { id: 'camera', label: 'Camera', icon: 'camera' },
-  { id: 'effect', label: 'Effect', icon: 'effect' },
-  { id: 'sound', label: 'Sound', icon: 'sound' },
-  { id: 'screen', label: 'Screen', icon: 'screen' },
-  { id: 'marker', label: 'Marker', icon: 'marker' },
-  { id: 'more', label: 'More', icon: 'plus' },
+  { id: 'character', label: tr('Character'), icon: 'character' },
+  { id: 'model', label: tr('Model'), icon: 'model' },
+  { id: 'light', label: tr('Light'), icon: 'light' },
+  { id: 'camera', label: tr('Camera'), icon: 'camera' },
+  { id: 'effect', label: tr('Effect'), icon: 'effect' },
+  { id: 'sound', label: tr('Sound'), icon: 'sound' },
+  { id: 'screen', label: tr('Screen'), icon: 'screen' },
+  { id: 'marker', label: tr('Marker'), icon: 'marker' },
+  { id: 'more', label: tr('More'), icon: 'plus' },
 ];
 
 const MORE: Array<{ label: string; kind: ObjectKind; shape?: PrimitiveShape; icon: IconName; hint: string }> = [
-  { label: 'Box', kind: 'primitive', shape: 'box', icon: 'primitive', hint: 'a solid block' },
-  { label: 'Sphere', kind: 'primitive', shape: 'sphere', icon: 'primitive', hint: 'a ball' },
-  { label: 'Capsule', kind: 'primitive', shape: 'capsule', icon: 'primitive', hint: 'a pill shape' },
-  { label: 'Cylinder', kind: 'primitive', shape: 'cylinder', icon: 'primitive', hint: 'a can or a post' },
-  { label: 'Cone', kind: 'primitive', shape: 'cone', icon: 'primitive', hint: 'a point' },
-  { label: 'Plane', kind: 'primitive', shape: 'plane', icon: 'primitive', hint: 'a flat floor piece' },
-  { label: 'Sprite', kind: 'sprite', icon: 'sprite', hint: 'a flat image, 2D' },
-  { label: 'Text', kind: 'text', icon: 'text', hint: 'words in the world' },
-  { label: 'Group', kind: 'group', icon: 'group', hint: 'holds other objects' },
+  { label: tr('Box'), kind: 'primitive', shape: 'box', icon: 'primitive', hint: tr('a solid block') },
+  { label: tr('Sphere'), kind: 'primitive', shape: 'sphere', icon: 'primitive', hint: tr('a ball') },
+  { label: tr('Capsule'), kind: 'primitive', shape: 'capsule', icon: 'primitive', hint: tr('a pill shape') },
+  { label: tr('Cylinder'), kind: 'primitive', shape: 'cylinder', icon: 'primitive', hint: tr('a can or a post') },
+  { label: tr('Cone'), kind: 'primitive', shape: 'cone', icon: 'primitive', hint: tr('a point') },
+  { label: tr('Plane'), kind: 'primitive', shape: 'plane', icon: 'primitive', hint: tr('a flat floor piece') },
+  { label: tr('Sprite'), kind: 'sprite', icon: 'sprite', hint: tr('a flat image, 2D') },
+  { label: tr('Text'), kind: 'text', icon: 'text', hint: tr('words in the world') },
+  { label: tr('Group'), kind: 'group', icon: 'group', hint: tr('holds other objects') },
 ];
 
 /** A number box with a word label (Repeat sheet). */
@@ -178,7 +180,7 @@ export function ObjectsScreen() {
     if (kind === 'camera' && sel) { o.position = [pos[0], pos[1] + 4, pos[2] + 8]; }
     addObject(o);
     setMore(false);
-    showToast(`${name} added`);
+    showToast(tr`${name} added`);
     go('inspect', o.id);
   };
 
@@ -201,8 +203,8 @@ export function ObjectsScreen() {
       o.parent = parent;
       o.position = [w[0] - pw[0], w[1] - pw[1], w[2] - pw[2]];
     });
-    const name = all.find((x) => x.id === id)?.name ?? 'Object';
-    showToast(parent ? `${name} is now under ${all.find((x) => x.id === parent)?.name ?? 'it'}` : `${name} is at the top level`);
+    const name = all.find((x) => x.id === id)?.name ?? tr('Object');
+    showToast(parent ? tr`${name} is now under ${all.find((x) => x.id === parent)?.name ?? tr('it')}` : tr`${name} is at the top level`);
     setMoveFor(null);
   };
 
@@ -221,7 +223,7 @@ export function ObjectsScreen() {
     const copies = makeRepeats(all, repeating, { ...rep, rowAxis: mode2d ? 1 : 2 });
     update((d) => { currentScene(d).objects.push(...copies); });
     const n = copies.filter((c) => c.parent === repeating.parent).length;
-    showToast(`${n} ${n === 1 ? 'copy' : 'copies'} of ${repeating.name} added`);
+    showToast(`${tn(n, '{n} copy added', '{n} copies added')} (${repeating.name})`);
     setRepeatFor(null);
   };
 
@@ -231,19 +233,19 @@ export function ObjectsScreen() {
 
   return (
     <>
-      <TopBar title="Objects" subtitle={`${s.name} · ${all.length} object${all.length === 1 ? '' : 's'}`}
+      <TopBar title={tr('Objects')} subtitle={`${s.name} · ${tn(all.length, '{n} object', '{n} objects')}`}
         right={<>
-          <IconButton icon={search === null ? 'search' : 'close'} label={search === null ? 'Search objects' : 'Close search'} onClick={() => setSearch(search === null ? '' : null)} />
-          <IconButton icon="play" label="Play test" variant="surface" size={18} onClick={() => go('play')} />
+          <IconButton icon={search === null ? 'search' : 'close'} label={search === null ? tr('Search objects') : tr('Close search')} onClick={() => setSearch(search === null ? '' : null)} />
+          <IconButton icon="play" label={tr('Play test')} variant="surface" size={18} onClick={() => go('play')} />
         </>} />
       {search !== null ? (
         <div style={{ padding: '8px 16px 0', flex: 'none' }}>
-          <input autoFocus value={search} placeholder="Search by name, kind or tag" onInput={(e) => setSearch((e.currentTarget as HTMLInputElement).value)} style={{ width: '100%' }} />
+          <input autoFocus value={search} placeholder={tr('Search by name, kind or tag')} onInput={(e) => setSearch((e.currentTarget as HTMLInputElement).value)} style={{ width: '100%' }} />
         </div>
       ) : null}
       <div class="mm-body is-tight">
         {rows.length === 0 ? (
-          <Empty>{q ? `Nothing called "${search}" here.` : 'Nothing in this scene yet. Add something below.'}</Empty>
+          <Empty>{q ? tr`Nothing called "${search}" here.` : tr('Nothing in this scene yet. Add something below.')}</Empty>
         ) : rows.map(({ o, depth }) => {
           const on = selectedId.value === o.id;
           const label = kindLabel(o, all);
@@ -253,53 +255,53 @@ export function ObjectsScreen() {
                 <button onClick={() => open(o)} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, minHeight: 44, textAlign: 'left' }}>
                   <span class="mm-dot" style={{ background: KIND_COLOR[o.kind] ?? '#A6ACB8' }} />
                   <span class="name" style={{ fontWeight: on ? 600 : 400, opacity: o.visible ? 1 : 0.55 }}>{o.name}</span>
-                  <span class="kind">{o.visible ? label : `hidden · ${label}`}</span>
+                  <span class="kind">{o.visible ? label : tr`hidden · ${label}`}</span>
                   <span style={{ color: 'var(--dim)', display: 'inline-flex' }}><Icon.chevron size={16} /></span>
                 </button>
-                <IconButton icon="more" label={`More for ${o.name}`} size={16} onClick={() => { setMenuFor(menuFor === o.id ? null : o.id); setMoveFor(null); }} />
+                <IconButton icon="more" label={tr`More for ${o.name}`} size={16} onClick={() => { setMenuFor(menuFor === o.id ? null : o.id); setMoveFor(null); }} />
               </div>
               {menuFor === o.id ? (
                 <div class="mm-card mm-fade-in" style={{ margin: '2px 0 6px', marginLeft: 8 + depth * 20, gap: 2 }}>
-                  <button class="mm-list-row" onClick={() => { setMenuFor(null); setMoveFor(o.id); }}><Icon.group size={16} /><span class="name">Move under…</span><span class="kind">{o.parent ? `in ${all.find((x) => x.id === o.parent)?.name ?? ''}` : 'top level'}</span></button>
-                  <button class="mm-list-row" onClick={() => { setMenuFor(null); const c = duplicateObject(o.id); if (c) showToast(`${c.name} added`); }}><Icon.dup size={16} /><span class="name">Duplicate</span></button>
-                  <button class="mm-list-row" onClick={() => { setMenuFor(null); openRepeat(o); }}><Icon.dup size={16} /><span class="name">Repeat…</span><span class="kind">row or grid of copies</span></button>
-                  <button class="mm-list-row" onClick={() => { setMenuFor(null); updateObject(o.id, (x) => { x.visible = !x.visible; }); }}>{o.visible ? <Icon.eyeOff size={16} /> : <Icon.eye size={16} />}<span class="name">{o.visible ? 'Hide in play' : 'Show in play'}</span></button>
-                  <button class="mm-list-row" onClick={() => { setMenuFor(null); select(o.id); go('scene'); }}><Icon.scene size={16} /><span class="name">Show in the scene</span></button>
-                  <button class="mm-list-row" style={{ color: 'var(--red-text)' }} onClick={() => { setMenuFor(null); const n = descendants(all, o.id).size; if (confirm(n ? `Remove ${o.name} and the ${n} object${n === 1 ? '' : 's'} under it?` : `Remove ${o.name}?`)) { removeObject(o.id); showToast(`${o.name} removed`); } }}><Icon.trash size={16} /><span class="name">Remove</span></button>
+                  <button class="mm-list-row" onClick={() => { setMenuFor(null); setMoveFor(o.id); }}><Icon.group size={16} /><span class="name">{tr('Move under…')}</span><span class="kind">{o.parent ? tr`in ${all.find((x) => x.id === o.parent)?.name ?? ''}` : tr('top level')}</span></button>
+                  <button class="mm-list-row" onClick={() => { setMenuFor(null); const c = duplicateObject(o.id); if (c) showToast(tr`${c.name} added`); }}><Icon.dup size={16} /><span class="name">{tr('Duplicate')}</span></button>
+                  <button class="mm-list-row" onClick={() => { setMenuFor(null); openRepeat(o); }}><Icon.dup size={16} /><span class="name">{tr('Repeat…')}</span><span class="kind">{tr('row or grid of copies')}</span></button>
+                  <button class="mm-list-row" onClick={() => { setMenuFor(null); updateObject(o.id, (x) => { x.visible = !x.visible; }); }}>{o.visible ? <Icon.eyeOff size={16} /> : <Icon.eye size={16} />}<span class="name">{o.visible ? tr('Hide in play') : tr('Show in play')}</span></button>
+                  <button class="mm-list-row" onClick={() => { setMenuFor(null); select(o.id); go('scene'); }}><Icon.scene size={16} /><span class="name">{tr('Show in the scene')}</span></button>
+                  <button class="mm-list-row" style={{ color: 'var(--red-text)' }} onClick={() => { setMenuFor(null); const n = descendants(all, o.id).size; if (confirm(n ? tr`Remove ${o.name} and ${tn(n, 'the {n} object under it', 'the {n} objects under it')}?` : tr`Remove ${o.name}?`)) { removeObject(o.id); showToast(`${o.name} removed`); } }}><Icon.trash size={16} /><span class="name">{tr('Remove')}</span></button>
                 </div>
               ) : null}
             </div>
           );
         })}
-        <div class="mm-hint" style={{ padding: '6px 8px 0' }}>Tap … to move an object under another one, or into a group.</div>
+        <div class="mm-hint" style={{ padding: '6px 8px 0' }}>{tr('Tap … to move an object under another one, or into a group.')}</div>
       </div>
 
       {repeating ? (
         <Sheet>
           <div class="mm-row">
-            <div class="grow"><div class="mm-sheet-title">Repeat "{repeating.name}"</div><div class="mm-sheet-sub">Copies in a row or a grid, starting at the original. Undo removes them all.</div></div>
-            <Button variant="ghost" size="sm" onClick={() => setRepeatFor(null)}>Cancel</Button>
+            <div class="grow"><div class="mm-sheet-title">{tr`Repeat "${repeating.name}"`}</div><div class="mm-sheet-sub">{tr('Copies in a row or a grid, starting at the original. Undo removes them all.')}</div></div>
+            <Button variant="ghost" size="sm" onClick={() => setRepeatFor(null)}>{tr('Cancel')}</Button>
           </div>
           <div class="mm-grid-2" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
-            <RepeatField label="Across" step={1} value={rep.cols} onChange={(v) => setRep({ ...rep, cols: Math.max(1, Math.min(100, Math.round(v))) })} />
-            <RepeatField label="Rows" step={1} value={rep.rows} onChange={(v) => setRep({ ...rep, rows: Math.max(1, Math.min(100, Math.round(v))) })} />
-            <RepeatField label="Gap X" step={0.1} value={rep.dx} onChange={(v) => setRep({ ...rep, dx: v })} />
-            <RepeatField label={mode2d ? 'Gap Y' : 'Gap Z'} step={0.1} value={rep.dRow} onChange={(v) => setRep({ ...rep, dRow: v })} />
+            <RepeatField label={tr('Across')} step={1} value={rep.cols} onChange={(v) => setRep({ ...rep, cols: Math.max(1, Math.min(100, Math.round(v))) })} />
+            <RepeatField label={tr('Rows')} step={1} value={rep.rows} onChange={(v) => setRep({ ...rep, rows: Math.max(1, Math.min(100, Math.round(v))) })} />
+            <RepeatField label={tr('Gap X')} step={0.1} value={rep.dx} onChange={(v) => setRep({ ...rep, dx: v })} />
+            <RepeatField label={mode2d ? tr('Gap Y') : tr('Gap Z')} step={0.1} value={rep.dRow} onChange={(v) => setRep({ ...rep, dRow: v })} />
           </div>
-          <div class="mm-hint">Gaps are from one copy's middle to the next; use a minus number to go left{mode2d ? ' or down' : ' or forward'}.{descendants(all, repeating.id).size ? ' Objects under it are copied too.' : ''}</div>
-          <Button variant="primary" block disabled={repeatCount < 1} onClick={doRepeat}>{repeatCount < 1 ? 'Nothing to add' : `Add ${repeatCount} ${repeatCount === 1 ? 'copy' : 'copies'}`}</Button>
+          <div class="mm-hint">{mode2d ? tr('Gaps are from one copy\'s middle to the next; use a minus number to go left or down.') : tr('Gaps are from one copy\'s middle to the next; use a minus number to go left or forward.')}{descendants(all, repeating.id).size ? ` ${tr('Objects under it are copied too.')}` : ''}</div>
+          <Button variant="primary" block disabled={repeatCount < 1} onClick={doRepeat}>{repeatCount < 1 ? tr('Nothing to add') : tn(repeatCount, 'Add {n} copy', 'Add {n} copies')}</Button>
         </Sheet>
       ) : moving ? (
         <Sheet>
           <div class="mm-row">
-            <div class="grow"><div class="mm-sheet-title">Move "{moving.name}" under…</div><div class="mm-sheet-sub">It keeps its place in the world and follows what it is under.</div></div>
-            <Button variant="ghost" size="sm" onClick={() => setMoveFor(null)}>Cancel</Button>
+            <div class="grow"><div class="mm-sheet-title">{tr`Move "${moving.name}" under…`}</div><div class="mm-sheet-sub">{tr('It keeps its place in the world and follows what it is under.')}</div></div>
+            <Button variant="ghost" size="sm" onClick={() => setMoveFor(null)}>{tr('Cancel')}</Button>
           </div>
           <div style={{ maxHeight: '38vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <button class={`mm-list-row${moving.parent === null ? ' is-on' : ''}`} onClick={() => moveUnder(moving.id, null)}><span class="mm-dot" style={{ background: '#5A6070' }} /><span class="name">Top level</span><span class="kind">no parent</span></button>
+            <button class={`mm-list-row${moving.parent === null ? ' is-on' : ''}`} onClick={() => moveUnder(moving.id, null)}><span class="mm-dot" style={{ background: '#5A6070' }} /><span class="name">{tr('Top level')}</span><span class="kind">{tr('no parent')}</span></button>
             {candidates.map((c) => (
               <button key={c.id} class={`mm-list-row${moving.parent === c.id ? ' is-on' : ''}`} onClick={() => moveUnder(moving.id, c.id)}>
-                <span class="mm-dot" style={{ background: KIND_COLOR[c.kind] ?? '#A6ACB8' }} /><span class="name">{c.name}</span><span class="kind">{c.kind === 'group' ? kindLabel(c, all) : c.kind}</span>
+                <span class="mm-dot" style={{ background: KIND_COLOR[c.kind] ?? '#A6ACB8' }} /><span class="name">{c.name}</span><span class="kind">{c.kind === 'group' ? kindLabel(c, all) : named(c.kind, 'kind')}</span>
               </button>
             ))}
           </div>
@@ -307,8 +309,8 @@ export function ObjectsScreen() {
       ) : (
         <Sheet>
           <div class="mm-row">
-            <div class="mm-sheet-title grow">{more ? 'Shapes and more' : 'Add to the scene'}</div>
-            {more ? <Button variant="ghost" size="sm" onClick={() => setMore(false)}>Back</Button> : sel ? <span class="mm-hint">next to {sel.name}</span> : null}
+            <div class="mm-sheet-title grow">{more ? tr('Shapes and more') : tr('Add to the scene')}</div>
+            {more ? <Button variant="ghost" size="sm" onClick={() => setMore(false)}>{tr('Back')}</Button> : sel ? <span class="mm-hint">{tr`next to ${sel.name}`}</span> : null}
           </div>
           {more ? (
             <div class="mm-grid-3">

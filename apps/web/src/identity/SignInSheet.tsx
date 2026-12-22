@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import { CheckIcon } from '../feed/icons';
 import type { Accounts } from './account';
@@ -20,23 +21,23 @@ import { useAccount } from './useAccount';
  * cyan tick, the age question over three choice tiles, the coral Continue with Google, a quiet Not now, and the guest
  * and privacy lines muted at the foot.
  */
-export const SIGN_IN_TITLE = 'Keep your games';
-export const SIGN_IN_LEAD = 'An account keeps them on any device:';
+export const SIGN_IN_TITLE = t('Keep your games');
+export const SIGN_IN_LEAD = t('An account keeps them on any device:');
 /** What an account gives (the board's reason to sign in, stated once, never nagged). */
-export const SIGN_IN_GIVES = ['Your best scores and the games you played', 'The games you like and save', 'Your friend challenges'] as const;
-export const SIGN_IN_GUEST_NOTE = 'Until then you play as a guest. This device keeps a random guest id, never your name or email.';
+export const SIGN_IN_GIVES = [t('Your best scores and the games you played'), t('The games you like and save'), t('Your friend challenges')] as const;
+export const SIGN_IN_GUEST_NOTE = t('Until then you play as a guest. This device keeps a random guest id, never your name or email.');
 /** The age question (neutral: no answer is hinted at). */
-export const AGE_QUESTION = 'How old are you?';
-export const CONTINUE_WITH_GOOGLE = 'Continue with Google';
-export const OPENING_GOOGLE = 'Opening Google';
+export const AGE_QUESTION = t('How old are you?');
+export const CONTINUE_WITH_GOOGLE = t('Continue with Google');
+export const OPENING_GOOGLE = t('Opening Google');
 /** The way out (step 15's Back). */
-export const SIGN_IN_BACK = 'Not now';
-export const SIGN_IN_PRIVACY = 'Only your first name is kept, on this device, to say hi. Your email is never shown.';
-export const PICK_AGE_FIRST = 'Pick your age first.';
-export const UNDER_13_LINE = 'Accounts are for players 13 and over. Keep playing as a guest: your games and bests stay on this device.';
-export const KEEP_PLAYING = 'Keep playing';
-export const SIGN_IN_UNAVAILABLE = 'Signing in isn’t available here. You can keep playing as a guest.';
-export const SIGN_IN_FAILED = 'Couldn’t reach Google. Check your connection and try again.';
+export const SIGN_IN_BACK = t('Not now');
+export const SIGN_IN_PRIVACY = t('Only your first name is kept, on this device, to say hi. Your email is never shown.');
+export const PICK_AGE_FIRST = t('Pick your age first.');
+export const UNDER_13_LINE = t('Accounts are for players 13 and over. Keep playing as a guest: your games and bests stay on this device.');
+export const KEEP_PLAYING = t('Keep playing');
+export const SIGN_IN_UNAVAILABLE = t('Signing in isn’t available here. You can keep playing as a guest.');
+export const SIGN_IN_FAILED = t('Couldn’t reach Google. Check your connection and try again.');
 
 export interface SignInSheetProps {
   onClose: () => void;

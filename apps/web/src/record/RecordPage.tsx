@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useEffect, useState } from 'react';
 import { type GameSource } from '@sap/shared';
 import { loadCatalogIndex, sourceOf, type CatalogEntry } from '../catalog/catalog';
@@ -99,7 +100,7 @@ export function RecordPage({ id, games }: RecordPageProps) {
             log.events.push({ name, data, at: performance.now() });
           }}
           onError={(error) => {
-            log.errors.push(`${error.kind}: ${error.message}`);
+            log.errors.push(t`${error.kind}: ${error.message}`);
           }}
         />
       ) : null}

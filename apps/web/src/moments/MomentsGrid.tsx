@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { momentReportTarget } from '@sap/shared/moments';
@@ -16,11 +17,11 @@ import type { MomentView } from './momentSource';
  * reports leave at once too). A tap opens the moment in a sheet, drawn as Home's post (the video plays there with its
  * sound; Save data: the poster until tapped), with Play, Like, Share, and Delete on the player's own.
  */
-export const MOMENTS_TAB = 'Moments';
-export const MOMENTS_EMPTY_OWN = 'Share a great run and it shows here.';
-export const MOMENTS_EMPTY = 'No moments yet.';
-export const MOMENTS_LOADING = 'Finding moments…';
-export const MOMENTS_CLOSE = 'Close';
+export const MOMENTS_TAB = t('Moments');
+export const MOMENTS_EMPTY_OWN = t('Share a great run and it shows here.');
+export const MOMENTS_EMPTY = t('No moments yet.');
+export const MOMENTS_LOADING = t('Finding moments…');
+export const MOMENTS_CLOSE = t('Close');
 
 export interface MomentsGridProps {
   handle: string;

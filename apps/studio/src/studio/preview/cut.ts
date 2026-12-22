@@ -12,6 +12,7 @@
  * comes from the take's known length; the take's sound reaches the recording only while the page's AudioContext runs, and
  * a tab put in the background stops the canvas, so either one keeps the original instead.
  */
+import { t as tr } from '@sap/shared/i18n';
 import type { PreviewGame } from '@sap/shared/preview';
 
 /** How much of the take is kept on each side of the band (the server's trim lands inside it). */
@@ -82,7 +83,7 @@ export const browserCutter: Cutter = async (take, plan) => {
   try {
     await new Promise<void>((resolve, reject) => {
       video.onloadedmetadata = () => resolve();
-      video.onerror = () => reject(new Error('the take does not load'));
+      video.onerror = () => reject(new Error(tr('the take does not load')));
     });
     const width = video.videoWidth;
     const height = video.videoHeight;

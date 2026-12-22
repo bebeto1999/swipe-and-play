@@ -14,6 +14,7 @@
  * the tests share it.
  */
 
+import { t as tr, tn } from './i18n';
 import { HOUSE_HANDLE, HOUSE_NAME } from './creators';
 
 /** The three sounds a player can say. Jump replaces the game's own jump sound; the feed plays start and end itself. */
@@ -34,12 +35,12 @@ export const REMIX_LINE_MAX = 60;
  * the same way and never changes the game itself). `none` is the game as made.
  */
 export const REMIX_LOOKS = [
-  { id: 'none', label: 'As made', filter: '' },
-  { id: 'sunset', label: 'Sunset', filter: 'sepia(0.35) saturate(1.6) hue-rotate(-14deg) brightness(1.04)' },
-  { id: 'night', label: 'Night', filter: 'sepia(0.45) hue-rotate(185deg) saturate(1.3) brightness(0.78) contrast(1.12)' },
-  { id: 'candy', label: 'Candy', filter: 'saturate(1.9) hue-rotate(-28deg) brightness(1.06)' },
-  { id: 'retro', label: 'Retro', filter: 'sepia(0.7) contrast(1.08) brightness(0.98)' },
-  { id: 'mono', label: 'Mono', filter: 'grayscale(1) contrast(1.12)' },
+  { id: 'none', label: tr('As made'), filter: '' },
+  { id: 'sunset', label: tr('Sunset'), filter: 'sepia(0.35) saturate(1.6) hue-rotate(-14deg) brightness(1.04)' },
+  { id: 'night', label: tr('Night'), filter: 'sepia(0.45) hue-rotate(185deg) saturate(1.3) brightness(0.78) contrast(1.12)' },
+  { id: 'candy', label: tr('Candy'), filter: 'saturate(1.9) hue-rotate(-28deg) brightness(1.06)' },
+  { id: 'retro', label: tr('Retro'), filter: 'sepia(0.7) contrast(1.08) brightness(0.98)' },
+  { id: 'mono', label: tr('Mono'), filter: 'grayscale(1) contrast(1.12)' },
 ] as const;
 export type RemixLook = (typeof REMIX_LOOKS)[number]['id'];
 export const isRemixLook = (v: unknown): v is RemixLook => typeof v === 'string' && REMIX_LOOKS.some((l) => l.id === v);
@@ -102,7 +103,7 @@ export const remixVoiceCount = (r: Pick<RemixListing, 'sounds'> | null | undefin
 export function remixTitle(original: string, handle: string | null | undefined): string {
   const who = handle ? ` with @${handle}` : ' remix';
   const room = 60 - who.length;
-  const t = original.trim() || 'Game';
+  const t = original.trim() || tr('Game');
   return `${t.length > room ? `${t.slice(0, Math.max(1, room - 1)).trimEnd()}…` : t}${who}`;
 }
 
@@ -118,12 +119,12 @@ export interface RemixCredit {
   /** The original game, when it is still in the feed. */
   root: { id: string; title: string; handle: string | null; creator: string } | null;
 }
-export const REMIX_GONE = 'Remix of a game no longer on Swipe And Play';
+export const REMIX_GONE = tr('Remix of a game no longer on Swipe And Play');
 export function remixCreditWords(c: RemixCredit): string {
   if (!c.root) return REMIX_GONE;
   // The house's games are credited by its name, as everywhere else ("Made by Swipe And Play").
   const by = c.root.handle === HOUSE_HANDLE ? HOUSE_NAME : c.root.handle ? `@${c.root.handle}` : c.root.creator;
-  return `Remix of ${c.root.title} by ${by}`;
+  return tr`Remix of ${c.root.title} by ${by}`;
 }
 
 /** The game row's `remix` (jsonb), as the review writes it: the listing's additions with their build paths. */
@@ -144,17 +145,17 @@ export function parseRemixRow(v: unknown): RemixRow | null {
 
 /** Words the studio and the app share. */
 export const REMIX_WORDS = {
-  button: 'Remix',
-  endButton: 'Remix this game',
-  endLine: (handle: string | null) => `Put your face and your voice in it.${handle ? ` @${handle} stays credited.` : ''}`,
-  tip: (handle: string | null) => `Put your face and your voice in this game.${handle ? ` @${handle} gets the credit.` : ''}`,
-  count: (n: number) => (n === 1 ? '1 remix' : `${n} remixes`),
-  wallTitle: (n: number, title: string) => (n === 1 ? `1 person put themselves in ${title}` : `${n} people put themselves in ${title}`),
-  wallEmpty: (title: string) => `Nobody has put themselves in ${title} yet. Be the first.`,
-  putYourself: 'Put yourself in it',
-  voiceBy: (handle: string) => `Voice: @${handle}`,
-  activity: (title: string) => `remixed your game ${title}.`,
-  createTitle: 'Remix a game you liked',
-  createLine: 'Put your face, your voice and your words in a game you enjoyed. Its maker stays credited.',
-  signIn: 'Sign in to remix games',
+  button: tr('Remix'),
+  endButton: tr('Remix this game'),
+  endLine: (handle: string | null) => (handle ? tr`Put your face and your voice in it. @${handle} stays credited.` : tr('Put your face and your voice in it.')),
+  tip: (handle: string | null) => (handle ? tr`Put your face and your voice in this game. @${handle} gets the credit.` : tr('Put your face and your voice in this game.')),
+  count: (n: number) => tn(n, '1 remix', '{n} remixes'),
+  wallTitle: (n: number, title: string) => tn(n, '1 person put themselves in {0}', '{n} people put themselves in {0}').replace('{0}', title),
+  wallEmpty: (title: string) => tr`Nobody has put themselves in ${title} yet. Be the first.`,
+  putYourself: tr('Put yourself in it'),
+  voiceBy: (handle: string) => tr`Voice: @${handle}`,
+  activity: (title: string) => tr`remixed your game ${title}.`,
+  createTitle: tr('Remix a game you liked'),
+  createLine: tr('Put your face, your voice and your words in a game you enjoyed. Its maker stays credited.'),
+  signIn: tr('Sign in to remix games'),
 } as const;

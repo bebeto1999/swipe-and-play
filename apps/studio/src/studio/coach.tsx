@@ -7,6 +7,7 @@
  * 'described' when a behaviour is kept, 'rule' when a rule is added, 'played' when a play test loads.
  * Progress is kept per project in meta 'coach' as { [projectId]: { step, done, got } }.
  */
+import { t as tr } from '@sap/shared/i18n';
 import { useEffect } from 'preact/hooks';
 import { signal } from '@preact/signals';
 import type { SceneObject } from '@sap/mminer/core/schema';
@@ -52,22 +53,22 @@ function heroObject(): SceneObject | null {
 export const COACH_STEPS: Step[] = [
   {
     event: 'moved',
-    get text() { const o = heroObject(); return `Tap ${o && o.name.toLowerCase() !== 'player' ? o.name : 'the Player'} in the scene and drag it`; },
+    get text() { const o = heroObject(); return tr`Tap ${o && o.name.toLowerCase() !== 'player' ? o.name : tr('the Player')} in the scene and drag it`; },
     show: () => { const o = heroObject(); if (o) select(o.id); go('scene'); },
   },
   {
     event: 'described',
-    text: 'Describe a behaviour in words',
+    text: tr('Describe a behaviour in words'),
     show: () => { const o = heroObject(); if (o) { select(o.id); go('describe', o.id, 'new'); } else go('scene'); },
   },
   {
     event: 'rule',
-    text: 'Add a rule, step by step or from a sentence',
+    text: tr('Add a rule, step by step or from a sentence'),
     show: () => go('logic', 'sentence'),
   },
   {
     event: 'played',
-    text: 'Play it',
+    text: tr('Play it'),
     show: () => go('play'),
   },
 ];
@@ -150,45 +151,45 @@ export function Coach() {
       <div class="mm-coach mm-fade-in" style={style} role="status">
         <div class="mm-row">
           <span style={{ color: 'var(--accent)', display: 'inline-flex' }}><Icon.sparkle size={18} /></span>
-          <div class="grow" style={{ fontWeight: 600 }}>Nice: your first game is yours.</div>
+          <div class="grow" style={{ fontWeight: 600 }}>{tr('Nice: your first game is yours.')}</div>
         </div>
-        <div class="mm-muted" style={{ fontSize: 12 }}>Export it as HTML whenever you like. It runs on any phone, offline, from one file.</div>
+        <div class="mm-muted" style={{ fontSize: 12 }}>{tr('Export it as HTML whenever you like. It runs on any phone, offline, from one file.')}</div>
         <div class="mm-row">
-          <Button variant="primary" size="sm" icon="export" onClick={() => { finish(p.id, entry); go('export'); }}>Export</Button>
-          <Button variant="ghost" size="sm" onClick={() => finish(p.id, entry)}>Close</Button>
+          <Button variant="primary" size="sm" icon="export" onClick={() => { finish(p.id, entry); go('export'); }}>{tr('Export')}</Button>
+          <Button variant="ghost" size="sm" onClick={() => finish(p.id, entry)}>{tr('Close')}</Button>
         </div>
       </div>
     );
   }
 
   const step = COACH_STEPS[stepIndex];
-  const label = `${stepIndex + 1} of ${total} · ${step.text}`;
+  const label = tr`${stepIndex + 1} of ${total} · ${step.text}`;
 
   if (!onTab || collapsed.value) {
     return (
       <div class="mm-coach mm-fade-in" style={{ ...style, flexDirection: 'row', alignItems: 'center', padding: '8px 12px' }} role="status">
         <span style={{ color: 'var(--accent)', display: 'inline-flex', flex: 'none' }}><Icon.sparkle size={16} /></span>
         <div class="grow" style={{ minWidth: 0, fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</div>
-        <Button variant="primary" size="xs" onClick={step.show}>Show me</Button>
-        {onTab ? <Button variant="ghost" size="xs" onClick={() => { collapsed.value = false; }}>More</Button> : null}
+        <Button variant="primary" size="xs" onClick={step.show}>{tr('Show me')}</Button>
+        {onTab ? <Button variant="ghost" size="xs" onClick={() => { collapsed.value = false; }}>{tr('More')}</Button> : null}
       </div>
     );
   }
 
   return (
-    <div class="mm-coach mm-fade-in" style={style} role="status" aria-label="Your first game guide">
+    <div class="mm-coach mm-fade-in" style={style} role="status" aria-label={tr('Your first game guide')}>
       <div class="mm-row">
         <span style={{ color: 'var(--accent)', display: 'inline-flex', flex: 'none' }}><Icon.sparkle size={18} /></span>
-        <div class="grow" style={{ fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 14 }}>Your first game in four moves</div>
-        <Button variant="ghost" size="xs" onClick={() => finish(p.id, entry)}>Skip the guide</Button>
+        <div class="grow" style={{ fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 14 }}>{tr('Your first game in four moves')}</div>
+        <Button variant="ghost" size="xs" onClick={() => finish(p.id, entry)}>{tr('Skip the guide')}</Button>
       </div>
-      <div class="mm-progress" aria-label={`${stepIndex} of ${total} done`}><i style={{ width: pct }} /></div>
+      <div class="mm-progress" aria-label={tr`${stepIndex} of ${total} done`}><i style={{ width: pct }} /></div>
       <div style={{ fontSize: 13, fontWeight: 600 }}>{label}</div>
       <div class="mm-row">
-        <Button variant="primary" size="sm" onClick={step.show}>Show me</Button>
-        <Button variant="ghost" size="sm" onClick={() => coachEvent(step.event)} title="Mark this move as done">Done</Button>
+        <Button variant="primary" size="sm" onClick={step.show}>{tr('Show me')}</Button>
+        <Button variant="ghost" size="sm" onClick={() => coachEvent(step.event)} title={tr('Mark this move as done')}>{tr('Done')}</Button>
         <span class="grow" />
-        <Button variant="ghost" size="xs" onClick={() => { collapsed.value = true; }}>Hide</Button>
+        <Button variant="ghost" size="xs" onClick={() => { collapsed.value = true; }}>{tr('Hide')}</Button>
       </div>
     </div>
   );

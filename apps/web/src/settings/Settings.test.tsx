@@ -23,6 +23,21 @@ function mount(extra: Partial<Parameters<typeof Settings>[0]> = {}) {
 }
 
 describe('Settings (step 32)', () => {
+  it('2026-12-22: the language first: Auto, English, Français; a pick is handed on once, the search finds it', () => {
+    const onLanguage = vi.fn();
+    mount({ language: 'auto', onLanguage });
+    const row = screen.getByTestId('settings-language');
+    expect(within(row).getAllByRole('button').map((b) => [b.textContent, b.getAttribute('aria-pressed')])).toEqual([['Auto', 'true'], ['English', 'false'], ['Français', 'false']]);
+    fireEvent.click(screen.getByTestId('language-auto'));
+    expect(onLanguage, 'the one already picked').not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('language-fr'));
+    expect(onLanguage.mock.calls).toEqual([['fr']]);
+    expect(screen.getByTestId('language-fr').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.change(screen.getByTestId('settings-search'), { target: { value: 'français' } });
+    expect(screen.getByTestId('settings-language')).toBeDefined();
+    expect(screen.queryByTestId('setting-sound')).toBeNull();
+  });
+
   it('is asked for by ?settings=1', () => {
     expect(settingsWanted('?settings=1')).toBe(true);
     expect(settingsWanted('?profile=1')).toBe(false);
@@ -50,7 +65,8 @@ describe('Settings (step 32)', () => {
     expect(screen.queryByText(STUDIO_TIER_LINE)).toBeNull();
     expect(screen.queryByText(STUDIO_TIER_NOTE)).toBeNull();
     expect(screen.queryByRole('switch', { name: 'Open my games in Studio' })).toBeNull();
-    expect(screen.getAllByRole('heading', { level: 3 })[0]?.textContent).toBe('Playing');
+    expect(screen.getAllByRole('heading', { level: 3 })[0]?.textContent, '2026-12-22: the language comes first').toBe('Language');
+    expect(screen.getAllByRole('heading', { level: 3 })[1]?.textContent).toBe('Playing');
     // The kept settings are untouched, for the new studio.
     expect(settings.get()).toMatchObject({ openInStudio: false });
   });

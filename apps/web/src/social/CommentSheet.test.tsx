@@ -256,7 +256,7 @@ describe('CommentSheet like Instagram (2026-12-09)', () => {
     const loved = within(rows[1]!).getAllByTestId('comment-like')[0]!;
     expect(loved.getAttribute('aria-pressed')).toBe('true');
     expect(within(loved).getByTestId('comment-likes').textContent).toBe('1.2K');
-    expect(loved.getAttribute('aria-label')).toBe('Like @lena_k’s comment, 1200 likes');
+    expect(loved.getAttribute('aria-label')).toBe('Like @lena_k’s comment, 1,200 likes');
     const quiet = within(rows[2]!).getByTestId('comment-like');
     expect(within(quiet).queryByTestId('comment-likes')).toBeNull();
     await act(async () => quiet.click());

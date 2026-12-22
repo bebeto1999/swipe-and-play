@@ -18,6 +18,8 @@
  * review) sends the game's id with the build, and the build that passes replaces that game's version: same card, likes,
  * comments and best scores. The panel says so before the creator presses the button.
  */
+import { t as tr } from '@sap/shared/i18n';
+import { said } from '@/i18n/say';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Project } from '@sap/mminer/core/schema';
 import { estimateFeedBytes, readiness, type Readiness } from '@sap/mminer/export/readiness';
@@ -169,7 +171,7 @@ export function usePublish(p: Project | null, problems: FeedCheck[], blocked: bo
   const conditions = publishConditions({
     account: !acct ? 'checking' : acct.kind === 'account' ? 'account' : 'guest',
     ends,
-    problems: problems.map((c) => c.text),
+    problems: problems.map((c) => said(c.text)),
     blocked,
     rulesOk,
   });
@@ -190,7 +192,7 @@ export function usePublish(p: Project | null, problems: FeedCheck[], blocked: bo
       // The same project always packs to the same zip, so sending it again finds its review.
       const built = await buildSapPackage(p, { sharedRuntime: true });
       const bad = built.checks.find((c) => c.level === 'error');
-      if (bad) { showToast(bad.text, true); return; }
+      if (bad) { showToast(said(bad.text), true); return; }
       // Game updates: a project with a game in the feed updates it; Swipe & Play never makes a second one by surprise.
       const replaces = projectGame(p.id);
       const r = await sendForReview(built.zip, token, { filename: built.filename, replaces });
@@ -213,7 +215,7 @@ export function usePublish(p: Project | null, problems: FeedCheck[], blocked: bo
         if (alive.current && sent === 'failed') setPreviewNote(PREVIEW_NOT_SENT);
         if (alive.current && sent === 'sent') setPreview({ status: 'queued', reason: null });
       }
-      showToast(r.review.reused ? 'You sent this exact version before: here is where it stands.' : replaces ? `Your update of ${p.name} is in line for review.` : `${p.name} is in line for review.`);
+      showToast(r.review.reused ? tr('You sent this exact version before: here is where it stands.') : replaces ? tr`Your update of ${p.name} is in line for review.` : tr`${p.name} is in line for review.`);
       // A review already decided (the same version sent again) is read once: its game and its reasons.
       if (!pending(r.review.status)) {
         const listed = await listReviews(token);
@@ -221,7 +223,7 @@ export function usePublish(p: Project | null, problems: FeedCheck[], blocked: bo
         if (alive.current && mine) takeReview(mine);
       }
     } catch (e) {
-      if (alive.current) setSendError(`The build failed: ${(e as Error).message}`);
+      if (alive.current) setSendError(tr`The build failed: ${(e as Error).message}`);
     } finally {
       if (alive.current) setSending(false);
     }
@@ -237,15 +239,15 @@ export function usePublish(p: Project | null, problems: FeedCheck[], blocked: bo
 /** The part in Export's Swipe & Play card: sign in, the rules, what the listing needs, the advice, where the review stands. */
 export function PublishPanel({ pub }: { pub: Publishing }) {
   const { acct, review, preview } = pub;
-  if (!acct) return <div class="mm-hint" data-testid="publish-checking">Checking your account…</div>;
+  if (!acct) return <div class="mm-hint" data-testid="publish-checking">{tr('Checking your account…')}</div>;
 
   if (acct.kind !== 'account') {
     return (
       <div class="mm-card is-warn" style={{ gap: 8, padding: '10px 12px', borderRadius: 12 }} data-testid="publish-guest">
-        <span style={{ lineHeight: 1.4 }}><b>Sign in to publish.</b> <span class="mm-muted">Games in the feed come from Swipe & Play accounts. Your game stays here while you sign in.</span></span>
+        <span style={{ lineHeight: 1.4 }}><b>{tr('Sign in to publish.')}</b> <span class="mm-muted">{tr('Games in the feed come from Swipe & Play accounts. Your game stays here while you sign in.')}</span></span>
         <div class="mm-row" style={{ gap: 8 }}>
-          <a class="mm-btn is-primary" href={SIGN_IN_URL} style={{ flex: 1, justifyContent: 'center' }}>Sign in</a>
-          <Button variant="ghost" onClick={pub.checkAccount}>I signed in</Button>
+          <a class="mm-btn is-primary" href={SIGN_IN_URL} style={{ flex: 1, justifyContent: 'center' }}>{tr('Sign in')}</a>
+          <Button variant="ghost" onClick={pub.checkAccount}>{tr('I signed in')}</Button>
         </div>
       </div>
     );
@@ -257,18 +259,18 @@ export function PublishPanel({ pub }: { pub: Publishing }) {
   const needsEnd = pub.conditions.some((c) => c.id === 'end' && !c.ok);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="publish">
-      <span style={{ fontWeight: 600, marginTop: 4 }}>{pub.game ? 'Update your game in the feed' : 'Publish to the feed'}</span>
+      <span style={{ fontWeight: 600, marginTop: 4 }}>{pub.game ? tr('Update your game in the feed') : tr('Publish to the feed')}</span>
       {pub.game ? <div class="mm-card is-accent" style={{ padding: '8px 10px', borderRadius: 10, lineHeight: 1.4 }} data-testid="publish-update">{UPDATE_LINE}</div> : null}
       {acct.band === 'teen' ? <div class="mm-card is-warn" style={{ padding: '8px 10px', borderRadius: 10, lineHeight: 1.4 }} data-testid="publish-teen">{TEEN_PICTURE_RULE}</div> : null}
       <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, lineHeight: 1.4, color: 'var(--muted)' }}>
         {PUBLISH_RULES.map((rule) => <li key={rule}>{rule}</li>)}
       </ul>
       <label class="mm-toggle" style={{ border: 0, background: 'transparent', padding: 0, minHeight: 32 }}>
-        <span>I made this game and it follows these rules</span>
+        <span>{tr('I made this game and it follows these rules')}</span>
         <input type="checkbox" checked={pub.rulesOk} onChange={(e) => pub.setRulesOk((e.currentTarget as HTMLInputElement).checked)} data-testid="publish-rules" />
       </label>
       {pub.problems.map((c, i) => (
-        <div key={i} class="mm-card is-bad" style={{ padding: '8px 10px', borderRadius: 10, lineHeight: 1.4 }}><b style={{ color: 'var(--red-text)' }}>Before publishing</b> <span class="mm-muted">{c.text}</span></div>
+        <div key={i} class="mm-card is-bad" style={{ padding: '8px 10px', borderRadius: 10, lineHeight: 1.4 }}><b style={{ color: 'var(--red-text)' }}>{tr('Before publishing')}</b> <span class="mm-muted">{said(c.text)}</span></div>
       ))}
       {pub.ready ? <ReadinessCard r={pub.ready} needsEnd={needsEnd} /> : null}
       {pub.previewNote ? <div class="mm-card is-warn" style={{ padding: '8px 10px', borderRadius: 10, lineHeight: 1.4 }} role="status" data-testid="publish-preview-note">{pub.previewNote}</div> : null}
@@ -282,14 +284,14 @@ export function PublishPanel({ pub }: { pub: Publishing }) {
             </ul>
           ) : null}
           {play ? (
-            <a class="mm-btn is-primary" href={play} style={{ justifyContent: 'center' }} data-testid="publish-play">Play it in the feed</a>
+            <a class="mm-btn is-primary" href={play} style={{ justifyContent: 'center' }} data-testid="publish-play">{tr('Play it in the feed')}</a>
           ) : null}
-          {review.status === 'error' ? <Button variant="accent" disabled={!pub.canSend} onClick={() => void pub.publish()} title={pub.canSend ? undefined : pub.conditions.find((c) => !c.ok)?.text}>Send again</Button> : null}
+          {review.status === 'error' ? <Button variant="accent" disabled={!pub.canSend} onClick={() => void pub.publish()} title={pub.canSend ? undefined : pub.conditions.find((c) => !c.ok)?.text}>{tr('Send again')}</Button> : null}
         </div>
       ) : null}
       {review && preview ? (
         <div class={`mm-card is-${previewLine(preview).tone}`} style={{ padding: '8px 10px', borderRadius: 10, lineHeight: 1.4 }} role="status" data-testid="publish-preview" data-status={preview.status}>
-          <b>Preview</b> <span class="mm-muted">{previewLine(preview).text}</span>
+          <b>{tr('Preview')}</b> <span class="mm-muted">{previewLine(preview).text}</span>
         </div>
       ) : null}
     </div>
@@ -308,30 +310,30 @@ export function PublishBar({ pub, onShow }: { pub: Publishing; onShow?: (id: Pub
   const missing = pub.conditions.find((c) => !c.ok);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-testid="publish-bar">
-      <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 3, fontSize: 12, lineHeight: 1.35 }} aria-label="Needed to publish" data-testid="publish-conditions">
+      <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 3, fontSize: 12, lineHeight: 1.35 }} aria-label={tr('Needed to publish')} data-testid="publish-conditions">
         {pub.conditions.map((c) => (
           <li key={c.id} data-condition={c.id} data-ok={String(c.ok)} style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
             <span aria-hidden="true" style={{ flex: 'none', width: 14, fontWeight: 700, color: c.ok ? 'var(--green-text)' : 'var(--red-text)' }}>{c.ok ? '✓' : '○'}</span>
             <span style={{ flex: 1, minWidth: 0, ...(c.ok ? { color: 'var(--muted)' } : { fontWeight: 600 }) }}>
-              <span class="mm-sr-only" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{c.ok ? 'Done: ' : 'Missing: '}</span>{c.text}
+              <span class="mm-sr-only" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{c.ok ? tr('Done: ') : tr('Missing: ')}</span>{c.text}
             </span>
             {c.ok ? null : c.id === 'account'
-              ? (guest ? <a href={SIGN_IN_URL} style={{ flex: 'none', color: 'var(--accent)', fontWeight: 600 }} data-testid="publish-signin">Sign in</a> : null)
-              : (onShow ? <button type="button" style={{ flex: 'none', color: 'var(--accent)', fontWeight: 600 }} onClick={() => onShow(c.id)}>Show</button> : null)}
+              ? (guest ? <a href={SIGN_IN_URL} style={{ flex: 'none', color: 'var(--accent)', fontWeight: 600 }} data-testid="publish-signin">{tr('Sign in')}</a> : null)
+              : (onShow ? <button type="button" style={{ flex: 'none', color: 'var(--accent)', fontWeight: 600 }} onClick={() => onShow(c.id)}>{tr('Show')}</button> : null)}
           </li>
         ))}
       </ul>
       <button class="mm-btn is-primary is-block" style={{ height: 52, borderRadius: 14, fontSize: 15 }} disabled={!pub.canSend} title={missing?.text} onClick={() => void pub.publish()} data-testid="publish-send">
-        {pub.sending ? 'Sending…' : publishButtonWords(pub.game !== null)}
+        {pub.sending ? tr('Sending…') : publishButtonWords(pub.game !== null)}
       </button>
       <div style={{ fontSize: 11, color: 'var(--muted)', textAlign: 'center', lineHeight: 1.4 }} role="status" data-testid="publish-bar-status">
         {pub.sendError
           ? <span style={{ color: 'var(--red-text)' }}>{pub.sendError}</span>
           : review
-            ? <><b>{statusWords(review.status, update)}.</b> {review.status === 'refused' ? 'The reasons are in the Swipe & Play card above.' : review.status === 'published' ? (update ? 'The feed plays this version now.' : 'It is in the feed now.') : review.status === 'error' ? 'Send it again: it does not count twice.' : 'You can leave this page.'}</>
+            ? <><b>{statusWords(review.status, update)}.</b> {review.status === 'refused' ? tr('The reasons are in the Swipe & Play card above.') : review.status === 'published' ? (update ? tr('The feed plays this version now.') : tr('It is in the feed now.')) : review.status === 'error' ? tr('Send it again: it does not count twice.') : tr('You can leave this page.')}</>
             : pub.game
-              ? 'Your game is in the feed. Publishing again updates it; nothing is lost.'
-              : 'Every game is checked before anyone plays it.'}
+              ? tr('Your game is in the feed. Publishing again updates it; nothing is lost.')
+              : tr('Every game is checked before anyone plays it.')}
       </div>
     </div>
   );

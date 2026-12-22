@@ -1,4 +1,6 @@
 // The fix after v2.0 step 25: the host shows the result. In the feed card the result sticker says how a run ended, so the
+
+import { t } from './i18n';
 // game's own over paper ("Game over" or "You did it!", the score, step 21's progress news) would be a second verdict on the
 // same screen, partly under the creator pill and the sticker. A game may hand the paper's words to the card instead, as
 // `sap:event over-words` just before `sap:over`, and draw only its dim at game over.
@@ -39,7 +41,7 @@ export const OVER_LINE_MAX_CHARS = 120;
  * won game's head says the win in its own words, in plain ink (no pink, not the record's green); "Game over" stays for a lost
  * run.
  */
-export const GAME_WON_TITLE = 'You finished it!';
+export const GAME_WON_TITLE = t('You finished it!');
 
 /** The event's data, checked (it crosses the bridge from the game origin): null when it is not the shape. */
 export function parseOverWords(data: unknown): OverWords | null {

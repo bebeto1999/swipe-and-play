@@ -3,6 +3,7 @@
  * recorded from the microphone and kept as WAV: mono, 16 kHz, 16-bit (every browser plays it, and it is what the
  * review's speech check listens to). Silence at either end is cut and a quiet take is brought up.
  */
+import { t } from '@sap/shared/i18n';
 import { VOICE_MAX_MS } from '@sap/shared/remix';
 import { WAV_RATE, encodeWav, monoAt, trimSilence } from '@sap/shared/wav';
 import { recordStream, type CaptureProblem } from '@sap/shared/capture';
@@ -11,9 +12,9 @@ export type { VoiceSlot } from '@sap/shared/remix';
 
 /** What each sound is for, as the voice sheet says it. */
 export const VOICE_SLOT_WORDS = {
-  jump: { title: 'Jump', hint: 'Plays each time the hero jumps. "Hop!", "Wheee!"' },
-  start: { title: 'Start', hint: 'Plays when a run starts. "Let\'s go!"' },
-  end: { title: 'End', hint: 'Plays when a run ends. "Noooo!", "Beat that!"' },
+  jump: { title: t('Jump'), hint: t('Plays each time the hero jumps. "Hop!", "Wheee!"') },
+  start: { title: t('Start'), hint: t('Plays when a run starts. "Let\'s go!"') },
+  end: { title: t('End'), hint: t('Plays when a run ends. "Noooo!", "Beat that!"') },
 } as const;
 
 /** PCM samples as a remix's sound: mono at WAV_RATE, at most VOICE_MAX_MS, silence cut. Pure (tested). */

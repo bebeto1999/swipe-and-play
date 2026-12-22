@@ -10,6 +10,8 @@
  * chosen here, from those numbers alone: plain TS, no React, so the rules are tested on their own.
  */
 
+import { num, t } from '@sap/shared/i18n';
+
 export const MY_GAMES_REACTIONS_RPC = 'my_games_reactions';
 
 /** The advice's minimum (the SQL's `v_min`; `schema.test.ts` keeps them equal): a rate, and advice from it, needs this many players. */
@@ -84,7 +86,7 @@ function readGame(row: unknown): GameReactions | null {
   if (start === undefined || hold === undefined || quickExit === undefined || replay === undefined) return null;
   return {
     game: row.game,
-    title: typeof row.title === 'string' && row.title.trim() ? row.title : 'Untitled game',
+    title: typeof row.title === 'string' && row.title.trim() ? row.title : t('Untitled game'),
     status: row.status,
     publishedAt: typeof row.published_at === 'string' ? row.published_at : null,
     seen,
@@ -125,7 +127,7 @@ export function parseReactions(data: unknown): Reactions {
 // ---------------------------------------------------------------------------------------------
 
 /** 1,240 (the app's en-US grouping). */
-export const figure = (value: number): string => value.toLocaleString('en-US');
+export const figure = (value: number): string => num(value);
 /** "45%" (whole percent). */
 export const percent = (value: number): string => `${Math.round(value * 100)}%`;
 
@@ -141,11 +143,11 @@ export interface NumberLine {
 }
 
 export const NUMBER_LABELS: Readonly<Record<NumberId, string>> = {
-  seen: 'Saw it',
-  started: 'Started it',
-  held: 'Kept playing past 20 s',
-  quick: 'Left within 5 s',
-  again: 'Played again',
+  seen: t('Saw it'),
+  started: t('Started it'),
+  held: t('Kept playing past 20 s'),
+  quick: t('Left within 5 s'),
+  again: t('Played again'),
 };
 
 /** The five numbers of a game in plain words. The typical share shows only when it is measured on the platform's games. */
@@ -155,15 +157,15 @@ export function numberLines(game: GameReactions, typical: TypicalRates): NumberL
     id,
     label: NUMBER_LABELS[id],
     count: figure(n),
-    ...(value !== null ? { share: `${percent(value)} of ${of}` } : {}),
-    ...(value !== null && measured ? { typical: `Typical: ${percent(usual)}` } : {}),
+    ...(value !== null ? { share: t`${percent(value)} of ${of}` } : {}),
+    ...(value !== null && measured ? { typical: t`Typical: ${percent(usual)}` } : {}),
   });
   return [
     { id: 'seen', label: NUMBER_LABELS.seen, count: figure(game.seen) },
-    line('started', game.started, game.rates.start, 'those who saw it', typical.start),
-    line('held', game.held, game.rates.hold, 'runs', typical.hold),
-    line('quick', game.quickExits, game.rates.quickExit, 'runs', typical.quickExit),
-    line('again', game.replays, game.rates.replay, 'runs', typical.replay),
+    line('started', game.started, game.rates.start, t('those who saw it'), typical.start),
+    line('held', game.held, game.rates.hold, t('runs'), typical.hold),
+    line('quick', game.quickExits, game.rates.quickExit, t('runs'), typical.quickExit),
+    line('again', game.replays, game.rates.replay, t('runs'), typical.replay),
   ];
 }
 
@@ -182,17 +184,17 @@ export interface Advice {
 
 /** The advice's words: short, friendly, one thing to try each. */
 export const ADVICE_COPY = {
-  starts: 'The cover and first moment don’t invite a tap. Show the action in the very first second.',
-  quick: 'Make the start clearer: show the goal in the first 5 seconds.',
-  hold: 'Add feedback: sounds, effects, a score that climbs.',
-  replays: 'Keep a run short and the next try one tap away.',
-  praiseStarts: 'More players tap it than on most games. Your first moment works!',
-  praiseQuick: 'Few players leave in the first seconds. Your start is clear!',
-  praiseHold: 'Players keep playing longer than on most games. Great work!',
-  praiseReplays: 'Players go for another try more than on most games. Nice!',
-  praise: 'Players like it as much as most games here. Keep polishing!',
-  wait: (min: number, seen: number) => `Advice after ${figure(min)} players (${figure(seen)} so far).`,
-  more: (min: number, plays: number) => `More advice after ${figure(min)} plays (${figure(plays)} so far).`,
+  starts: t('The cover and first moment don’t invite a tap. Show the action in the very first second.'),
+  quick: t('Make the start clearer: show the goal in the first 5 seconds.'),
+  hold: t('Add feedback: sounds, effects, a score that climbs.'),
+  replays: t('Keep a run short and the next try one tap away.'),
+  praiseStarts: t('More players tap it than on most games. Your first moment works!'),
+  praiseQuick: t('Few players leave in the first seconds. Your start is clear!'),
+  praiseHold: t('Players keep playing longer than on most games. Great work!'),
+  praiseReplays: t('Players go for another try more than on most games. Nice!'),
+  praise: t('Players like it as much as most games here. Keep polishing!'),
+  wait: (min: number, seen: number) => t`Advice after ${figure(min)} players (${figure(seen)} so far).`,
+  more: (min: number, plays: number) => t`More advice after ${figure(min)} plays (${figure(plays)} so far).`,
 } as const;
 
 /**
@@ -262,21 +264,21 @@ export function adviceFor(game: GameReactions, typical: TypicalRates, minPlayers
 
 /** Where a game stands, when it is not live: a tag and a line over its numbers. */
 export const STATUS_COPY: Readonly<Record<Exclude<ReactionStatus, 'published'>, { tag: string; line: string }>> = {
-  review: { tag: 'In review', line: 'Back in review after a report. These are its numbers so far.' },
-  hidden: { tag: 'Taken down', line: 'Taken down after a review. These are its numbers from before.' },
-  private: { tag: 'Hidden', line: 'Only you can see it. It’s off the feed, Discover, search and your profile, and its links stop working, until you show it again.' },
+  review: { tag: t('In review'), line: t('Back in review after a report. These are its numbers so far.') },
+  hidden: { tag: t('Taken down'), line: t('Taken down after a review. These are its numbers from before.') },
+  private: { tag: t('Hidden'), line: t('Only you can see it. It’s off the feed, Discover, search and your profile, and its links stop working, until you show it again.') },
 };
 
 /** The section's words. */
 export const YOUR_GAMES_COPY = {
-  title: 'Your games',
-  line: (days: number) => `How players reacted over the last ${figure(days)} days, next to a typical game here, with tips to make yours better.`,
-  lineDefaults: (days: number) => `How players reacted over the last ${figure(days)} days, with tips to make your games better.`,
-  loading: 'Getting your games’ numbers.',
-  failed: 'Your games’ numbers didn’t load. Check your connection and try again.',
-  tryAgain: 'Try again',
-  empty: 'Publish a game from the game maker and you’ll see here how players react to it, with tips to make it better.',
-  adviceTitle: 'Tips',
+  title: t('Your games'),
+  line: (days: number) => t`How players reacted over the last ${figure(days)} days, next to a typical game here, with tips to make yours better.`,
+  lineDefaults: (days: number) => t`How players reacted over the last ${figure(days)} days, with tips to make your games better.`,
+  loading: t('Getting your games’ numbers.'),
+  failed: t('Your games’ numbers didn’t load. Check your connection and try again.'),
+  tryAgain: t('Try again'),
+  empty: t('Publish a game from the game maker and you’ll see here how players react to it, with tips to make it better.'),
+  adviceTitle: t('Tips'),
 } as const;
 
 // ---------------------------------------------------------------------------------------------

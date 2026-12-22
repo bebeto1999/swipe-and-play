@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HOUSE_AVATAR, HOUSE_HANDLE } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
@@ -34,9 +35,9 @@ import { FollowPill, creatorLabel, useFollows, type CreatorActions } from '../so
  * drawn avatar), and neither card shows a count.
  */
 export const TITLE_CARD_MS = 1200;
-export const MADE_BY = (label: string) => `Made by ${label}`;
-export const MORE_FROM = (label: string) => `More from ${label}`;
-export const PLAY_AGAIN = 'Play again';
+export const MADE_BY = (label: string) => t`Made by ${label}`;
+export const MORE_FROM = (label: string) => t`More from ${label}`;
+export const PLAY_AGAIN = t('Play again');
 
 /**
  * Whether the title card is up: it comes when the card's run starts playing for the first time since the card became the
@@ -84,7 +85,7 @@ export function MadeByTitle({ entry, faces }: MadeByTitleProps) {
     <div className="made-by-title" aria-hidden="true" data-testid="made-by-title" data-creator={handle}>
       <Face id={face.avatar} photo={face.photo} adult={Boolean(face.photo)} size="md" className="made-by__face" />
       <span className="made-by-title__words">
-        <span className="made-by__lead">Made by</span>
+        <span className="made-by__lead">{t('Made by')}</span>
         <span className="made-by__name">{creatorLabel(handle)}</span>
       </span>
       {face.verified ? <VerifiedBadge className="made-by__verified" /> : null}
@@ -150,7 +151,7 @@ export function MadeByEnd({ entry, actions, onPlayAgain, faces, lead, onRemix, r
         <Face id={house ? HOUSE_AVATAR : face.avatar} photo={house ? null : face.photo} adult={!house && Boolean(face.photo)} size="md" className="made-by__face" />
       </StoryFace>
       <span className="made-by-end__words">
-        <span className="made-by__lead">Made by</span>
+        <span className="made-by__lead">{t('Made by')}</span>
         <span className="made-by__name">
           {label}
           {face.verified ? <VerifiedBadge className="made-by__verified" /> : null}

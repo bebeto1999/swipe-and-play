@@ -7,6 +7,7 @@
  * "Play it once" plays it; Publish sends it to the review like any game. The credit always names the ORIGINAL game and
  * its creator, and stays.
  */
+import { t } from '@sap/shared/i18n';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Asset, Project } from '@sap/mminer/core/schema';
 import { newAsset } from '@sap/mminer/core/defaults';
@@ -37,25 +38,25 @@ import { PublishBar, PublishPanel, usePublish } from './Publish';
 
 /** The words of this screen (the canvas's). */
 export const REMIX_SCREEN_WORDS = {
-  title: 'Remix',
-  loading: 'Making your copy…',
-  paused: 'Paused · tap anything to change it',
-  playing: 'Playing · tap Stop to change it again',
-  credit: (c: RemixCredit) => (c.root ? `${remixCreditWords(c)}. This credit stays.` : `${REMIX_GONE}.`),
-  gone: 'This game is not in the feed right now, so it cannot be remixed.',
-  unreadable: 'This game cannot be remixed: it was not made in the studio.',
-  failed: 'Your copy could not be made. Check your connection and try again.',
-  signIn: 'Sign in to remix games',
-  signInLine: 'Remixes are published from Swipe & Play accounts. Sign in, then press Remix on the game again.',
-  off: 'Remix works inside Swipe & Play. Here, on its own, the studio remixes the house games.',
-  sixteen: 'I am 16 or older',
-  cantWear: 'That one cannot wear a face. Tap the hero, or another thing in the game.',
-  needsYou: 'A remix needs something of you: your face, your voice or your words.',
-  under16Face: 'Under 16, pick a drawn face. Photos are for players 16 and over.',
-  under16Voice: 'Voices are for players 16 and over.',
-  playOnce: 'Play it once',
-  stop: 'Stop',
-  publish: 'Publish',
+  title: t('Remix'),
+  loading: t('Making your copy…'),
+  paused: t('Paused · tap anything to change it'),
+  playing: t('Playing · tap Stop to change it again'),
+  credit: (c: RemixCredit) => (c.root ? t`${remixCreditWords(c)}. This credit stays.` : `${REMIX_GONE}.`),
+  gone: t('This game is not in the feed right now, so it cannot be remixed.'),
+  unreadable: t('This game cannot be remixed: it was not made in the studio.'),
+  failed: t('Your copy could not be made. Check your connection and try again.'),
+  signIn: t('Sign in to remix games'),
+  signInLine: t('Remixes are published from Swipe & Play accounts. Sign in, then press Remix on the game again.'),
+  off: t('Remix works inside Swipe & Play. Here, on its own, the studio remixes the house games.'),
+  sixteen: t('I am 16 or older'),
+  cantWear: t('That one cannot wear a face. Tap the hero, or another thing in the game.'),
+  needsYou: t('A remix needs something of you: your face, your voice or your words.'),
+  under16Face: t('Under 16, pick a drawn face. Photos are for players 16 and over.'),
+  under16Voice: t('Voices are for players 16 and over.'),
+  playOnce: t('Play it once'),
+  stop: t('Stop'),
+  publish: t('Publish'),
 } as const;
 
 const CONSENT_KEY = 'mminer:remix-consent';
@@ -180,7 +181,7 @@ export function RemixScreen({ gameId }: { gameId: string }) {
   if (phase !== 'ready' || !mine || !source) {
     return (
       <>
-        <TopBar title={REMIX_SCREEN_WORDS.title} left={<IconButton icon="back" label="Back" onClick={() => window.location.assign('/')} />} />
+        <TopBar title={REMIX_SCREEN_WORDS.title} left={<IconButton icon="back" label={t('Back')} onClick={() => window.location.assign('/')} />} />
         <div class="mm-body" style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 16 }} data-testid="remix-status" data-phase={phase}>
           {phase === 'loading' ? <div class="mm-hint">{REMIX_SCREEN_WORDS.loading}</div> : null}
           {phase === 'signin' ? (
@@ -188,8 +189,8 @@ export function RemixScreen({ gameId }: { gameId: string }) {
               <b>{REMIX_SCREEN_WORDS.signIn}</b>
               <span class="mm-muted" style={{ lineHeight: 1.4 }}>{REMIX_SCREEN_WORDS.signInLine}</span>
               <div class="mm-row" style={{ gap: 8 }}>
-                <a class="mm-btn is-primary" href={SIGN_IN_URL} style={{ flex: 1, justifyContent: 'center' }}>Sign in</a>
-                <Button variant="ghost" onClick={() => setAttempt((n) => n + 1)}>I signed in</Button>
+                <a class="mm-btn is-primary" href={SIGN_IN_URL} style={{ flex: 1, justifyContent: 'center' }}>{t('Sign in')}</a>
+                <Button variant="ghost" onClick={() => setAttempt((n) => n + 1)}>{t('I signed in')}</Button>
               </div>
             </div>
           ) : null}
@@ -197,7 +198,7 @@ export function RemixScreen({ gameId }: { gameId: string }) {
           {phase === 'gone' || phase === 'unreadable' || phase === 'failed' ? (
             <div class="mm-card is-bad" style={{ gap: 8, padding: '12px 14px', borderRadius: 12 }} role="alert">
               <span style={{ lineHeight: 1.4 }}>{REMIX_SCREEN_WORDS[phase]}</span>
-              {phase === 'failed' ? <Button variant="ghost" onClick={() => setAttempt((n) => n + 1)}>Try again</Button> : null}
+              {phase === 'failed' ? <Button variant="ghost" onClick={() => setAttempt((n) => n + 1)}>{t('Try again')}</Button> : null}
             </div>
           ) : null}
         </div>
@@ -217,18 +218,18 @@ export function RemixScreen({ gameId }: { gameId: string }) {
     void playSound(mine, mine.remix?.sounds?.start);
   };
   const doors: Array<{ id: Exclude<Sheet, null | 'publish'>; label: string; done: boolean }> = [
-    { id: 'face', label: 'Face', done: adds.face },
-    { id: 'voice', label: 'Voice', done: adds.voices > 0 },
-    { id: 'words', label: 'Words', done: adds.line },
-    { id: 'look', label: 'Look', done: adds.look },
+    { id: 'face', label: t('Face'), done: adds.face },
+    { id: 'voice', label: t('Voice'), done: adds.voices > 0 },
+    { id: 'words', label: t('Words'), done: adds.line },
+    { id: 'look', label: t('Look'), done: adds.look },
   ];
 
   return (
     <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: 'var(--bg)' }} data-testid="remix">
       <TopBar
         title={REMIX_SCREEN_WORDS.title}
-        subtitle={kept.value ? 'Saved' : 'Not saved yet'}
-        left={<IconButton icon="back" label="Back" onClick={() => void leave()} />}
+        subtitle={kept.value ? t('Saved') : t('Not saved yet')}
+        left={<IconButton icon="back" label={t('Back')} onClick={() => void leave()} />}
         right={<Button variant="primary" size="sm" onClick={() => setSheet('publish')}>{REMIX_SCREEN_WORDS.publish}</Button>}
       />
       <div class="mm-card is-accent" style={{ margin: '0 12px 8px', padding: '8px 12px', borderRadius: 12, lineHeight: 1.4, fontSize: 13 }} data-testid="remix-credit">
@@ -237,7 +238,7 @@ export function RemixScreen({ gameId }: { gameId: string }) {
       <div style={{ position: 'relative', flex: 1, minHeight: 0, margin: '0 12px', borderRadius: 16, overflow: 'hidden', background: '#000' }}>
         <iframe
           ref={frame}
-          title="Your remix"
+          title={t('Your remix')}
           src={playPageUrl()}
           sandbox="allow-scripts"
           allow="autoplay"
@@ -261,7 +262,7 @@ export function RemixScreen({ gameId }: { gameId: string }) {
             data-done={String(d.done)}
           >
             <span>{d.label}</span>
-            <span style={{ fontSize: 11, fontWeight: 500, opacity: 0.8 }}>{d.done ? 'Added ✓' : 'Add'}</span>
+            <span style={{ fontSize: 11, fontWeight: 500, opacity: 0.8 }}>{d.done ? t('Added ✓') : t('Add')}</span>
           </button>
         ))}
       </div>
@@ -291,7 +292,7 @@ function SheetHead({ title, sub, onClose }: { title: string; sub?: string; onClo
         <div class="mm-sheet-title">{title}</div>
         {sub ? <div class="mm-sheet-sub" style={{ lineHeight: 1.4 }}>{sub}</div> : null}
       </div>
-      {onClose ? <IconButton icon="close" label="Close" onClick={onClose} /> : null}
+      {onClose ? <IconButton icon="close" label={t('Close')} onClick={onClose} /> : null}
     </div>
   );
 }
@@ -306,7 +307,7 @@ function Consent({ then }: { then: () => void }) {
         <span>{CONSENT_BOX}</span>
         <input type="checkbox" checked={ok} onChange={(e) => setOk((e.currentTarget as HTMLInputElement).checked)} />
       </label>
-      <Button variant="primary" block disabled={!ok} onClick={() => { giveConsent(); then(); }}>Continue</Button>
+      <Button variant="primary" block disabled={!ok} onClick={() => { giveConsent(); then(); }}>{t('Continue')}</Button>
     </div>
   );
 }
@@ -328,7 +329,7 @@ function FaceSheet({ p, adult, target, onClose, onSixteen }: { p: Project; adult
   const [busy, setBusy] = useState(false);
   const has = !!p.remix?.face;
   const wear = async (blob: Blob | null, meta: Record<string, unknown>) => {
-    if (!blob || !on) { showToast('That face could not be made. Try again.', true); return; }
+    if (!blob || !on) { showToast(t('That face could not be made. Try again.'), true); return; }
     setBusy(true);
     try {
       const asset = await keepFile(p, meta.drawn ? 'Drawn face' : 'My face', 'image', blob, blob.type, { ...meta, width: 256, height: 256 });
@@ -337,15 +338,15 @@ function FaceSheet({ p, adult, target, onClose, onSixteen }: { p: Project; adult
       setMode('pick');
     } finally { setBusy(false); }
   };
-  if (mode === 'consent') return <><SheetHead title="Your face" onClose={onClose} /><Consent then={() => setMode('camera')} /></>;
-  if (mode === 'camera') return <><SheetHead title="Your face" sub="Put your face in the circle, then take it." onClose={() => setMode('pick')} /><FaceCamera onShot={(b) => void wear(b, { face: true })} /></>;
+  if (mode === 'consent') return <><SheetHead title={t('Your face')} onClose={onClose} /><Consent then={() => setMode('camera')} /></>;
+  if (mode === 'camera') return <><SheetHead title={t('Your face')} sub={t('Put your face in the circle, then take it.')} onClose={() => setMode('pick')} /><FaceCamera onShot={(b) => void wear(b, { face: true })} /></>;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="remix-face">
-      <SheetHead title="Your face" sub={on ? `On ${onName ?? 'this'}. Tap anything in the game to put it somewhere else.` : 'Tap the thing in the game that should wear your face.'} onClose={onClose} />
+      <SheetHead title={t('Your face')} sub={on ? t`On ${onName ?? t('this')}. Tap anything in the game to put it somewhere else.` : t('Tap the thing in the game that should wear your face.')} onClose={onClose} />
       {adult
-        ? <Button variant="primary" block icon="camera" disabled={!on || busy} onClick={() => setMode(consentGiven() ? 'camera' : 'consent')}>Take a photo</Button>
+        ? <Button variant="primary" block icon="camera" disabled={!on || busy} onClick={() => setMode(consentGiven() ? 'camera' : 'consent')}>{t('Take a photo')}</Button>
         : <Sixteen words={REMIX_SCREEN_WORDS.under16Face} onSixteen={onSixteen} />}
-      <div class="mm-label">Or a drawn face</div>
+      <div class="mm-label">{t('Or a drawn face')}</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 6 }}>
         {DRAWN_FACES.map((f: DrawnFace) => (
           <button key={f} type="button" class="mm-btn" style={{ height: 'auto', padding: 4, borderRadius: 12, flexDirection: 'column', gap: 2, fontSize: 10 }} disabled={!on || busy} onClick={() => void drawnFacePicture(f).then((b) => wear(b, { drawn: true, drawnFace: f }))} aria-label={DRAWN_FACE_NAMES[f]}>
@@ -356,13 +357,13 @@ function FaceSheet({ p, adult, target, onClose, onSixteen }: { p: Project; adult
       </div>
       {has && faceSticker(p) ? (
         <div class="mm-row" style={{ gap: 6, flexWrap: 'wrap' }}>
-          <Button size="sm" variant="ghost" onClick={() => update((d) => fitFace(d, { grow: 1.15 }), 'remix-fit')}>Bigger</Button>
-          <Button size="sm" variant="ghost" onClick={() => update((d) => fitFace(d, { grow: 1 / 1.15 }), 'remix-fit')}>Smaller</Button>
-          <Button size="sm" variant="ghost" onClick={() => update((d) => fitFace(d, { up: 0.12 }), 'remix-fit')}>Up</Button>
-          <Button size="sm" variant="ghost" onClick={() => update((d) => fitFace(d, { up: -0.12 }), 'remix-fit')}>Down</Button>
+          <Button size="sm" variant="ghost" onClick={() => update((d) => fitFace(d, { grow: 1.15 }), 'remix-fit')}>{t('Bigger')}</Button>
+          <Button size="sm" variant="ghost" onClick={() => update((d) => fitFace(d, { grow: 1 / 1.15 }), 'remix-fit')}>{t('Smaller')}</Button>
+          <Button size="sm" variant="ghost" onClick={() => update((d) => fitFace(d, { up: 0.12 }), 'remix-fit')}>{t('Up')}</Button>
+          <Button size="sm" variant="ghost" onClick={() => update((d) => fitFace(d, { up: -0.12 }), 'remix-fit')}>{t('Down')}</Button>
         </div>
       ) : null}
-      {has ? <Button variant="ghost" icon="trash" onClick={() => update((d) => clearFace(d), 'remix-face')}>Take my face off</Button> : null}
+      {has ? <Button variant="ghost" icon="trash" onClick={() => update((d) => clearFace(d), 'remix-face')}>{t('Take my face off')}</Button> : null}
     </div>
   );
 }
@@ -388,8 +389,8 @@ function FaceCamera({ onShot }: { onShot: (b: Blob | null) => void }) {
       <div style={{ position: 'relative', width: 240, height: 240, borderRadius: '50%', overflow: 'hidden', background: '#111', border: '3px solid #FF6A4D' }}>
         <video ref={video} muted playsInline style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />
       </div>
-      <Button variant="primary" block onClick={() => { if (video.current) void faceFromVideo(video.current).then(onShot); }}>Take it</Button>
-      <div class="mm-sheet-sub" style={{ textAlign: 'center' }}>Your photo is checked before anyone sees your remix.</div>
+      <Button variant="primary" block onClick={() => { if (video.current) void faceFromVideo(video.current).then(onShot); }}>{t('Take it')}</Button>
+      <div class="mm-sheet-sub" style={{ textAlign: 'center' }}>{t('Your photo is checked before anyone sees your remix.')}</div>
     </div>
   );
 }
@@ -399,8 +400,8 @@ function VoiceSheet({ p, adult, onClose, onSixteen }: { p: Project; adult: boole
   const [recording, setRecording] = useState<VoiceSlot | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const slots = useMemo(() => voiceSlotsFor(p), [p]);
-  if (!adult) return <><SheetHead title="Your voice" onClose={onClose} /><Sixteen words={REMIX_SCREEN_WORDS.under16Voice} onSixteen={onSixteen} /></>;
-  if (!asked) return <><SheetHead title="Your voice" onClose={onClose} /><Consent then={() => setAsked(true)} /></>;
+  if (!adult) return <><SheetHead title={t('Your voice')} onClose={onClose} /><Sixteen words={REMIX_SCREEN_WORDS.under16Voice} onSixteen={onSixteen} /></>;
+  if (!asked) return <><SheetHead title={t('Your voice')} onClose={onClose} /><Consent then={() => setAsked(true)} /></>;
   const record = async (slot: VoiceSlot) => {
     setProblem(null);
     const mic = await openMicrophone();
@@ -411,7 +412,7 @@ function VoiceSheet({ p, adult, onClose, onSixteen }: { p: Project; adult: boole
     const wav = await rec.done;
     stopStream(mic);
     setRecording(null);
-    if (wav === null) { setProblem('Nothing was heard. Speak up close to the phone and try again.'); return; }
+    if (wav === null) { setProblem(t('Nothing was heard. Speak up close to the phone and try again.')); return; }
     if (typeof wav === 'string') { setProblem(captureWords(wav, 'microphone')); return; }
     const asset = await keepFile(p, `${VOICE_SLOT_WORDS[slot].title} sound`, 'audio', new Blob([new Uint8Array(wav)], { type: 'audio/wav' }), 'audio/wav', { voice: slot });
     update((d) => { d.assets.push(asset); setVoice(d, slot, asset.id); }, `remix-voice-${slot}`);
@@ -419,7 +420,7 @@ function VoiceSheet({ p, adult, onClose, onSixteen }: { p: Project; adult: boole
   };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="remix-voice">
-      <SheetHead title="Your voice" sub="Up to 3 sounds, 2 seconds each, in your own voice. No songs." onClose={onClose} />
+      <SheetHead title={t('Your voice')} sub={t('Up to 3 sounds, 2 seconds each, in your own voice. No songs.')} onClose={onClose} />
       {slots.map((slot) => {
         const have = p.remix?.sounds?.[slot];
         return (
@@ -428,16 +429,16 @@ function VoiceSheet({ p, adult, onClose, onSixteen }: { p: Project; adult: boole
             <span class="mm-muted" style={{ fontSize: 12, lineHeight: 1.35 }}>{VOICE_SLOT_WORDS[slot].hint}</span>
             <div class="mm-row" style={{ gap: 6 }}>
               <Button size="sm" variant={have ? 'ghost' : 'primary'} icon="mic" disabled={recording !== null} onClick={() => void record(slot)}>
-                {recording === slot ? 'Recording… 2 s' : have ? 'Record again' : 'Record'}
+                {recording === slot ? t('Recording… 2 s') : have ? t('Record again') : t('Record')}
               </Button>
-              {have ? <Button size="sm" variant="ghost" icon="play" onClick={() => void playSound(p, have)}>Play</Button> : null}
-              {have ? <Button size="sm" variant="ghost" icon="trash" onClick={() => update((d) => setVoice(d, slot, null), `remix-voice-${slot}`)}>Delete</Button> : null}
+              {have ? <Button size="sm" variant="ghost" icon="play" onClick={() => void playSound(p, have)}>{t('Play')}</Button> : null}
+              {have ? <Button size="sm" variant="ghost" icon="trash" onClick={() => update((d) => setVoice(d, slot, null), `remix-voice-${slot}`)}>{t('Delete')}</Button> : null}
             </div>
           </div>
         );
       })}
       {problem ? <div class="mm-card is-bad" role="alert" style={{ padding: '8px 10px', borderRadius: 10 }}>{problem}</div> : null}
-      <div class="mm-sheet-sub">The game keeps its own sounds where you record none. Every sound is checked before anyone hears it.</div>
+      <div class="mm-sheet-sub">{t('The game keeps its own sounds where you record none. Every sound is checked before anyone hears it.')}</div>
     </div>
   );
 }
@@ -447,18 +448,18 @@ function WordsSheet({ p, credit, onClose }: { p: Project; credit: RemixCredit; o
   const [line, setLineText] = useState(p.remix?.line ?? '');
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="remix-words">
-      <SheetHead title="Your words" onClose={onClose} />
+      <SheetHead title={t('Your words')} onClose={onClose} />
       <label class="mm-field">
-        <span class="mm-label">Name</span>
+        <span class="mm-label">{t('Name')}</span>
         <input value={p.name} maxLength={60} onInput={(e) => { const v = (e.currentTarget as HTMLInputElement).value; update((d) => { d.name = v; }, 'remix-name'); }} />
       </label>
       <label class="mm-field">
-        <span class="mm-label">When a run ends, the player reads</span>
-        <input placeholder="Beat me if you can!" value={line} maxLength={REMIX_LINE_MAX} onInput={(e) => { const v = (e.currentTarget as HTMLInputElement).value; setLineText(v); update((d) => setLine(d, v), 'remix-line'); }} data-testid="remix-line" />
+        <span class="mm-label">{t('When a run ends, the player reads')}</span>
+        <input placeholder={t('Beat me if you can!')} value={line} maxLength={REMIX_LINE_MAX} onInput={(e) => { const v = (e.currentTarget as HTMLInputElement).value; setLineText(v); update((d) => setLine(d, v), 'remix-line'); }} data-testid="remix-line" />
       </label>
       <div class="mm-card" style={{ padding: '8px 10px', borderRadius: 10, lineHeight: 1.4 }} data-testid="remix-credit-locked">
         <b>🔒 {credit.root ? remixCreditWords(credit) : REMIX_GONE}</b>
-        <div class="mm-sheet-sub">The credit to the game's maker stays on your remix. It cannot be changed.</div>
+        <div class="mm-sheet-sub">{t('The credit to the game\'s maker stays on your remix. It cannot be changed.')}</div>
       </div>
     </div>
   );
@@ -468,7 +469,7 @@ function LookSheet({ p, onClose }: { p: Project; onClose: () => void }) {
   const now = p.remix?.look ?? 'none';
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="remix-look">
-      <SheetHead title="Look" sub="A colour over the whole game." onClose={onClose} />
+      <SheetHead title={t('Look')} sub={t('A colour over the whole game.')} onClose={onClose} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
         {REMIX_LOOKS.map((l) => (
           <button key={l.id} type="button" class="mm-btn" style={{ height: 64, borderRadius: 12, flexDirection: 'column', gap: 4, ...(now === l.id ? { borderColor: '#FF6A4D', color: '#FF6A4D' } : {}) }} onClick={() => update((d) => setLook(d, l.id), 'remix-look')} aria-pressed={now === l.id}>
@@ -488,7 +489,7 @@ function PublishSheet({ p }: { p: Project }) {
   const you = remixHasYou(p);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="remix-publish">
-      <SheetHead title="Publish your remix" sub="It is checked like every game before anyone plays it." />
+      <SheetHead title={t('Publish your remix')} sub={t('It is checked like every game before anyone plays it.')} />
       {you ? null : <div class="mm-card is-warn" style={{ padding: '8px 10px', borderRadius: 10, lineHeight: 1.4 }} data-testid="remix-needs-you">{REMIX_SCREEN_WORDS.needsYou}</div>}
       <PublishPanel pub={pub} />
       {you ? <PublishBar pub={pub} /> : null}

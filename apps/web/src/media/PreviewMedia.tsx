@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useContext, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { MutedIcon, PlayIcon, SoundIcon } from '../feed/icons';
 import { systemReducesMotion } from '../settings/motion';
@@ -49,9 +50,9 @@ export interface PreviewMediaProps {
 }
 
 /** The controls' words. */
-export const PLAY_PREVIEW = 'Play preview';
-export const playPreviewLabel = (title: string): string => `Play the preview of ${title}`;
-export const previewSoundLabel = (title: string): string => `Sound for the preview of ${title}`;
+export const PLAY_PREVIEW = t('Play preview');
+export const playPreviewLabel = (title: string): string => t`Play the preview of ${title}`;
+export const previewSoundLabel = (title: string): string => t`Sound for the preview of ${title}`;
 
 /** Part 5b: whether previews wait for a tap here (Save data, or less motion asked for): Home's posts and the cards read it. */
 export function usePreviewStill(): boolean {

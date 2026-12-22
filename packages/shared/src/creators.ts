@@ -1,4 +1,6 @@
 // v1.1 step 3 (`soccrtr`): creators are people. A creator is a handle and an avatar: the house account
+
+import { t } from './i18n';
 // (the team, every first-party catalog game) and players with an ACCOUNT who picked a handle (guests have
 // none). Plain TS with no imports: the web app's main bundle, the catalog form and the tests read it, and
 // the SQL of `supabase/migrations/20261119040000_creators.sql` spells the same lists out
@@ -86,13 +88,13 @@ export function handleProblem(handle: string): HandleProblem | null {
 
 /** Each problem in plain words (the handle picker's error line). */
 export const HANDLE_PROBLEM_WORDS: Readonly<Record<HandleProblem | 'taken', string>> = {
-  short: `At least ${HANDLE_MIN} characters.`,
-  long: `At most ${HANDLE_MAX} characters.`,
-  characters: 'Use lower-case letters, numbers and underscores only.',
-  reserved: 'That handle is kept for the app. Try another.',
-  house: 'That handle looks like the app’s own. Try another.',
-  blocked: 'That handle isn’t allowed. Try another.',
-  taken: 'Someone already has that handle. Try another.',
+  short: t`At least ${HANDLE_MIN} characters.`,
+  long: t`At most ${HANDLE_MAX} characters.`,
+  characters: t('Use lower-case letters, numbers and underscores only.'),
+  reserved: t('That handle is kept for the app. Try another.'),
+  house: t('That handle looks like the app’s own. Try another.'),
+  blocked: t('That handle isn’t allowed. Try another.'),
+  taken: t('Someone already has that handle. Try another.'),
 };
 
 export const isHandle = (value: unknown): value is string => typeof value === 'string' && HANDLE_PATTERN.test(value);

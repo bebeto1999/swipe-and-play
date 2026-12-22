@@ -1,3 +1,5 @@
+import { t as tr } from '@sap/shared/i18n';
+import { named, saidTest } from '@/i18n/say';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { BehaviourRef, Script, SettingDef } from '@sap/mminer/core/schema';
 import { clone, newBehaviour, newScript } from '@sap/mminer/core/defaults';
@@ -34,7 +36,7 @@ export function DescribeScreen({ objectId, scriptId }: { objectId: string; scrip
 
   useEffect(() => { if (!existing) area.current?.focus(); }, []);
 
-  if (!p || !s || !o) return <><TopBar title="Describe a behaviour" left={<IconButton icon="back" label="Back" onClick={() => go('scene')} />} /><div class="mm-body"><div class="mm-empty">Select an object first.</div></div></>;
+  if (!p || !s || !o) return <><TopBar title={tr('Describe a behaviour')} left={<IconButton icon="back" label={tr('Back')} onClick={() => go('scene')} />} /><div class="mm-body"><div class="mm-empty">{tr('Select an object first.')}</div></div></>;
 
   const neededBuiltins = (r: BehaviourResponse) => (r.needsBuiltins ?? []).filter((b) => BUILTINS[b] && !o.behaviours.some((x) => x.kind === 'builtin' && x.ref === b));
 
@@ -78,14 +80,14 @@ export function DescribeScreen({ objectId, scriptId }: { objectId: string; scrip
           if (t2.ok || t2.errors.length < t.errors.length) { setResult(r2); setValues(init2); setTest(t2); }
         }
       }
-    } catch (e) { setTest({ ok: false, errors: [(e as Error).message], frames: 0, moved: 0, hits: 0, serves: 0, logs: [], summary: 'The test play could not run.' }); }
+    } catch (e) { setTest({ ok: false, errors: [(e as Error).message], frames: 0, moved: 0, hits: 0, serves: 0, logs: [], summary: tr('The test play could not run.') }); }
     setPhase('ready');
     if (result) setRewrites((n) => n + 1);
   };
 
   /** Compiles an AI behaviour under the AI policy, in the play frame. */
   async function checkAi(source: string, name: string): Promise<{ error?: string }> {
-    try { return await scriptInfoOf({ source, from: 'ai', lang: 'js', name }); } catch (e) { return { error: `It could not be checked: ${(e as Error).message}` }; }
+    try { return await scriptInfoOf({ source, from: 'ai', lang: 'js', name }); } catch (e) { return { error: tr`It could not be checked: ${(e as Error).message}` }; }
   }
 
   async function runHeadless(r: BehaviourResponse, vals: Record<string, number | string | boolean>): Promise<ScriptTestResult> {
@@ -124,7 +126,7 @@ export function DescribeScreen({ objectId, scriptId }: { objectId: string; scrip
     });
     track('ai_kept', { rewrites, offline: r.from === 'offline' });
     window.dispatchEvent(new CustomEvent('mm-coach', { detail: 'described' }));
-    showToast(`${r.name} is on ${o.name}`);
+    showToast(tr`${r.name} is on ${o.name}`);
     select(o.id);
     go('inspect', o.id);
   };
@@ -132,13 +134,13 @@ export function DescribeScreen({ objectId, scriptId }: { objectId: string; scrip
   const say = () => {
     const W = window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionLike; SpeechRecognition?: new () => SpeechRecognitionLike };
     const Ctor = W.SpeechRecognition ?? W.webkitSpeechRecognition;
-    if (!Ctor) { showToast('Voice input is not available in this browser', true); return; }
+    if (!Ctor) { showToast(tr('Voice input is not available in this browser'), true); return; }
     if (listening) { recog.current?.stop(); setListening(false); return; }
     const rec = new Ctor();
     rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = false;
     rec.onresult = (e) => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; setWords(t); };
     rec.onend = () => setListening(false);
-    rec.onerror = () => { setListening(false); showToast('Could not hear you', true); };
+    rec.onerror = () => { setListening(false); showToast(tr('Could not hear you'), true); };
     recog.current = rec; setListening(true); rec.start();
   };
 
@@ -147,54 +149,54 @@ export function DescribeScreen({ objectId, scriptId }: { objectId: string; scrip
 
   return (
     <>
-      <TopBar title={result?.name ?? 'New behaviour'} subtitle={`Behaviour on ${o.name} · ${result ? (result.from === 'offline' ? 'written offline' : 'written by mMiner') : 'in your words'}`}
-        left={<IconButton icon="back" label="Back to the inspector" onClick={() => go('inspect', o.id)} />}
-        right={<Button variant="ghost" size="sm" onClick={undo} disabled={!canUndo.value}>Undo</Button>} />
+      <TopBar title={result?.name ?? tr('New behaviour')} subtitle={tr`Behaviour on ${o.name} · ${result ? (result.from === 'offline' ? tr('written offline') : tr('written by mMiner')) : tr('in your words')}`}
+        left={<IconButton icon="back" label={tr('Back to the inspector')} onClick={() => go('inspect', o.id)} />}
+        right={<Button variant="ghost" size="sm" onClick={undo} disabled={!canUndo.value}>{tr('Undo')}</Button>} />
       <div class="mm-body">
-        <label class="mm-label" for="words">In your words</label>
-        <textarea id="words" ref={area} rows={4} value={words} placeholder={`e.g. ${o.name} runs to where the shuttle will land and hits it back to the far corner. Sometimes it misses.`}
+        <label class="mm-label" for="words">{tr('In your words')}</label>
+        <textarea id="words" ref={area} rows={4} value={words} placeholder={tr`e.g. ${o.name} runs to where the shuttle will land and hits it back to the far corner. Sometimes it misses.`}
           style={{ borderColor: 'var(--accent-line)', fontSize: 14, lineHeight: 1.45, padding: 12, resize: 'none' }}
           onInput={(e) => setWords((e.currentTarget as HTMLTextAreaElement).value)} />
         <div class="mm-grid-2">
-          <Button variant="primary" onClick={() => void write()} disabled={busy || !words.trim()}>{busy ? (phase === 'writing' ? 'Writing…' : 'Testing…') : result ? 'Rewrite the script' : 'Write the script'}</Button>
-          <Button variant="ghost" icon="mic" onClick={say}>{listening ? 'Listening…' : 'Say it instead'}</Button>
+          <Button variant="primary" onClick={() => void write()} disabled={busy || !words.trim()}>{busy ? (phase === 'writing' ? tr('Writing…') : tr('Testing…')) : result ? tr('Rewrite the script') : tr('Write the script')}</Button>
+          <Button variant="ghost" icon="mic" onClick={say}>{listening ? tr('Listening…') : tr('Say it instead')}</Button>
         </div>
-        <div class="mm-hint">{aiMode.value === 'offline' ? 'No AI service connected: the offline writer matches common sentences. Add an API key in .env for full writing.' : aiMode.value === 'claude' ? `AI writing is on · ${quotaLeft.value ?? '…'} left today` : 'Checking the AI service…'}</div>
+        <div class="mm-hint">{aiMode.value === 'offline' ? tr('No AI service connected: the offline writer matches common sentences. Add an API key in .env for full writing.') : aiMode.value === 'claude' ? tr`AI writing is on · ${quotaLeft.value ?? '…'} left today` : tr('Checking the AI service…')}</div>
 
         {result ? (
           <>
-            <Label>What mMiner understood</Label>
+            <Label>{tr('What mMiner understood')}</Label>
             <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13, lineHeight: 1.4 }}>
               {result.steps.map((st, i) => <li key={i}>{st}</li>)}
             </ol>
             {result.settings.length > 0 ? (
               <div class="mm-chips">
-                {result.settings.map((st) => <Chip key={st.key} accent onClick={() => setTuneOpen(!tuneOpen)}>{st.label} {typeof values[st.key] === 'boolean' ? (values[st.key] ? 'on' : 'off') : `${values[st.key] ?? st.value}${st.unit ? ` ${st.unit}` : ''}`}</Chip>)}
-                <Chip muted onClick={() => setTuneOpen(!tuneOpen)}>Settings it exposed · tap to tune</Chip>
+                {result.settings.map((st) => <Chip key={st.key} accent onClick={() => setTuneOpen(!tuneOpen)}>{st.label} {typeof values[st.key] === 'boolean' ? (values[st.key] ? tr('on') : tr('off')) : `${values[st.key] ?? st.value}${st.unit ? ` ${st.unit}` : ''}`}</Chip>)}
+                <Chip muted onClick={() => setTuneOpen(!tuneOpen)}>{tr('Settings it exposed · tap to tune')}</Chip>
               </div>
             ) : null}
             {tuneOpen ? (
               <div class="mm-card mm-fade-in" style={{ gap: 6 }}>
                 {numericSettings.map((st) => <Range key={st.key} label={st.label} value={Number(values[st.key] ?? st.value)} min={st.min ?? 0} max={st.max ?? Math.max(10, Number(st.value) * 2)} step={st.step ?? 0.05} unit={st.unit} onChange={(v) => setValues({ ...values, [st.key]: v })} />)}
-                {numericSettings.length === 0 ? <div class="mm-hint">Nothing numeric to tune.</div> : null}
+                {numericSettings.length === 0 ? <div class="mm-hint">{tr('Nothing numeric to tune.')}</div> : null}
               </div>
             ) : null}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {phase === 'testing' ? <StatusCard kind="warn" title="Testing." text="Playing 20 seconds headlessly to check for errors." /> : null}
-              {error ? <StatusCard kind="bad" title="The script does not compile." text={error} /> : null}
-              {test && !error ? <StatusCard kind={test.ok ? 'ok' : 'bad'} title={test.ok ? 'Script runs.' : 'Script has errors.'} text={test.ok ? test.summary : `${test.errors[0] ?? ''} ${test.summary}`} /> : null}
-              {result.notes.map((n, i) => <StatusCard key={i} kind="warn" title="One thing to know." text={n} />)}
-              {neededBuiltins(result).length > 0 ? <StatusCard kind="warn" title="Needs a built-in." text={`${neededBuiltins(result).map((b) => BUILTINS[b].label).join(', ')} will be added to ${o.name} when you keep it.`} /> : null}
+              {phase === 'testing' ? <StatusCard kind="warn" title={tr('Testing.')} text={tr('Playing 20 seconds headlessly to check for errors.')} /> : null}
+              {error ? <StatusCard kind="bad" title={tr('The script does not compile.')} text={saidTest(error)} /> : null}
+              {test && !error ? <StatusCard kind={test.ok ? 'ok' : 'bad'} title={test.ok ? tr('Script runs.') : tr('Script has errors.')} text={test.ok ? saidTest(test.summary) : `${saidTest(test.errors[0] ?? '')} ${saidTest(test.summary)}`} /> : null}
+              {result.notes.map((n, i) => <StatusCard key={i} kind="warn" title={tr('One thing to know.')} text={n} />)}
+              {neededBuiltins(result).length > 0 ? <StatusCard kind="warn" title={tr('Needs a built-in.')} text={tr`${neededBuiltins(result).map((b) => named(BUILTINS[b].label, 'behaviour')).join(', ')} will be added to ${o.name} when you keep it.`} /> : null}
             </div>
             <div class="mm-card" style={{ background: '#120D19', padding: 0, overflow: 'hidden' }}>
-              <div class="mm-row" style={{ padding: '6px 6px 6px 12px' }}><span class="mm-label">The script · optional</span><span class="grow" /><Button variant="ghost" size="xs" icon="code" onClick={() => { track('ai_edit_code'); if (existing) go('code', existing.id); else { keepSilently(); } }}>Edit code</Button></div>
+              <div class="mm-row" style={{ padding: '6px 6px 6px 12px' }}><span class="mm-label">{tr('The script · optional')}</span><span class="grow" /><Button variant="ghost" size="xs" icon="code" onClick={() => { track('ai_edit_code'); if (existing) go('code', existing.id); else { keepSilently(); } }}>{tr('Edit code')}</Button></div>
               <pre class="mm-mono" style={{ margin: 0, padding: '0 12px 10px', maxHeight: 220, overflow: 'auto' }}>{result.source}</pre>
             </div>
-            <Button variant="primary" size="lg" block onClick={keep} disabled={busy || !!error}>Keep it on {o.name}</Button>
+            <Button variant="primary" size="lg" block onClick={keep} disabled={busy || !!error}>{tr`Keep it on ${o.name}`}</Button>
           </>
-        ) : phase === 'writing' ? <StatusCard kind="warn" title="Writing." text="mMiner is writing the script against the engine API." /> : (
+        ) : phase === 'writing' ? <StatusCard kind="warn" title={tr('Writing.')} text={tr('mMiner is writing the script against the engine API.')} /> : (
           <div class="mm-card" style={{ gap: 8 }}>
-            <div style={{ fontWeight: 600 }}>Things people write</div>
+            <div style={{ fontWeight: 600 }}>{tr('Things people write')}</div>
             {EXAMPLE_SENTENCES(o.name).map((ex) => <button key={ex} class="mm-list-row" style={{ minHeight: 40, padding: '6px 8px' }} onClick={() => setWords(ex)}><span class="name" style={{ whiteSpace: 'normal' }}>{ex}</span></button>)}
           </div>
         )}
@@ -221,12 +223,12 @@ export function DescribeScreen({ objectId, scriptId }: { objectId: string; scrip
 }
 
 const EXAMPLE_SENTENCES = (name: string) => [
-  `${name} runs to where the shuttle will land and hits it to the far corner. Sometimes it misses.`,
-  `${name} follows the player and stops one metre away.`,
-  `${name} spins slowly all the time.`,
-  `When tapped, ${name} jumps and plays a sound.`,
-  `${name} gets slower when the rally lasts more than 12 hits.`,
-  `Every 2 seconds, ${name} spawns a Coin nearby.`,
+  tr`${name} runs to where the shuttle will land and hits it to the far corner. Sometimes it misses.`,
+  tr`${name} follows the player and stops one metre away.`,
+  tr`${name} spins slowly all the time.`,
+  tr`When tapped, ${name} jumps and plays a sound.`,
+  tr`${name} gets slower when the rally lasts more than 12 hits.`,
+  tr`Every 2 seconds, ${name} spawns a Coin nearby.`,
 ];
 
 interface SpeechRecognitionLike {

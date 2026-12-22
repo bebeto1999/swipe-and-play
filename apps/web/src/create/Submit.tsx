@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { GAME_MOODS_MAX, MOODS, MOOD_LABELS, SUBMISSION_CATEGORIES, SUBMISSION_LENGTHS, SUBMISSION_TITLE_MAX, type SubmissionIssues } from '@sap/shared';
 import { SubBack } from '../shell/SubBack';
@@ -116,7 +117,7 @@ export function Submit({ access, api, onBack, backLabel = SUBMIT_COPY.back, now 
 
   return (
     <div className="create__screen">
-      <SubBack label={backLabel} onBack={onBack} name="Create" />
+      <SubBack label={backLabel} onBack={onBack} name={t('Create')} />
       <section className="create submit" aria-labelledby={titleId} data-testid="submit" data-access={access}>
         <div className="create__body submit__body">
           <div className="page-head create__head">
@@ -165,7 +166,7 @@ export function Submit({ access, api, onBack, backLabel = SUBMIT_COPY.back, now 
                       <span className="create__row-title">{item.title}</span>
                       <span className="create__row-line">
                         {submissionLine(item)}
-                        {item.updatedAt ? ` Updated ${updatedWords(dayLabel(Date.parse(item.updatedAt), today))}.` : ''}
+                        {item.updatedAt ? t` Updated ${updatedWords(dayLabel(Date.parse(item.updatedAt), today))}.` : ''}
                       </span>
                     </span>
                     <span className={`tag create__state${STATUS_TAG[item.status] ? ` ${STATUS_TAG[item.status]}` : ''}`} data-testid="submission-status">
@@ -261,7 +262,7 @@ export function Submit({ access, api, onBack, backLabel = SUBMIT_COPY.back, now 
                       </button>
                       {file ? (
                         <span className="submit__file-name" data-testid="submit-file-name">
-                          {file.name}, {file.size >= 1024 * 1024 ? `${(file.size / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`}
+                          {file.name}, {file.size >= 1024 * 1024 ? t`${(file.size / 1024 / 1024).toFixed(1)} MB` : t`${Math.max(1, Math.round(file.size / 1024))} KB`}
                         </span>
                       ) : null}
                     </div>
@@ -313,7 +314,7 @@ export function Submit({ access, api, onBack, backLabel = SUBMIT_COPY.back, now 
 const STATUS_TAG: Readonly<Record<SubmissionItem['status'], string>> = { published: '', checked: 'tag--outline', review: 'tag--glass', rejected: 'tag--outline create__state--no' };
 
 /** dayLabel's words inside a sentence: today, yesterday, on 12 Nov. */
-const updatedWords = (label: string): string => (label === 'Today' || label === 'Yesterday' ? label.toLowerCase() : `on ${label}`);
+const updatedWords = (label: string): string => (label === t('Today') || label === t('Yesterday') ? label.toLowerCase() : t`on ${label}`);
 
 function FieldError({ id, text }: { id: string; text: string | undefined }) {
   if (!text) return null;

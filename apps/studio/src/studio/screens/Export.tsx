@@ -11,6 +11,8 @@
  *   project has a published game (publish.ts `downloadsLocked`), with one line saying why.
  * The studio on its own (no accounts) is as before: the big button downloads the HTML file.
  */
+import { t as tr } from '@sap/shared/i18n';
+import { named, said, sizeText } from '@/i18n/say';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { FEED_CATEGORIES, FEED_MOODS, type Asset, type FeedCategory, type FeedMood, type FeedSettings, type Project, type QualityTier } from '@sap/mminer/core/schema';
 import { newAsset } from '@sap/mminer/core/defaults';
@@ -37,8 +39,8 @@ import { accountsOn } from '../account';
 import { Button, Chip, IconButton, Label, Segmented, TopBar } from '../components/ui';
 import { Icon } from '../components/icons';
 
-const TIER_LABEL: Record<QualityTier, string> = { low: 'Low', medium: 'Medium', high: 'High' };
-const TIERS: Array<{ value: QualityTier; label: string }> = [{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }];
+const TIER_LABEL: Record<QualityTier, string> = { low: tr('Low'), medium: tr('Medium'), high: tr('High') };
+const TIERS: Array<{ value: QualityTier; label: string }> = [{ value: 'low', label: tr('Low') }, { value: 'medium', label: tr('Medium') }, { value: 'high', label: tr('High') }];
 
 /**
  * Bumps once the play frame has answered for the project's scripts (the checks run them there), so the
@@ -91,7 +93,7 @@ export function ExportScreen() {
   const locked = downloadsLocked(accounts, pub.published);
 
   if (!p || !sizes || !checks) {
-    return <><TopBar title="Export" left={<IconButton icon="back" label="Back" onClick={() => go('games')} />} /><div class="mm-body"><div class="mm-empty">Open a game first.</div></div></>;
+    return <><TopBar title={tr('Export')} left={<IconButton icon="back" label={tr('Back')} onClick={() => go('games')} />} /><div class="mm-body"><div class="mm-empty">{tr('Open a game first.')}</div></div></>;
   }
 
   const slug = slugify(p.name);
@@ -105,7 +107,7 @@ export function ExportScreen() {
 
   const removeAsset = (a: Asset) => {
     update((d) => { d.assets = d.assets.filter((x) => x.id !== a.id); });
-    showToast(`${a.name} removed. Undo with Ctrl+Z.`);
+    showToast(tr`${a.name} removed. Undo with Ctrl+Z.`);
   };
 
   const makeIcon = async () => {
@@ -116,8 +118,8 @@ export function ExportScreen() {
       asset.blobKey = `${p.id}/${asset.id}`;
       await putBlob(asset.blobKey, blob);
       update((d) => { d.assets.push(asset); d.settings.icon = asset.id; });
-      showToast('Icon made from the first letter. Change it any time in Assets.');
-    } catch (e) { showToast(`Could not make the icon: ${(e as Error).message}`, true); }
+      showToast(tr('Icon made from the first letter. Change it any time in Assets.'));
+    } catch (e) { showToast(tr`Could not make the icon: ${(e as Error).message}`, true); }
   };
 
   const download = async () => {
@@ -128,15 +130,15 @@ export function ExportScreen() {
       const built = await buildHtml(p);
       downloadBlob(built.filename, new Blob([built.html], { type: 'text/html' }));
       track('export', { bytes: built.bytes, store: storeOn, plan });
-      showToast(`${built.filename} downloaded. The file is yours.`);
+      showToast(tr`${built.filename} downloaded. The file is yours.`);
       if (storeOn) {
         const iconPng = await iconPngBytes(p);
         const zip = buildStorePackage(p, { html: built.html, iconPng });
         setTimeout(() => downloadBlob(storePackageFilename(p), bytesToBlob(zip, 'application/zip')), 300);
       }
-      if (built.warnings.length) setTimeout(() => showToast(built.warnings[0], true), 2600);
+      if (built.warnings.length) setTimeout(() => showToast(said(built.warnings[0]), true), 2600);
     } catch (e) {
-      showToast(`Export failed: ${(e as Error).message}`, true);
+      showToast(tr`Export failed: ${(e as Error).message}`, true);
     } finally { setBusy(false); }
   };
 
@@ -153,57 +155,57 @@ export function ExportScreen() {
 
   return (
     <>
-      <TopBar title="Export" subtitle={accounts ? `${p.name} · publish it, then the file is yours` : `${p.name} · one HTML file you own`} left={<IconButton icon="back" label="Back to the scene" onClick={() => go('scene')} />} />
+      <TopBar title={tr('Export')} subtitle={accounts ? tr`${p.name} · publish it, then the file is yours` : tr`${p.name} · one HTML file you own`} left={<IconButton icon="back" label={tr('Back to the scene')} onClick={() => go('scene')} />} />
       <div class="mm-body" style={{ gap: 12, padding: '14px 16px' }}>
 
         <div class="mm-card" style={{ gap: 8, borderRadius: 14, padding: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <span style={{ fontWeight: 600 }}>Size</span>
+            <span style={{ fontWeight: 600 }}>{tr('Size')}</span>
             <span style={{ fontFamily: 'var(--font-head)', fontWeight: 700, fontSize: 18, color: sizes.over ? 'var(--red-text)' : undefined }}>
-              {engineBytes === null ? '…' : formatMB(sizes.total)} <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)' }}>of {p.settings.budgetMB} MB budget</span>
+              {engineBytes === null ? '…' : sizeText(formatMB(sizes.total))} <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--muted)' }}>{tr`of ${p.settings.budgetMB} MB budget`}</span>
             </span>
           </div>
-          <div class="mm-bar-stack" style={{ height: 8 }} role="img" aria-label={`${formatMB(sizes.total)} of ${p.settings.budgetMB} MB`}>
+          <div class="mm-bar-stack" style={{ height: 8 }} role="img" aria-label={tr`${sizeText(formatMB(sizes.total))} of ${p.settings.budgetMB} MB`}>
             {sizes.segments.filter((s) => s.bytes > 0).map((s) => <div key={s.key} style={{ width: `${(s.bytes / barMax) * 100}%`, background: s.color, minWidth: 2 }} />)}
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 12px', fontSize: 11, color: 'var(--muted)' }}>
-            {sizes.segments.map((s) => <span key={s.key}><span style={{ color: s.color }}>■</span> {s.label} {s.builtIn ? 'built in' : formatMB(s.bytes)}</span>)}
+            {sizes.segments.map((s) => <span key={s.key}><span style={{ color: s.color }}>■</span> {named(s.label)} {s.builtIn ? tr('built in') : sizeText(formatMB(s.bytes))}</span>)}
           </div>
           <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.4 }}>
-            {loadTimeTip(sizes.total)}
-            {sizes.over ? ' The game is over its budget: it still exports, but players wait longer. Raise the budget in Settings or remove files.' : ''}
+            {said(loadTimeTip(sizes.total))}
+            {sizes.over ? ` ${tr('The game is over its budget: it still exports, but players wait longer. Raise the budget in Settings or remove files.')}` : ''}
           </div>
           {sizes.unused.slice(0, 2).map((u) => (
             <div key={u.asset.id} class="mm-row" style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.4 }}>
-              <span class="grow">Tip: {u.asset.name} is unused in any scene, removing it saves {formatMB(u.bytes)}.</span>
-              <Button size="xs" variant="ghost" onClick={() => removeAsset(u.asset)}>Remove</Button>
+              <span class="grow">{tr`Tip: ${u.asset.name} is unused in any scene, removing it saves ${sizeText(formatMB(u.bytes))}.`}</span>
+              <Button size="xs" variant="ghost" onClick={() => removeAsset(u.asset)}>{tr('Remove')}</Button>
             </div>
           ))}
         </div>
 
-        <Label>Quality on the player's device</Label>
+        <Label>{tr('Quality on the player\'s device')}</Label>
         <div class="mm-grid-3">
-          <QualityTile on={q.mode === 'auto'} title="Auto" sub="picks per phone" onClick={() => setQuality('auto')} />
-          <QualityTile on={q.mode === 'auto-cap'} title="Auto + cap" sub={`never below ${TIER_LABEL[q.mode === 'auto-cap' ? q.tier : 'medium']}`} onClick={() => { update((d) => { d.settings.quality.mode = 'auto-cap'; if (d.settings.quality.tier === 'low') d.settings.quality.tier = 'medium'; }); }} />
-          <QualityTile on={q.mode === 'fixed'} title="Fixed" sub="one tier for all" onClick={() => setQuality('fixed')} />
+          <QualityTile on={q.mode === 'auto'} title={tr('Auto')} sub={tr('picks per phone')} onClick={() => setQuality('auto')} />
+          <QualityTile on={q.mode === 'auto-cap'} title={tr('Auto + cap')} sub={tr`never below ${TIER_LABEL[q.mode === 'auto-cap' ? q.tier : 'medium']}`} onClick={() => { update((d) => { d.settings.quality.mode = 'auto-cap'; if (d.settings.quality.tier === 'low') d.settings.quality.tier = 'medium'; }); }} />
+          <QualityTile on={q.mode === 'fixed'} title={tr('Fixed')} sub={tr('one tier for all')} onClick={() => setQuality('fixed')} />
         </div>
         {q.mode !== 'auto' ? (
           <div class="mm-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <Segmented<QualityTier> value={q.tier} options={TIERS} onChange={setTier} />
-            <div class="mm-hint">{q.mode === 'auto-cap' ? 'Phones that would pick a lower tier get this one instead. Low turns shadows and effects off.' : 'Every phone runs this tier. High needs a recent phone; Low turns shadows and effects off.'}</div>
+            <div class="mm-hint">{q.mode === 'auto-cap' ? tr('Phones that would pick a lower tier get this one instead. Low turns shadows and effects off.') : tr('Every phone runs this tier. High needs a recent phone; Low turns shadows and effects off.')}</div>
           </div>
         ) : null}
 
-        <Label>Checks</Label>
+        <Label>{tr('Checks')}</Label>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {checks.items.map((item, i) => (
             <CheckCard key={i} item={item}>
               {item.fix === 'icon' ? (
                 <div class="mm-row" style={{ marginTop: 6, flexWrap: 'wrap' }}>
-                  <Button size="xs" variant="accent" onClick={() => void makeIcon()}>Make one</Button>
+                  <Button size="xs" variant="accent" onClick={() => void makeIcon()}>{tr('Make one')}</Button>
                   {images.length > 0 ? (
                     <select style={{ minHeight: 32, padding: '0 8px', fontSize: 12, flex: 1 }} value="" onChange={(e) => { const id = (e.currentTarget as HTMLSelectElement).value; if (id) update((d) => { d.settings.icon = id; }); }}>
-                      <option value="">Use an image…</option>
+                      <option value="">{tr('Use an image…')}</option>
                       {images.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                     </select>
                   ) : null}
@@ -215,13 +217,13 @@ export function ExportScreen() {
 
         <div class="mm-card" style={{ gap: 8 }}>
           <label class="mm-toggle" style={{ border: 0, background: 'transparent', padding: 0, minHeight: 32 }}>
-            <span><span>"Made with mMiner" splash</span><span class="mm-muted"> · {plan === 'free' ? 'free plan' : 'creator plan'}</span></span>
-            <input type="checkbox" checked={splashOn} disabled={plan === 'free'} title={plan === 'free' ? 'The free plan keeps the splash on' : undefined}
+            <span><span>{tr('"Made with mMiner" splash')}</span><span class="mm-muted"> · {plan === 'free' ? tr('free plan') : tr('creator plan')}</span></span>
+            <input type="checkbox" checked={splashOn} disabled={plan === 'free'} title={plan === 'free' ? tr('The free plan keeps the splash on') : undefined}
               onChange={(e) => { if (plan === 'free') return; const v = (e.currentTarget as HTMLInputElement).checked; update((d) => { d.settings.splash = v; }); }} />
           </label>
           <label class="mm-toggle" style={{ border: 0, background: 'transparent', padding: 0, minHeight: 32 }}>
-            <span><span>Also make a store package (Android, iOS)</span>{plan === 'free' ? <span class="mm-muted"> · creator plan</span> : null}</span>
-            <input type="checkbox" checked={storeOn} disabled={plan === 'free'} title={plan === 'free' ? 'Store packages come with the creator plan (Settings › Plan)' : undefined}
+            <span><span>{tr('Also make a store package (Android, iOS)')}</span>{plan === 'free' ? <span class="mm-muted"> {tr('· creator plan')}</span> : null}</span>
+            <input type="checkbox" checked={storeOn} disabled={plan === 'free'} title={plan === 'free' ? tr('Store packages come with the creator plan (Settings › Plan)') : undefined}
               onChange={(e) => { if (plan === 'free') return; const v = (e.currentTarget as HTMLInputElement).checked; update((d) => { d.settings.storePackage = v; }); }} />
           </label>
         </div>
@@ -231,21 +233,20 @@ export function ExportScreen() {
         {accounts ? (
           <div class="mm-card" style={{ gap: 8 }} data-testid="downloads" data-locked={String(locked)}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <span style={{ fontWeight: 600 }}>Download</span>
-              <span class="mm-muted" style={{ fontSize: 11 }}>files you own</span>
+              <span style={{ fontWeight: 600 }}>{tr('Download')}</span>
+              <span class="mm-muted" style={{ fontSize: 11 }}>{tr('files you own')}</span>
             </div>
             <span style={{ fontSize: 12, lineHeight: 1.4, ...(locked ? {} : { color: 'var(--muted)' }) }} data-testid="downloads-line">
-              {locked ? DOWNLOAD_LOCKED_LINE : 'Your game is on Swipe And Play. These files are yours to keep or to publish elsewhere.'}
+              {locked ? DOWNLOAD_LOCKED_LINE : tr('Your game is on Swipe And Play. These files are yours to keep or to publish elsewhere.')}
             </span>
             <Button variant="ghost" block icon="export" disabled={locked || busy || engineBytes === null} onClick={() => void download()} title={locked ? DOWNLOAD_LOCKED_LINE : undefined}>
-              {busy ? 'Building…' : `Download ${slug}.html`}{storeOn && !busy ? ' + store zip' : ''}
+              {busy ? tr('Building…') : tr`Download ${slug}.html`}{storeOn && !busy ? tr(' + store zip') : ''}
             </Button>
-            <SapZipButton p={p} shared disabled={locked || blocked} title={locked ? DOWNLOAD_LOCKED_LINE : blocked ? 'Fix the checks above first' : undefined} />
+            <SapZipButton p={p} shared disabled={locked || blocked} title={locked ? DOWNLOAD_LOCKED_LINE : blocked ? tr('Fix the checks above first') : undefined} />
           </div>
         ) : null}
 
-        <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.4 }}>
-          {accounts ? 'Once it is on Swipe And Play, you can also publish the file' : 'After export, publish it'} where you like: itch.io, your own site, a game portal, or the stores. <button style={{ color: 'var(--accent)', fontWeight: 600 }} onClick={() => go('help', 'publish')}>Guides are in Help.</button>
+        <div style={{ fontSize: 12, color: 'var(--muted)', lineHeight: 1.4 }}>{accounts ? tr('Once it is on Swipe And Play, you can also publish the file where you like: itch.io, your own site, a game portal, or the stores.') : tr('After export, publish it where you like: itch.io, your own site, a game portal, or the stores.')}{' '}<button style={{ color: 'var(--accent)', fontWeight: 600 }} onClick={() => go('help', 'publish')}>{tr('Guides are in Help.')}</button>
         </div>
       </div>
 
@@ -253,9 +254,9 @@ export function ExportScreen() {
         {accounts ? <PublishBar pub={pub} onShow={showCondition} /> : (
           <>
             <button class="mm-btn is-primary is-block" style={{ height: 52, borderRadius: 14, fontSize: 15 }} onClick={() => void download()} disabled={busy || engineBytes === null}>
-              <Icon.export size={20} />{busy ? 'Building…' : `Download ${slug}.html`}{storeOn && !busy ? ' + store zip' : ''}
+              <Icon.export size={20} />{busy ? tr('Building…') : tr`Download ${slug}.html`}{storeOn && !busy ? tr(' + store zip') : ''}
             </button>
-            <div style={{ fontSize: 11, color: 'var(--muted)', textAlign: 'center' }}>The file is yours. mMiner keeps no copy and hosts nothing.</div>
+            <div style={{ fontSize: 11, color: 'var(--muted)', textAlign: 'center' }}>{tr('The file is yours. mMiner keeps no copy and hosts nothing.')}</div>
           </>
         )}
       </div>
@@ -276,23 +277,23 @@ function SapZipButton({ p, shared, disabled, title }: { p: Project; shared: bool
       await warmProject(p);
       const built = await buildSapPackage(p, { sharedRuntime: shared });
       const bad = built.checks.find((c) => c.level === 'error');
-      if (bad) { showToast(bad.text, true); return; }
+      if (bad) { showToast(said(bad.text), true); return; }
       downloadBlob(built.filename, bytesToBlob(built.zip, 'application/zip'));
       track('export', { bytes: built.bytes, target: 'swipeandplay' });
-      showToast(`${built.filename} downloaded: ${formatMB(built.bytes)} in ${built.files.length} files.`);
+      showToast(tr`${built.filename} downloaded: ${sizeText(formatMB(built.bytes))} in ${built.files.length} files.`);
     } catch (e) {
-      showToast(`Swipe & Play build failed: ${(e as Error).message}`, true);
+      showToast(tr`Swipe & Play build failed: ${(e as Error).message}`, true);
     } finally { setBusy(false); }
   };
   return (
     <Button variant="ghost" block disabled={busy || disabled} onClick={() => void download()} title={title}>
-      {busy ? 'Building…' : 'Download the Swipe & Play zip'}
+      {busy ? tr('Building…') : tr('Download the Swipe & Play zip')}
     </Button>
   );
 }
 
-const MOOD_LABEL: Record<FeedMood, string> = { chill: 'Chill', 'quick-reflex': 'Quick reflex', aim: 'Aim', rhythm: 'Rhythm', brainy: 'Brainy', silly: 'Silly' };
-const CATEGORY_LABEL: Record<FeedCategory, string> = { timing: 'Timing', runner: 'Runner', physics: 'Physics', quiz: 'Quiz', story: 'Story' };
+const MOOD_LABEL: Record<FeedMood, string> = { chill: tr('Chill'), 'quick-reflex': tr('Quick reflex'), aim: tr('Aim'), rhythm: tr('Rhythm'), brainy: tr('Brainy'), silly: tr('Silly') };
+const CATEGORY_LABEL: Record<FeedCategory, string> = { timing: tr('Timing'), runner: tr('Runner'), physics: tr('Physics'), quiz: tr('Quiz'), story: tr('Story') };
 
 /**
  * The Swipe & Play feed build: a card in the app's game feed (portrait, silent self-playing preview,
@@ -309,7 +310,7 @@ function SwipeAndPlayCard({ p, checks, accounts, pub }: { p: Project; checks: Fe
   const errors = checks.filter((c) => c.level === 'error').length;
   // Inside Swipe & Play a game with no end cannot be published: its line among the checks says so (not a "Tip").
   const noEnd = accounts && !endsRuns(p) ? noEndingText(p) : null;
-  const checkTitle = (c: FeedCheck) => (c.level === 'ok' ? 'Ready' : c.level === 'error' ? 'Blocks the build' : c.text === noEnd ? 'Needed to publish' : 'Tip');
+  const checkTitle = (c: FeedCheck) => (c.level === 'ok' ? tr('Ready') : c.level === 'error' ? tr('Blocks the build') : c.text === noEnd ? tr('Needed to publish') : tr('Tip'));
   // "Run ends on": the scene that shows the result. In the feed, going to it ends the run (no code needed).
   const endsOn = resultsScenes(p)[0]?.id ?? '';
   const playScene = p.scenes.find((s) => s.id === starts.play.scene || s.name === starts.play.scene);
@@ -345,62 +346,62 @@ function SwipeAndPlayCard({ p, checks, accounts, pub }: { p: Project; checks: Fe
   return (
     <div class="mm-card" style={{ gap: 10 }} data-testid="sap-card">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <span style={{ fontWeight: 600 }}>Swipe & Play</span>
-        <span class="mm-muted" style={{ fontSize: 11 }}>a card in the game feed</span>
+        <span style={{ fontWeight: 600 }}>{tr('Swipe & Play')}</span>
+        <span class="mm-muted" style={{ fontSize: 11 }}>{tr('a card in the game feed')}</span>
       </div>
       <div class="mm-row" style={{ gap: 8, fontSize: 12 }}>
-        <span style={{ width: 84, flex: 'none', whiteSpace: 'nowrap' }}>Title</span>
-        <input style={{ minHeight: 32, padding: '0 8px', fontSize: 12, flex: 1, minWidth: 0 }} value={title} maxLength={SAP_TITLE_MAX} aria-label="Title in the feed" onInput={(e) => typeTitle((e.currentTarget as HTMLInputElement).value)} onBlur={() => setTitle(p.name)} />
+        <span style={{ width: 84, flex: 'none', whiteSpace: 'nowrap' }}>{tr('Title')}</span>
+        <input style={{ minHeight: 32, padding: '0 8px', fontSize: 12, flex: 1, minWidth: 0 }} value={title} maxLength={SAP_TITLE_MAX} aria-label={tr('Title in the feed')} onInput={(e) => typeTitle((e.currentTarget as HTMLInputElement).value)} onBlur={() => setTitle(p.name)} />
         <span class="mm-muted" style={{ fontSize: 11, flex: 'none' }}>{title.trim().length}/{SAP_TITLE_MAX}</span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <label for="sap-description">Description (optional)</label>
-          {left <= 20 ? <span class="mm-muted" style={{ fontSize: 11, ...(left < 0 ? { color: 'var(--red-text)' } : {}) }} aria-live="polite">{left < 0 ? `${-left} too many` : `${left} left`}</span> : null}
+          <label for="sap-description">{tr('Description (optional)')}</label>
+          {left <= 20 ? <span class="mm-muted" style={{ fontSize: 11, ...(left < 0 ? { color: 'var(--red-text)' } : {}) }} aria-live="polite">{left < 0 ? tr`${-left} too many` : tr`${left} left`}</span> : null}
         </div>
-        <textarea id="sap-description" rows={2} value={description} placeholder="One or two lines under the title, like a caption"
+        <textarea id="sap-description" rows={2} value={description} placeholder={tr('One or two lines under the title, like a caption')}
           style={{ fontSize: 12, resize: 'none', lineHeight: 1.4 }}
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.currentTarget as HTMLTextAreaElement).value.includes('\n')) e.preventDefault(); }}
           onInput={(e) => typeDescription((e.currentTarget as HTMLTextAreaElement).value)} onBlur={() => setTyped(f.description ?? '')} />
         {descriptionProblem ? <span style={{ fontSize: 11, color: 'var(--red-text)' }}>{descriptionProblemText(descriptionProblem, described)}</span> : null}
       </div>
       <div class="mm-row" style={{ gap: 8, fontSize: 12 }}>
-        <span style={{ width: 84, flex: 'none', whiteSpace: 'nowrap' }}>Play in</span>
+        <span style={{ width: 84, flex: 'none', whiteSpace: 'nowrap' }}>{tr('Play in')}</span>
         {sceneSelect(starts.play.scene, (name) => setFeed((feed) => { feed.play = { ...(feed.play ?? {}), scene: name }; }))}
       </div>
       <div class="mm-row" style={{ gap: 8, fontSize: 12 }}>
-        <span style={{ width: 84, flex: 'none', whiteSpace: 'nowrap' }}>Preview</span>
+        <span style={{ width: 84, flex: 'none', whiteSpace: 'nowrap' }}>{tr('Preview')}</span>
         {sceneSelect(starts.preview.scene, (name) => setFeed((feed) => { feed.preview = { ...(feed.preview ?? {}), scene: name, autoplay: feed.preview?.autoplay ?? 'taps' }; }))}
       </div>
       <div class="mm-row" style={{ gap: 8, fontSize: 12 }}>
-        <span style={{ width: 84, flex: 'none', whiteSpace: 'nowrap' }}>Run ends on</span>
-        <select style={{ minHeight: 32, padding: '0 8px', fontSize: 12, flex: 1 }} value={endsOn} aria-label="Run ends on: the scene that shows the result" data-testid="run-ends-on"
+        <span style={{ width: 84, flex: 'none', whiteSpace: 'nowrap' }}>{tr('Run ends on')}</span>
+        <select style={{ minHeight: 32, padding: '0 8px', fontSize: 12, flex: 1 }} value={endsOn} aria-label={tr('Run ends on: the scene that shows the result')} data-testid="run-ends-on"
           onChange={(e) => { const id = (e.currentTarget as HTMLSelectElement).value; setFeed((feed) => { feed.results = { ...(feed.results ?? {}), scenes: id ? [id] : [] }; }); }}>
-          <option value="">No scene</option>
+          <option value="">{tr('No scene')}</option>
           {p.scenes.filter((s) => s !== playScene).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
       </div>
-      <span class="mm-muted" style={{ fontSize: 11, lineHeight: 1.4, marginTop: -4 }}>The scene that shows the result. When the game goes there, the run is over in the feed. A rule with the “End the run” action ends it too.</span>
+      <span class="mm-muted" style={{ fontSize: 11, lineHeight: 1.4, marginTop: -4 }}>{tr('The scene that shows the result. When the game goes there, the run is over in the feed. A rule with the “End the run” action ends it too.')}</span>
       <label class="mm-toggle" style={{ border: 0, background: 'transparent', padding: 0, minHeight: 32 }}>
-        <span><span>Stand-in taps in the preview</span><span class="mm-muted"> · off when the game plays its own demo</span></span>
+        <span><span>{tr('Stand-in taps in the preview')}</span><span class="mm-muted"> {tr('· off when the game plays its own demo')}</span></span>
         <input type="checkbox" checked={starts.preview.autoplay} onChange={(e) => { const on = (e.currentTarget as HTMLInputElement).checked; setFeed((feed) => { feed.preview = { scene: starts.preview.scene, ...(feed.preview ?? {}), autoplay: on ? 'taps' : 'none' }; }); }} />
       </label>
       <PreviewRow p={p} />
-      <Segmented<'short' | 'medium'> value={f.length ?? 'short'} options={[{ value: 'short', label: 'Short run (1 min)' }, { value: 'medium', label: 'Medium (5 min)' }]} onChange={(v) => setFeed((feed) => { feed.length = v; })} />
-      <span class="mm-muted" style={{ fontSize: 11 }}>Mood · up to 3</span>
+      <Segmented<'short' | 'medium'> value={f.length ?? 'short'} options={[{ value: 'short', label: tr('Short run (1 min)') }, { value: 'medium', label: tr('Medium (5 min)') }]} onChange={(v) => setFeed((feed) => { feed.length = v; })} />
+      <span class="mm-muted" style={{ fontSize: 11 }}>{tr('Mood · up to 3')}</span>
       <div class="mm-chips" style={{ flexWrap: 'wrap' }}>
         {FEED_MOODS.map((m) => <Chip key={m} on={moods.includes(m)} onClick={() => toggleMood(m)}>{MOOD_LABEL[m]}</Chip>)}
       </div>
-      <span class="mm-muted" style={{ fontSize: 11 }}>Kind of game{accounts ? ' · needed to publish' : ''}</span>
+      <span class="mm-muted" style={{ fontSize: 11 }}>{accounts ? tr('Kind of game · needed to publish') : tr('Kind of game')}</span>
       <div class="mm-chips" style={{ flexWrap: 'wrap' }}>
         {FEED_CATEGORIES.map((c) => <Chip key={c} on={f.category === c} onClick={() => setFeed((feed) => { feed.category = c; })}>{CATEGORY_LABEL[c]}</Chip>)}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }} data-testid="sap-checks" tabIndex={-1}>
-        {checks.map((c, i) => { const title = checkTitle(c); return <CheckCard key={i} item={{ kind: c.level === 'error' || title === 'Needed to publish' ? 'bad' : c.level, title, text: c.text }} />; })}
+        {checks.map((c, i) => { const title = checkTitle(c); return <CheckCard key={i} item={{ kind: c.level === 'error' || title === tr('Needed to publish') ? 'bad' : c.level, title, text: c.text }} />; })}
       </div>
       {accounts
         ? <PublishPanel pub={pub} />
-        : <SapZipButton p={p} shared={false} disabled={errors > 0} title={errors ? 'Fix the checks above first' : undefined} />}
+        : <SapZipButton p={p} shared={false} disabled={errors > 0} title={errors ? tr('Fix the checks above first') : undefined} />}
     </div>
   );
 }
@@ -421,7 +422,7 @@ function CheckCard({ item, children }: { item: CheckItem; children?: preact.Comp
     <div class={`mm-card is-${item.kind}`} style={{ padding: '8px 10px', borderRadius: 10, gap: 0 }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
         <span style={{ color, display: 'inline-flex', flex: 'none', marginTop: 1 }}><I size={18} /></span>
-        <span style={{ lineHeight: 1.4 }}><b style={{ color }}>{item.title}</b>{item.text ? <> <span class="mm-muted">{item.text}</span></> : null}</span>
+        <span style={{ lineHeight: 1.4 }}><b style={{ color }}>{said(item.title)}</b>{item.text ? <> <span class="mm-muted">{said(item.text)}</span></> : null}</span>
       </div>
       {children}
     </div>
@@ -434,7 +435,7 @@ async function drawLetterIcon(name: string): Promise<Blob> {
   const c = document.createElement('canvas');
   c.width = size; c.height = size;
   const ctx = c.getContext('2d');
-  if (!ctx) throw new Error('no canvas');
+  if (!ctx) throw new Error(tr('no canvas'));
   const r = size * 0.28;
   ctx.beginPath();
   ctx.moveTo(r, 0); ctx.lineTo(size - r, 0); ctx.arcTo(size, 0, size, r, r); ctx.lineTo(size, size - r); ctx.arcTo(size, size, size - r, size, r);

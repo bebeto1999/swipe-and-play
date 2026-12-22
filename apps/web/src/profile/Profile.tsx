@@ -1,3 +1,4 @@
+import { language, locale as appLocale, t as tr, tn } from '@sap/shared/i18n';
 import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import type { Challenge } from '@sap/shared';
 import { loadCatalogIndex, pictureUrls, type CatalogEntry } from '../catalog/catalog';
@@ -71,61 +72,61 @@ export const PROFILE_PARAM = 'profile';
 export const PROFILE_SEED_PARAM = 'seed';
 export const PROFILE_HREF = `/?${PROFILE_PARAM}=1`;
 /** The top bar's entry. */
-export const PROFILE_ENTRY = 'Profile';
-export const PROFILE_TITLE = 'Your profile';
+export const PROFILE_ENTRY = tr('Profile');
+export const PROFILE_TITLE = tr('Your profile');
 /** The header's line: honest about where the history lives, no nagging. */
-export const PROFILE_PRIVATE = 'Private, and kept on this device until you sign in.';
-export const BACK_TO_PROFILE = 'Back to your profile';
+export const PROFILE_PRIVATE = tr('Private, and kept on this device until you sign in.');
+export const BACK_TO_PROFILE = tr('Back to your profile');
 /** The history state key of a game opened from the profile: the browser's Back closes it. */
 export const PROFILE_GAME_STATE = 'sapProfileGame';
-export const PROFILE_BESTS = 'Personal bests';
-export const PROFILE_RECENT = 'Recent games';
+export const PROFILE_BESTS = tr('Personal bests');
+export const PROFILE_RECENT = tr('Recent games');
 /** Step 31: the challenges sent from and opened on this device. */
-export const PROFILE_CHALLENGES = 'Challenges';
+export const PROFILE_CHALLENGES = tr('Challenges');
 export const PROFILE_EMPTY = {
-  title: 'No games played yet',
-  line: 'Play any game and it shows up here, with your best score.',
+  title: tr('No games played yet'),
+  line: tr('Play any game and it shows up here, with your best score.'),
 };
-export const CLEAR_HISTORY = 'Clear my history';
+export const CLEAR_HISTORY = tr('Clear my history');
 export const CLEAR_CONFIRM = {
-  title: 'Clear this device’s history?',
-  line: 'Your played games, best scores, challenges, likes and saves go from this device. This can’t be undone.',
-  yes: 'Clear it',
-  no: 'Keep it',
+  title: tr('Clear this device’s history?'),
+  line: tr('Your played games, best scores, challenges, likes and saves go from this device. This can’t be undone.'),
+  yes: tr('Clear it'),
+  no: tr('Keep it'),
 };
 /** Said (politely, to assistive tech) once the history is gone. */
-export const CLEARED = 'Your history is cleared from this device.';
+export const CLEARED = tr('Your history is cleared from this device.');
 
 /** Step 24: the header's line for an account: its first name or nothing (never the email). */
-export const accountLine = (name?: string): string => (name ? `Signed in as ${name}. Your games are saved to your account.` : 'Signed in. Your games are saved to your account.');
-export const SIGN_OUT = 'Sign out';
+export const accountLine = (name?: string): string => (name ? tr`Signed in as ${name}. Your games are saved to your account.` : tr('Signed in. Your games are saved to your account.'));
+export const SIGN_OUT = tr('Sign out');
 /** v1.1 step 3: the signed-in profile's creator identity row. */
-export const PICK_HANDLE = 'Pick a handle';
-export const EDIT_HANDLE = 'Edit';
+export const PICK_HANDLE = tr('Pick a handle');
+export const EDIT_HANDLE = tr('Edit');
 /** The identity's button once a handle is picked (it opens the handle and avatar sheet). */
-export const EDIT_PROFILE = `${EDIT_HANDLE} profile`;
+export const EDIT_PROFILE = tr('Edit profile');
 /** 13 to 15 (the owner's rule of 2026-12-07): what their page shows, said plainly (a teen creator's page has no counts). */
-export const PROFILE_TEEN_LINE = 'Until you’re 16, your page shows your handle, avatar, bio and games: no photo, name or counts.';
+export const PROFILE_TEEN_LINE = tr('Until you’re 16, your page shows your handle, avatar, bio and games: no photo, name or counts.');
 /** The highlight rounds: their group's name and their words. */
-export const HIGHLIGHTS_LABEL = 'Jump to';
-export const HIGHLIGHT_BESTS = 'Bests';
-export const HIGHLIGHT_PLAYED = 'Played';
-export const HIGHLIGHT_MOODS = 'Moods';
+export const HIGHLIGHTS_LABEL = tr('Jump to');
+export const HIGHLIGHT_BESTS = tr('Bests');
+export const HIGHLIGHT_PLAYED = tr('Played');
+export const HIGHLIGHT_MOODS = tr('Moods');
 export { CREATOR_TAG };
-export const NO_HANDLE_LINE = 'No handle yet: pick one to show your games as yours.';
-export const CREATOR_PAGE_LINK = 'Your creator page';
-export const SIGNING_OUT = 'Signing out';
+export const NO_HANDLE_LINE = tr('No handle yet: pick one to show your games as yours.');
+export const CREATOR_PAGE_LINK = tr('Your creator page');
+export const SIGNING_OUT = tr('Signing out');
 /** Step 24: Clear my history for an account reaches every device of it. */
-export const CLEAR_CONFIRM_ACCOUNT_LINE = 'Your played games, best scores, challenges, likes and saves go from your account, on every device. This can’t be undone.';
-export const DELETE_MY_DATA = 'Delete my data';
+export const CLEAR_CONFIRM_ACCOUNT_LINE = tr('Your played games, best scores, challenges, likes and saves go from your account, on every device. This can’t be undone.');
+export const DELETE_MY_DATA = tr('Delete my data');
 export const DELETE_CONFIRM = {
-  title: 'Delete your data?',
-  line: 'Your account’s games, bests, likes, saves, challenges and play events are deleted from our server and this device, and you’re signed out. This can’t be undone.',
-  yes: 'Delete my data',
-  no: 'Keep it',
+  title: tr('Delete your data?'),
+  line: tr('Your account’s games, bests, likes, saves, challenges and play events are deleted from our server and this device, and you’re signed out. This can’t be undone.'),
+  yes: tr('Delete my data'),
+  no: tr('Keep it'),
 };
-export const DELETING = 'Deleting your data';
-export const DELETE_FAILED = 'Couldn’t delete your data. Check your connection and try again.';
+export const DELETING = tr('Deleting your data');
+export const DELETE_FAILED = tr('Couldn’t delete your data. Check your connection and try again.');
 
 const DAY_MS = 86_400_000;
 
@@ -144,7 +145,7 @@ export function playTimeLabel(seconds: number): string {
 }
 
 /** How many runs, in words. */
-export const playsLabel = (plays: number): string => (plays === 1 ? 'Played once' : `Played ${plays} times`);
+export const playsLabel = (plays: number): string => tn(plays, 'Played once', 'Played {n} times');
 
 const startOfDay = (t: number): number => {
   const d = new Date(t);
@@ -154,10 +155,10 @@ const startOfDay = (t: number): number => {
 /** A day as the profile says it: Today, Yesterday, else the date (with the year when it is not this one). */
 export function dayLabel(at: number, now: number = Date.now(), locale?: string): string {
   const days = Math.round((startOfDay(now) - startOfDay(at)) / DAY_MS);
-  if (days <= 0) return 'Today';
-  if (days === 1) return 'Yesterday';
+  if (days <= 0) return tr('Today');
+  if (days === 1) return tr('Yesterday');
   const sameYear = new Date(at).getFullYear() === new Date(now).getFullYear();
-  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).format(at);
+  return new Intl.DateTimeFormat(locale ?? (language() === 'en' ? undefined : appLocale()), { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).format(at);
 }
 
 const isoDay = (at: number): string => new Date(at).toISOString();
@@ -168,13 +169,13 @@ const isoDay = (at: number): string => new Date(at).toISOString();
  */
 export function challengeLine(record: ChallengeRecord): string {
   const target = formatScore(record.target);
-  if (record.kind === 'sent') return `Your ${target}, sent to a friend`;
-  const theirs = `A friend’s ${target}`;
+  if (record.kind === 'sent') return tr`Your ${target}, sent to a friend`;
+  const theirs = tr`A friend’s ${target}`;
   const outcome = receivedOutcome(record);
-  if (outcome === null || record.best === undefined) return `${theirs}, not played yet`;
-  if (outcome === 'beat') return `${theirs}, beaten with ${formatScore(record.best)}`;
-  if (outcome === 'tied') return `${theirs}, tied`;
-  return `${theirs}, your best ${formatScore(record.best)}`;
+  if (outcome === null || record.best === undefined) return tr`${theirs}, not played yet`;
+  if (outcome === 'beat') return tr`${theirs}, beaten with ${formatScore(record.best)}`;
+  if (outcome === 'tied') return tr`${theirs}, tied`;
+  return tr`${theirs}, your best ${formatScore(record.best)}`;
 }
 
 /** The challenges whose games are in the catalog, in the store's order (newest first), with their entries. */
@@ -275,11 +276,11 @@ export function Profile({ games, studio, profile: profileProp, social: socialPro
     return () => controller.abort();
   }, [games]);
 
-  if (lookup.status === 'loading') return <p className="feed__note">Finding your games</p>;
+  if (lookup.status === 'loading') return <p className="feed__note">{tr('Finding your games')}</p>;
   if (lookup.status === 'failed') {
     return (
       <p className="feed__note" role="alert">
-        The catalog could not be read: {lookup.message}
+        {tr('The catalog could not be read:')} {lookup.message}
       </p>
     );
   }
@@ -295,21 +296,21 @@ export interface ProfileViewProps extends Omit<ProfileProps, 'games' | 'studio' 
 /** The grid's tabs (2026-12-09): the player's published games, the liked ones, the saved ones. */
 export type ProfileGridTab = 'games' | 'liked' | 'saved' | 'moments';
 export const PROFILE_GRID_TABS: readonly { id: ProfileGridTab; label: string }[] = [
-  { id: 'games', label: 'Games' },
-  { id: 'liked', label: 'Liked' },
-  { id: 'saved', label: 'Saved' },
+  { id: 'games', label: tr('Games') },
+  { id: 'liked', label: tr('Liked') },
+  { id: 'saved', label: tr('Saved') },
 ];
 /** Part 6: the Moments tab, after the three, for an account with a handle where moments are on (`MomentsContext`). */
 export const PROFILE_MOMENTS_TAB: { id: ProfileGridTab; label: string } = { id: 'moments', label: MOMENTS_TAB };
-export const PROFILE_GRID_LABEL = 'Your games';
+export const PROFILE_GRID_LABEL = tr('Your games');
 export const PROFILE_GRID_EMPTY: Readonly<Record<ProfileGridTab, string>> = {
-  games: 'Games you publish show here.',
-  liked: 'Games you like show here.',
-  saved: 'Games you save show here.',
+  games: tr('Games you publish show here.'),
+  liked: tr('Games you like show here.'),
+  saved: tr('Games you save show here.'),
   moments: MOMENTS_EMPTY_OWN,
 };
 export { SHARE_PROFILE };
-export const SEE_ALL_SAVED = 'See all saved';
+export const SEE_ALL_SAVED = tr('See all saved');
 const GRID_ICONS: Readonly<Record<ProfileGridTab, ReactNode>> = {
   games: <GridIcon width={22} height={22} />,
   liked: <HeartIcon width={22} height={22} />,
@@ -540,15 +541,15 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
                 // 2026-12-09: an adult account's page counts, as Instagram's: games, followers, following.
                 <dl className="profile__stats" data-testid="profile-stats" data-kind="page">
                   <div className="profile__stat" data-stat="games">
-                    <dt>{adultCounts.gamesCount === 1 ? 'game' : 'games'}</dt>
+                    <dt>{tn(adultCounts.gamesCount, 'game', 'games')}</dt>
                     <dd>{formatCount(adultCounts.gamesCount)}</dd>
                   </div>
                   <div className="profile__stat" data-stat="followers">
-                    <dt>{adultCounts.followerCount === 1 ? 'follower' : 'followers'}</dt>
+                    <dt>{tn(adultCounts.followerCount ?? 0, 'follower', 'followers')}</dt>
                     <dd>{formatCount(adultCounts.followerCount ?? 0)}</dd>
                   </div>
                   <div className="profile__stat" data-stat="following">
-                    <dt>following</dt>
+                    <dt>{tr('following')}</dt>
                     <dd>{formatCount(adultCounts.followingCount ?? 0)}</dd>
                   </div>
                 </dl>
@@ -556,15 +557,15 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
                 // A guest's, a teen's (the canvas's teen row) and a device without the server's: this device's history.
                 <dl className="profile__stats" data-testid="profile-stats">
                   <div className="profile__stat" data-stat="games">
-                    <dt>{stats.games === 1 ? 'game tried' : 'games tried'}</dt>
+                    <dt>{tn(stats.games, 'game tried', 'games tried')}</dt>
                     <dd>{stats.games}</dd>
                   </div>
                   <div className="profile__stat" data-stat="time">
-                    <dt>played</dt>
+                    <dt>{tr('played')}</dt>
                     <dd>{playTimeLabel(stats.seconds)}</dd>
                   </div>
                   <div className="profile__stat" data-stat="bests">
-                    <dt>{stats.bests === 1 ? 'personal best' : 'personal bests'}</dt>
+                    <dt>{tn(stats.bests, 'personal best', 'personal bests')}</dt>
                     <dd>{stats.bests}</dd>
                   </div>
                 </dl>
@@ -630,7 +631,7 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
                 ) : null}
                 {!signedIn && onSignIn ? (
                   <button type="button" className="btn profile__btn" aria-haspopup="dialog" onClick={onSignIn}>
-                    Sign in
+                    {tr('Sign in')}
                   </button>
                 ) : null}
                 {onCreate ? (
@@ -732,7 +733,7 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
                               <span className="tile__plays" data-testid="tile-plays">
                                 <PlayIcon width={12} height={12} />
                                 {formatCount(played)}
-                                <span className="visually-hidden"> {played === 1 ? 'play' : 'plays'}</span>
+                                <span className="visually-hidden"> {tn(played, 'play', 'plays')}</span>
                               </span>
                             ) : undefined
                           }
@@ -776,7 +777,7 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
                             detail={
                               <>
                                 <span className="tile__best" data-testid="best-score">
-                                  Best <strong>{record.best?.score}</strong>
+                                  {tr('Best')} <strong>{record.best?.score}</strong>
                                 </span>
                                 <time className="tile__when" dateTime={isoDay(record.best?.at ?? record.last)}>
                                   {dayLabel(record.best?.at ?? record.last, today)}

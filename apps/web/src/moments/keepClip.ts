@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { useContext, useSyncExternalStore } from 'react';
 import { appSettings } from '../settings/prefs';
 import { SettingsContext, useSettings } from '../settings/useSettings';
@@ -49,12 +50,12 @@ export function keepBlock(capable: boolean, saveData: boolean): KeepBlock {
 
 /** The setting's line when it cannot be on. */
 export const KEEP_BLOCK_LINE: Readonly<Record<Exclude<KeepBlock, null>, string>> = {
-  device: 'This device can’t keep clips while you play.',
-  'save-data': 'Off while Save data is on.',
+  device: t('This device can’t keep clips while you play.'),
+  'save-data': t('Off while Save data is on.'),
 };
 
 /** The Settings line while the keeping is stopped for this session. */
-export const KEEP_SLOW_LINE = 'Paused until you open the app again: games ran slowly while keeping.';
+export const KEEP_SLOW_LINE = t('Paused until you open the app again: games ran slowly while keeping.');
 
 // ---------- the adaptive stop, for this app session ----------
 

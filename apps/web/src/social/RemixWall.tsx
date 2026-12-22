@@ -1,3 +1,4 @@
+import { t } from '@sap/shared/i18n';
 import { createContext, useEffect, useId, useRef, useState } from 'react';
 import { REMIX_WORDS } from '@sap/shared/remix';
 import { CloseIcon, PlayIcon, RemixIcon } from '../feed/icons';
@@ -87,36 +88,36 @@ export function RemixWall({ request, onClose, onPlay, onPlayOriginal, onRemix, s
           <h2 className="sheet__title remix-wall__title" id={titleId}>
             {total ? REMIX_WORDS.wallTitle(total, request.title) : request.title}
           </h2>
-          <button ref={first} type="button" className="btn btn--ghost remix-wall__close" aria-label="Close" data-testid="remix-wall-close" onClick={() => close.current()}>
+          <button ref={first} type="button" className="btn btn--ghost remix-wall__close" aria-label={t('Close')} data-testid="remix-wall-close" onClick={() => close.current()}>
             <CloseIcon width={20} height={20} />
           </button>
         </div>
         <div className="remix-wall__original">
           <span className="remix-wall__original-words">
             <strong>{request.title}</strong>
-            <span>The original, by {request.maker}</span>
+            <span>{t('The original, by')} {request.maker}</span>
           </span>
           <button type="button" className="btn btn--ghost remix-wall__play" data-testid="remix-wall-original" onClick={onPlayOriginal}>
             <PlayIcon width={16} height={16} />
-            <span>Play</span>
+            <span>{t('Play')}</span>
           </button>
         </div>
-        <div className="remix-wall__orders" role="group" aria-label="Order">
+        <div className="remix-wall__orders" role="group" aria-label={t('Order')}>
           {orders.map((o) => (
             <button key={o} type="button" className="chip remix-wall__order" aria-pressed={order === o} data-order={o} onClick={() => setOrder(o)}>
               {WALL_ORDER_WORDS[o]}
             </button>
           ))}
         </div>
-        {load.status === 'loading' ? <p className="remix-wall__note">Finding the remixes…</p> : null}
+        {load.status === 'loading' ? <p className="remix-wall__note">{t('Finding the remixes…')}</p> : null}
         {load.status === 'failed' ? (
           <p className="remix-wall__note" role="alert">
-            The remixes could not be read. Check your connection and try again.
+            {t('The remixes could not be read. Check your connection and try again.')}
           </p>
         ) : null}
         {load.status === 'found' && !load.wall.remixes.length ? (
           <p className="remix-wall__note" data-testid="remix-wall-empty">
-            {order === 'following' && load.wall.total ? 'Nobody you follow has remixed it yet.' : REMIX_WORDS.wallEmpty(request.title)}
+            {order === 'following' && load.wall.total ? t('Nobody you follow has remixed it yet.') : REMIX_WORDS.wallEmpty(request.title)}
           </p>
         ) : null}
         {load.status === 'found' && load.wall.remixes.length ? (
@@ -141,7 +142,7 @@ function WallFace({ remix, gamesOrigin, onPlay }: { remix: WallRemix; gamesOrigi
   const face = wallFaceUrl(remix, gamesOrigin);
   const who = remix.handle ? creatorLabel(remix.handle) : remix.creator;
   return (
-    <button type="button" className="remix-wall__face" data-testid="remix-wall-face" data-remix={remix.id} aria-label={`Play ${remix.title}, by ${who}`} onClick={onPlay}>
+    <button type="button" className="remix-wall__face" data-testid="remix-wall-face" data-remix={remix.id} aria-label={t`Play ${remix.title}, by ${who}`} onClick={onPlay}>
       <span className="remix-wall__picture" aria-hidden="true">
         {face ? <img src={face} alt="" loading="lazy" decoding="async" width={96} height={96} /> : <span className="remix-wall__initial">{(remix.handle ?? remix.creator).slice(0, 1).toUpperCase()}</span>}
       </span>

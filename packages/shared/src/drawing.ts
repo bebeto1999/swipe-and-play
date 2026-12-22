@@ -16,6 +16,8 @@
  * RGBA at 8 bits), at most `DRAWING_MAX_SIDE_PX` a side, every pixel fully transparent or fully opaque in a
  * palette colour. A photo dressed as a drawing fails it (too big, compressed, or colours off the palette).
  */
+
+import { t } from './i18n';
 export const DRAWING_SIZES = [32, 64] as const;
 export type DrawingSize = (typeof DRAWING_SIZES)[number];
 export const DRAWING_DEFAULT_SIZE: DrawingSize = 32;
@@ -58,7 +60,7 @@ export const DRAWING_LOOKS: readonly DrawingLook[] = [
   { id: 'night-city', label: 'Night city', colours: ['#070b1a', '#26305c', '#5b63d9', '#3a3f8f', '#ffd166', '#ff5d8f', '#ff8c42', '#05070f', '#e8ecff', '#3a4060', '#262b44'] },
   { id: 'beach', label: 'Beach', colours: ['#bfefff', '#4cc9f0', '#ff6b5a', '#d94a3d', '#2ec4b6', '#ffd166', '#ff9f1c', '#123a4f', '#fffaf0', '#f6dca0', '#e3b96b'] },
   { id: 'ice', label: 'Ice', colours: ['#e6f6ff', '#9fd3f0', '#2f4f73', '#1d3550', '#7fc4e8', '#ff9f1c', '#ff5a5a', '#10283d', '#ffffff', '#f2faff', '#b9def2'] },
-  { id: 'candy', label: 'Candy', colours: ['#ffe3f1', '#ffa8d5', '#ff5fae', '#d93d8c', '#7ad7f0', '#fff07a', '#e5383b', '#5a1f3d', '#ffffff', '#7a4a2e', '#5a3320'] },
+  { id: 'candy', label: t('Candy'), colours: ['#ffe3f1', '#ffa8d5', '#ff5fae', '#d93d8c', '#7ad7f0', '#fff07a', '#e5383b', '#5a1f3d', '#ffffff', '#7a4a2e', '#5a3320'] },
   { id: 'ember', label: 'Ember', colours: ['#2a0a0a', '#6a1c07', '#ff7a2f', '#d94f14', '#ffd23f', '#ff3d3d', '#fff1a8', '#1a0805', '#ffe8c8', '#3a1a12', '#24100b'] },
   { id: 'jungle', label: 'Jungle', colours: ['#c9f29b', '#4caf50', '#3fae49', '#2a7d33', '#ffd23f', '#ff6f3c', '#e5383b', '#0f2a12', '#f4ffe8', '#6b4a2b', '#4a3320'] },
 ];
