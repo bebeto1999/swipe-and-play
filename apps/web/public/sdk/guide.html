@@ -94,7 +94,7 @@ SAP.ready({ needsVerticalInput: false });</code></pre>
           <pre><code>SAP.ready({ needsVerticalInput: true });</code></pre>
           <ul>
             <li>While your game plays, the feed holds still. Every touch is yours.</li>
-            <li>The player moves on with the <strong>Skip</strong> button, at the top right.</li>
+            <li>The player moves on with the <strong>Skip</strong> tab, on the right edge a little below the middle.</li>
             <li>Before play, when paused and after the run, a swipe moves the feed as usual.</li>
           </ul>
         </article>
@@ -119,14 +119,14 @@ SAP.ready({ needsVerticalInput: false });</code></pre>
       <h3>If you use drag mode</h3>
       <ul>
         <li>Say it with <code>needsVerticalInput: true</code>. The SDK then sets <code>touch-action: none</code> on your page, so the browser gives you every drag.</li>
-        <li>Keep buttons and anything the player must touch out of the top 64 pixels (see below). The Skip button sits there.</li>
+        <li>Keep buttons and anything the player must touch out of the top 64 pixels (see below). In drag mode, also keep small buttons away from the Skip tab on the right edge (52 by 60 pixels, centred at 62% of the screen's height).</li>
         <li>You do not need your own "leave" button. The feed gives one.</li>
       </ul>
     </section>
 
     <section id="band">
       <h2>The top band</h2>
-      <p>While a game plays, the feed may draw over the top 64 pixels of your frame. The live score sits at the top right. In drag mode the Skip button sits beside it. Nothing else of your frame is covered.</p>
+      <p>While a game plays, the feed may draw over the top 64 pixels of your frame. The live score sits at the top right. In drag mode the small Skip tab also hangs on the right edge (52 by 60 pixels, centred at 62% of the screen's height). Nothing else of your frame is covered.</p>
       <ul>
         <li>Do not put buttons or important text in the top 64 pixels.</li>
         <li><code>SAP.safeArea()</code> gives the exact space to keep free, as <code>{ top, right, bottom, left }</code> in CSS pixels. It also counts the phone's notch.</li>
@@ -220,7 +220,7 @@ SAP.ready({ needsVerticalInput: false });</code></pre>
       <h3>SDK 1.1.0, 22 December 2026</h3>
       <ul>
         <li><strong>Drag mode is a normal choice.</strong> Before, a game that used up and down drags was only tolerated, and players left it with a thin handle on the right edge that was easy to miss. Now such a game simply says <code>needsVerticalInput: true</code>.</li>
-        <li><strong>A clear Skip button.</strong> In drag mode the feed shows a Skip button at the top right, in the band it already uses for the score.</li>
+        <li><strong>A clear Skip button.</strong> In drag mode the feed shows a small Skip tab on the right edge, a little below the middle, where a thumb reaches it.</li>
         <li><strong>The right edge is yours again.</strong> <code>SAP.safeArea()</code> no longer keeps 48 pixels free on the right in drag mode. Only the top band stays.</li>
         <li><strong>Less to set up.</strong> With <code>needsVerticalInput: true</code>, the SDK sets <code>touch-action: none</code> on your page for you.</li>
       </ul>

@@ -209,7 +209,7 @@ export function sapChecks(project: Project, bytes = 0, opts: { parse?: ScriptPar
   if (!f.preview?.scene) out.push({ level: 'warn', text: 'No demo for the preview: the card plays the game with stand-in taps. A demo of its own shows it better.' });
   else out.push({ level: 'ok', text: 'The preview plays a demo by itself.' });
   // Drag mode is a normal choice since 2026-12-22 (a warning before: the feed's edge handle was easy to miss).
-  if (f.verticalInput) out.push({ level: 'ok', text: 'Drag mode: the feed holds still while the game plays, so drags work in every direction. The player moves on with the Skip button at the top.' });
+  if (f.verticalInput) out.push({ level: 'ok', text: 'Drag mode: the feed holds still while the game plays, so drags work in every direction. The player moves on with the Skip tab on the right edge.' });
   else out.push({ level: 'ok', text: 'Taps, holds and sideways drags: a swipe up or down moves to the next game.' });
   if (!scoreVarOf(project)) out.push({ level: 'warn', text: 'No score: the feed shows 0. Keep the points in a number variable called score.' });
   if (!f.moods?.length) out.push({ level: 'warn', text: 'No moods picked for the listing (chill, quick-reflex, aim, rhythm, brainy, silly).' });

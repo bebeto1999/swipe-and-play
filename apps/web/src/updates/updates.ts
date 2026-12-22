@@ -29,12 +29,18 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-22-skip-in-reach',
+    date: '2026-12-22',
+    title: 'Skip is easier to reach',
+    lines: ['The Skip button moved from the top corner to the right edge, where your thumb reaches it.'],
+  },
+  {
     id: '2026-12-22-drag-games',
     date: '2026-12-22',
     title: 'Drag games stay put',
     lines: [
       'In games you play by dragging, the feed now stays still. Drag up, down or anywhere: it all goes to the game.',
-      'To leave one of those games, tap Skip at the top right.',
+      'To leave one of those games, tap Skip on the right edge.',
       'Tap games work as before: swipe up for the next one.',
     ],
   },

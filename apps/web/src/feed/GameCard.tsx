@@ -163,10 +163,10 @@ export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
  * Handle mode, the drag games (step 13; a normal choice since 2026-12-22, the owner's report: "the game
  * will start swiping as you drag up or down"): a game played with drags in any direction (`handleMode`
  * in the catalog index, or `sap:ready { needsVerticalInput: true }`) keeps the whole play area; the feed
- * locks its scroller while such a game plays, and the Skip button is the way on: a labelled pill in the
- * top right corner, inside the band at the top that every game leaves to the feed (the live score sits
- * beside it), so it never covers anything a player touches (the first build hung it on the right edge
- * at mid-height, over the last column of Patience and Pool Break's side pocket). A tap on it does what
+ * locks its scroller while such a game plays, and the Skip button is the way on: a small labelled tab on
+ * the right edge, a little below the middle, where the thumb rests (the first release put it in the top
+ * right corner, inside the band every game leaves to the feed; the owner, the same day: "too high to
+ * reach". It now hangs over the play area, so it is small: 52 by 60 px). A tap on it does what
  * a swipe does on any other card: the feed lands on the next card, and the game that was left keeps its
  * grace (a swipe back resumes it); the exit is logged as the handle's. With no next card (a card the
  * feed gave no `onNext`) the tap stops the game in place the way Escape does (the Paused sticker). A
@@ -1406,10 +1406,10 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
       ) : null}
 
       {tabShown ? (
-        // Handle mode: the way on while the game keeps every drag, in the top band no game draws its controls in. A tap: the next card.
+        // Handle mode: the way on while the game keeps every drag, a small tab on the right edge at thumb height (2026-12-22, the owner: the top corner was "too high to reach"). A tap: the next card.
         <button type="button" className="card__handle" aria-label={HANDLE_LABEL} data-testid="handle" onClick={moveOn}>
-          <span className="card__handle-word">{HANDLE_WORD}</span>
           <ChevronIcon className="card__handle-icon" width={16} height={16} />
+          <span className="card__handle-word">{HANDLE_WORD}</span>
         </button>
       ) : null}
       {standalone && active && playing ? (

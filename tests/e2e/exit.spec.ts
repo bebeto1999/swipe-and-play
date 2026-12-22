@@ -14,7 +14,7 @@ import { livePreviews } from './helpers/clips';
 // the same frame where it was; after the grace the host is gone. Escape leaves a game in place
 // (paused, Resume on the chrome). Drag mode (2026-12-22; "handle mode" before): a game that declares
 // `handleMode` (Yolk Battle) keeps the whole play area (the scroller is locked, a vertical swipe over the
-// game reaches its document and the card stays), and the Skip button in the top band moves on to the next
+// game reaches its document and the card stays), and the Skip tab on the right edge moves on to the next
 // card in one tap (the run left keeps its grace, and closes as the handle's). Nothing here asserts
 // "still playing" after a wait: the proofs read message and state histories.
 //
@@ -395,7 +395,7 @@ test('a swipe on from the result (v2.0 step 10+: no Next) lands on the next card
 });
 
 // 2026-12-22 (the owner: drags up and down moved the feed in drag games): the slim edge handle became a Skip button in the
-// top band (a tap moves on at once, no drag, no stop on the way), and 36 more games play in this mode.
+// top band, then, the same day, a small tab on the right edge at thumb height (a tap moves on at once, no drag, no stop on the way), and 36 more games play in this mode.
 // NOT RUN where it was written (no Playwright browser on that machine): the unit tests in GameCard.test.tsx and
 // Feed.test.tsx pin the same behaviour.
 test('drag mode: the game keeps every drag (the scroller is locked, the card stays, the touch reaches the game), the hint shows once, Escape stops in place, and one tap on Skip moves on with the run kept for its grace', async ({ page }) => {
@@ -428,8 +428,10 @@ test('drag mode: the game keeps every drag (the scroller is locked, the card sta
   const viewport = page.viewportSize();
   const sbox = await skip.boundingBox();
   if (!viewport || !sbox) throw new Error('no viewport or Skip box');
-  expect(Math.round(sbox.y + sbox.height), 'inside the top band (64px), which no game draws controls in').toBeLessThanOrEqual(64);
-  expect(Math.round(sbox.x + sbox.width), 'at the right').toBeGreaterThanOrEqual(viewport.width - 24);
+  expect(Math.round(sbox.x + sbox.width), 'on the right edge').toBeGreaterThanOrEqual(viewport.width - 1);
+  const middle = (sbox.y + sbox.height / 2) / viewport.height;
+  expect(middle, 'a little below the middle, where the thumb rests (never the top band: "too high to reach")').toBeGreaterThan(0.5);
+  expect(middle).toBeLessThan(0.75);
   expect(sbox.width).toBeGreaterThanOrEqual(44);
   expect(sbox.height).toBeGreaterThanOrEqual(44);
 

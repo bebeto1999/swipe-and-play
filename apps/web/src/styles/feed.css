@@ -246,30 +246,28 @@
   opacity: 0;
 }
 
-/* The Skip button of a drag game (handle mode, step 13; a labelled pill in the top band since 2026-12-22): a glass pill
-   in the top right corner, 44px tall and `--skip-width` wide, inside the 64px band at the top that every game leaves
-   to the feed, so it never covers anything a player touches (the edge handle it replaces hung on the right edge at
-   mid-height, over the play area). The live score and its goal sit to its left. A tap lands on the next card. */
-.card {
-  --skip-width: 80px;
-}
-
+/* The Skip button of a drag game (handle mode, step 13; labelled since 2026-12-22): a small tab on the right edge, a
+   little below the middle of the screen, where the thumb of the hand that holds the phone rests (the owner, 2026-12-22,
+   of the pill it replaces in the top right corner: "too high to reach"). 52px wide and 60px tall, the chevron over the
+   word, rounded on its left side. A tap lands on the next card. It hangs over the play area, so it stays small. */
 .card__handle {
   position: absolute;
-  top: var(--space-xs);
-  right: calc(var(--space-sm) + env(safe-area-inset-right, 0px));
+  top: 62%;
+  right: 0;
   z-index: var(--z-raised);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2xs);
-  width: var(--skip-width);
-  height: 44px;
-  padding: 0 0 0 var(--space-2xs);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-3xs);
+  width: calc(52px + env(safe-area-inset-right, 0px));
+  height: 60px;
+  padding: 0 env(safe-area-inset-right, 0px) 0 0;
   border: var(--rule-hair) solid var(--color-line-2);
-  border-radius: var(--radius-pill);
+  border-right: 0;
+  border-radius: var(--radius-card) 0 0 var(--radius-card);
   background: var(--color-sheet);
   color: var(--color-text);
+  translate: 0 -50%;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
@@ -295,13 +293,6 @@
   background: var(--color-fade);
 }
 
-/* While a drag game plays in the feed the score and its goal make room for the Skip button (a standalone card's
-   pause corner has its own rule in shell.css). */
-.card--playing[data-handle="true"]:not(.card--standalone) .card__score,
-.card--playing[data-handle="true"]:not(.card--standalone) .card__goal {
-  right: calc(var(--space-sm) + var(--skip-width) + var(--space-xs) + env(safe-area-inset-right, 0px));
-}
-
 .card__handle:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
@@ -312,7 +303,7 @@
   opacity: 0.45;
 }
 
-/* The drag game's hint: one line in a note under the score and the Skip button. */
+/* The drag game's hint: one line in a note under the score. */
 .card__hint {
   position: absolute;
   top: calc(var(--space-md) + 44px);
