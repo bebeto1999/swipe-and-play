@@ -665,6 +665,7 @@ The owner's "Yes, go on" (2026-12-08): finish the merge. It is finished in the w
   - **Previews.** `frontMedia` (`home/PostMedia.tsx`): of several media wholly on screen the last to come in plays. The row's sideways place is kept with Home's (`crownsLeft`).
   - **Shipped.** Commit `475300e`, release `20261225-145747-475300e`, both containers healthy, the new cards and the update note answer from outside. No migration, the games site did not change. 1,535 web tests pass; `tests/e2e/home.spec.ts` was rewritten for the cards but not run (no test browser on this PC).
   - **Left.** A real phone. In progress elsewhere: four Unity games (branch of the session "Four Unity games for Swipe And Play", projects in `C:\Dev\SwipeAndPlay-unity`), nothing to publish before the owner has played them. A new platform name is with the owner's team.
+  - **Then above the game of the day (same day, the owner: "The croun to grab is above Game of the day", "dont show me go live").** Home opens with the crowns, then the game of the day, then Trending. Commit `0ba12b1`, release `20261225-150332-0ba12b1`, both containers healthy.
 - **Open owner items.**
   - Four R2/AI tokens (built) or two.
   - The AdSense H5 Games Ads provider once Google approves (`docs/ads.md`; the code and `ads.txt` are on sholagames.com's placeholder).
