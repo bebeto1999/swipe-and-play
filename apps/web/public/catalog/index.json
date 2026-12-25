@@ -264,6 +264,95 @@
       "clipSound": true
     },
     {
+      "id": "snowplop",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Snowplop",
+      "description": "Drag to roll a snowball down the hill, and stack three into a silly snowman.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/snowplop.json",
+      "build": "/builds/snowplop/",
+      "preview": {
+        "poster": "/catalog/assets/snowplop/poster.svg",
+        "clip": "/catalog/assets/snowplop/preview.webm",
+        "clips": [
+          "/catalog/assets/snowplop/preview.mp4",
+          "/catalog/assets/snowplop/preview.webm"
+        ],
+        "still": "/catalog/assets/snowplop/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-25",
+      "clipSound": true
+    },
+    {
+      "id": "toppletrain",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Topple Train",
+      "description": "Hold to speed up, ease off in the bends, and keep the wobbly tower of animals aboard.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/toppletrain.json",
+      "build": "/builds/toppletrain/",
+      "preview": {
+        "poster": "/catalog/assets/toppletrain/poster.svg",
+        "clip": "/catalog/assets/toppletrain/preview.webm",
+        "clips": [
+          "/catalog/assets/toppletrain/preview.mp4",
+          "/catalog/assets/toppletrain/preview.webm"
+        ],
+        "still": "/catalog/assets/toppletrain/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-25",
+      "clipSound": true
+    },
+    {
+      "id": "clatterline",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Clatterline",
+      "description": "Drag to lay dominoes past books and mugs, and stay ahead of the falling wave.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "aim"
+      ],
+      "length": "medium",
+      "url": "/catalog/clatterline.json",
+      "build": "/builds/clatterline/",
+      "preview": {
+        "poster": "/catalog/assets/clatterline/poster.svg",
+        "clip": "/catalog/assets/clatterline/preview.webm",
+        "clips": [
+          "/catalog/assets/clatterline/preview.mp4",
+          "/catalog/assets/clatterline/preview.webm"
+        ],
+        "still": "/catalog/assets/clatterline/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-25",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",

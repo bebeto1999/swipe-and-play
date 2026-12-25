@@ -72,11 +72,16 @@ namespace Sap
             Bridge.Idle();
         }
 
+        /// <summary>For the harness: what a simulated player tries in this run, or how the run ended, so that the results can be told apart.</summary>
+        [System.NonSerialized] public string trying;
 #if UNITY_EDITOR
         /// <summary>Editor only: makes every sound at once, before a recorded take begins.</summary>
         public void SoundsNow() { StopAllCoroutines(); var s = new Synth(); DefineSounds(s); var r = s.Render(); while (r.MoveNext()) { } }
         /// <summary>Editor only: one step of the run without a picture, so that hundreds of runs can be played in a minute.</summary>
         public void Sim(float dt) { Pump(); Real += dt; Advance(dt); }
+        /// <summary>Editor only: a player of the game's own, for the harness: it plays run number run by putting finger events in the queue. False: this game has no such player.</summary>
+        public virtual bool Plays(string who, int run, float t) => false;
+        protected static void Send(Bridge.Ev e, float x, float y) => Bridge.queue.Enqueue(new Bridge.Event { type = e, x = x, y = y });
 #endif
 
         public void Restart(bool asPreview)

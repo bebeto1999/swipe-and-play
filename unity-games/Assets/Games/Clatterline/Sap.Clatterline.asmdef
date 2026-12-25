@@ -1,0 +1,1 @@
+{ "name": "Sap.Clatterline", "rootNamespace": "Sap", "references": ["Sap.Core"], "autoReferenced": true }

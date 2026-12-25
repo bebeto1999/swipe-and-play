@@ -1,6 +1,6 @@
 # The Unity games
 
-`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal` and `ropetroop` are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
+`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal`, `ropetroop`, `snowplop`, `toppletrain` and `clatterline` are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
 build: `apps/games/public/builds/<id>/`. This folder holds their whole source. There are no hand-made assets: meshes, colours,
 letters, sounds, music, scenes and settings are all made by code.
 
@@ -34,8 +34,10 @@ node Shell/pack.mjs NoodlePup <repo>/apps/games/public/builds/noodlepup <repo>/p
 ./do.sh quit
 ```
 
-`ten-games.json` has the designs of ten more games; Skydip, Octogoal and Rope Troop are the first three of them. What playing changed in
+`ten-games.json` has the designs of ten more games; Skydip, Octogoal, Rope Troop, Snowplop, Topple Train and Clatterline are the first six of them. What playing changed in
 them is under "Changed from the designs".
+
+`go.sh` takes the same orders as `do.sh` but waits for exactly its own, so a picture is never the one from the order before.
 
 Hundreds of whole runs without pictures, to see how they end, and small measurements of single rules:
 
@@ -48,6 +50,9 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./do.sh "shot game=Octogoal check=Fingers" "shot game=Octogoal check=Rates" "shot game=Octogoal check=Shapes2"
 ./do.sh "shot game=Skydip check=Flops" "shot game=Skydip check=Ends" "shot game=RopeTroop check=Late" "shot game=RopeTroop check=After" "shot game=RopeTroop check=Seats"
 ./do.sh "shot game=Octogoal check=BendCheck" "shot game=RopeTroop check=Depth" "shot game=RopeTroop check=Windows"
+./go.sh "shot game=Clatterline sim=100 who=demo,clumsy,slip,novice,mash,steady,idle,repeat,rest,late,early cap=250 wall=6"
+# repeat: one move for ever (the results are listed per move); rest: the finger lies still first; late, early: good moves at the wrong time.
+# A game plays these itself: `Game.Plays`. "set.from=94" starts Clatterline 94 s into a run, to look at the finale.
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
 ```
 
@@ -61,7 +66,8 @@ npm run catalog
 ```
 
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
-Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 9.4, Rope Troop from 2.6.
+Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 9.4, Rope Troop from 2.6,
+Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2.
 
 The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
 have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
@@ -80,7 +86,7 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
   the game origin does not compress unknown file types. It needs Safari 16.4, Chrome 91 or newer (so does Unity's WebAssembly 2023).
 - **Policy.** No inline script, no eval, no worker, no storage, no request to another site.
 - **Input.** `shell.js` listens on a layer over the canvas with passive listeners, so Unity never takes the browser's swipe. Chop Hop
-  and Rope Troop are played with taps and Skydip with a hold (swipe mode); the others use drags (`needsVerticalInput: true`). In swipe mode
+  and Rope Troop are played with taps, Skydip and Topple Train with a hold (swipe mode); the others use drags (`needsVerticalInput: true`). In swipe mode
   the app may take a touch away once the thumb drifts. `shell.js` passes that on as a release that is not a tap: Skydip's penguin stops
   turning where it is, and pressing again goes on from there.
 - **Slow connections.** The feed gives a page 10 seconds to say ready. When loading takes longer than 5, `shell.js` says it before Unity
@@ -102,6 +108,14 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
 - **Rope Troop.** The camera stands much further round (62 degrees): from the front the depth of the rope could not be read. A jump lasts 42%
   of a turn, not half; the first three trips cost nobody; who tripped comes back before a new animal does. A tap while the
   rope lies on the ground does nothing. The camera steps back as more animals rest in front.
+
+- **Snowplop.** Things stuck to the ball are worth more the bigger they are (3 to 15 points) plus a bonus for a row, without the design's limit of
+  40: with the limit every good run ended on the same score.
+- **Topple Train.** The track winds over an endless table instead of going round. Nobody can fall off before the first station, and losing one
+  animal steadies the others for a moment.
+- **Clatterline.** The line only runs forward, and a domino turns at most 30 degrees from the last. Every book or mug that is bumped makes the falling
+  wave faster for good: without that, swaying blindly reached the finale. The first ten seconds forgive one catch, and the wave waits up to
+  seven seconds for the first touch.
 
 ## Sources and licences
 

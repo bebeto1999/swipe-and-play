@@ -93,4 +93,7 @@ export const FR_GAMES: Words = {
   'Hold to spin the penguin, let go to dive clean through globes of water.': 'Maintiens pour faire tourner le pingouin, relâche pour plonger droit dans des globes d’eau.',
   'Swipe to bend the ball past an octopus goalkeeper with eight busy arms.': 'Glisse pour enrouler le ballon autour d’une pieuvre gardienne aux huit bras.',
   'Tap to make the whole gang jump the rope, and watch the line grow.': 'Touche pour faire sauter toute la bande à la corde, et regarde la file s’allonger.',
+  'Drag to roll a snowball down the hill, and stack three into a silly snowman.': 'Glisse pour faire rouler une boule de neige, puis empiles-en trois en un drôle de bonhomme.',
+  'Hold to speed up, ease off in the bends, and keep the wobbly tower of animals aboard.': 'Maintiens pour accélérer, relâche dans les virages et garde à bord la tour d’animaux qui vacille.',
+  'Drag to lay dominoes past books and mugs, and stay ahead of the falling wave.': 'Glisse pour poser des dominos entre livres et tasses, et garde ton avance sur la vague qui tombe.',
 };

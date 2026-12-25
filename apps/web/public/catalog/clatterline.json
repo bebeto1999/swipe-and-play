@@ -1,0 +1,27 @@
+{
+  "id": "clatterline",
+  "source": "submitted",
+  "title": "Clatterline",
+  "description": "Drag to lay dominoes past books and mugs, and stay ahead of the falling wave.",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "quick-reflex",
+    "aim"
+  ],
+  "length": "medium",
+  "build": "/builds/clatterline/",
+  "preview": {
+    "poster": "/catalog/assets/clatterline/poster.svg",
+    "clip": "/catalog/assets/clatterline/preview.webm",
+    "clips": [
+      "/catalog/assets/clatterline/preview.mp4",
+      "/catalog/assets/clatterline/preview.webm"
+    ],
+    "still": "/catalog/assets/clatterline/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true,
+  "added": "2026-12-25",
+  "clipSound": true
+}

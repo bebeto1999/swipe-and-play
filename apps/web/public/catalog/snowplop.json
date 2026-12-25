@@ -1,0 +1,27 @@
+{
+  "id": "snowplop",
+  "source": "submitted",
+  "title": "Snowplop",
+  "description": "Drag to roll a snowball down the hill, and stack three into a silly snowman.",
+  "creator": "Swipe And Play",
+  "category": "runner",
+  "tags": [
+    "chill",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/snowplop/",
+  "preview": {
+    "poster": "/catalog/assets/snowplop/poster.svg",
+    "clip": "/catalog/assets/snowplop/preview.webm",
+    "clips": [
+      "/catalog/assets/snowplop/preview.mp4",
+      "/catalog/assets/snowplop/preview.webm"
+    ],
+    "still": "/catalog/assets/snowplop/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true,
+  "added": "2026-12-25",
+  "clipSound": true
+}
