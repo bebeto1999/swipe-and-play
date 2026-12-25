@@ -47,7 +47,7 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./do.sh "shot game=Skydip sim=60 who=demo,slip cap=200 wall=9"      # slip: the app takes the held touch away about every 2 seconds
 ./do.sh "shot game=Octogoal sim=48 who=repeat cap=200 wall=45"       # 24 strokes, each repeated at every kick without watching the arms: none may win
 ./do.sh "shot game=Octogoal check=Strokes" "shot game=Octogoal check=Strokes set.half=1"   # 315 blind strokes at 0 to 6 and at 9 to 28 goals
-./do.sh "shot game=Octogoal check=Fingers" "shot game=Octogoal check=Rates" "shot game=Octogoal check=Shapes2"
+./do.sh "shot game=Octogoal check=Fingers" "shot game=Octogoal check=Drift" "shot game=Octogoal check=Rates" "shot game=Octogoal check=Shapes2"
 ./do.sh "shot game=Skydip check=Flops" "shot game=Skydip check=Ends" "shot game=RopeTroop check=Late" "shot game=RopeTroop check=After" "shot game=RopeTroop check=Seats"
 ./do.sh "shot game=Octogoal check=BendCheck" "shot game=RopeTroop check=Depth" "shot game=RopeTroop check=Windows"
 ./go.sh "shot game=Clatterline sim=100 who=demo,clumsy,slip,novice,mash,steady,idle,repeat,rest,late,early cap=250 wall=6"
@@ -104,7 +104,9 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
 - **Octogoal.** The arms start slower, a nearly straight swipe flies straight, the first two kicks cost no ball, ten points a goal. The keeper
   sits in a bucket, and the score is on the board behind the goal. Its two longest arms reach the top corners, and it holds its arms where
   the last three kicks went (and in the four corners), so one stroke repeated does not win. A way through always stays open for half a second
-  or more. A stroke counts from when the finger moves, and one that has begun may be finished after the clock runs out.
+  or more. A stroke counts from when the finger moves towards
+  the goal (a thumb that drifts or pulls back first loses nothing), and one that has begun may be finished after the clock runs out. A swipe that is
+  over before the next ball is there does nothing.
 - **Rope Troop.** The camera stands much further round (62 degrees): from the front the depth of the rope could not be read. A jump lasts 42%
   of a turn, not half; the first three trips cost nobody; who tripped comes back before a new animal does. A tap while the
   rope lies on the ground does nothing. The camera steps back as more animals rest in front.

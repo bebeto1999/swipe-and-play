@@ -58,14 +58,16 @@ namespace Sap
         static float Body(Vector3 p) => Mathf.Min((p - C - new Vector3(0, -.78f, 0)).magnitude - .50f, (p - C - new Vector3(0, -.1f, 0)).magnitude - .72f, (p - C - new Vector3(0, .85f, -.05f)).magnitude - .72f) - BALL;
 
         // ------------------------------------------------------------------ a kick is made backwards: the gap first, then arms that leave it open
-        IEnumerator<int> plan; readonly List<Shot> known = new(); const int KNOWN = 3; Shot nextGap; float nextBx, nextOpen; readonly Arm[] made = new Arm[8], keep = new Arm[8];
+        /// <summary>How good the best plan so far is; from 0.5 on there is a way through that stays open long enough.</summary>
+        float planGood; IEnumerator<int> NewPlan() { planGood = -1; planDone = false; return Plan(); }
+        bool planDone; int lateSteps; IEnumerator<int> plan; readonly List<Shot> known = new(); const int KNOWN = 3; Shot nextGap; float nextBx, nextOpen; readonly Arm[] made = new Arm[8], keep = new Arm[8];
         /// <summary>
         /// Looks for the next kick's gap and arms, a few poses at a time, so that the search never holds up a picture. The keeper remembers the
         /// last kicks and holds its arms where they went: the same stroke again works only at the right moment, the new gap is somewhere else.
         /// </summary>
         IEnumerator<int> Plan()
         {
-            int next = Mathf.Min(KICKS, kicks + 1), n = next == KICKS ? 8 : Arms; float pc = PaceAt(goals); nextBx = goals < 10 ? 0 : rng.R(1.1f, 2.1f) * (rng.Chance(.5f) ? 1 : -1); nextOpen = -1; const int PH = 32; var shut = new bool[PH]; float need = .5f + .5f * Mathf.Clamp01(1 - goals / 8f), best = -1; const int GP = 8;
+            int next = Mathf.Min(KICKS, kicks + 1), n = next == KICKS ? 8 : Arms; float pc = PaceAt(goals); nextBx = goals < 10 ? 0 : rng.R(1.1f, 2.1f) * (rng.Chance(.5f) ? 1 : -1); nextOpen = -1; const int PH = 32; var shut = new bool[PH]; float need = .5f + .5f * Mathf.Clamp01(1 - goals / 8f), best = planGood = -1; const int GP = 8;
             var watch = new List<Shot>(); for (int i = known.Count - 1; i >= 0; i--) { var s = known[i]; s.from = nextBx; watch.Add(s); } foreach (float y in new[] { 3.08f, 2.3f, .42f }) for (int sg = -1; sg <= 1; sg += 2) watch.Add(new Shot { from = nextBx, secs = .85f, to = new Vector2(sg * 3.06f, y), bend = sg * 1.6f }); var held = new bool[watch.Count, GP]; float Worth(int w) => w < known.Count ? 6 - w * 1.5f : 2;
             for (int tries = 0; tries < 12 && best < .92f; tries++)
             {
@@ -83,13 +85,15 @@ namespace Sap
                 }
                 int run = 0, most = 0; for (int f = 0; f < PH * 2; f++) { if (shut[f % PH]) run = 0; else most = Mathf.Max(most, ++run); } float secs = Mathf.Min(most, PH) * LOOP / PH / pc; float guard = 1; for (int w = 0; w < watch.Count; w++) { int c = 0; for (int f = 0; f < GP; f++) if (held[w, f]) c++; float want = (w < known.Count ? .75f : .5f) * Mathf.Clamp01(n / 5f); guard = Mathf.Min(guard, c / (float)GP / want); }
                 /* First of all there has to be a way through; then the known shots have to be watched. */
-                float good = secs < need ? secs / need * .5f : .5f + .5f * guard; if (good > best) { best = good; nextOpen = secs; nextGap = g; System.Array.Copy(made, keep, 8); }
+                float good = secs < need ? secs / need * .5f : .5f + .5f * guard; if (good > best) { best = planGood = good; nextOpen = secs; nextGap = g; System.Array.Copy(made, keep, 8); }
             }
+            planDone = true;
         }
         static float PaceAt(int goals) => Mathf.Min(2, Mathf.Pow(1.05f, goals)) * .72f;
         void NewKick()
         {
-            plan ??= Plan(); while (plan.MoveNext()) { } plan = null; st = St.Aim; stT = 0; end = End.None; kicks = Mathf.Min(KICKS, kicks + 1); pace = PaceAt(goals); clock = full = Mathf.Lerp(6, 3, (kicks - 1) / 18f); bx = nextBx; gap = nextGap; open = nextOpen; ball = new Vector3(bx, BALL + 1.6f, 0); drop = 0; ballV = Vector3.zero; trail.Clear(); if (Bot) { path.Clear(); drawing = false; } planned = ringHit = slowed = false;
+            if (plan == null) { plan = NewPlan(); while (plan.MoveNext()) { } }
+            /* On a slow phone the best plan so far has to do: the picture must not wait for the rest. */ lateSteps = 0; while (planGood < .5f && plan.MoveNext()) lateSteps++; plan = null; st = St.Aim; stT = 0; end = End.None; kicks = Mathf.Min(KICKS, kicks + 1); pace = PaceAt(goals); clock = full = Mathf.Lerp(6, 3, (kicks - 1) / 18f); bx = nextBx; gap = nextGap; open = nextOpen; ball = new Vector3(bx, BALL + 1.6f, 0); drop = 0; ballV = Vector3.zero; trail.Clear(); if (Bot) { path.Clear(); drawing = false; } else if (drawing && restT > .04f) Fresh2(finger.pos); planned = ringHit = slowed = false;
             System.Array.Copy(arms, old, 8); blend = 0; for (int i = 0; i < 8; i++) { var a = keep[i]; a.grow = arms[i].grow; a.limp = arms[i].limp; a.limpFor = Mathf.Max(0, arms[i].limpFor - 1); arms[i] = a; } ring = kicks >= 3; if (kicks == KICKS) { Hud.PopHud("LAST KICK!", 206, Hud.H * .62f, 40, Gfx.Hex("#ffe14a"), Ink, 1.4f, 10); Snd.Play((int)Sfx.Cheer, .8f); }
         }
 
@@ -120,7 +124,7 @@ namespace Sap
         // ------------------------------------------------------------------ one frame
         protected override void Step(float dt)
         {
-            stT += dt; Lively(dt); if (st == St.After && !Over && balls > 0 && kicks < KICKS && plan != null) for (int i = 0; i < 9; i++) plan.MoveNext(); armT += dt * pace; blend = Mathf.Min(1, blend + dt * 2.5f); int n = kicks == KICKS ? 8 : Arms;
+            stT += dt; Lively(dt); if (st == St.After && !Over && balls > 0 && kicks < KICKS && plan != null) for (int i = Mathf.CeilToInt(dt * 560); i > 0; i--) if (!plan.MoveNext()) break; armT += dt * pace; blend = Mathf.Min(1, blend + dt * 2.5f); int n = kicks == KICKS ? 8 : Arms;
             for (int i = 0; i < 8; i++) { float to = i < n ? 1 : 0; if (to > arms[i].grow && arms[i].grow == 0) { Snd.Play((int)Sfx.Pop, .9f); headY.v += 5; var p = Point(new Arm { grow = 1, k = 1 }, i, .5f, 0); Fx.Burst(p + Vector3.back * .5f, 14, Gfx.Hex("#ffe14a"), 5, .2f, .6f, 6, 6, 0); Fx.Ring(p + Vector3.back * .5f, Color.white, .2f, 1.5f, .4f); } arms[i].grow = Mathf.MoveTowards(arms[i].grow, to, dt * 3); arms[i].limp = Mathf.MoveTowards(arms[i].limp, arms[i].limpFor > 0 ? 1 : 0, dt * 3); }
             if (!Bot) Trace(dt); switch (st)
             {
@@ -139,17 +143,21 @@ namespace Sap
             if (st == St.Aim && clock <= 0 && !pend && !(drawing && (Bot || pathT > 0 && pathT <= STROKE))) { Lose(End.Late); ballV = new Vector3(1.5f, 0, -2); }
         }
         const float DOWN = .34f, STROKE = .6f; bool pend; float restT, strokeT; Vector2 rest;
+        void Fresh2(Vector2 at) { path.Clear(); path.Add(at); rest = at; pathT = restT = 0; drawing = true; pend = false; }
         /// <summary>
         /// Follows the finger. A resting thumb is no stroke: the path and its time begin when it really moves. A stroke ends when the finger
-        /// lifts, stops, or after 0.6 s; one that ends a moment before the ball is there waits for it.
+        /// lifts, stops, or after 0.6 s. It counts if it ends while a ball is there: a swipe finished before that was not aimed at anything.
         /// </summary>
         void Trace(float dt)
         {
-            if (Over || st == St.Fly) return; var p = finger.pos; void Fresh2(Vector2 at) { path.Clear(); path.Add(at); rest = at; pathT = restT = 0; drawing = true; pend = false; }
+            if (Over || st == St.Fly) return; var p = finger.pos;
             if (finger.down) Fresh2(finger.start); else if (finger.held && !drawing && !pend) Fresh2(p); if (!drawing) return;
-            if ((p - rest).sqrMagnitude > 64) { rest = p; restT = 0; } else restT += dt; if (pathT > 0 || (p - path[0]).sqrMagnitude > 64) { pathT += dt; if ((p - path[path.Count - 1]).sqrMagnitude > 9) path.Add(p); }
-            if (finger.held && restT < .15f && pathT <= STROKE) return; bool soon = st == St.Aim || stT > .6f, ok = pathT > 0 && Read(path, strokeT = Mathf.Max(.04f, pathT - restT), out _);
-            if (ok && soon) { drawing = false; pend = true; } else if (!finger.held) { drawing = false; path.Clear(); } else if (restT >= .15f || !soon) Fresh2(p);
+            /* A thumb on its way back to the ball: the kick begins where it turns. */
+            if (finger.held && p.y < path[0].y - 8) Fresh2(p);
+            /* Upwards even a slow stroke counts; to the side or down only a quick one does. */
+            var step = p - rest; float far = step.sqrMagnitude; if (far > (step.y > .3f * step.magnitude ? 64 : 324)) { rest = p; restT = 0; } else restT += dt; if (pathT > 0 || (p - path[0]).sqrMagnitude > 64) { pathT += dt; if ((p - path[path.Count - 1]).sqrMagnitude > 9) path.Add(p); }
+            if (finger.held && restT < .15f && pathT <= STROKE) return; bool soon = st == St.Aim, ok = pathT > 0 && Read(path, strokeT = Mathf.Max(.04f, pathT - restT), out _);
+            if (ok && soon) { drawing = false; pend = true; } else if (!finger.held) { drawing = false; path.Clear(); } else Fresh2(p);
         }
         void Fly(float dt)
         {
@@ -169,14 +177,14 @@ namespace Sap
             if (inside) Goal(); else { bool post = Mathf.Abs(ball.x) < GW + BALL + .1f && ball.y < GH + BALL + .1f; Lose(End.Miss); ballV = post ? new Vector3(shot.to.x > 0 ? 2 : -2, 1, -6) : new Vector3((shot.to.x - shot.from) * .8f, 1, 9); if (post) Snd.Play((int)Sfx.Post, .8f); } return true;
         }
         void Saved(Vector3 by) { Lose(End.Save); var d = (ball - by).normalized; ballV = new Vector3(d.x * 4, 2.5f + d.y * 2, -6); Snd.Play((int)Sfx.Slap, 1); Rig.Shake(.35f); headX.v += d.x * 4; headY.v -= 5; Fx.Burst(ball, 18, Color.white, 7, .2f, .45f, 3, 4); Fx.Ring(ball, Color.white, .3f, 1.7f, .3f); Say("SAVED!", "#ff5f70"); }
-        void Lose(End why) { end = why; st = St.After; stT = 0; if (kicks > 2 || why == End.Late) balls--; streak = row = 0; Snd.Play((int)Sfx.Aww, .6f); if (why == End.Miss) Say("MISSED!", "#ff5f70"); else if (why == End.Late) Say("TOO LATE!", "#ff5f70"); if (balls > 0 && kicks < KICKS) plan = Plan(); }
+        void Lose(End why) { end = why; st = St.After; stT = 0; if (kicks > 2 || why == End.Late) balls--; streak = row = 0; Snd.Play((int)Sfx.Aww, .6f); if (why == End.Miss) Say("MISSED!", "#ff5f70"); else if (why == End.Late) Say("TOO LATE!", "#ff5f70"); if (balls > 0 && kicks < KICKS) plan = NewPlan(); }
         void Say(string s, string c, float size = 40) => Hud.PopHud(s, 206, Hud.H * .60f, size, Gfx.Hex(c), c == "#ff5f70" ? Color.white : Ink, 1, 16);
         void Goal()
         {
             end = End.Goal; st = St.After; stT = 0; ringHit = ring && (new Vector2(ball.x, ball.y) - gap.to).magnitude < .62f; int mult = Mathf.Min(5, 1 + streak / 4), pts = 10 * (bent ? 2 : 1) * (ringHit ? 3 : 1) * mult; streak++; goals++; level = goals; row++; AddScore(pts);
             if (row >= 5) { row = 0; if (balls < 3 && goals < 20) balls++; } ballV = new Vector3((shot.to.x - shot.from) * .3f, 0, 7); Snd.Play((int)Sfx.Net, .8f); Snd.Play((int)Sfx.Goal, .8f, Snd.Step5(streak)); Snd.Play((int)Sfx.Cheer, .7f); Hud.PopWorld("+" + pts, ball + new Vector3(0, .5f, -1.4f), .8f, Color.white, Ink, 1, 1.6f); Say(ringHit ? "GOLDEN x3!" : bent ? "BENT GOAL!" : "GOAL!", ringHit ? "#ffe14a" : bent ? "#ff9ac0" : "#ffffff", ringHit ? 44 : 40); cheer = 1; netAt = new Vector2(ball.x, ball.y); net.v += 17; headY.v -= 4; Rig.Shake(.15f); for (int i = 0; i < 34; i++) Fx.Add(new Fx.P { pos = new Vector3(Random.Range(-5f, 5f), Random.Range(5f, 8f), Random.Range(9f, 14f)), vel = new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 3f), 0), grav = 3.4f, drag = 1.2f, life = Random.Range(.9f, 1.7f), s0 = .13f, s1 = .1f, rot = Random.value * 6, spin = Random.Range(-7f, 7f), col = Gfx.Hex(shell[i % 6]), kind = 6, floor = -99 });
             if (ringHit) { int n = Arms, i = rng.I(n); arms[i].limpFor = 3; sneeze = .85f; Snd.Play((int)Sfx.Sneeze, .9f); Snd.Play((int)Sfx.Limp, .5f, 1, .03f, .2f); Snd.Play((int)Sfx.Ring, .8f); Fx.Burst(new Vector3(gap.to.x, gap.to.y, GZ - .2f), 26, Gfx.Hex("#ffd21c"), 7, .24f, .7f, 3, 3); Fx.Glow(new Vector3(gap.to.x, gap.to.y, GZ - .2f), Gfx.Hex("#ffd21c"), 2.4f, .4f); }
-            if (balls > 0 && kicks < KICKS) plan = Plan();
+            if (balls > 0 && kicks < KICKS) plan = NewPlan();
         }
         float lean, fitFor; Vector3 fitBy; static readonly Vector3 EYE = new(0, 3.1f, -4.6f);
         /// <summary>On short and wide screens the camera steps back, until the ball, the goal and the board are in the picture.</summary>
@@ -337,7 +345,7 @@ namespace Sap
             for (float u = .6f; u < 1; u += .0125f) { var p = Path(s, u); if (Body(p) < 0) return false; if (p.z > 7.2f) { int q = Mathf.RoundToInt((t + u * s.secs * pace) / LOOP * FINE) % FINE * 8; for (int i = 0; i < 8; i++) if (arms[i].grow > .1f) for (int j = 0; j < RINGS; j++) if ((all8[(q + i) * RINGS + j] - p).sqrMagnitude < reachR[j]) return false; } }
             var e = Path(s, 1); return Mathf.Abs(e.x) < GW - BALL * .6f && e.y < GH - BALL * .6f;
         }
-        void Fresh(int g) { known.Clear(); balls = 3; bx = 0; preview = false; for (int k = 0; k < 8; k++) arms[k] = new Arm { k = 1 }; goals = g; kicks = Mathf.Max(3, g); for (int k = 0; k < 8; k++) arms[k].grow = k < Arms ? 1 : 0; if (again is Shot s) { /* the side it lies on is drawn inside Plan: give both */ for (int k = 0; k < (g < 10 ? 1 : 2); k++) { var t = s; if (k == 1) { t.to.x = -t.to.x; t.bend = -t.bend; } known.Add(t); } } plan = Timed(Plan()); NewKick(); blend = 1; for (int k = 0; k < 8; k++) arms[k].limp = 0; Table(); } Shot? again;
+        void Fresh(int g) { known.Clear(); balls = 3; bx = 0; preview = false; for (int k = 0; k < 8; k++) arms[k] = new Arm { k = 1 }; goals = g; kicks = Mathf.Max(3, g); for (int k = 0; k < 8; k++) arms[k].grow = k < Arms ? 1 : 0; if (again is Shot s) { /* the side it lies on is drawn inside Plan: give both */ for (int k = 0; k < (g < 10 ? 1 : 2); k++) { var t = s; if (k == 1) { t.to.x = -t.to.x; t.bend = -t.bend; } known.Add(t); } } planGood = -1; plan = Timed(Plan()); while (plan.MoveNext()) { } NewKick(); blend = 1; for (int k = 0; k < 8; k++) arms[k].limp = 0; Table(); } Shot? again;
         /// <summary>For the harness: 315 strokes, each kicked blindly at random moments against many different kicks: how often does the best of them score? From the side the corners are mirrored, as a player would do.</summary>
         public static float half; public void Strokes(System.Action<string> log)
         {
@@ -354,14 +362,32 @@ namespace Sap
         /// <summary>For the harness: fingers that rest, come early or are still drawing when the clock runs out, all with the same stroke of 300 px in 0.2 s.</summary>
         public void Fingers(System.Action<string> log)
         {
-            string Try(float rest, float at, float wobble, bool lift = true) { autoplay = false; seedOverride = 5; Bridge.queue.Clear(); Restart(false); kicks = 5; for (int i = 0; i < 8; i++) arms[i].grow = i < 2 ? 1 : 0; float t = -1; bool down = false; string got = "no kick"; var r = new Rng(3); if (at < 0) { end = End.Miss; st = St.After; stT = .95f + at; plan = Plan(); } for (int f = 0; f < 700; f++) { float now = f / 60f, s = at < 0 ? 0 : at; if (now >= s) { if (!down) { down = true; Send(Bridge.Ev.Down, 206, 150); t = now; } float u = Mathf.Clamp01((now - t - rest) / .2f); if (u <= 0) Send(Bridge.Ev.Move, 206 + r.R(-wobble, wobble), 150 + r.R(-wobble, wobble)); else { Send(Bridge.Ev.Move, 206 + 40 * u, 150 + 297 * u); if (u >= 1 && lift) Send(Bridge.Ev.Up, 246, 447); } } int k = kicks; Sim(1 / 60f); if (st == St.Fly) { got = $"kick at height {shot.to.y:0.00}, {shot.secs:0.00} s, {(now - t - rest):0.00} s after the finger moved"; break; } if (end == End.Late) { got = "TOO LATE"; break; } } return got; }
+            string Try(float rest, float at, float wobble, bool lift = true) { autoplay = false; seedOverride = 5; Bridge.queue.Clear(); Restart(false); kicks = 5; for (int i = 0; i < 8; i++) arms[i].grow = i < 2 ? 1 : 0; float t = -1; bool down = false; string got = "no kick"; var r = new Rng(3); if (at < 0) { end = End.Miss; st = St.After; stT = .95f + at; plan = NewPlan(); } for (int f = 0; f < 700; f++) { float now = f / 60f, s = at < 0 ? 0 : at; if (now >= s) { if (!down) { down = true; Send(Bridge.Ev.Down, 206, 150); t = now; } float u = Mathf.Clamp01((now - t - rest) / .2f); if (u <= 0) Send(Bridge.Ev.Move, 206 + r.R(-wobble, wobble), 150 + r.R(-wobble, wobble)); else { Send(Bridge.Ev.Move, 206 + 40 * u, 150 + 297 * u); if (u >= 1 && lift) Send(Bridge.Ev.Up, 246, 447); } } int k = kicks; Sim(1 / 60f); if (st == St.Fly) { got = $"kick at height {shot.to.y:0.00}, {shot.secs:0.00} s, {(now - t - rest):0.00} s after the finger moved"; break; } if (end == End.Late) { got = "TOO LATE"; break; } } return got; }
             foreach (float rest in new[] { 0f, .3f, .7f, 1.5f, 3f }) log($"FINGER rests {rest:0.0} s on the ball (trembling 2 px), then swipes: " + Try(rest, 1, 2)); log("FINGER swipes and stays on the glass: " + Try(0, 1, 0, false)); foreach (float e in new[] { -.25f, -.1f, -.02f }) log($"FINGER goes down {-e:0.00} s before the next ball: " + Try(0, e, 0)); foreach (float l in new[] { .15f, .05f }) log($"FINGER starts {l:0.00} s before the clock runs out: " + Try(0, Mathf.Lerp(6, 3, 0 / 18f) - l, 0));
+        }
+        /// <summary>For the harness: a thumb that drifts before it swipes, a swipe that is over before the next ball is there, and how much of the search is left for one picture.</summary>
+        public void Drift(System.Action<string> log)
+        {
+            string Try(float before, Vector2 drift, float secs, float at, bool held = false, float up = .2f)
+            {
+                autoplay = false; seedOverride = 5; Bridge.queue.Clear(); Restart(false); kicks = 5; for (int i = 0; i < 8; i++) arms[i].grow = i < 2 ? 1 : 0; if (at < .95f) { end = End.Miss; st = St.After; stT = 0; plan = NewPlan(); } float t0 = at < .95f ? at : 1; bool down = false, gone = false; int k0 = kicks;
+                for (int f = 0; f < 500; f++)
+                {
+                    float now = f / 60f - t0; if (now >= 0 && !gone) { var p = new Vector2(206, 250) + (secs > 0 ? drift * Mathf.Clamp01(now / secs) : Vector2.zero); float u = Mathf.Clamp01((now - secs) / up); p += new Vector2(40, 297) * u; if (!down) { down = true; Send(Bridge.Ev.Down, p.x, p.y); } else Send(Bridge.Ev.Move, p.x, p.y); if (u >= 1 && !held) { gone = true; Send(Bridge.Ev.Up, p.x, p.y); } }
+                    var was = st; float wasT = stT; Sim(1 / 60f); if (st == St.Fly && was != St.Fly) return $"kick at height {shot.to.y:0.00}, {shot.secs:0.00} s in the air, {(now - secs) * 1000:0} ms after the swipe began, {wasT:0.00} s after the ball came"; if (at >= .95f && st == St.After) return $"no kick, the ball is lost after {f / 60f:0.0} s";
+                }
+                return "no kick";
+            }
+            log("DRIFT none: " + Try(0, default, 0, 1)); foreach (var (d, s) in new[] { (new Vector2(0, -80), .6f), (new Vector2(0, -80), .5f), (new Vector2(0, -80), .9f), (new Vector2(60, 0), 1f), (new Vector2(60, 0), .5f), (new Vector2(-50, -50), .8f), (new Vector2(30, 20), 1f), (new Vector2(120, 0), 1f) }) log($"DRIFT ({d.x}, {d.y}) px in {s:0.0} s, then the swipe: " + Try(0, d, s, 1));
+            foreach (float u in new[] { .35f, .6f, 1f, 1.6f }) log($"SLOW a swipe of 300 px in {u:0.00} s: " + Try(0, default, 0, 1, false, u));
+            foreach (float a in new[] { .3f, .45f, .6f, .7f, .8f, .9f }) log($"EARLY a swipe from {a:0.00} to {a + .2f:0.00} s after a kick (the ball comes at 0.95): " + Try(0, default, 0, a) + " | finger stays: " + Try(0, default, 0, a, true));
+            foreach (int fps in new[] { 20, 30, 45, 60 }) { int most = 0, some = 0, cut = 0; float ms = 0, good = 9, least = 9, sum = 0; const int N = 40; for (int i = 0; i < N; i++) { rng = new Rng(70 + i); Fresh(8 + i % 20); end = End.Miss; st = St.After; stT = 0; balls = 3; finger = default; plan = NewPlan(); autoplay = false; var sw = new System.Diagnostics.Stopwatch(); float one = 0; for (int f = 0; f < 90 && st == St.After; f++) { sw.Restart(); Sim(1f / fps); one = (float)sw.Elapsed.TotalMilliseconds; } ms = Mathf.Max(ms, one); most = Mathf.Max(most, lateSteps); if (lateSteps > 0) some++; if (!planDone) cut++; good = Mathf.Min(good, planGood); least = Mathf.Min(least, open); sum += open; } log($"SEARCH at {fps} pictures a second: {cut} of {N} searches were cut short, the worst plan used has mark {good:0.00}, at most {most} steps left for one picture, that picture took {ms:0} ms at worst; the gap is open {sum / N:0.00} s, at least {least:0.00} s"); }
         }
         /// <summary>For the harness: bent kicks into the far corner without arms at three frame rates, and how far the gloves move in the first picture of a new kick.</summary>
         public void Rates(System.Action<string> log)
         {
             foreach (int fps in new[] { 30, 60, 120 }) { int bad = 0, n = 0; var r = new Rng(9); for (int i = 0; i < 1500; i++) { Fresh(12); for (int k = 0; k < 8; k++) arms[k].grow = 0; float far = bx < 0 ? 1 : -1; if (i == 0) known.Clear(); Kick(new Shot { from = bx, to = new Vector2(far * 3.06f, r.R(1, 3)), bend = -far * r.R(1.5f, 2.6f) * -1, secs = r.R(.7f, 1) }); for (int f = 0; f < 200 && st == St.Fly; f++) Fly(1f / fps); n++; if (end == End.Miss) bad++; if (i > 250) break; } log($"LINE at {fps} pictures a second: {bad} of {n} good bent kicks called a miss"); }
-            var jump = new List<float>(); for (int i = 0; i < 120; i++) { rng = new Rng(40 + i); Fresh(8); for (int q = 0; q < 60; q++) armT += pace / 60; var was = new Vector3[8]; for (int k = 0; k < 8; k++) was[k] = At(k, 1, armT, 1); plan = Plan(); NewKick(); for (int k = 0; k < Arms; k++) jump.Add((At(k, 1, armT, 1) - was[k]).magnitude); } jump.Sort(); log($"ARMS a glove moves {jump[jump.Count / 2]:0.00} m (one in ten {jump[jump.Count * 9 / 10]:0.00} m) in the picture in which a new kick begins");
+            var jump = new List<float>(); for (int i = 0; i < 120; i++) { rng = new Rng(40 + i); Fresh(8); for (int q = 0; q < 60; q++) armT += pace / 60; var was = new Vector3[8]; for (int k = 0; k < 8; k++) was[k] = At(k, 1, armT, 1); plan = NewPlan(); while (plan.MoveNext()) { } NewKick(); for (int k = 0; k < Arms; k++) jump.Add((At(k, 1, armT, 1) - was[k]).magnitude); } jump.Sort(); log($"ARMS a glove moves {jump[jump.Count / 2]:0.00} m (one in ten {jump[jump.Count * 9 / 10]:0.00} m) in the picture in which a new kick begins");
             seedOverride = 0; autoplay = false; Restart(true); string s = ""; int last = -1, kickN = 0, wasK = -1; for (float t = 0; t < 260; t += 1 / 60f) { Sim(1 / 60f); if (kicks != wasK) { kickN++; wasK = kicks; } if (Score < last) s += $" {t:0} s ({last})"; last = Score; } log($"DEMO the live preview starts again at{s}; {kickN} kicks in 260 s");
         }
         /// <summary>For the harness: where ball, crossbar and board are on screens of many shapes, in shares of the height from the bottom.</summary>
@@ -381,7 +407,7 @@ namespace Sap
                 }
                 log($"BEND swipe {len} px with a bow of {bow:0.00}: the ball's path on the screen bows {sum / n:0.000}, to the same side in {side}/{n}");
             }
-            for (int g = 0; g <= 28; g += 4) { float min = 9, sum = 0, ms = 0; for (int i = 0; i < 40; i++) { Begin(); goals = g; kicks = g; for (int k = 0; k < 8; k++) arms[k].grow = k < Arms ? 1 : 0; plan = Plan(); while (true) { var sw = System.Diagnostics.Stopwatch.StartNew(); if (!plan.MoveNext()) break; ms = Mathf.Max(ms, (float)sw.Elapsed.TotalMilliseconds); } NewKick(); min = Mathf.Min(min, open); sum += open; } log($"GAP after {g} goals, {Arms} arms, pace {pace:0.00}: open {sum / 40:0.00} s of every {LOOP / pace:0.00} s, never less than {min:0.00} s; the longest piece of the search takes {ms:0.0} ms"); }
+            for (int g = 0; g <= 28; g += 4) { float min = 9, sum = 0, ms = 0; for (int i = 0; i < 40; i++) { Begin(); goals = g; kicks = g; for (int k = 0; k < 8; k++) arms[k].grow = k < Arms ? 1 : 0; plan = NewPlan(); while (true) { var sw = System.Diagnostics.Stopwatch.StartNew(); if (!plan.MoveNext()) break; ms = Mathf.Max(ms, (float)sw.Elapsed.TotalMilliseconds); } NewKick(); min = Mathf.Min(min, open); sum += open; } log($"GAP after {g} goals, {Arms} arms, pace {pace:0.00}: open {sum / 40:0.00} s of every {LOOP / pace:0.00} s, never less than {min:0.00} s; the longest piece of the search takes {ms:0.0} ms"); }
         }
 #endif
     }
