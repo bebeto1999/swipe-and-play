@@ -1,7 +1,7 @@
 // node unity-games/Shell/share.mjs : after pack.mjs, from the repository's root. The four games are one Unity project, so their
 // code and framework are the same bytes: one copy of each goes to apps/games/public/assets/ under a hashed name (cached for a
-// year, readable from the sandboxed frame, like the engine's runtime), and a player who meets a second game downloads only its
-// data. It also puts today's shell.js in every build. Running it twice changes nothing.
+// year), so the site holds them once and a swipe back is quick where the browser keeps them. Measured 2026-12-25 in Edge: the feed's
+// sandboxed frames share no cache, so a second game still downloads its own copy. It also puts today's shell.js in every build. Running it twice changes nothing.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
 const root = path.resolve('apps/games/public'), shell = fs.readFileSync('unity-games/Shell/shell.js'), games = ['glowcoil', 'slippyderby', 'chophop', 'noodlepup'];
 const kinds = { code: { from: 'code.bin', name: (h) => `unity-code-${h}.bin` }, framework: { from: 'framework.js', name: (h) => `unity-framework-${h}.js` } };

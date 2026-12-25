@@ -103,13 +103,13 @@
 
   // The feed gives a page 10 seconds to say ready. On a slow connection the page says it before Unity is there: the card keeps
   // its clip (or this page's loading bar, after Play), and the game starts from the queue as soon as it is loaded.
-  var told = false;
+  var told = false, failed = false;
   function tell() { if (told) return; told = true; SAP.ready({ needsVerticalInput: getComputedStyle(touch).touchAction === 'none', firstFrame: 'manual' }); }
   var waiting = setTimeout(tell, 5000);
 
   window.SapShell = {
     poll: function (heap, o, max) { var n = Math.min(max, queue.length); for (var i = 0; i < n; i++) { var e = queue[i]; heap[o + i * 3] = e[0]; heap[o + i * 3 + 1] = e[1]; heap[o + i * 3 + 2] = e[2]; } queue.splice(0, n); return n; },
-    ready: function (drag, module) { engine = module; window.SapShell.readyMs = Math.round(performance.now() - t0); load.className = 'done'; clock.go(); tell(); },
+    ready: function (drag, module) { engine = module; window.SapShell.readyMs = Math.round(performance.now() - t0); load.className = 'done'; clock.go(); if (failed) { failed = told = false; } tell(); }, // after a broken download Unity tries once more by itself: when that works, the feed's error goes
     idle: function () { if (SAP.mode === null || held) run(false); },
     score: function (n) { SAP.score(n); },
     over: function (n) { SAP.over(n, { seconds: clock.end() }); },
@@ -120,9 +120,9 @@
 
   // ---- start
   // A game that cannot start says so, and never says ready after it: the feed shows its error, not an empty game.
-  function fail(e) { if (engine) { console.error(String(e)); return; } console.error(String(e)); clearTimeout(waiting); told = true; load.className = 'done'; SAP.event('load-error', { message: String(e).slice(0, 200) }); }
+  function fail(e) { if (engine) { console.error(String(e)); return; } console.error(String(e)); clearTimeout(waiting); told = failed = true; load.className = 'done'; SAP.event('load-error', { message: String(e).slice(0, 200) }); }
   // Unity keeps a broken download to itself, so the downloads above say it; a script file that does not come says it here.
-  window.addEventListener('error', function (e) { if (!engine) fail(e.message || 'A file of the game could not be downloaded.'); }, true);
+  window.addEventListener('error', function (e) { if (!engine && !/sap-keep/.test((e.target && e.target.src) || e.filename || '')) fail(e.message || 'A file of the game could not be downloaded.'); }, true);
   if (typeof DecompressionStream === 'undefined') { fail('This game needs a newer browser.'); return; }
   if (typeof window.createUnityInstance !== 'function') { fail('The game could not be downloaded.'); return; }
   window.createUnityInstance(canvas, {
