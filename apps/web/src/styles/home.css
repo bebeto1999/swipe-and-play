@@ -7,7 +7,7 @@
    while it is the post most on screen, else the title tile in the category's colour), the actions (round 44px targets: Like,
    Comment, Share, Save at the right, each count beside its icon), the likes in 800, the caption (two lines, "… more"), View
    all comments and the time in the muted grey. Home B's shelves sit between the circles and the posts (the game of the day,
-   Trending this week, Crowns up for grabs, the Player of the week); the Rising creators card stays between posts. The
+   Crowns up for grabs, Trending this week, the Player of the week); the Rising creators card stays between posts. The
    screens over Home (the search, This week's crowns, Trending's See all) lie over it (Home unseen and inert behind, keeping
    its scroll). Tokens only; nothing moves but the clips. */
 
@@ -364,15 +364,64 @@
   font-weight: 600;
 }
 
-/* Crowns up for grabs: three rows on a raised panel; Beat it is a glass button (coral stays the one action). */
-.crowns-panel {
-  margin-inline: var(--gutter);
-  color: var(--color-text);
-  border: var(--rule-hair) solid var(--color-line);
-  border-radius: var(--radius-card);
+/* Crowns up for grabs (2026-12-25, the owner): the game of the day's card, side by side; one card stops in front and the
+   next one's edge shows. Beat it is the red action, as wide as the card. */
+.shelf__list.crown-cards {
+  scroll-snap-type: x mandatory;
+}
+
+.crown-card {
+  flex: none;
+  width: 86%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.crown-card:only-child {
+  width: 100%;
+}
+
+.btn.crown-card__beat {
+  justify-self: stretch;
+  pointer-events: auto;
+}
+
+/* Two lines at most: a long title never climbs under the sound button. */
+.crown-card .day__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* The card is smaller than the game of the day's: a taller fade, so two lines of title read on a bright picture. */
+.crown-card .post__media.day__media::after {
+  height: 80%;
+}
+
+/* A game with no picture: its tile's title stays above the foot, and the foot gets a dark ground (the red button and the
+   best must read on a coral, cyan or green tile). */
+.crown-card .post__media[data-tile="true"]::after {
+  content: "";
+  height: 124px;
   background: var(--color-sheet);
 }
 
+.crown-card .post__tile {
+  padding: var(--space-lg) var(--space-md) 124px;
+}
+
+.crown-card .post__tile-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--text-xl);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* This week's crowns, the whole list: rows; Beat it is a glass button there. */
 .crowns {
   display: grid;
   margin: 0;

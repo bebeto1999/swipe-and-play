@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HOUSE_HANDLE } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
 import { parseShelfBest, type HomeShelves } from './homeSource';
-import { crownLine, dayTurn, localDayGame, localShelves, playsLine, shelfGameIds, shelvesFrom, visibleShelves, TRENDING_LOCAL } from './shelves';
+import { CROWNS_SHELF, crownCards, crownLine, dayTurn, localDayGame, localShelves, playsLine, shelfGameIds, shelvesFrom, visibleShelves, TRENDING_LOCAL } from './shelves';
 
 const game = (id: string, extra: Partial<CatalogEntry> = {}): CatalogEntry => ({ id, template: 'html5', title: `Game ${id}`, creator: 'x', tags: [], length: 'short', url: `https://games.test/u/${id}/`, ...extra });
 const house = (id: string, art = true) => game(id, { creatorHandle: HOUSE_HANDLE, ...(art ? { poster: `media/creators/${id}/poster.webp` } : {}) } as Partial<CatalogEntry>);
@@ -70,5 +70,24 @@ describe('Home B’s shelves (2026-12-10): the server’s, over the app’s game
     expect(playsLine(12000)).toBe('12,000 plays');
     expect(crownLine(answer.crowns[1]!.best)).toBe('Best 66 · @yacinee');
     expect(crownLine(parseShelfBest('c', { score: 1300 })!)).toBe('Best 1,300 · a player');
+  });
+});
+
+describe('Crowns up for grabs as big cards (2026-12-25)', () => {
+  const crown = (id: string) => ({ entry: { id, title: id } as CatalogEntry, best: parseShelfBest(id, { score: 5 })! });
+  const day = (id: string) => ({ entry: { id, title: id } as CatalogEntry, best: null });
+  const ids = (view: Parameters<typeof crownCards>[0]) => crownCards(view).map((item) => item.entry.id);
+
+  it('leaves the game of the day out, unless it is the only crown', () => {
+    expect(ids({ day: day('a'), crowns: [crown('a'), crown('b')] })).toEqual(['b']);
+    expect(ids({ day: day('a'), crowns: [crown('a')] })).toEqual(['a']);
+    expect(ids({ day: null, crowns: [crown('a'), crown('b')] })).toEqual(['a', 'b']);
+    expect(ids({ day: day('a'), crowns: [] })).toEqual([]);
+  });
+
+  it('shows ten at most, still ten when the game of the day is among them', () => {
+    const many = Array.from({ length: 14 }, (_, i) => crown(`g${i}`));
+    expect(ids({ day: null, crowns: many })).toHaveLength(CROWNS_SHELF);
+    expect(ids({ day: day('g0'), crowns: many })).toEqual(Array.from({ length: CROWNS_SHELF }, (_, i) => `g${i + 1}`));
   });
 });

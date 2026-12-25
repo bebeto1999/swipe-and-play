@@ -17,6 +17,29 @@ import { playPreview, usePreviewSound, useVideoSound } from '../media/previewSou
  * A picture or a video that fails moves on to the next; none left is the tile.
  */
 export const ACTIVE_RATIO = 0.6;
+/** From here a media counts as wholly on screen: between two of them, the one that came in last plays. */
+export const WHOLE_RATIO = 0.97;
+
+/** What the watch knows of one media: how much of it is on screen, and when that last grew (a count of the observer's calls). */
+export interface SeenMedia {
+  id: string;
+  ratio: number;
+  grew: number;
+}
+
+/**
+ * The media that may play: at least `ACTIVE_RATIO` on screen and the most in view. When several are wholly on screen (a crown's
+ * card under the game of the day, on a tall window), the last one to come in: the card just swiped to, not the one above it.
+ */
+export function frontMedia(seen: Iterable<SeenMedia>): string | null {
+  let best: SeenMedia | null = null;
+  const shown = (media: SeenMedia) => (media.ratio >= WHOLE_RATIO ? 1 : media.ratio);
+  for (const media of seen) {
+    if (media.ratio < ACTIVE_RATIO) continue;
+    if (!best || shown(media) > shown(best) || (shown(media) === shown(best) && media.grew > best.grew)) best = media;
+  }
+  return best?.id ?? null;
+}
 
 /** What a post can show, best first. */
 export interface PostSources {
@@ -54,27 +77,30 @@ export interface MediaWatch {
 
 export const MediaWatchContext = createContext<MediaWatch | null>(null);
 
-/** The watch: one IntersectionObserver over every post's media; the one at least `ACTIVE_RATIO` on screen and most in view wins. */
+/** The watch: one IntersectionObserver over every post's media; `frontMedia` says which one plays. */
 export function useMediaWatch(motion: boolean): MediaWatch {
   const [active, setActive] = useState<string | null>(null);
-  const ratios = useRef(new Map<Element, { id: string; ratio: number }>());
+  const ratios = useRef(new Map<Element, SeenMedia>());
+  const calls = useRef(0);
   const observer = useRef<IntersectionObserver | null>(null);
   const pick = useCallback(() => {
-    let best: { id: string; ratio: number } | null = null;
-    for (const seen of ratios.current.values()) if (seen.ratio >= ACTIVE_RATIO && (!best || seen.ratio > best.ratio)) best = seen;
-    setActive(best ? best.id : null);
+    setActive(frontMedia(ratios.current.values()));
   }, []);
   useEffect(() => {
     if (typeof IntersectionObserver !== 'function') return;
     const watch = new IntersectionObserver(
       (entries) => {
+        calls.current += 1;
         for (const entry of entries) {
           const known = ratios.current.get(entry.target);
-          if (known) known.ratio = entry.isIntersecting ? entry.intersectionRatio : 0;
+          if (!known) continue;
+          const ratio = entry.isIntersecting ? entry.intersectionRatio : 0;
+          if (ratio > known.ratio) known.grew = calls.current;
+          known.ratio = ratio;
         }
         pick();
       },
-      { threshold: [0, 0.25, 0.5, ACTIVE_RATIO, 0.75, 0.9, 1] },
+      { threshold: [0, 0.25, 0.5, ACTIVE_RATIO, 0.75, 0.9, WHOLE_RATIO, 1] },
     );
     observer.current = watch;
     for (const node of ratios.current.keys()) watch.observe(node);
@@ -85,7 +111,7 @@ export function useMediaWatch(motion: boolean): MediaWatch {
   }, [pick]);
   const observe = useCallback(
     (node: Element, id: string) => {
-      ratios.current.set(node, { id, ratio: 0 });
+      ratios.current.set(node, { id, ratio: 0, grew: 0 });
       observer.current?.observe(node);
       return () => {
         ratios.current.delete(node);

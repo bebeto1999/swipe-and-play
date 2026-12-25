@@ -27,7 +27,7 @@ import { HOME_PAGE_SIZE, appHome, type HomeShelves as ShelvesAnswer, type HomeSo
 import { circleSeen, markCircleSeen } from './homeStore';
 import { useTeaserCircles } from '../teasers/TeaserCircles';
 import { MediaWatchContext, useMediaWatch } from './PostMedia';
-import { localShelves, shelfGameIds, shelvesFrom, visibleShelves, type ShelvesView } from './shelves';
+import { crownCards, localShelves, shelfGameIds, shelvesFrom, visibleShelves, type ShelvesView } from './shelves';
 
 /**
  * Home (part 4a, 2026-12-09; the owner: "We remove the grid on the Discover panel and add a search bar and new games that the
@@ -40,8 +40,8 @@ import { localShelves, shelfGameIds, shelvesFrom, visibleShelves, type ShelvesVi
  * - the circles (Instagram's stories): followed creators with a game newer than 7 days, a coral-to-cyan ring until opened on
  *   this device; a tap opens their newest game in the Feed. Nobody followed, or nothing new: Rising creators in their place;
  * - Home B's shelves (`HomeShelves.tsx`, `shelves.ts`, the server's `home_shelves`; without it the device's own from the
- *   catalog): the game of the day, Trending this week (and its See all), Crowns up for grabs (three rows; every one behind
- *   the crown), then the Player of the week (when somebody holds a crown this week);
+ *   catalog): the game of the day, Crowns up for grabs (big cards side by side; every one behind the crown), Trending this
+ *   week (and its See all), then the Player of the week (when somebody holds a crown this week);
  * - the posts, one per game, endless (`HomePost.tsx`), in the Home order: the server's (`home_feed`, a page of ten at a time
  *   as the end comes near), the catalog games it never named after its last page; without the server the device's own
  *   (`homeOrder.ts`); under "From people you follow" while they are followed creators' (`why` followed), then "More for
@@ -123,6 +123,8 @@ interface Kept {
   /** Home B's shelves as the server answered them (null: no answer; the device's own then). */
   served: Served | null;
   scroll: number;
+  /** How far the crowns' row was swiped. */
+  crownsLeft: number;
 }
 /** The server's shelves, matched to the app's games: `view` null when it gave none (no call, a failure). */
 type Served = { view: ShelvesView | null };
@@ -300,6 +302,7 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
 
   // Kept for the way back from the Feed (`keep`), and the place it was at put back.
   const scrollAt = useRef(restored?.scroll ?? 0);
+  const crownsAt = useRef(restored?.crownsLeft ?? 0);
   const keptNow = useRef({ games: listed, items, more, rising, weekPlayer, served });
   keptNow.current = { games: listed, items, more, rising, weekPlayer, served };
   useEffect(() => {
@@ -310,7 +313,7 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
       const state = paging.current;
       kept =
         keptNow.current.items.length > 0
-          ? { key: keep, ...keptNow.current, paging: { ...state, busy: false, named: new Set(state.named), known: new Map(state.known), queue: state.queue ? state.queue.slice() : null }, scroll: scrollAt.current }
+          ? { key: keep, ...keptNow.current, paging: { ...state, busy: false, named: new Set(state.named), known: new Map(state.known), queue: state.queue ? state.queue.slice() : null }, scroll: scrollAt.current, crownsLeft: crownsAt.current }
           : null;
     };
   }, [keep]);
@@ -427,8 +430,8 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
           </section>
         ) : null}
         {shelves?.day ? <DayCard day={shelves.day} onPlay={onPlay} /> : null}
+        {shelves ? <CrownsShelf cards={crownCards(shelves)} total={shelves.crowns.length} startAt={restored?.crownsLeft} onMove={(left) => (crownsAt.current = left)} onPlay={onPlay} onSeeAll={(button) => over.open('crowns', button)} /> : null}
         {shelves ? <TrendingShelf trending={shelves.trending} onPlay={onPlay} onSeeAll={(button) => over.open('trending', button)} /> : null}
-        {shelves ? <CrownsShelf crowns={shelves.crowns} onPlay={onPlay} onSeeAll={(button) => over.open('crowns', button)} /> : null}
         {weekPlayer ? <WeekPlayerCard player={weekPlayer} actions={actions} /> : null}
         <div className="home__posts" data-testid="home-posts">
           {listItems.map((item, i) => (

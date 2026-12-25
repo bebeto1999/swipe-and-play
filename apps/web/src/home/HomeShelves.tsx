@@ -1,5 +1,5 @@
 import { t } from '@sap/shared/i18n';
-import { useId, useLayoutEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { recordTagText, type GameRecord } from '@sap/shared';
 import { pictureUrls, type CatalogEntry } from '../catalog/catalog';
@@ -7,15 +7,16 @@ import { CrownIcon, PlayIcon, SearchIcon } from '../feed/icons';
 import { VerifiedBadge } from '../identity/VerifiedBadge';
 import { mediaCrossOrigin, mediaKeyUrl } from '../media/media';
 import { HolderAvatar } from '../records/RecordTag';
-import { CROWNS_SHELF, RANKED, TRENDING_SHELF, crownLine, playsLine, type ShelfCrown, type ShelfDay, type ShelfTrend } from './shelves';
+import { RANKED, TRENDING_SHELF, crownLine, playsLine, type ShelfCrown, type ShelfDay, type ShelfTrend } from './shelves';
 import { BackIcon } from './icons';
 import { PostMedia, tileTone } from './PostMedia';
 
 /**
  * Home B (2026-12-10, the owner's pick "B with Teasers"; `docs/home-b-and-teasers.md` "Part 1: Home B"; the board
  * `docs/design/home-b-teasers/HomeB.dc.html` guides the layout only): the header's two round buttons (Search and This week's
- * crowns), the game of the day, Trending this week (a shelf, and its See all screen), Crowns up for grabs (three rows, and the
- * whole list behind the header's crown). A game opens in the full-screen Feed (`onPlay`), as a post's does.
+ * crowns), the game of the day, Crowns up for grabs (2026-12-25, the owner: big cards like the game of the day's, side by side,
+ * a red Beat it on each; the whole list as rows behind See all and the header's crown), Trending this week (a shelf, and its
+ * See all screen). A game opens in the full-screen Feed (`onPlay`), as a post's does.
  */
 export const SHELF_COPY = {
   search: t('Search games and players'),
@@ -199,16 +200,62 @@ function CrownRows({ crowns, onPlay }: { crowns: readonly ShelfCrown[]; onPlay: 
   );
 }
 
-/** Crowns up for grabs: three rows; See all (the header's crown too) opens every one. */
-export function CrownsShelf({ crowns, onPlay, onSeeAll }: { crowns: readonly ShelfCrown[]; onPlay: (entry: CatalogEntry) => void; onSeeAll: (button: HTMLButtonElement) => void }) {
+/**
+ * One crown as a big card, the game of the day's look: its preview (only the card in front plays, Home's watch), the title,
+ * the best to beat with the holder's face, and a wide red Beat it.
+ */
+function CrownCard({ crown, onPlay }: { crown: ShelfCrown; onPlay: (entry: CatalogEntry) => void }) {
+  const { entry, best } = crown;
+  return (
+    <li className="crown-card" data-testid="crown-card" data-game={entry.id}>
+      <div className="day__card">
+        <PostMedia entry={entry} label={SHELF_COPY.playGame(entry.title)} onTap={() => onPlay(entry)} className="day__media" testId="crown-media" watchId={`crown:${entry.id}`} />
+        <div className="day__foot">
+          <div className="day__text">
+            <p className="day__title">{entry.title}</p>
+            <p className="day__best" data-testid="crown-line">
+              <HolderWords record={best} text={crownLine(best)} />
+            </p>
+          </div>
+          <button type="button" className="btn btn--primary crown-card__beat" aria-label={SHELF_COPY.beatGame(entry.title)} onClick={() => onPlay(entry)} data-testid="crown-beat">
+            {SHELF_COPY.beat}
+          </button>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+export interface CrownsShelfProps {
+  cards: readonly ShelfCrown[];
+  /** Every crown there is (the full list's length). */
+  total: number;
+  /** How far the row was swiped when Home was left, and each move of it (Home keeps it). */
+  startAt?: number;
+  onMove?: (left: number) => void;
+  onPlay: (entry: CatalogEntry) => void;
+  onSeeAll: (button: HTMLButtonElement) => void;
+}
+
+/** Crowns up for grabs: big cards side by side, the next one's edge showing; See all (the header's crown too) opens every one. */
+export function CrownsShelf({ cards, total, startAt = 0, onMove, onPlay, onSeeAll }: CrownsShelfProps) {
   const id = useId();
-  if (crowns.length === 0) return null;
+  const list = useRef<HTMLUListElement>(null);
+  // Back from a game: the row at the card the player left (as Home puts its own scroll back).
+  useLayoutEffect(() => {
+    if (list.current && startAt > 0) list.current.scrollLeft = startAt;
+    // Once, as the row appears: after that it is the player's to move.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (cards.length === 0) return null;
   return (
     <section className="shelf shelf--crowns" aria-labelledby={id} data-testid="crowns-shelf">
-      <ShelfHead id={id} title={SHELF_COPY.crowns} more={crowns.length > CROWNS_SHELF} onMore={onSeeAll} moreTestId="crowns-all" />
-      <div className="crowns-panel">
-        <CrownRows crowns={crowns.slice(0, CROWNS_SHELF)} onPlay={onPlay} />
-      </div>
+      <ShelfHead id={id} title={SHELF_COPY.crowns} more={total > 1} onMore={onSeeAll} moreTestId="crowns-all" />
+      <ul ref={list} className="shelf__list crown-cards" role="list" onScroll={(event) => onMove?.(event.currentTarget.scrollLeft)} data-testid="crown-cards">
+        {cards.map((crown) => (
+          <CrownCard key={crown.entry.id} crown={crown} onPlay={onPlay} />
+        ))}
+      </ul>
     </section>
   );
 }

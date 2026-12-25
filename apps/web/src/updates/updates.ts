@@ -30,6 +30,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-scores-to-beat',
+    date: '2026-12-25',
+    title: t('Scores to beat, up front'),
+    lines: [
+      t('Crowns up for grabs moved up Home, with big cards. Swipe sideways to see each game and the score to beat.'),
+      t('Tap Beat it and take the crown.'),
+    ],
+  },
+  {
     id: '2026-12-22-the-app-in-french',
     date: '2026-12-22',
     title: t('The app now speaks French'),

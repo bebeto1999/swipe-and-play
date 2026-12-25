@@ -754,6 +754,10 @@ const FR_APP: Words = {
 
   // What's new.
   'What’s new': 'Nouveautés',
+  'Scores to beat, up front': 'Des scores à battre, bien en vue',
+  'Crowns up for grabs moved up Home, with big cards. Swipe sideways to see each game and the score to beat.':
+    '« Couronnes à prendre » est plus haut sur l’accueil, avec de grandes cartes. Glisse sur le côté pour voir chaque jeu et le score à battre.',
+  'Tap Beat it and take the crown.': 'Touche Bats-le et prends la couronne.',
   'The app now speaks French': 'L’application parle français',
   'Swipe And Play opens in French on a phone set to French.': 'Swipe And Play s’ouvre en français sur un téléphone en français.',
   'The game maker speaks French too. A game keeps the language its creator made it in.': 'L’éditeur de jeux parle français aussi. Un jeu garde la langue choisie par son créateur.',

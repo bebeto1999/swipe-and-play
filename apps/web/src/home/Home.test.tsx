@@ -77,7 +77,7 @@ function stubSource(overrides: Partial<HomeSource> = {}): HomeSource & { page: R
   } as HomeSource & { page: ReturnType<typeof vi.fn> };
 }
 
-const setup = (options: { source?: HomeSource | null; follow?: string[] } = {}) => {
+const setup = (options: { source?: HomeSource | null; follow?: string[]; keep?: string } = {}) => {
   const follows = createFollowsStore({ storage: null, owner: () => 'acct-1' });
   for (const handle of options.follow ?? []) follows.set(handle, true);
   const actions: CreatorActions = { follows, account: { handle: 'me_here' }, open: vi.fn(), signIn: vi.fn() };
@@ -86,7 +86,7 @@ const setup = (options: { source?: HomeSource | null; follow?: string[] } = {}) 
   const events = testTracker();
   const onPlay = vi.fn();
   const source = options.source === undefined ? stubSource() : options.source;
-  const view = render(<Home games={GAMES} source={source} studio={null} actions={actions} reactions={reactions} reports={reports} events={events} onPlay={onPlay} now={() => NOW} />);
+  const view = render(<Home keep={options.keep} games={GAMES} source={source} studio={null} actions={actions} reactions={reactions} reports={reports} events={events} onPlay={onPlay} now={() => NOW} />);
   return { view, actions, reactions, reports, events, onPlay, source };
 };
 const shownPosts = () => screen.queryAllByTestId('post').map((p) => p.dataset.game);
@@ -469,7 +469,7 @@ describe('Home B (2026-12-10): the shelves', () => {
     expect(screen.queryByText(SHELF_COPY.search, { selector: 'span' }), 'no bar with words').toBeNull();
   });
 
-  it('the server’s shelves: the game of the day with its best and Play, Trending with ranks and plays (none for a teen’s game), three crowns', async () => {
+  it('the server’s shelves: the game of the day with its best and Play, Trending with ranks and plays (none for a teen’s game), the crowns as big cards', async () => {
     const { onPlay } = setup({ source: withShelves() });
     const day = await screen.findByTestId('day-card');
     expect(day.dataset.game).toBe('u-ben');
@@ -489,16 +489,21 @@ describe('Home B (2026-12-10): the shelves', () => {
     expect(onPlay).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'u-tia' }));
 
     const crowns = screen.getByTestId('crowns-shelf');
-    const rows = within(crowns).getAllByTestId('crown-row');
-    expect(rows.map((r) => r.dataset.game)).toEqual(['h6', 'h7', 'h8']);
-    expect(within(crowns).getAllByTestId('crown-line').map((l) => l.textContent?.replace('Verified', ''))).toEqual(['Best 66 · @ben_makes', 'Best 23 · @tia_draws', 'Best 2 · @ana_plays']);
+    const cards = within(crowns).getAllByTestId('crown-card');
+    expect(cards.map((c) => c.dataset.game)).toEqual(['h6', 'h7', 'h8', 'h9']);
+    // Each says its name, shows its media and has the red Beat it.
+    expect(cards.map((c) => c.querySelector('.day__title')?.textContent)).toEqual(['House 6', 'House 7', 'House 8', 'House 9']);
+    expect(cards.every((c) => within(c).getByTestId('crown-beat').classList.contains('btn--primary'))).toBe(true);
+    act(() => within(cards[0]!).getByTestId('crown-media').click());
+    expect(onPlay).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'h6' }));
+    expect(within(crowns).getAllByTestId('crown-line').map((l) => l.textContent?.replace('Verified', ''))).toEqual(['Best 66 · @ben_makes', 'Best 23 · @tia_draws', 'Best 2 · @ana_plays', 'Best 1,300 · @ben_makes']);
     // A teen holder: the drawn avatar, never a photo.
-    expect([...rows[1]!.querySelectorAll('img')].map((img) => img.getAttribute('src') ?? '').filter((src) => src.includes('photos/'))).toEqual([]);
-    act(() => within(rows[2]!).getByRole('button', { name: SHELF_COPY.beatGame('House 8') }).click());
+    expect([...cards[1]!.querySelectorAll('img')].map((img) => img.getAttribute('src') ?? '').filter((src) => src.includes('photos/'))).toEqual([]);
+    act(() => within(cards[2]!).getByRole('button', { name: SHELF_COPY.beatGame('House 8') }).click());
     expect(onPlay).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'h8' }));
 
-    // The order: the game of the day, Trending, the crowns, the Player of the week, then the posts.
-    const order = ['day-card', 'trending-shelf', 'crowns-shelf', 'week-card', 'home-posts'].map((id) => screen.getByTestId(id));
+    // The order: the game of the day, the crowns, Trending, the Player of the week, then the posts.
+    const order = ['day-card', 'crowns-shelf', 'trending-shelf', 'week-card', 'home-posts'].map((id) => screen.getByTestId(id));
     for (let i = 1; i < order.length; i += 1) expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -518,7 +523,7 @@ describe('Home B (2026-12-10): the shelves', () => {
     expect(document.activeElement).toBe(open);
   });
 
-  it('the shelf’s See all opens the crowns too (more than three); Trending’s See all lists every trending game', async () => {
+  it('the shelf’s See all opens the crowns too; Trending’s See all lists every trending game', async () => {
     const { onPlay } = setup({ source: withShelves() });
     const crowns = await screen.findByTestId('crowns-shelf');
     act(() => within(crowns).getByTestId('crowns-all').click());
@@ -532,7 +537,34 @@ describe('Home B (2026-12-10): the shelves', () => {
     expect(onPlay).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'u-tia' }));
   });
 
-  it('three crowns or fewer: no See all on the shelf; none: no shelf, and the screen says so', async () => {
+  it('the game of the day is not shown twice: its crown leaves the big cards, and stays in the full list', async () => {
+    setup({ source: withShelves(answer({ crowns: [{ game: 'u-ben', best: best('u-ben', ANA, 1110) }, { game: 'h6', best: best('h6', BEN, 66) }] })) });
+    const crowns = await screen.findByTestId('crowns-shelf');
+    expect(within(crowns).getAllByTestId('crown-card').map((c) => c.dataset.game)).toEqual(['h6']);
+    act(() => within(crowns).getByTestId('crowns-all').click());
+    expect(within(screen.getByTestId('crowns-screen')).getAllByTestId('crown-row').map((r) => r.dataset.game)).toEqual(['u-ben', 'h6']);
+  });
+
+  it('back from a game, the crowns’ row is at the card the player left', async () => {
+    const source = withShelves();
+    const first = setup({ source, keep: 'home-crowns' });
+    const row = await screen.findByTestId('crown-cards');
+    act(() => {
+      row.scrollLeft = 614;
+      row.dispatchEvent(new Event('scroll'));
+    });
+    first.view.unmount();
+    setup({ source, keep: 'home-crowns' });
+    expect((await screen.findByTestId('crown-cards')).scrollLeft).toBe(614);
+  });
+
+  it('one crown: no See all on the shelf', async () => {
+    setup({ source: withShelves(answer({ crowns: [{ game: 'h6', best: best('h6', BEN, 66) }] })) });
+    expect(within(await screen.findByTestId('crowns-shelf')).getAllByTestId('crown-card')).toHaveLength(1);
+    expect(screen.queryByTestId('crowns-all')).toBeNull();
+  });
+
+  it('no crowns: no shelf, and the screen says so', async () => {
     setup({ source: withShelves(answer({ crowns: [] })) });
     await screen.findByTestId('trending-shelf');
     expect(screen.queryByTestId('crowns-shelf')).toBeNull();

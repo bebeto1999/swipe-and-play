@@ -46,8 +46,8 @@ export const TRENDING_SHELF = 10;
 export const RANKED = 3;
 /** The device's own trending list, at most. */
 export const TRENDING_LOCAL = 30;
-/** Crowns up for grabs shows this many rows (This week's crowns lists every one). */
-export const CROWNS_SHELF = 3;
+/** Crowns up for grabs shows this many big cards (This week's crowns lists every one). */
+export const CROWNS_SHELF = 10;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A Monday the turns count from (the server's `private.home_day_pick` counts from the same day). */
@@ -120,6 +120,15 @@ export function visibleShelves(view: ShelvesView, hidden: (entry: CatalogEntry) 
     crowns: view.crowns.filter((item) => !hidden(item.entry)),
     from: view.from,
   };
+}
+
+/**
+ * The crowns shown as big cards: at most `CROWNS_SHELF`, without the game of the day (its own big card is right above, the
+ * same clip twice in a row would look like a mistake) unless it is the only one. The full list keeps it.
+ */
+export function crownCards(view: Pick<ShelvesView, 'day' | 'crowns'>): ShelfCrown[] {
+  const others = view.crowns.filter((item) => item.entry.id !== view.day?.entry.id);
+  return (others.length > 0 ? others : view.crowns).slice(0, CROWNS_SHELF);
 }
 
 /** "640 plays" (a tile's line). */
