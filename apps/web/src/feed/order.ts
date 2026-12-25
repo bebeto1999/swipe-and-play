@@ -85,7 +85,7 @@ export const isStudioGame = (game: Pick<OrderEntry, 'studio'>): boolean => game.
 /** A new game by the house account leads everybody's feed and Home for this many days after it came in. */
 export const HOUSE_NEW_DAYS = 14;
 /** At most this many of them lead at once (the newest); an older one keeps its ordinary place. */
-export const HOUSE_NEW_MAX = 3;
+export const HOUSE_NEW_MAX = 4;
 
 /**
  * The owner's rule of 2026-12-22 ("when a new game is published by Swipe And Play it gets shown to everyone"): the house

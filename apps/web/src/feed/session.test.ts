@@ -314,7 +314,7 @@ describe('a new game by Swipe And Play is shown to everyone (2026-12-22)', () =>
     expect(ids(houseNews([fresh('u-tomorrow', '2026-12-23')], DAY)), 'a clock a little behind').toEqual(['u-tomorrow']);
     expect(houseNews([fresh('u-later', '2026-12-24')], DAY)).toEqual([]);
     const many = ['2026-12-18', '2026-12-20', '2026-12-19', '2026-12-21', '2026-12-17'].map((day, i) => fresh(`u-${i}`, day));
-    expect(ids(houseNews(many, DAY))).toEqual(['u-3', 'u-1', 'u-2']);
+    expect(ids(houseNews(many, DAY))).toEqual(['u-3', 'u-1', 'u-2', 'u-0']);
     expect(houseNews(many, DAY)).toHaveLength(HOUSE_NEW_MAX);
     expect(houseNews([{ id: 'h', template: 'html5', creatorHandle: HOUSE_HANDLE }, fresh('u-r', DAY, { remix: { of: 'a1', inFeed: true } as never })], DAY)).toEqual([]);
   });

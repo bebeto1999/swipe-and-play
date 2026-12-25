@@ -59,6 +59,8 @@ export interface CatalogIndexEntry {
   /** 2026-12-22: the UTC day it went live, and the song under its preview (`definitions.ts`). */
   added?: string;
   song?: string;
+  /** 2026-12-25: its clip carries the game's own sound (`definitions.ts`). */
+  clipSound?: boolean;
 }
 
 export interface CatalogIndex {
@@ -160,6 +162,7 @@ export function buildExternal(def: ExternalDefinition): { entry: ThirdPartyGame;
     ...(def.handleMode ? { handleMode: true } : {}),
     ...(def.added ? { added: def.added } : {}),
     ...(def.song ? { song: def.song } : {}),
+    ...(def.clipSound ? { clipSound: true } : {}),
   };
   const checked = validateEntry(entry);
   if (!checked.ok) throw new CatalogFormError(`is not a valid ${def.source} entry:\n${describeIssues(checked.issues)}`, def.id);
@@ -186,6 +189,7 @@ function externalIndexEntry(entry: ThirdPartyGame, creatorHandle?: string): Cata
     ...(entry.handleMode ? { handleMode: true } : {}),
     ...(entry.added ? { added: entry.added } : {}),
     ...(entry.song ? { song: entry.song } : {}),
+    ...(entry.clipSound ? { clipSound: true } : {}),
   };
 }
 

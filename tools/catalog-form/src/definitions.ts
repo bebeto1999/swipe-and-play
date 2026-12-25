@@ -55,6 +55,8 @@ export interface ExternalDefinition {
   added?: string;
   /** 2026-12-22: the song under its silent preview, a `PREVIEW_MUSIC` id; none: the app picks one by the kind of game. */
   song?: string;
+  /** 2026-12-25: its clip was recorded with the game's own sound: that plays, and no song (none is named). */
+  clipSound?: boolean;
 }
 
 /** A catalog game's definition. Until the new engine is merged back, only outside builds (2026-12-07). */
@@ -101,6 +103,79 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/meldrop/',
     palette: { bg: '#2a1458', bg2: '#5b2ca0', primary: '#ffd23f', secondary: '#43e0ff', accent: '#ff4fa3', ink: '#140a2e' },
     preview: CLIP_PREVIEW,
+  },
+  // The four Unity games (2026-12-25, Unity 6000.7.1f1): sources and how to build them in `unity-games/` (README.md there).
+  // Code and data are gzip files the page unpacks (`shell.js`), so a build stays far under the 15 MB of the checker.
+  {
+    kind: 'external',
+    id: 'glowcoil',
+    source: 'submitted',
+    title: 'Glowcoil',
+    description: 'Steer a snake of light round a tiny dark planet, close loops and make it bloom.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'timing',
+    tags: ['chill', 'quick-reflex'],
+    length: 'medium',
+    build: '/builds/glowcoil/',
+    palette: { bg: '#0e1440', bg2: '#3a2a86', primary: '#7dffb0', secondary: '#ff7ac8', accent: '#ffd95a', ink: '#ffffff' },
+    preview: CLIP_PREVIEW,
+    handleMode: true,
+    added: '2026-12-25',
+    clipSound: true,
+  },
+  {
+    kind: 'external',
+    id: 'slippyderby',
+    source: 'submitted',
+    title: 'Slippy Derby',
+    description: 'Race nine rivals down a giant water slide, and leap off the edge for a shortcut.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'runner',
+    tags: ['quick-reflex', 'silly'],
+    length: 'medium',
+    build: '/builds/slippyderby/',
+    palette: { bg: '#39b7f0', bg2: '#7fe3f5', primary: '#ff6b9a', secondary: '#ffd23a', accent: '#ff8a3d', ink: '#ffffff' },
+    preview: CLIP_PREVIEW,
+    handleMode: true,
+    added: '2026-12-25',
+    clipSound: true,
+  },
+  {
+    kind: 'external',
+    id: 'chophop',
+    source: 'submitted',
+    title: 'Chop Hop',
+    description: 'Tap to flip the knife, slice everything on the counter and land on a big number.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'timing',
+    tags: ['quick-reflex', 'silly'],
+    length: 'short',
+    build: '/builds/chophop/',
+    palette: { bg: '#2c8f88', bg2: '#7a3f78', primary: '#ff4d5e', secondary: '#ffb84d', accent: '#ffe14a', ink: '#ffffff' },
+    preview: CLIP_PREVIEW,
+    added: '2026-12-25',
+    clipSound: true,
+  },
+  {
+    kind: 'external',
+    id: 'noodlepup',
+    source: 'submitted',
+    title: 'Noodle Pup',
+    description: 'Swipe to stretch a very long dog until it fills every tile of the garden.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'physics',
+    tags: ['brainy', 'chill', 'silly'],
+    length: 'medium',
+    build: '/builds/noodlepup/',
+    palette: { bg: '#ffc36b', bg2: '#ff9e7a', primary: '#b5652f', secondary: '#5cc8b8', accent: '#ff5d73', ink: '#ffffff' },
+    preview: CLIP_PREVIEW,
+    handleMode: true,
+    added: '2026-12-25',
+    clipSound: true,
   },
 ];
 

@@ -1,0 +1,21 @@
+{
+  "id": "chophop",
+  "title": "Chop Hop",
+  "length": "short",
+  "moods": [
+    "quick-reflex",
+    "silly"
+  ],
+  "category": "timing",
+  "palette": [
+    "#2C8F88",
+    "#7A3F78",
+    "#FF4D5E",
+    "#FFB84D",
+    "#FFE14A",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
+}

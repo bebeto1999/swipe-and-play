@@ -1,0 +1,231 @@
+using System.Collections;
+using UnityEngine;
+
+namespace Sap
+{
+    /// <summary>What every game shares: the run's clock, preview and play, pause, the finger, the camera and the draw loop.</summary>
+    public abstract class Game : MonoBehaviour
+    {
+        public Art art;
+        public Camera cam;
+        public static Game I;
+
+        /// <summary>Set by the test harness: the game plays itself although it is a real run.</summary>
+        public static bool autoplay;
+        /// <summary>Set by the test harness: a fixed step in seconds (0: real time).</summary>
+        public static float fixedDt;
+        public static int seedOverride;
+
+        protected bool preview;
+        protected bool Bot => preview || autoplay;
+        public bool Over { get; private set; }
+        public int Score { get; private set; }
+        public float T { get; private set; }
+        public float Real { get; private set; }
+        protected Finger finger;
+        protected Finger botFinger;
+        protected Rng rng;
+        public bool Paused { get; private set; }
+        public bool Started { get; private set; }
+
+        /// <summary>1 is normal speed; games lower it for hit stops and slow motion, it eases back.</summary>
+        protected float speed = 1f, speedBack = 6f;
+        float freeze;
+        float overAt; bool overSent;
+        bool firstFrame; int idleFrames;
+
+        protected virtual bool DragMode => true;
+        protected virtual float OverDelay => 1.1f;
+        protected abstract void Build();
+        protected abstract void Begin();
+        protected abstract void Step(float dt);
+        protected abstract void Draw();
+        protected abstract void DefineSounds(Synth s);
+
+        void Awake()
+        {
+            I = this;
+            Application.targetFrameRate = -1;
+            Gfx.Init(art, cam);
+            Hud.Init(cam);
+            rng = new Rng(1);
+            Build();
+            preview = true;
+            Restart(true);
+            Started = false;
+        }
+
+        IEnumerator Start()
+        {
+            yield return null;
+            Bridge.Ready(DragMode);
+            yield return null;
+            var synth = new Synth();
+            DefineSounds(synth);
+            yield return synth.Render();
+            Bridge.Idle();
+        }
+
+        public void Restart(bool asPreview)
+        {
+            preview = asPreview;
+            Started = true; Paused = false; Over = false; overSent = false;
+            Score = 0; T = 0; speed = 1; freeze = 0; firstFrame = false;
+            finger = default; botFinger = default;
+            int seed = seedOverride != 0 ? seedOverride : asPreview ? 7 : (int)(System.DateTime.Now.Ticks & 0x7fffffff);
+            rng = new Rng(seed);
+            Fx.Clear(); Hud.Clear(); Rig.Reset(cam);
+            Snd.muted = asPreview;
+            Begin();
+            if (!asPreview) Snd.StartMusic(); else Snd.StopMusic();
+        }
+
+        void Pump()
+        {
+            Bridge.Poll();
+            finger.down = finger.up = false; finger.delta = Vector2.zero;
+            while (Bridge.queue.Count > 0)
+            {
+                var e = Bridge.queue.Dequeue();
+                switch (e.type)
+                {
+                    case Bridge.Ev.ModePreview: Restart(true); break;
+                    case Bridge.Ev.ModePlay: Restart(false); break;
+                    case Bridge.Ev.Pause: Paused = true; finger.held = false; break;
+                    case Bridge.Ev.Resume: Paused = false; break;
+                    case Bridge.Ev.Down:
+                        finger.held = finger.down = true; finger.heldTime = 0; finger.pos = finger.start = new Vector2(e.x, e.y); break;
+                    case Bridge.Ev.Move:
+                        if (finger.held) { var p = new Vector2(e.x, e.y); finger.delta += p - finger.pos; finger.pos = p; } break;
+                    case Bridge.Ev.Up:
+                    case Bridge.Ev.Cancel:
+                        if (finger.held) { finger.held = false; finger.up = e.type == Bridge.Ev.Up; } break;
+                }
+            }
+        }
+
+        void Update()
+        {
+            Pump();
+#if UNITY_EDITOR || UNITY_STANDALONE
+            if (fixedDt <= 0) DesktopFinger();
+#endif
+            // Held (loaded, waiting for its turn) or paused: no frames at all, the card before it keeps the phone's power.
+            bool still = Paused || (!Started && ++idleFrames > 3);
+            if (cam.enabled == still) cam.enabled = !still;
+            if (still) return;
+
+            float dt = fixedDt > 0 ? fixedDt : Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            Real += dt;
+            if (fixedDt <= 0) Quality.Watch(Time.unscaledDeltaTime);
+            if (Started)
+            {
+                if (Bot) finger = default;
+                if (finger.held) finger.heldTime += dt;
+                float sdt = dt;
+                if (freeze > 0) { freeze -= dt; sdt = 0; }
+                sdt *= speed;
+                speed = Mathf.MoveTowards(speed, 1f, speedBack * dt);
+                T += sdt;
+                Step(sdt);
+                Rig.Step(cam, dt);
+                Fx.Step(sdt);
+                Hud.Step(dt);
+                Snd.Step(dt);
+                if (Over && !overSent && !preview && (overAt -= dt) <= 0) { overSent = true; Bridge.Over(Score); }
+            }
+            Gfx.Begin();
+            Draw();
+            Fx.Draw(cam);
+            Hud.Draw(cam);
+            Gfx.Flush();
+            if (Started && !firstFrame) { firstFrame = true; Bridge.FirstFrame(); }
+        }
+
+        void DesktopFinger()
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER && UNITY_STANDALONE
+            float k = 412f / Screen.width;
+            var p = (Vector2)Input.mousePosition * k;
+            if (Input.GetMouseButtonDown(0))
+            {
+                if (preview || (Over && overSent)) { Restart(false); return; }
+                finger.held = finger.down = true; finger.pos = finger.start = p; finger.heldTime = 0;
+            }
+            else if (Input.GetMouseButtonUp(0) && finger.held) { finger.held = false; finger.up = true; }
+            else if (finger.held) { finger.delta = p - finger.pos; finger.pos = p; }
+#endif
+        }
+
+        protected void AddScore(int n) { if (Over) return; Score += n; if (!preview) Bridge.Score(Score); }
+        protected void SetScore(int n) { if (Over || n == Score) return; Score = n; if (!preview) Bridge.Score(Score); }
+
+        /// <summary>The run ends. In preview the demo starts again instead: it never ends.</summary>
+        protected void EndRun()
+        {
+            if (Over) return;
+            Over = true; overAt = OverDelay; overSent = false;
+        }
+        protected bool OverShown => Over && overAt < 0;
+
+        protected void Freeze(float seconds) => freeze = Mathf.Max(freeze, seconds);
+        protected void Slow(float to, float back = 2f) { speed = to; speedBack = back; }
+    }
+
+    /// <summary>Small seeded random numbers, the same on every machine.</summary>
+    public sealed class Rng
+    {
+        uint s;
+        public Rng(int seed) { s = (uint)seed * 2654435769u + 0x9E3779B9u; if (s == 0) s = 1; Next(); Next(); }
+        public uint Next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return s; }
+        public float F() => (Next() >> 8) / 16777216f;
+        public float R(float a, float b) => a + (b - a) * F();
+        public int I(int n) => (int)(F() * n);
+        public bool Chance(float p) => F() < p;
+        public T Pick<T>(T[] a) => a[I(a.Length)];
+        public Vector3 Dir() { float z = R(-1, 1), a = R(0, Mathf.PI * 2), r = Mathf.Sqrt(1 - z * z); return new Vector3(r * Mathf.Cos(a), z, r * Mathf.Sin(a)); }
+        public Vector2 Disc() { float a = R(0, Mathf.PI * 2), r = Mathf.Sqrt(F()); return new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r); }
+    }
+
+    public static class Ease
+    {
+        public static float S(float t) { t = Mathf.Clamp01(t); return t * t * (3 - 2 * t); }
+        public static float Out(float t) { t = 1 - Mathf.Clamp01(t); return 1 - t * t * t; }
+        public static float In(float t) { t = Mathf.Clamp01(t); return t * t * t; }
+        public static float Back(float t) { t = Mathf.Clamp01(t) - 1; return 1 + t * t * (2.7f * t + 1.7f); }
+        public static float Elastic(float t) { t = Mathf.Clamp01(t); return t <= 0 ? 0 : t >= 1 ? 1 : 1 + Mathf.Pow(2, -9 * t) * Mathf.Sin((t * 9 - 0.75f) * 2.0944f); }
+        /// <summary>Frame-rate independent smoothing: how much of the way to go in dt.</summary>
+        public static float K(float rate, float dt) => 1 - Mathf.Exp(-rate * dt);
+    }
+
+    public struct Spring
+    {
+        public float x, v;
+        public void Step(float to, float freq, float damp, float dt)
+        {
+            int n = Mathf.Max(1, Mathf.CeilToInt(dt / 0.011f)); float h = dt / n, w = freq * 6.2832f;
+            for (int i = 0; i < n; i++) { v += (w * w * (to - x) - 2 * damp * w * v) * h; x += v * h; }
+        }
+    }
+
+    /// <summary>Camera shake and kick on top of the pose a game sets each frame.</summary>
+    public static class Rig
+    {
+        static float trauma, t; static Vector3 kick, kickV;
+        public static Vector3 pos; public static Quaternion rot = Quaternion.identity; public static float hfov = 40;
+        public static void Reset(Camera c) { trauma = 0; kick = kickV = Vector3.zero; }
+        public static void Shake(float a) => trauma = Mathf.Min(1, trauma + a);
+        public static void Kick(Vector3 v) => kickV += v;
+        public static void Step(Camera c, float dt)
+        {
+            t += dt; trauma = Mathf.Max(0, trauma - dt * 1.6f);
+            kickV += (-kick * 220 - kickV * 18) * dt; kick += kickV * dt;
+            float a = trauma * trauma;
+            var n = new Vector3(Mathf.PerlinNoise(t * 22, 1) - .5f, Mathf.PerlinNoise(t * 22, 5) - .5f, Mathf.PerlinNoise(t * 22, 9) - .5f) * 2;
+            c.transform.SetPositionAndRotation(pos + rot * (n * a * 0.5f + kick), rot * Quaternion.Euler(n.y * a * 2.2f, n.x * a * 2.2f, n.z * a * 3f));
+            float asp = Mathf.Min(c.aspect, 0.72f);
+            c.fieldOfView = 2 * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(hfov * 0.5f * Mathf.Deg2Rad) / asp);
+        }
+        public static void Look(Vector3 from, Vector3 to, Vector3 up) { pos = from; rot = Quaternion.LookRotation(to - from, up); }
+    }
+}

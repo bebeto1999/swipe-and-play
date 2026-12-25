@@ -30,6 +30,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-25-t-four-new-games',
+    date: '2026-12-25',
+    title: t('Four new games in 3D'),
+    lines: [
+      t('Glowcoil: steer a snake of light around a tiny planet.'),
+      t('Slippy Derby: race down a giant water slide.'),
+      t('Chop Hop: flip the knife and slice everything.'),
+      t('Noodle Pup: stretch a very long dog.'),
+    ],
+  },
+  {
     id: '2026-12-25-scores-to-beat-first',
     date: '2026-12-25',
     title: t('Scores to beat come first'),

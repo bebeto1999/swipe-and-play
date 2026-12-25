@@ -1,0 +1,117 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Sap
+{
+    /// <summary>Every sound is made here, from sums and noise, on the phone: nothing is downloaded and nothing is borrowed.</summary>
+    public sealed class Synth
+    {
+        public const int RATE = 32000;
+        struct Job { public int id; public bool loop; public Func<IEnumerable<float[]>> make; }
+        readonly List<Job> jobs = new List<Job>();
+        static int noise = 22222;
+        static float N() { noise = noise * 196314165 + 907633515; return noise / 2147483648f; }
+
+        public void Sfx(int id, float secs, Func<float, float> f)
+        {
+            jobs.Add(new Job { id = id, make = () => One(secs, f) });
+        }
+        static IEnumerable<float[]> One(float secs, Func<float, float> f)
+        {
+            var d = new float[(int)(secs * RATE)]; for (int i = 0; i < d.Length; i++) d[i] = Mathf.Clamp(f(i / (float)RATE), -1, 1);
+            int tail = Mathf.Min(400, d.Length); for (int i = 0; i < tail; i++) d[d.Length - 1 - i] *= i / (float)tail;
+            yield return d;
+        }
+        public void Music(int id, Song s) => jobs.Add(new Job { id = id, loop = true, make = s.Render });
+
+        public IEnumerator Render()
+        {
+            foreach (var j in jobs)
+            {
+                float[] last = null;
+                foreach (var part in j.make()) { last = part; yield return null; }
+                Bridge.SndLoad(j.id, last, RATE, j.loop);
+                yield return null;
+            }
+            Snd.ready = true; if (Snd.wantMusic) Snd.StartMusic();
+        }
+
+        // ---- building blocks for effects
+        public static float Sin(float t, float hz) => Mathf.Sin(t * hz * 6.2831853f);
+        public static float Env(float t, float a, float d) => t < a ? t / a : Mathf.Exp(-(t - a) / d);
+        public static float Noise() => N();
+        /// <summary>A tone whose pitch slides from f0 to f1 with rate k.</summary>
+        public static float Slide(float t, float f0, float f1, float k) => Mathf.Sin(6.2831853f * (f1 * t + (f0 - f1) * (1 - Mathf.Exp(-k * t)) / k));
+        public static float Hz(float midi) => 440 * Mathf.Pow(2, (midi - 69) / 12f);
+        /// <summary>A small bell or marimba: two sines, the second one short.</summary>
+        public static float Bell(float t, float hz, float ratio, float mod, float decay) => t < 0 ? 0 : Mathf.Sin(6.2831853f * hz * t + mod * Mathf.Exp(-t * 9 / decay) * Mathf.Sin(6.2831853f * hz * ratio * t)) * Mathf.Exp(-t / decay) * Mathf.Min(1, t * 400);
+    }
+
+    /// <summary>A looped song: instruments write notes into one buffer, tails wrap round so the loop has no seam.</summary>
+    public sealed class Song
+    {
+        public float bpm = 110; public int bars = 8; public float gain = .5f;
+        public delegate float Voice(float t, float hz, float len);
+        struct Note { public Voice v; public float beat, len, midi, vol, tail; }
+        readonly List<Note> notes = new List<Note>();
+        public void Add(Voice v, float beat, float len, float midi, float vol, float tail = .4f) => notes.Add(new Note { v = v, beat = beat, len = len, midi = midi, vol = vol, tail = tail });
+
+        public IEnumerable<float[]> Render()
+        {
+            float spb = 60 / bpm; int total = Mathf.RoundToInt(bars * 4 * spb * Synth.RATE); var d = new float[total]; int budget = 0;
+            foreach (var n in notes)
+            {
+                int at = Mathf.RoundToInt(n.beat * spb * Synth.RATE); float len = n.len * spb; int c = (int)((len + n.tail) * Synth.RATE); float hz = Synth.Hz(n.midi);
+                for (int i = 0; i < c; i++)
+                {
+                    float t = i / (float)Synth.RATE, a = t < len ? 1 : 1 - (t - len) / n.tail; d[(at + i) % total] += n.v(t, hz, len) * n.vol * a;
+                }
+                if ((budget += c) > 60000) { budget = 0; yield return null; }
+            }
+            // A short room, then a soft ceiling.
+            int d1 = (int)(.113f * Synth.RATE), d2 = (int)(.187f * Synth.RATE); float lp = 0;
+            for (int pass = 0; pass < 1; pass++) for (int i = 0; i < total; i++) { float w = d[(i - d1 + total) % total] * .13f + d[(i - d2 + total) % total] * .09f; lp += (w - lp) * .35f; d[i] += lp; }
+            yield return null;
+            for (int i = 0; i < total; i++) { float x = d[i] * gain; d[i] = x / (1 + Mathf.Abs(x)) * 1.2f; }
+            yield return d;
+        }
+
+        // ---- voices
+        public static float Pluck(float t, float hz, float len) { float e = Mathf.Exp(-t * 5.5f), b = Mathf.Exp(-t * 16); return (Synth.Sin(t, hz) + .45f * b * Synth.Sin(t, hz * 2) + .25f * b * Synth.Sin(t, hz * 3.01f)) * e * Mathf.Min(1, t * 300); }
+        public static float Marimba(float t, float hz, float len) => (Synth.Sin(t, hz) * Mathf.Exp(-t * 7) + .3f * Synth.Sin(t, hz * 3.93f) * Mathf.Exp(-t * 26)) * Mathf.Min(1, t * 500);
+        public static float Glass(float t, float hz, float len) => Synth.Bell(t, hz, 3.5f, 1.6f, .55f);
+        public static float Pad(float t, float hz, float len) { float a = Mathf.Min(1, t * 2.2f); return a * (Synth.Sin(t, hz * 1.003f) + Synth.Sin(t, hz * .997f) + .35f * Synth.Sin(t, hz * 2.002f) + .12f * Synth.Sin(t, hz * 3)) * .4f; }
+        public static float Bass(float t, float hz, float len) { float s = Synth.Sin(t, hz); return (s + .35f * Synth.Sin(t, hz * 2) + .12f * Synth.Sin(t, hz * 3)) * Mathf.Exp(-t * 2.2f) * Mathf.Min(1, t * 160); }
+        public static float Lead(float t, float hz, float len) { float vib = 1 + .004f * Mathf.Sin(t * 34) * Mathf.Min(1, t * 4); float p = t * hz * vib; p -= Mathf.Floor(p); float tri = 4 * Mathf.Abs(p - .5f) - 1; return (tri * .75f + (p < .5f ? .18f : -.18f)) * Mathf.Min(1, t * 90) * (0.55f + .45f * Mathf.Exp(-t * 5)); }
+        public static float Kick(float t, float hz, float len) => Synth.Slide(t, 160, 46, 34) * Mathf.Exp(-t * 9);
+        static float hp;
+        public static float Hat(float t, float hz, float len) { float n = Synth.Noise(), o = n - hp; hp = n; return o * Mathf.Exp(-t * 60) * .5f; }
+        public static float Shaker(float t, float hz, float len) { float n = Synth.Noise(), o = n - hp; hp = n; return o * Mathf.Min(1, t * 60) * Mathf.Exp(-t * 26) * .4f; }
+        public static float Snare(float t, float hz, float len) => (Synth.Noise() * .6f * Mathf.Exp(-t * 20) + Synth.Slide(t, 260, 170, 30) * .6f * Mathf.Exp(-t * 22));
+        public static float Clap(float t, float hz, float len) { float e = t < .024f ? Mathf.Exp(-(t % .008f) * 260) : Mathf.Exp(-(t - .024f) * 22); return Synth.Noise() * e * .55f; }
+        public static float Snap(float t, float hz, float len) => (Synth.Noise() * .4f + Synth.Sin(t, 1900) * .5f) * Mathf.Exp(-t * 90);
+        public static float Click(float t, float hz, float len) => Synth.Sin(t, 1250) * Mathf.Exp(-t * 110);
+    }
+
+    /// <summary>Playing sounds, with small pitch changes so repeats never sound the same.</summary>
+    public static class Snd
+    {
+        public const int MUSIC = 0;
+        public static bool muted = true, ready, wantMusic; public static float musicVol = .5f;
+        static readonly float[] last = new float[64]; static float now;
+        public static void Step(float dt) => now += dt;
+        public static void Play(int id, float vol = 1, float pitch = 1, float gap = .03f, float pan = 0)
+        {
+            if (muted || !ready) return; if (now - last[id] < gap && now >= last[id]) return; last[id] = now; Bridge.SndPlay(id, vol, pitch, pan);
+        }
+        /// <summary>Up the scale with every step of a combo: a major pentatonic.</summary>
+        public static float Step5(int n) { int[] s = { 0, 2, 4, 7, 9 }; n = Mathf.Clamp(n, 0, 17); return Mathf.Pow(2, (s[n % 5] + 12 * (n / 5)) / 12f); }
+        public static void StartMusic() { wantMusic = true; if (ready && !muted) Bridge.SndLoop(MUSIC, musicVol, 1); }
+        public static void StopMusic() { wantMusic = false; if (ready) Bridge.SndFade(MUSIC, 0, 1, .2f); }
+        public static void Duck(float vol, float pitch, float secs) { if (ready && !muted) Bridge.SndFade(MUSIC, musicVol * vol, pitch, secs); }
+        public static void Loop(int id, float vol, float pitch) { if (ready && !muted) Bridge.SndFade(id, vol, pitch, .08f); }
+        public static void StartLoop(int id) { if (ready && !muted) Bridge.SndLoop(id, 0, 1); }
+    }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "slippyderby",
+  "source": "submitted",
+  "title": "Slippy Derby",
+  "description": "Race nine rivals down a giant water slide, and leap off the edge for a shortcut.",
+  "creator": "Swipe And Play",
+  "category": "runner",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/slippyderby/",
+  "preview": {
+    "poster": "/catalog/assets/slippyderby/poster.svg",
+    "clip": "/catalog/assets/slippyderby/preview.webm",
+    "clips": [
+      "/catalog/assets/slippyderby/preview.mp4",
+      "/catalog/assets/slippyderby/preview.webm"
+    ],
+    "still": "/catalog/assets/slippyderby/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true,
+  "added": "2026-12-25",
+  "clipSound": true
+}

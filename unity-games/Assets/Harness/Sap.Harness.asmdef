@@ -1,0 +1,1 @@
+{ "name": "Sap.Harness", "rootNamespace": "Sap", "references": ["Sap.Core"], "defineConstraints": ["UNITY_EDITOR"], "autoReferenced": true }

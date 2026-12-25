@@ -1,0 +1,27 @@
+{
+  "id": "glowcoil",
+  "source": "submitted",
+  "title": "Glowcoil",
+  "description": "Steer a snake of light round a tiny dark planet, close loops and make it bloom.",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "chill",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/glowcoil/",
+  "preview": {
+    "poster": "/catalog/assets/glowcoil/poster.svg",
+    "clip": "/catalog/assets/glowcoil/preview.webm",
+    "clips": [
+      "/catalog/assets/glowcoil/preview.mp4",
+      "/catalog/assets/glowcoil/preview.webm"
+    ],
+    "still": "/catalog/assets/glowcoil/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true,
+  "added": "2026-12-25",
+  "clipSound": true
+}

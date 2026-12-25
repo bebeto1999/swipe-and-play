@@ -86,4 +86,8 @@ export const FR_GAMES: Words = {
   'Spin the wheel with your thumb, dodge the traffic and beat your own ghost.': 'Tourne le volant du pouce, évite le trafic et bats ton propre fantôme.',
   'Swipe across the letters to fill the crossword, one word at a time.': 'Glisse sur les lettres pour remplir la grille, un mot à la fois.',
   'Crack the bot eggs hiding on a giant breakfast table. First to the target wins.': 'Casse les œufs-robots cachés sur une table de petit-déjeuner géante. Le premier à l’objectif gagne.',
+  'Steer a snake of light round a tiny dark planet, close loops and make it bloom.': 'Guide un serpent de lumière sur une petite planète sombre, ferme des boucles et fais-la fleurir.',
+  'Race nine rivals down a giant water slide, and leap off the edge for a shortcut.': 'Affronte neuf rivaux sur un toboggan géant et saute par-dessus le bord pour couper la route.',
+  'Tap to flip the knife, slice everything on the counter and land on a big number.': 'Touche pour faire tourner le couteau, tranche tout sur le comptoir et vise le plus gros chiffre.',
+  'Swipe to stretch a very long dog until it fills every tile of the garden.': 'Glisse pour étirer un très long chien jusqu’à remplir toutes les cases du jardin.',
 };

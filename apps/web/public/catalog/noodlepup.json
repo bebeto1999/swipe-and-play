@@ -1,0 +1,28 @@
+{
+  "id": "noodlepup",
+  "source": "submitted",
+  "title": "Noodle Pup",
+  "description": "Swipe to stretch a very long dog until it fills every tile of the garden.",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "brainy",
+    "chill",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/noodlepup/",
+  "preview": {
+    "poster": "/catalog/assets/noodlepup/poster.svg",
+    "clip": "/catalog/assets/noodlepup/preview.webm",
+    "clips": [
+      "/catalog/assets/noodlepup/preview.mp4",
+      "/catalog/assets/noodlepup/preview.webm"
+    ],
+    "still": "/catalog/assets/noodlepup/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true,
+  "added": "2026-12-25",
+  "clipSound": true
+}

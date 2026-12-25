@@ -96,6 +96,8 @@ export interface CatalogEntry {
    * one by the kind of game (`media/previewSong.ts`).
    */
   song?: string;
+  /** 2026-12-25 (the owner: "i want the gameplay sound to be played"): the clip carries the game's own sound: it plays, no song. */
+  clipSound?: boolean;
   /** 2026-12-22: the creator's own screenshot (a Studio game's `cover`, a key in the media bucket): the first picture of every small view (`pictureUrls`). */
   cover?: string;
   studio?: boolean;

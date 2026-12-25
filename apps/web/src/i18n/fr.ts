@@ -754,6 +754,11 @@ const FR_APP: Words = {
 
   // What's new.
   'What’s new': 'Nouveautés',
+  'Four new games in 3D': 'Quatre nouveaux jeux en 3D',
+  'Glowcoil: steer a snake of light around a tiny planet.': 'Glowcoil : guide un serpent de lumière autour d’une petite planète.',
+  'Slippy Derby: race down a giant water slide.': 'Slippy Derby : fais la course sur un toboggan géant.',
+  'Chop Hop: flip the knife and slice everything.': 'Chop Hop : fais tourner le couteau et tranche tout.',
+  'Noodle Pup: stretch a very long dog.': 'Noodle Pup : étire un très long chien.',
   'Scores to beat come first': 'Les scores à battre en premier',
   'Crowns up for grabs now opens Home, above the Game of the day.': '« Couronnes à prendre » ouvre maintenant l’accueil, au-dessus du Jeu du jour.',
   'Scores to beat, up front': 'Des scores à battre, bien en vue',

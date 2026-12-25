@@ -1,0 +1,1 @@
+{ "name": "Sap.SlippyDerby", "rootNamespace": "Sap", "references": ["Sap.Core"], "autoReferenced": true }

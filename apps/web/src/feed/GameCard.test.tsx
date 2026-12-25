@@ -947,6 +947,23 @@ describe('GameCard: the preview before the game (step 12)', () => {
     expect(play, 'no song over a game that ran').toHaveBeenCalledTimes(2);
   });
 
+  it('a clip with the game’s own sound (clipSound) plays it and no song; its button turns it off, and Play silences it', () => {
+    const { card, ready } = mount({ entry: { ...CLIPPED, clipSound: true } });
+    const clip = video(card);
+    if (!clip) throw new Error('no clip video');
+    expect(play.mock.contexts.map((el) => (el as HTMLElement).tagName), 'the clip alone: no song').toEqual(['VIDEO']);
+    expect(clip.muted, 'sound is on by default').toBe(false);
+    const button = within(card).getByTestId('preview-sound');
+    act(() => button.click());
+    expect(clip.muted).toBe(true);
+    act(() => button.click());
+    expect(clip.muted).toBe(false);
+    ready();
+    act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    expect(clip.hidden, 'the clip still covers the gap').toBe(false);
+    expect(clip.muted, 'quiet once Play was pressed: the game has the sound').toBe(true);
+  });
+
   it('never autoplays a warm card’s clip, starts it on activation and pauses it when the card leaves', () => {
     const { card, rerender } = mount({ entry: CLIPPED, active: false, warm: true });
     const clip = video(card);

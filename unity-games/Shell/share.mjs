@@ -1,0 +1,23 @@
+// node unity-games/Shell/share.mjs : after pack.mjs, from the repository's root. The four games are one Unity project, so their
+// code and framework are the same bytes: one copy of each goes to apps/games/public/assets/ under a hashed name (cached for a
+// year, readable from the sandboxed frame, like the engine's runtime), and a player who meets a second game downloads only its
+// data. It also puts today's shell.js in every build. Running it twice changes nothing.
+import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
+const root = path.resolve('apps/games/public'), shell = fs.readFileSync('unity-games/Shell/shell.js'), games = ['glowcoil', 'slippyderby', 'chophop', 'noodlepup'];
+const kinds = { code: { from: 'code.bin', name: (h) => `unity-code-${h}.bin` }, framework: { from: 'framework.js', name: (h) => `unity-framework-${h}.js` } };
+for (const game of games) {
+  const dir = path.join(root, 'builds', game), page = path.join(dir, 'index.html');
+  let html = fs.readFileSync(page, 'utf8');
+  for (const [kind, { from, name }] of Object.entries(kinds)) {
+    const file = path.join(dir, from);
+    if (!fs.existsSync(file)) { if (!html.includes(`data-${kind}="/assets/`)) throw new Error(`${game}: no ${from}`); continue; }
+    const bytes = fs.readFileSync(file), url = '/assets/' + name(crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 8));
+    fs.writeFileSync(path.join(root, url), bytes);
+    fs.rmSync(file);
+    html = html.replace(new RegExp(` data-${kind}="[^"]*"`), '').replace('<div id="load"', `<div id="load" data-${kind}="${url}"`);
+    if (kind === 'code') html = html.replace(/href="[^"]*code[^"]*\.bin"/, `href="${url}"`);
+  }
+  fs.writeFileSync(page, html);
+  fs.writeFileSync(path.join(dir, 'shell.js'), shell);
+  console.log(game, html.match(/<div id="load"[^>]*>/)[0]);
+}

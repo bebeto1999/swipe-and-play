@@ -10,7 +10,7 @@ import { playPreview, usePreviewSound, useVideoSound } from '../media/previewSou
  * - part 5b's preview video (`previewVideo`, a Studio game's own short clip, with its `poster`), else the catalog's clip
  *   (`preview.clips` / `preview.clip`, the house games'): looping, played only while the post is the one most on
  *   screen (at least 60% of it, `ACTIVE_RATIO`), one at a time, never under reduced motion or a data saver. 2026-12-22: with
- *   its sound (a clip has none: a song under it, `media/previewSong.ts`), and a sound button beside the media. A picture
+ *   its sound (a clip without `clipSound` has none: a song under it, `media/previewSong.ts`), and a sound button beside the media. A picture
  *   alone sounds only when its creator picked a song;
  * - else, and under the video until it plays, the game's picture (part 5b's `poster`, the catalog's still, then its poster);
  * - else a tidy title tile in the game's category colour (a Studio game with neither).
@@ -151,7 +151,7 @@ export function PostMedia({ entry, label, onTap, children, className, testId = '
   const playing = onScreen && sources.videos.length > 0 && !videoFailed;
   const video = useRef<HTMLVideoElement>(null);
   const sound = usePreviewSound();
-  const ownSound = !!entry.previewVideo;
+  const ownSound = !!entry.previewVideo || entry.clipSound === true;
   const song = onScreen && (playing ? !ownSound : !!entry.song) ? previewSongOf(entry) : null;
   usePreviewSong(song, onScreen, sound);
   useVideoSound(video, sound, playing && ownSound, playing);

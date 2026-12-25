@@ -1,0 +1,71 @@
+# The four Unity games
+
+`glowcoil`, `slippyderby`, `chophop` and `noodlepup` are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
+build: `apps/games/public/builds/<id>/`. This folder holds their whole source. There are no hand-made assets: meshes, colours,
+letters, sounds, music, scenes and settings are all made by code.
+
+| Folder | What it is |
+|---|---|
+| `Assets/Core` | What the games share: the run's clock and modes (`Game.cs`), the page bridge (`Bridge.cs`), drawing (`Gfx.cs`), particles and letters (`Fx.cs`), sounds and songs made on the phone (`Synth.cs`) |
+| `Assets/Games/<Game>` | One file per game: rules, demo player, picture, sounds |
+| `Assets/Shaders` | Clay, glow, letters and sky, and one shader each for three of the games |
+| `Assets/Editor` | The models as distance fields (`<Game>Art.cs`), the mesher (`Sdf.cs`), project setup, the web build, and a command loop for batch mode (`Daemon.cs`) |
+| `Assets/Harness` | Plays a game on a fixed clock and saves frames: test pictures and preview videos. Editor only |
+| `Assets/Plugins/WebGL/Sap.jslib` | The thin door between C# and the page |
+| `Shell` | The page around the game: `index.html`, `shell.js` (SDK, finger, sound, unpacking), the manifests, and `pack.mjs` |
+| `reports` | What `npm run sap:check` said about each build (run with Microsoft Edge) |
+| `tools/clip.ts` | Turns rendered frames into the catalog's preview clip |
+
+**Never put Unity's `Library` folder in this repository.** Copy this folder somewhere outside it and open the copy.
+
+## Building
+
+The scripts are for Git Bash on Windows and expect the working copy in `C:\Dev\SwipeAndPlay-unity`, and Unity's Web Build Support module.
+
+```
+./daemon.sh &                                   # one Unity in batch mode, waiting for orders
+./start.sh                                      # waits until it is ready, or prints the compile errors
+./do.sh project                                 # pipeline and project settings (once)
+./do.sh "art game=NoodlePup"                    # bakes the models and makes the scene
+./do.sh "shot game=NoodlePup mode=play seed=5 secs=30 at=1,5,20 out=test"   # pictures in Shots/test
+LIMIT=1500 ./do.sh "build game=NoodlePup target=web opt=lto"
+node Shell/pack.mjs NoodlePup <repo>/apps/games/public/builds/noodlepup <repo>/packages/sdk/bundle/sap-sdk.js
+./do.sh quit
+```
+
+Preview clip, from the repository's root:
+
+```
+./do.sh "shot game=NoodlePup mode=preview secs=20 all=1 ss=2 out=clip-noodlepup"
+npx --no-install vite-node unity-games/tools/clip.ts -- noodlepup C:/Dev/SwipeAndPlay-unity/Shots/clip-noodlepup
+npm run catalog
+```
+
+`--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
+Slippy Derby from 11.1, Chop Hop from 10.6, Noodle Pup the liveliest.
+
+## Checking a build on a PC without Playwright's own browser
+
+`npm run sap:check` needs Playwright's Chromium. Microsoft Edge works too: start it with `channel: 'msedge'` and the flags
+`--disable-site-isolation-trials --disable-features=IsolateSandboxedIframes,IsolateOrigins,site-per-process`; without the flags Edge
+gives the game's frame the wrong size (157 px wide instead of 412) and every game looks broken.
+
+## How a build fits the platform
+
+- **Size.** `code.bin` and `data.bin` are gzip files that `shell.js` unpacks with the browser's own `DecompressionStream`, because
+  the game origin does not compress unknown file types. It needs Safari 16.4, Chrome 91 or newer (so does Unity's WebAssembly 2023).
+- **Policy.** No inline script, no eval, no worker, no storage, no request to another site.
+- **Input.** `shell.js` listens on a layer over the canvas with passive listeners, so Unity never takes the browser's swipe. Chop Hop
+  is played with taps (swipe mode); the other three use drags (`needsVerticalInput: true`).
+- **Slow connections.** The feed gives a page 10 seconds to say ready. When loading takes longer than 5, `shell.js` says it before Unity
+  is there: the card keeps its clip (or the page's loading bar, after Play) and the game starts by itself once it has arrived.
+- **Holding still.** On `sap:pause`, and after loading until its turn, the frame loop is stopped, not just the game's clock.
+- **Slow phones.** `Quality` in `Gfx.cs` lowers the drawing size, then the edge smoothing, then the shadows when frames take too long.
+
+## Sources and licences
+
+- Letters: Bowlby One SC, SIL Open Font License 1.1 (`Assets/Fonts/BowlbyOneSC-OFL.txt`), the same family the app ships.
+- Everything else (models, shaders, sounds, music, levels) was written for these games.
+- Unity packages: Universal RP and its dependencies, from Unity's own registry.
+
+After `pack.mjs`, always run `node unity-games/Shell/share.mjs` from the repository’s root: the four games are one Unity project, so their code and framework go once to `apps/games/public/assets/` under a hashed name, and every build gets today’s `shell.js`. Delete the older `unity-*` files there only once no live build names them.

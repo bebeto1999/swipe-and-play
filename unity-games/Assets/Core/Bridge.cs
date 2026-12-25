@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using UnityEngine;
+
+namespace Sap
+{
+    /// <summary>The page's side of the platform: modes, pause, sound and the finger come in as events, score and game over go out.</summary>
+    public static class Bridge
+    {
+        public enum Ev { ModePreview = 1, ModePlay = 2, Pause = 3, Resume = 4, SoundOn = 5, SoundOff = 6, Down = 10, Move = 11, Up = 12, Cancel = 13 }
+        public struct Event { public Ev type; public float x, y; }
+        public static readonly Queue<Event> queue = new Queue<Event>();
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [DllImport("__Internal")] static extern int SapPoll(float[] buf, int max);
+        [DllImport("__Internal")] static extern void SapReady(int drag);
+        [DllImport("__Internal")] static extern void SapIdle();
+        [DllImport("__Internal")] static extern void SapScore(int score);
+        [DllImport("__Internal")] static extern void SapOver(int score);
+        [DllImport("__Internal")] static extern void SapFirstFrame();
+        [DllImport("__Internal")] static extern float SapSafeTop();
+        [DllImport("__Internal")] static extern void SapSndLoad(int id, float[] data, int len, int rate, int loop);
+        [DllImport("__Internal")] static extern void SapSndPlay(int id, float vol, float pitch, float pan);
+        [DllImport("__Internal")] static extern void SapSndLoop(int id, float vol, float pitch);
+        [DllImport("__Internal")] static extern void SapSndFade(int id, float vol, float pitch, float secs);
+        static readonly float[] buf = new float[3 * 64];
+        public static void Poll()
+        {
+            int n = SapPoll(buf, 64);
+            for (int i = 0; i < n; i++) queue.Enqueue(new Event { type = (Ev)(int)buf[i * 3], x = buf[i * 3 + 1], y = buf[i * 3 + 2] });
+        }
+        public static void Ready(bool drag) => SapReady(drag ? 1 : 0);
+        public static void Idle() => SapIdle();
+        public static void Score(int s) => SapScore(s);
+        public static void Over(int s) => SapOver(s);
+        public static void FirstFrame() => SapFirstFrame();
+        public static float SafeTop() => SapSafeTop();
+        public static void SndLoad(int id, float[] d, int rate, bool loop) => SapSndLoad(id, d, d.Length, rate, loop ? 1 : 0);
+        public static void SndPlay(int id, float v, float p, float pan) => SapSndPlay(id, v, p, pan);
+        public static void SndLoop(int id, float v, float p) => SapSndLoop(id, v, p);
+        public static void SndFade(int id, float v, float p, float s) => SapSndFade(id, v, p, s);
+#else
+        public static Action<int> onOver;
+        public static Action<int, float[], int> onLoad;
+        public static void Poll() { }
+        public static void Ready(bool drag) { }
+        public static void Idle() { }
+        public static void Score(int s) { }
+        public static void Over(int s) => onOver?.Invoke(s);
+        public static void FirstFrame() { }
+        public static float SafeTop() => 64f;
+        public static void SndLoad(int id, float[] d, int rate, bool loop) => onLoad?.Invoke(id, d, rate);
+        public static void SndPlay(int id, float v, float p, float pan) { }
+        public static void SndLoop(int id, float v, float p) { }
+        public static void SndFade(int id, float v, float p, float s) { }
+#endif
+    }
+
+    /// <summary>One finger. Positions are in reference pixels: the screen is always 412 wide, y runs up from the bottom.</summary>
+    public struct Finger
+    {
+        public bool held, down, up;
+        public Vector2 pos, start, delta;
+        public float heldTime;
+    }
+}

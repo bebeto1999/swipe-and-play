@@ -9,7 +9,7 @@ import { previewUrl, type CatalogEntry, type CatalogPreview } from '../catalog/c
 import { mediaCrossOrigin, mediaKeyUrl } from '../media/media';
 import { PreviewMedia, PreviewSoundButton, type PreviewFailure } from '../media/PreviewMedia';
 import { previewSongOf, usePreviewSong } from '../media/previewSong';
-import { usePreviewSound } from '../media/previewSound';
+import { playPreview, usePreviewSound, useVideoSound } from '../media/previewSound';
 import { appEvents } from '../events/app';
 import { createScoreReporter } from '../events/score';
 import type { Tracker } from '../events/track';
@@ -732,7 +732,8 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   const titleCard = useTitleCard(active, playing);
   // The chrome is out of the way while the game plays, and while the card waits off screen in its grace.
   const hidden = playing || inGrace;
-  const hostMounted = (active || warm || inGrace) && !seeded;
+  // 2026-12-25: with Save data on, the next card's game waits until its card is on screen (a Unity build is 5 MB).
+  const hostMounted = (active || (warm && !env.saveData) || inGrace) && !seeded;
   // A clip (or a still) game keeps its host held until Play: the clip is the preview, the game loop is not running.
   // A card in its grace keeps the mode it ran in (`play`), paused, so the swipe back resumes instead of restarting.
   const hostMode: HostMode = !active ? (inGrace ? mode : 'hold') : kind === 'live' || mode === 'play' ? mode : 'hold';
@@ -746,7 +747,12 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   // 2026-12-22: a preview without its own sound (a house clip, the game's own silent preview) plays over a song: while the
   // card is the one on screen with nothing over it, until Play. Not where previews wait for a tap (Save data, less motion).
   const songPreview = active && (phase === 'preview' || (phase === 'loading' && kind === 'clip')) && mode === 'preview' && !previewStill && !creatorShown && (kind === 'clip' || kind === 'live');
-  usePreviewSong(songPreview ? previewSongOf(entry) : null, songPreview && !paused, usePreviewSound());
+  // 2026-12-25: a clip recorded with the game's own sound (`clipSound`) plays it, and no song.
+  const previewSound = usePreviewSound();
+  const ownSound = kind === 'clip' && entry.clipSound === true;
+  const clipMay = ownSound && songPreview && !paused;
+  usePreviewSong(songPreview && !ownSound ? previewSongOf(entry) : null, songPreview && !paused, previewSound);
+  useVideoSound(clip, previewSound, clipMay, clipMounted);
   const onCreatorFail = useCallback((reason: PreviewFailure) => setClipFailed((failed) => failed ?? reason), []);
 
   /** The clip's length for the watch ratio: the file's own when known, else what the catalog says. */
@@ -845,7 +851,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
     const el = clip.current;
     if (!el) return;
     if (clipOn) {
-      const attempt = el.play();
+      const attempt = ownSound ? playPreview(el, previewSound, clipMay) : el.play();
       if (attempt && typeof attempt.catch === 'function') {
         attempt.catch((reason: unknown) => {
           // A pause that interrupted the play is not a failure. A refusal (`NotAllowedError`: an autoplay
@@ -866,6 +872,8 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
         // Nothing loaded yet: nothing to rewind.
       }
     }
+    // The sound's own changes reach a running clip through `useVideoSound`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clipOn, active, clipMounted]);
 
   // A game that starts but never says first-frame still gets shown.
@@ -1309,7 +1317,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
           />
         ) : null}
         {clipMounted ? (
-          // Muted, looping, inline and metadata-only until it plays: the card's moving background, never a player.
+          // Muted (but for a clip with the game's own sound), looping, inline and metadata-only until it plays: the card's moving background, never a player.
           // Its sources in the card's order (MP4 first): the browser plays the first it can; when the last
           // one fails too, the live preview takes over. React passes a source's `error` on to the video's
           // handler, so the video's own counts only when it is the video's (a media error).
