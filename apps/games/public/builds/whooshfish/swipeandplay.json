@@ -1,0 +1,21 @@
+{
+  "id": "whooshfish",
+  "title": "Whooshfish",
+  "length": "medium",
+  "moods": [
+    "aim",
+    "silly"
+  ],
+  "category": "physics",
+  "palette": [
+    "#0c4a78",
+    "#062a4c",
+    "#ffc928",
+    "#35d0c8",
+    "#ff7ab8",
+    "#f2fbff"
+  ],
+  "needsVerticalInput": false,
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
+}

@@ -1,6 +1,6 @@
 # The Unity games
 
-`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal`, `ropetroop`, `snowplop`, `toppletrain` and `clatterline` are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
+`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal`, `ropetroop`, `snowplop`, `toppletrain`, `clatterline`, `snugpot`, `whooshfish`, `zestyloop` and `ticktrot` are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
 build: `apps/games/public/builds/<id>/`. This folder holds their whole source. There are no hand-made assets: meshes, colours,
 letters, sounds, music, scenes and settings are all made by code.
 
@@ -34,7 +34,7 @@ node Shell/pack.mjs NoodlePup <repo>/apps/games/public/builds/noodlepup <repo>/p
 ./do.sh quit
 ```
 
-`ten-games.json` has the designs of ten more games; Skydip, Octogoal, Rope Troop, Snowplop, Topple Train and Clatterline are the first six of them. What playing changed in
+`ten-games.json` has the designs of the ten games after the first four. What playing changed in
 them is under "Changed from the designs".
 
 `go.sh` takes the same orders as `do.sh` but waits for exactly its own, so a picture is never the one from the order before.
@@ -86,7 +86,7 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
   the game origin does not compress unknown file types. It needs Safari 16.4, Chrome 91 or newer (so does Unity's WebAssembly 2023).
 - **Policy.** No inline script, no eval, no worker, no storage, no request to another site.
 - **Input.** `shell.js` listens on a layer over the canvas with passive listeners, so Unity never takes the browser's swipe. Chop Hop
-  and Rope Troop are played with taps, Skydip and Topple Train with a hold (swipe mode); the others use drags (`needsVerticalInput: true`). In swipe mode
+  and Rope Troop are played with taps, Skydip, Topple Train and Whooshfish with a hold (swipe mode); the others use drags (`needsVerticalInput: true`). In swipe mode
   the app may take a touch away once the thumb drifts. `shell.js` passes that on as a release that is not a tap: Skydip's penguin stops
   turning where it is, and pressing again goes on from there.
 - **Slow connections.** The feed gives a page 10 seconds to say ready. When loading takes longer than 5, `shell.js` says it before Unity
@@ -118,6 +118,15 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
 - **Clatterline.** The line only runs forward, and a domino turns at most 30 degrees from the last. Every book or mug that is bumped makes the falling
   wave faster for good: without that, swaying blindly reached the finale. The first ten seconds forgive one catch, and the wave waits up to
   seven seconds for the first touch.
+- **Snug Pot.** The clay gives way at a limited speed, so a pot is shaped and not swiped. A finished part turns green and stays. The candle also burns
+  while an animal moves in, and faster when nobody touches the clay.
+- **Whooshfish.** The foam rises more slowly than designed and speeds up evenly, a sting costs half a second, and every biscuit lid has a small hole
+  beside it for those who cannot break it.
+- **Zesty Loop.** It runs in drag mode although it only needs a hold: holds last many seconds, and in swipe mode the feed takes a thumb that drifts.
+  The thread holds .72 s at first and .46 s at the tenth fruit. The top of the tower stays at one height on the screen; the balcony sinks.
+  Golden skin has moving stripes, because plain gold looked like peeled flesh.
+- **Tick Trot.** The circle where a leap would come down is always shown, also before the leap. All toys ahead trot at one speed, which makes the circle
+  honest. During the first three leaps a lift counts only when there is a back under the circle. A block costs a duck or a frog part of its spring.
 
 ## Sources and licences
 

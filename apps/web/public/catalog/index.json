@@ -353,6 +353,125 @@
       "clipSound": true
     },
     {
+      "id": "snugpot",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Snug Pot",
+      "description": "Drag to shape spinning clay so that each sleepy animal fits its new home.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/snugpot.json",
+      "build": "/builds/snugpot/",
+      "preview": {
+        "poster": "/catalog/assets/snugpot/poster.svg",
+        "clip": "/catalog/assets/snugpot/preview.webm",
+        "clips": [
+          "/catalog/assets/snugpot/preview.mp4",
+          "/catalog/assets/snugpot/preview.webm"
+        ],
+        "still": "/catalog/assets/snugpot/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-25",
+      "clipSound": true
+    },
+    {
+      "id": "whooshfish",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Whooshfish",
+      "description": "Hold to puff up, let go to whoosh, and climb the reef before the pink foam does.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/whooshfish.json",
+      "build": "/builds/whooshfish/",
+      "preview": {
+        "poster": "/catalog/assets/whooshfish/poster.svg",
+        "clip": "/catalog/assets/whooshfish/preview.webm",
+        "clips": [
+          "/catalog/assets/whooshfish/preview.mp4",
+          "/catalog/assets/whooshfish/preview.webm"
+        ],
+        "still": "/catalog/assets/whooshfish/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-25",
+      "clipSound": true
+    },
+    {
+      "id": "zestyloop",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Zesty Loop",
+      "description": "Hold to peel one long curly ribbon, and lift over every bump before it snaps.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/zestyloop.json",
+      "build": "/builds/zestyloop/",
+      "preview": {
+        "poster": "/catalog/assets/zestyloop/poster.svg",
+        "clip": "/catalog/assets/zestyloop/preview.webm",
+        "clips": [
+          "/catalog/assets/zestyloop/preview.mp4",
+          "/catalog/assets/zestyloop/preview.webm"
+        ],
+        "still": "/catalog/assets/zestyloop/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-25",
+      "clipSound": true
+    },
+    {
+      "id": "ticktrot",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Tick Trot",
+      "description": "Steer a wind-up toy, then lift to leap to the next one before the key stops.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/ticktrot.json",
+      "build": "/builds/ticktrot/",
+      "preview": {
+        "poster": "/catalog/assets/ticktrot/poster.svg",
+        "clip": "/catalog/assets/ticktrot/preview.webm",
+        "clips": [
+          "/catalog/assets/ticktrot/preview.mp4",
+          "/catalog/assets/ticktrot/preview.webm"
+        ],
+        "still": "/catalog/assets/ticktrot/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-25",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",

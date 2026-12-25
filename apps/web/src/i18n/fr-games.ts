@@ -96,4 +96,8 @@ export const FR_GAMES: Words = {
   'Drag to roll a snowball down the hill, and stack three into a silly snowman.': 'Glisse pour faire rouler une boule de neige, puis empiles-en trois en un drôle de bonhomme.',
   'Hold to speed up, ease off in the bends, and keep the wobbly tower of animals aboard.': 'Maintiens pour accélérer, relâche dans les virages et garde à bord la tour d’animaux qui vacille.',
   'Drag to lay dominoes past books and mugs, and stay ahead of the falling wave.': 'Glisse pour poser des dominos entre livres et tasses, et garde ton avance sur la vague qui tombe.',
+  'Drag to shape spinning clay so that each sleepy animal fits its new home.': 'Glisse pour modeler l’argile qui tourne : chaque animal endormi doit tenir dans son nouveau logis.',
+  'Hold to puff up, let go to whoosh, and climb the reef before the pink foam does.': 'Appuie pour gonfler, lâche pour filer, et grimpe le récif plus vite que la mousse rose.',
+  'Hold to peel one long curly ribbon, and lift over every bump before it snaps.': 'Appuie pour peler un long ruban bouclé, et lève la lame à chaque bosse avant qu’il casse.',
+  'Steer a wind-up toy, then lift to leap to the next one before the key stops.': 'Dirige un jouet à ressort, puis lâche pour sauter sur le suivant avant que la clé s’arrête.',
 };

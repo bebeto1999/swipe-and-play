@@ -18,8 +18,8 @@ import type { CatalogEntry } from './catalog';
 /** The remix's own colour (the canvas's): the rail's fifth button and the end card's Remix this game. */
 export const REMIX_RED = '#FF6A4D';
 
-/** The house builds that were not made in the studio (no project in their game.js; `remix.test.ts` keeps this true): two by hand, ten in Unity. */
-export const NOT_REMIXABLE = ['meldrop', 'pop-parade', 'glowcoil', 'slippyderby', 'chophop', 'noodlepup', 'skydip', 'octogoal', 'ropetroop', 'snowplop', 'toppletrain', 'clatterline'] as const;
+/** The house builds that were not made in the studio (no project in their game.js; `remix.test.ts` keeps this true): two by hand, fourteen in Unity. */
+export const NOT_REMIXABLE = ['meldrop', 'pop-parade', 'glowcoil', 'slippyderby', 'chophop', 'noodlepup', 'skydip', 'octogoal', 'ropetroop', 'snowplop', 'toppletrain', 'clatterline', 'snugpot', 'whooshfish', 'zestyloop', 'ticktrot'] as const;
 
 const REMIXABLE_BUILD = /^\/(?:builds|u)\/([A-Za-z0-9_.-]{1,64})\/$/;
 

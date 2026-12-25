@@ -1,0 +1,26 @@
+{
+  "background": "#ffe0a0",
+  "volume": 0.53,
+  "accent": "#e83a2a",
+  "manifest": {
+    "id": "ticktrot",
+    "title": "Tick Trot",
+    "length": "medium",
+    "moods": [
+      "quick-reflex",
+      "silly"
+    ],
+    "category": "runner",
+    "palette": [
+      "#ffe0a0",
+      "#d8954a",
+      "#e83a2a",
+      "#3fc4a0",
+      "#f2b434",
+      "#4a1c1c"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

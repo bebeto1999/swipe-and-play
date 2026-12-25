@@ -1,0 +1,27 @@
+{
+  "id": "snugpot",
+  "source": "submitted",
+  "title": "Snug Pot",
+  "description": "Drag to shape spinning clay so that each sleepy animal fits its new home.",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "chill",
+    "brainy"
+  ],
+  "length": "medium",
+  "build": "/builds/snugpot/",
+  "preview": {
+    "poster": "/catalog/assets/snugpot/poster.svg",
+    "clip": "/catalog/assets/snugpot/preview.webm",
+    "clips": [
+      "/catalog/assets/snugpot/preview.mp4",
+      "/catalog/assets/snugpot/preview.webm"
+    ],
+    "still": "/catalog/assets/snugpot/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true,
+  "added": "2026-12-25",
+  "clipSound": true
+}
