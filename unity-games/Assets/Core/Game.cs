@@ -66,6 +66,11 @@ namespace Sap
             Bridge.Idle();
         }
 
+#if UNITY_EDITOR
+        /// <summary>Editor only: makes every sound at once, before a recorded take begins.</summary>
+        public void SoundsNow() { StopAllCoroutines(); var s = new Synth(); DefineSounds(s); var r = s.Render(); while (r.MoveNext()) { } }
+#endif
+
         public void Restart(bool asPreview)
         {
             preview = asPreview;
@@ -75,9 +80,9 @@ namespace Sap
             int seed = seedOverride != 0 ? seedOverride : asPreview ? 7 : (int)(System.DateTime.Now.Ticks & 0x7fffffff);
             rng = new Rng(seed);
             Fx.Clear(); Hud.Clear(); Rig.Reset(cam);
-            Snd.muted = asPreview;
+            Snd.muted = asPreview && !Snd.recorded;
             Begin();
-            if (!asPreview) Snd.StartMusic(); else Snd.StopMusic();
+            if (!Snd.muted) Snd.StartMusic(); else Snd.StopMusic();
         }
 
         void Pump()

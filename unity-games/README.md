@@ -14,7 +14,8 @@ letters, sounds, music, scenes and settings are all made by code.
 | `Assets/Plugins/WebGL/Sap.jslib` | The thin door between C# and the page |
 | `Shell` | The page around the game: `index.html`, `shell.js` (SDK, finger, sound, unpacking), the manifests, and `pack.mjs` |
 | `reports` | What `npm run sap:check` said about each build (run with Microsoft Edge) |
-| `tools/clip.ts` | Turns rendered frames into the catalog's preview clip |
+| `tools/mix.ts` | Mixes the sounds a recorded take triggered into one WAV, as the page would play them |
+| `tools/clip.ts` | Turns the frames and that WAV into the catalog's preview clip |
 
 **Never put Unity's `Library` folder in this repository.** Copy this folder somewhere outside it and open the copy.
 
@@ -36,13 +37,19 @@ node Shell/pack.mjs NoodlePup <repo>/apps/games/public/builds/noodlepup <repo>/p
 Preview clip, from the repository's root:
 
 ```
-./do.sh "shot game=NoodlePup mode=preview secs=20 all=1 ss=2 out=clip-noodlepup"
+./do.sh "shot game=NoodlePup mode=preview secs=20 all=1 ss=2 sound=1 out=clip-noodlepup"
+npx --no-install vite-node unity-games/tools/mix.ts -- C:/Dev/SwipeAndPlay-unity/Shots/clip-noodlepup
 npx --no-install vite-node unity-games/tools/clip.ts -- noodlepup C:/Dev/SwipeAndPlay-unity/Shots/clip-noodlepup
 npm run catalog
 ```
 
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
-Slippy Derby from 11.1, Chop Hop from 10.6, Noodle Pup the liveliest.
+Slippy Derby from 11.12, Chop Hop from 10.6, Noodle Pup the liveliest.
+
+The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
+have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
+`shell.js` does with WebAudio, limiter included: when the sound part of `shell.js` changes, change `mix.ts` too. `clip.ts` brings
+every clip to -16 LUFS with true peaks under -1 dB, and searches for the best picture quality that fits the size budget.
 
 ## Checking a build on a PC without Playwright's own browser
 

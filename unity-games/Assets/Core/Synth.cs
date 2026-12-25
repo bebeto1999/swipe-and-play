@@ -99,6 +99,8 @@ namespace Sap
     public static class Snd
     {
         public const int MUSIC = 0;
+        /// <summary>Set by the harness only: a preview's sounds are written down for its clip. In the game a preview is silent.</summary>
+        public static bool recorded;
         public static bool muted = true, ready, wantMusic; public static float musicVol = .5f;
         static readonly float[] last = new float[64]; static float now;
         public static void Step(float dt) => now += dt;
