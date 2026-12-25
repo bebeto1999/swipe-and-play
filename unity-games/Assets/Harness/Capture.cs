@@ -22,8 +22,19 @@ namespace Sap
             at = new HashSet<int>(G("at", "").Split(',').Where(x => x != "").Select(x => Mathf.RoundToInt(float.Parse(x) * fps))); dir = Path.GetFullPath("Shots/" + G("out", "test")); if (Directory.Exists(dir)) Directory.Delete(dir, true); Directory.CreateDirectory(dir);
             rt = new RenderTexture(w * ss, h * ss, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 }; tex = new Texture2D(w * ss, h * ss, TextureFormat.RGB24, false); g = Game.I; g.cam.targetTexture = rt; g.cam.aspect = (float)w / h; UnityEngine.Random.InitState(5);
             if (G("sound", "0") == "1") Record();
+            if (a.ContainsKey("check")) { Checks.Go(a["check"], log); Quit(); return; }
+            if (a.ContainsKey("sim")) { gameObject.AddComponent<Runs>().Go(a, log); Quit(); return; }
             Bridge.onOver = s => { overs++; log($"  over: score {s} after {g.T:0.0} s"); }; sw = new System.Diagnostics.Stopwatch();
         }
+        /// <summary>tap=0.3 taps in that rhythm, tap=stuck only while Chop Hop's knife is stuck: pictures of how a careless run looks.</summary>
+        float tapAt = .8f;
+        void Tap(string beat)
+        {
+            Game.autoplay = false; float t = (float)frame / fps; if (t < tapAt) return; var any = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
+            if (beat == "stuck") { var k = g.GetType().GetField("k", any).GetValue(g); if (!(bool)k.GetType().GetField("stuck").GetValue(k)) return; tapAt = t + .5f; } else tapAt = t + float.Parse(beat);
+            Bridge.queue.Enqueue(new Bridge.Event { type = Bridge.Ev.Down, x = 200, y = 300 }); Bridge.queue.Enqueue(new Bridge.Event { type = Bridge.Ev.Up, x = 200, y = 300 });
+        }
+
         // The take's sounds on the frames' own clock: sound.json says what the page would have been told and when, s<id>.f32 are the
         // game's samples. tools/mix.ts makes the WAV. The frame counter is one ahead in LateUpdate, so in Update it is the picture's number.
         StringBuilder heard; int sounds;
@@ -40,6 +51,7 @@ namespace Sap
         void LateUpdate()
         {
             frame++; if (frame < 0) return; if (frame == 0) { g.Restart(!play); return; }
+            if (a.TryGetValue("tap", out var beat)) Tap(beat);
             int f = frame - 1; bool want = all ? f >= warm * fps : at.Contains(f);
             if (want)
             {

@@ -227,6 +227,7 @@ namespace Sap
 
         void Foes(float dt)
         {
+            foes.RemoveAll(f => f.caught > 2); // a caught one leaves with its points; none may stay behind unseen
             for (int i = 0; i < foes.Count; i++)
             {
                 var f = foes[i]; if (f.caught > 0) { f.caught += dt; foes[i] = f; continue; }
@@ -246,7 +247,7 @@ namespace Sap
         void Hurt(int i)
         {
             hearts--; hurt = 1.6f; var at = head * (R + .5f); Fx.Burst(at, 26, Gfx.Hex("#ff4f7d"), 7, .24f, .8f, 3); Fx.Glow(at, Gfx.Hex("#ff4f7d"), 3.4f, .4f); Rig.Shake(.75f); Freeze(.09f); Slow(.3f, 1.8f); Snd.Play((int)Sfx.Hit); Snd.Duck(.4f, .92f, .1f); lenTo = Mathf.Max(10f, lenTo * .8f); combo = 0;
-            for (int k = 0; k < foes.Count; k++) { var f = foes[k]; float d = Arc(f.p, head); if (d < 6) { var a = -Tan(f.p, head - f.p); f.p = Move(f.p, ref a, (6 - d) * .8f); f.state = 0; f.t = 2; foes[k] = f; } }
+            for (int k = 0; k < foes.Count; k++) { var f = foes[k]; if (f.caught > 0) continue; float d = Arc(f.p, head); if (d < 6) { var a = -Tan(f.p, head - f.p); f.p = Move(f.p, ref a, (6 - d) * .8f); f.state = 0; f.t = 2; foes[k] = f; } }
             if (hearts <= 0) { overT = T; EndRun(); Snd.Play((int)Sfx.Over, .8f); Snd.Duck(.25f, .7f, .8f); for (int k = path.Count - 1; k >= 0 && k > path.Count - len / STEP; k -= 5) Fx.Burst(path[k] * (R + .4f), 3, Color.Lerp(Gfx.Hex(L.bodyA), Gfx.Hex(L.bodyB), (path.Count - k) * STEP / Mathf.Max(1, len)), 2.4f, .22f, 1.4f, 3); if (preview) { } }
             else Snd.Duck(1, 1, 1.2f);
         }

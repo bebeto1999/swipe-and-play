@@ -34,6 +34,14 @@ node Shell/pack.mjs NoodlePup <repo>/apps/games/public/builds/noodlepup <repo>/p
 ./do.sh quit
 ```
 
+Hundreds of whole runs without pictures, to see how they end, and small measurements of single rules:
+
+```
+./do.sh "shot game=ChopHop sim=60 who=demo,clumsy,hop,novice,mash,steady,idle cap=200 wall=12"   # Assets/Harness/Runs.cs
+./do.sh "shot game=ChopHop check=gaps" "shot game=ChopHop check=quality" "shot game=SlippyDerby check=ends" "shot game=Glowcoil check=lost"
+./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
+```
+
 Preview clip, from the repository's root:
 
 ```
@@ -44,7 +52,7 @@ npm run catalog
 ```
 
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
-Slippy Derby from 11.12, Chop Hop from 10.6, Noodle Pup the liveliest.
+Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest.
 
 The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
 have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
@@ -67,7 +75,9 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
 - **Slow connections.** The feed gives a page 10 seconds to say ready. When loading takes longer than 5, `shell.js` says it before Unity
   is there: the card keeps its clip (or the page's loading bar, after Play) and the game starts by itself once it has arrived.
 - **Holding still.** On `sap:pause`, and after loading until its turn, the frame loop is stopped, not just the game's clock.
-- **Slow phones.** `Quality` in `Gfx.cs` lowers the drawing size, then the edge smoothing, then the shadows when frames take too long.
+- **Slow phones.** `Quality` in `Gfx.cs` lowers the drawing size, then the edge smoothing, then the shadows when frames take too long. A
+  step that does not make the frames at least 7% faster is taken back and no more follow; a steady 30 frames a second (a battery saver)
+  does not count as slow.
 
 ## Sources and licences
 

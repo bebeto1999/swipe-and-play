@@ -123,25 +123,36 @@ namespace Sap
         }
     }
 
-    /// <summary>Watches the frame rate and gives up the costly things step by step on a slow phone.</summary>
+    /// <summary>
+    /// Watches the frame rate and gives up the costly things step by step on a slow phone. A step that does not make the frames
+    /// clearly faster is taken back and nothing more is given up: then the picture is not what holds the phone back. A steady 30
+    /// frames a second is a phone saving its battery, not a slow one.
+    /// </summary>
     public static class Quality
     {
-        public static int level; static float avg = 1 / 60f, wait = 3;
+        public static int level; static float wait = 2, sum, before; static int count, steady; static bool trying, settled; static float scale = -1, far; static int msaa;
+        public static void Reset() { level = 0; wait = 2; sum = before = 0; count = steady = 0; trying = settled = false; }
         public static System.Action<int> onDrop;
         public static void Watch(float dt)
         {
             if (dt > 0.2f) return;
-            avg = Mathf.Lerp(avg, dt, 0.04f);
-            if ((wait -= dt) > 0) return;
-            if (avg > 1 / 42f && level < 3) { level++; wait = 2.5f; avg = 1 / 60f; Apply(); }
+            if (wait > 0) { wait -= dt; return; }
+            sum += dt; count++; if (Mathf.Abs(dt - 1 / 30f) < .004f) steady++;
+            if (sum < 2) return;
+            float mean = sum / count; bool held = steady > count * .8f; sum = 0; count = steady = 0;
+            if (trying)
+            {
+                trying = false; if (mean > before * .93f) { level--; settled = true; Apply(); return; }
+            }
+            if (settled || held || level >= 3 || mean < 1 / 42f) return;
+            before = mean; trying = true; wait = .5f; level++; Apply();
         }
         public static void Apply()
         {
             var a = GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
             if (!a) return;
-            if (level == 1) a.renderScale = 0.8f;
-            if (level == 2) { a.renderScale = 0.66f; a.msaaSampleCount = 1; }
-            if (level >= 3) { a.shadowDistance = 0; a.renderScale = 0.55f; }
+            if (scale < 0) { scale = a.renderScale; far = a.shadowDistance; msaa = a.msaaSampleCount; }
+            a.renderScale = level <= 0 ? scale : level == 1 ? 0.8f : level == 2 ? 0.66f : 0.55f; a.msaaSampleCount = level >= 2 ? 1 : msaa; a.shadowDistance = level >= 3 ? 0 : far;
             onDrop?.Invoke(level);
         }
     }
