@@ -1,6 +1,6 @@
-# The four Unity games
+# The Unity games
 
-`glowcoil`, `slippyderby`, `chophop` and `noodlepup` are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
+`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal` and `ropetroop` are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
 build: `apps/games/public/builds/<id>/`. This folder holds their whole source. There are no hand-made assets: meshes, colours,
 letters, sounds, music, scenes and settings are all made by code.
 
@@ -8,7 +8,7 @@ letters, sounds, music, scenes and settings are all made by code.
 |---|---|
 | `Assets/Core` | What the games share: the run's clock and modes (`Game.cs`), the page bridge (`Bridge.cs`), drawing (`Gfx.cs`), particles and letters (`Fx.cs`), sounds and songs made on the phone (`Synth.cs`) |
 | `Assets/Games/<Game>` | One file per game: rules, demo player, picture, sounds |
-| `Assets/Shaders` | Clay, glow, letters and sky, and one shader each for three of the games |
+| `Assets/Shaders` | Clay, glow, letters and sky, and one shader each for the games that need their own ground or water |
 | `Assets/Editor` | The models as distance fields (`<Game>Art.cs`), the mesher (`Sdf.cs`), project setup, the web build, and a command loop for batch mode (`Daemon.cs`) |
 | `Assets/Harness` | Plays a game on a fixed clock and saves frames: test pictures and preview videos. Editor only |
 | `Assets/Plugins/WebGL/Sap.jslib` | The thin door between C# and the page |
@@ -34,11 +34,16 @@ node Shell/pack.mjs NoodlePup <repo>/apps/games/public/builds/noodlepup <repo>/p
 ./do.sh quit
 ```
 
+`ten-games.json` has the designs of ten more games; Skydip, Octogoal and Rope Troop are the first three of them. What playing changed in
+them is under "Changed from the designs".
+
 Hundreds of whole runs without pictures, to see how they end, and small measurements of single rules:
 
 ```
 ./do.sh "shot game=ChopHop sim=60 who=demo,clumsy,hop,novice,mash,steady,idle cap=200 wall=12"   # Assets/Harness/Runs.cs
 ./do.sh "shot game=ChopHop check=gaps" "shot game=ChopHop check=quality" "shot game=SlippyDerby check=ends" "shot game=Glowcoil check=lost"
+./do.sh "shot game=Skydip sim=60 who=demo,slip cap=200 wall=9"      # slip: the app takes the held touch away about every 2 seconds
+./do.sh "shot game=Octogoal check=BendCheck" "shot game=RopeTroop check=Depth" "shot game=RopeTroop check=Windows"
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
 ```
 
@@ -52,7 +57,7 @@ npm run catalog
 ```
 
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
-Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest.
+Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 8.7, Rope Troop from 2.6.
 
 The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
 have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
@@ -71,7 +76,9 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
   the game origin does not compress unknown file types. It needs Safari 16.4, Chrome 91 or newer (so does Unity's WebAssembly 2023).
 - **Policy.** No inline script, no eval, no worker, no storage, no request to another site.
 - **Input.** `shell.js` listens on a layer over the canvas with passive listeners, so Unity never takes the browser's swipe. Chop Hop
-  is played with taps (swipe mode); the other three use drags (`needsVerticalInput: true`).
+  and Rope Troop are played with taps and Skydip with a hold (swipe mode); the others use drags (`needsVerticalInput: true`). In swipe mode
+  the app may take a touch away once the thumb drifts. `shell.js` passes that on as a release that is not a tap: Skydip's penguin stops
+  turning where it is, and pressing again goes on from there.
 - **Slow connections.** The feed gives a page 10 seconds to say ready. When loading takes longer than 5, `shell.js` says it before Unity
   is there: the card keeps its clip (or the page's loading bar, after Play) and the game starts by itself once it has arrived.
 - **Holding still.** On `sap:pause`, and after loading until its turn, the frame loop is stopped, not just the game's clock.
@@ -79,10 +86,19 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
   step that does not make the frames at least 7% faster is taken back and no more follow; a steady 30 frames a second (a battery saver)
   does not count as slow.
 
+## Changed from the designs
+
+- **Skydip.** The spin is slower (420 degrees a second) and eases onto the line in the last 30 degrees. Swirl globes, from the third on, let the
+  penguin out at another angle, so no fixed length of hold works all the way down. The first two flops cost nothing. Scores are ten times higher.
+- **Octogoal.** The arms start slower, a nearly straight swipe flies straight, the first two kicks cost no ball, ten points a goal. The keeper
+  sits in a bucket, and the score is on the board behind the goal.
+- **Rope Troop.** The camera stands much further round (62 degrees): from the front the depth of the rope could not be read. A jump lasts 42%
+  of a turn, not half; the first three trips cost nobody; who tripped comes back before a new animal does.
+
 ## Sources and licences
 
 - Letters: Bowlby One SC, SIL Open Font License 1.1 (`Assets/Fonts/BowlbyOneSC-OFL.txt`), the same family the app ships.
 - Everything else (models, shaders, sounds, music, levels) was written for these games.
 - Unity packages: Universal RP and its dependencies, from Unity's own registry.
 
-After `pack.mjs`, always run `node unity-games/Shell/share.mjs` from the repository’s root: the four games are one Unity project, so their code and framework go once to `apps/games/public/assets/` under a hashed name, and every build gets today’s `shell.js`. Delete the older `unity-*` files there only once no live build names them.
+After `pack.mjs`, always run `node unity-games/Shell/share.mjs` from the repository’s root: the games built together are one Unity project, so their code and framework go once to `apps/games/public/assets/` under a hashed name, and every build gets today’s `shell.js`. Delete the older `unity-*` files there only once no live build names them.

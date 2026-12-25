@@ -219,6 +219,114 @@
       }
     },
     {
+      "id": "skydip",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/skydip/preview.mp4",
+          "bytes": 582645,
+          "sha256": "1897fb2ffa3b4e9f57c62990e2e713f36d7f8c2cfeb44787985bd5a9e9e3c31f"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/skydip/preview.webm",
+          "bytes": 594780,
+          "sha256": "71534dc6860c6f7592dcf38c299381c7e8329e804230b4dabc6c60b782adfcb9"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/skydip/preview.webp",
+        "bytes": 19598,
+        "sha256": "ebb9521166880b107f4fea14f334a79361a9f98247ed643256015355c2117258"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 5.52,
+        "to": 12.52
+      },
+      "liveliness": 0.852,
+      "recordedAt": "2026-12-25T19:04:41.449Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "octogoal",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/octogoal/preview.mp4",
+          "bytes": 574248,
+          "sha256": "536bf32785fd06bca1fbaeb3a7752d93e7588ce14891c7141726354e202b1753"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/octogoal/preview.webm",
+          "bytes": 584837,
+          "sha256": "d44683123123b24d643e080022562159a52517f31c866c70a7c5349ac4770b52"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/octogoal/preview.webp",
+        "bytes": 46146,
+        "sha256": "3acb0207f315c67fd9693d4cadd29c8e95587be06a55cb446ac429014297527c"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 8.68,
+        "to": 15.68
+      },
+      "liveliness": 0.898,
+      "recordedAt": "2026-12-25T19:05:37.524Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "ropetroop",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/ropetroop/preview.mp4",
+          "bytes": 578334,
+          "sha256": "3a7fd402d6722d1d381db8388eb7ea8cb890f141e06a851d9ee20b4652b3d233"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/ropetroop/preview.webm",
+          "bytes": 586305,
+          "sha256": "c839abe511e0269f8323269d92cd20e842b1aadcddf752eae43294d27a56c54e"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/ropetroop/preview.webp",
+        "bytes": 59258,
+        "sha256": "00495e39347fa642c46efef13b808667c011ad044c7e13e93712369fe495c481"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 2.6,
+        "to": 9.6
+      },
+      "liveliness": 0.964,
+      "recordedAt": "2026-12-25T19:06:33.899Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {

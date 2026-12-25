@@ -90,4 +90,7 @@ export const FR_GAMES: Words = {
   'Race nine rivals down a giant water slide, and leap off the edge for a shortcut.': 'Affronte neuf rivaux sur un toboggan géant et saute par-dessus le bord pour couper la route.',
   'Tap to flip the knife, slice everything on the counter and land on a big number.': 'Touche pour faire tourner le couteau, tranche tout sur le comptoir et vise le plus gros chiffre.',
   'Swipe to stretch a very long dog until it fills every tile of the garden.': 'Glisse pour étirer un très long chien jusqu’à remplir toutes les cases du jardin.',
+  'Hold to spin the penguin, let go to dive clean through globes of water.': 'Maintiens pour faire tourner le pingouin, relâche pour plonger droit dans des globes d’eau.',
+  'Swipe to bend the ball past an octopus goalkeeper with eight busy arms.': 'Glisse pour enrouler le ballon autour d’une pieuvre gardienne aux huit bras.',
+  'Tap to make the whole gang jump the rope, and watch the line grow.': 'Touche pour faire sauter toute la bande à la corde, et regarde la file s’allonger.',
 };

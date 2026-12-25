@@ -25,6 +25,7 @@ namespace Sap
         struct Target { public float x, y0, y1; public int mult; public Color c; public float hit; }
 
         protected override bool DragMode => false;
+        public override string Hand => "tap";
         protected override float OverDelay => 1.0f;
         Knife k; readonly List<Food> foods = new(); readonly List<Half> halves = new(); readonly List<Slab> slabs = new(); readonly List<Spike> spikes = new(); readonly List<Target> targets = new();
         int level, cuts, earned, combo; float endX, wallX, wobble, camX, camY, winT, slowT, builtTo, tapT, thud, blinkEnd; bool winning, dead, made; Mesh wall, sky; int hitMult; float swish; Vector3 deadV;

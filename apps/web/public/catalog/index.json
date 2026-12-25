@@ -175,6 +175,95 @@
       "clipSound": true
     },
     {
+      "id": "skydip",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Skydip",
+      "description": "Hold to spin the penguin, let go to dive clean through globes of water.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "short",
+      "url": "/catalog/skydip.json",
+      "build": "/builds/skydip/",
+      "preview": {
+        "poster": "/catalog/assets/skydip/poster.svg",
+        "clip": "/catalog/assets/skydip/preview.webm",
+        "clips": [
+          "/catalog/assets/skydip/preview.mp4",
+          "/catalog/assets/skydip/preview.webm"
+        ],
+        "still": "/catalog/assets/skydip/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-25",
+      "clipSound": true
+    },
+    {
+      "id": "octogoal",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Octogoal",
+      "description": "Swipe to bend the ball past an octopus goalkeeper with eight busy arms.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "silly"
+      ],
+      "length": "short",
+      "url": "/catalog/octogoal.json",
+      "build": "/builds/octogoal/",
+      "preview": {
+        "poster": "/catalog/assets/octogoal/poster.svg",
+        "clip": "/catalog/assets/octogoal/preview.webm",
+        "clips": [
+          "/catalog/assets/octogoal/preview.mp4",
+          "/catalog/assets/octogoal/preview.webm"
+        ],
+        "still": "/catalog/assets/octogoal/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-25",
+      "clipSound": true
+    },
+    {
+      "id": "ropetroop",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Rope Troop",
+      "description": "Tap to make the whole gang jump the rope, and watch the line grow.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "rhythm",
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "short",
+      "url": "/catalog/ropetroop.json",
+      "build": "/builds/ropetroop/",
+      "preview": {
+        "poster": "/catalog/assets/ropetroop/poster.svg",
+        "clip": "/catalog/assets/ropetroop/preview.webm",
+        "clips": [
+          "/catalog/assets/ropetroop/preview.mp4",
+          "/catalog/assets/ropetroop/preview.webm"
+        ],
+        "still": "/catalog/assets/ropetroop/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-25",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",

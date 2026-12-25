@@ -1,0 +1,1 @@
+{ "background": "#ffd9c0", "volume": 0.42, "accent": "#ffd21c", "manifest": { "id": "skydip", "title": "Skydip", "length": "short", "moods": ["quick-reflex", "silly"], "category": "timing", "palette": ["#2F9DFF", "#FFC6AD", "#31448C", "#FFD21C", "#FF4F5E", "#FFFFFF"], "needsVerticalInput": false, "engine": "Unity 6000.7.1f1", "sdk": "1.1.0" } }

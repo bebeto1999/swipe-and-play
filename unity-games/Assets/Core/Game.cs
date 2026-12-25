@@ -15,8 +15,10 @@ namespace Sap
         /// <summary>Set by the test harness: a fixed step in seconds (0: real time).</summary>
         public static float fixedDt;
         public static int seedOverride;
-        /// <summary>Set by the test harness: 0 plays as well as the demo can, 1 hesitates and taps by mistake.</summary>
+        /// <summary>Set by the test harness: 0 plays as well as the demo can, 1 hesitates and taps by mistake, 2 plays for the first time.</summary>
         public static float clumsy;
+        /// <summary>Set by the test harness: how many times a second a held touch is taken away.</summary>
+        public static float slips;
 
         protected bool preview;
         protected bool Bot => preview || autoplay;
@@ -37,6 +39,8 @@ namespace Sap
         bool firstFrame; int idleFrames;
 
         protected virtual bool DragMode => true;
+        /// <summary>For the harness: what the hand does in this game (tap, hold, swipe or drag), so that it can play carelessly.</summary>
+        public virtual string Hand => "drag";
         protected virtual float OverDelay => 1.1f;
         protected abstract void Build();
         protected abstract void Begin();
@@ -192,6 +196,8 @@ namespace Sap
         public float F() => (Next() >> 8) / 16777216f;
         public float R(float a, float b) => a + (b - a) * F();
         public int I(int n) => (int)(F() * n);
+        /// <summary>Around 0, most of it within 1 to either side: how people miss.</summary>
+        public float G() => (F() + F() + F() + F() + F() + F() - 3) * 1.414f;
         public bool Chance(float p) => F() < p;
         public T Pick<T>(T[] a) => a[I(a.Length)];
         public Vector3 Dir() { float z = R(-1, 1), a = R(0, Mathf.PI * 2), r = Mathf.Sqrt(1 - z * z); return new Vector3(r * Mathf.Cos(a), z, r * Mathf.Sin(a)); }
@@ -236,6 +242,14 @@ namespace Sap
             c.transform.SetPositionAndRotation(pos + rot * (n * a * 0.5f + kick), rot * Quaternion.Euler(n.y * a * 2.2f, n.x * a * 2.2f, n.z * a * 3f));
             float asp = Mathf.Min(c.aspect, 0.72f);
             c.fieldOfView = 2 * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(hfov * 0.5f * Mathf.Deg2Rad) / asp);
+        }
+        /// <summary>Where the camera must stand, looking along rot, so that all these points fit: shares of the half screen left and right, below and above the middle.</summary>
+        public static Vector3 Fit(Vector3[] pts, int n, Quaternion rot, float hfov, float aspect, float side, float below, float above)
+        {
+            float tw = Mathf.Tan(hfov * .5f * Mathf.Deg2Rad), th = tw / Mathf.Min(aspect, .72f), tx = tw * side, t0 = th * below, t1 = th * above; var inv = Quaternion.Inverse(rot); float a = -1e9f, b = 1e9f, c = -1e9f, e = 1e9f;
+            for (int i = 0; i < n; i++) { var p = inv * pts[i]; a = Mathf.Max(a, p.x - tx * p.z); b = Mathf.Min(b, p.x + tx * p.z); c = Mathf.Max(c, p.y - t1 * p.z); e = Mathf.Min(e, p.y + t0 * p.z); }
+            // p.x - x <= tx (p.z + d) and so on: the smallest d for which both sides can hold.
+            float d = Mathf.Max((a - b) / (2 * tx), (c - e) / (t0 + t1)); float y0 = c - t1 * d, y1 = e + t0 * d; return rot * new Vector3((a + b) / 2, (y0 + y1) / 2, -d);
         }
         public static void Look(Vector3 from, Vector3 to, Vector3 up) { pos = from; rot = Quaternion.LookRotation(to - from, up); }
     }

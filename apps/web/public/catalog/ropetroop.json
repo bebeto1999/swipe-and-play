@@ -1,0 +1,27 @@
+{
+  "id": "ropetroop",
+  "source": "submitted",
+  "title": "Rope Troop",
+  "description": "Tap to make the whole gang jump the rope, and watch the line grow.",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "rhythm",
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "short",
+  "build": "/builds/ropetroop/",
+  "preview": {
+    "poster": "/catalog/assets/ropetroop/poster.svg",
+    "clip": "/catalog/assets/ropetroop/preview.webm",
+    "clips": [
+      "/catalog/assets/ropetroop/preview.mp4",
+      "/catalog/assets/ropetroop/preview.webm"
+    ],
+    "still": "/catalog/assets/ropetroop/preview.webp",
+    "seconds": 7
+  },
+  "added": "2026-12-25",
+  "clipSound": true
+}
