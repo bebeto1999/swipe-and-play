@@ -660,6 +660,11 @@ The owner's "Yes, go on" (2026-12-08): finish the merge. It is finished in the w
   - **Also.** The comment filter knows French (`commentFilter.ts`; "en retard" passes). The makers' guide, `docs/sdk.md` and the Submit rules say a game may be in any language. The AI maker is asked for French when the creator reads French (`languageLine`, never tried with the real AI).
   - **Shipped.** Commit `2e4f7e9`, release `20261222-222406-2e4f7e9`, both containers healthy, the French files and the guide answer from outside. No migration; the games site did not change.
   - **Left.** A real phone; a play test inside the Studio (the preview browser blocks its frame); the AI in French; the guide page and sholagames.com are English; the offline rule writer reads English sentences only.
+- **2026-12-25, CROWNS UP FOR GRABS AS BIG CARDS UNDER THE GAME OF THE DAY: LIVE (the owner: "The view will be like the Game of the day view but for beat it games"; then "yes fo live").**
+  - **What.** `CrownsShelf` / `CrownCard` (`home/HomeShelves.tsx`), up to ten cards (`crownCards` in `home/shelves.ts`, without the game of the day's own crown unless it is the only one), above Trending. This week's crowns (See all, the header's crown) keeps the rows.
+  - **Previews.** `frontMedia` (`home/PostMedia.tsx`): of several media wholly on screen the last to come in plays. The row's sideways place is kept with Home's (`crownsLeft`).
+  - **Shipped.** Commit `475300e`, release `20261225-145747-475300e`, both containers healthy, the new cards and the update note answer from outside. No migration, the games site did not change. 1,535 web tests pass; `tests/e2e/home.spec.ts` was rewritten for the cards but not run (no test browser on this PC).
+  - **Left.** A real phone. In progress elsewhere: four Unity games (branch of the session "Four Unity games for Swipe And Play", projects in `C:\Dev\SwipeAndPlay-unity`), nothing to publish before the owner has played them. A new platform name is with the owner's team.
 - **Open owner items.**
   - Four R2/AI tokens (built) or two.
   - The AdSense H5 Games Ads provider once Google approves (`docs/ads.md`; the code and `ads.txt` are on sholagames.com's placeholder).
