@@ -77,18 +77,20 @@ namespace Sap
                 case St.In:
                 {
                     float d = g.kind == 2 ? 1.05f : .64f, k = Mathf.Clamp01(stT / d), e = Ease.S(k); pos = new Vector2(Mathf.Lerp(x0, g.p.x, Ease.S(k * 2)), Mathf.Lerp(g.p.y + g.r + REACH, g.p.y - g.r - .2f, Mathf.Lerp(k, e, .35f))); ang = Mathf.Lerp(a0, g.exit, e);
-                    if (k >= 1) { Splash(new Vector2(pos.x, g.p.y - g.r), -1, .62f, Gfx.Hex(water[g.kind]), 9); squash.v += 3; Snd.Play((int)Sfx.Out, .5f); Snd.Duck(1, 1, .25f); if (g.kind == 3) { Fx.Burst(new Vector3(g.p.x, g.p.y, -.5f), 40, Gfx.Hex(water[3]), 9, .22f, .8f, 4, 9, .3f); Fx.Ring(new Vector3(g.p.x, g.p.y, 0), Color.white, g.r * .7f, g.r * 1.7f, .4f); Rig.Shake(.3f); } Next(g.exit, g.v0); } break;
+                    if (k >= 1) { Splash(new Vector2(pos.x, g.p.y - g.r), -1, .62f, Gfx.Hex(water[g.kind]), 9); squash.v += 3; Snd.Play((int)Sfx.Out, .5f); Snd.Duck(1, 1, .25f); if (g.kind == 3) Burst(); Next(g.exit, g.v0); } break;
                 }
                 case St.Flop:
                 {
                     float k = Mathf.Clamp01((stT - .16f) / .62f), a = Mathf.Lerp(90, -84, Ease.S(k)) * Mathf.Deg2Rad, r = g.r + .42f; if (g.sea) { if (stT > .5f) EndRun(); break; }
-                    pos = g.p + new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r); ang = Mathf.Lerp(270, 180, Ease.S(k)); if (k >= 1) { if (rings <= 0) { st = St.Cloud; stT = 0; bedX = pos.x; endY = pos.y - 4.4f; v = V0; } else Next(180, V0); } break;
+                    pos = g.p + new Vector2(Mathf.Cos(a) * r, Mathf.Sin(a) * r); ang = Mathf.Lerp(270, 180, Ease.S(k)); if (k >= 1) { if (rings <= 0) { st = St.Cloud; stT = 0; bedX = pos.x; endY = pos.y - 4.4f; v = V0; } else { /* It leaves as fast as after a clean dive: the next globe was hung for that. */ if (g.kind == 3) Burst(); Next(180, g.v0); } } break;
                 }
-                case St.Cloud: if (pos.y > endY) { v = Mathf.Min(VT, v + ACC * dt); pos.y = Mathf.Max(endY, pos.y - v * dt); if (pos.y <= endY) { landed = true; stT = 0; squash.v -= 7; bedY.v -= 7; Rig.Shake(.25f); Fx.Burst(new Vector3(pos.x, endY - 1, -1), 16, Color.white, 4, .55f, .8f, 7, -1, 0, Vector3.up, 1.2f); Snd.Duck(.3f, .85f, .8f); Snd.Play((int)Sfx.Over, .9f); EndRun(); } } else if (preview && stT > 2.4f) Begin(); break;
-                case St.Sea: if (preview && stT > 2) Begin(); break;
+                case St.Cloud: /* The globes below make room for the cloud. */ foreach (var q in globes) if (q.n > g.n && !q.sea && !q.gone && (q.r -= dt * 8) < .15f) { q.gone = true; Splash(q.p, -1, .6f, Gfx.Hex(water[q.kind]), 10); }
+                    if (pos.y > endY) { v = Mathf.Min(VT, v + ACC * dt); pos.y = Mathf.Max(endY, pos.y - v * dt); if (pos.y <= endY) { landed = true; stT = 0; squash.v -= 7; bedY.v -= 7; Rig.Shake(.25f); Fx.Burst(new Vector3(pos.x, endY - 1, -1), 16, Color.white, 4, .55f, .8f, 7, -1, 0, Vector3.up, 1.2f); Snd.Duck(.3f, .85f, .8f); Snd.Play((int)Sfx.Over, .9f); EndRun(); } } else if (preview && stT > 2.4f) Restart(true); break;
+                case St.Sea: if (preview && stT > 2) Restart(true); break;
             }
             Follow(dt);
         }
+        void Burst() { Fx.Burst(new Vector3(g.p.x, g.p.y, -.5f), 40, Gfx.Hex(water[3]), 9, .22f, .8f, 4, 9, .3f); Fx.Ring(new Vector3(g.p.x, g.p.y, 0), Color.white, g.r * .7f, g.r * 1.7f, .4f); Rig.Shake(.3f); }
         void Next(float angle, float v0) { float x = pos.x; if (g.kind == 3) g.gone = true; level++; while (globes.Count < level + 3 && !globes[globes.Count - 1].sea) Add(); Leave(angle, v0, x); }
 
         void Enter()
@@ -239,5 +241,32 @@ namespace Sap
                 if (!let && !holding) { float r = 26 + 8 * Mathf.Sin(Real * 5); Hud.Box(206, cy + 58, r * 2, r * 2, r, Color.white.A(.28f), Color.white.A(.9f)); Hud.Box(206, cy + 58, 30, 30, 15, Color.white.A(.9f), Color.white); }
             }
         }
+
+#if UNITY_EDITOR
+        static void Send(Bridge.Ev e, float x, float y) => Bridge.queue.Enqueue(new Bridge.Event { type = e, x = x, y = y });
+        /// <summary>For the harness: a flop on each kind of globe from number 10 on. How long until the next water, and how many lengths of hold (in frames of 60 a second) then give a dive?</summary>
+        public void Flops(System.Action<string> log)
+        {
+            autoplay = false; for (int kind = 0; kind < 4; kind++) foreach (float wait in new[] { 0f, .25f })
+            {
+                float min = 99, sum = 0; int few = 999, n = 0, none = 0; for (int seed = 1; seed < 60 && n < 12; seed++)
+                {
+                    int ways = 0; float time = 0; bool found = true; for (int hold = 12; hold < 75; hold++)
+                    {
+                        seedOverride = seed; Bridge.queue.Clear(); Restart(false); while (globes.Count < LAST) Add(); int at = globes.FindIndex(q => q.n >= 10 && q.kind == kind); if (at < 0 || at + 1 >= LAST) { found = false; break; }
+                        level = at; pos = globes[at].p; Leave(180, V0, pos.x); rings = 3; st = St.Flop; stT = 0; float t = 0; bool down = false; for (int f = 0; f < 600; f++) { Sim(1 / 60f); if (level == at) continue; t += 1 / 60f; if (!down && t >= wait) { down = true; Send(Bridge.Ev.Down, 200, 300); } if (down && t >= wait + hold / 60f) Send(Bridge.Ev.Up, 200, 300); if (st != St.Fall) break; } time = t; if (st == St.In) ways++;
+                    }
+                    if (!found) continue; n++; min = Mathf.Min(min, time); sum += time; few = Mathf.Min(few, ways); if (ways == 0) none++;
+                }
+                log($"FLOP on {new[] { "blue", "swirl", "tea", "fizz" }[kind]}, holding from {wait:0.00} s after it: {n} globes, next water after {sum / n:0.00} s (least {min:0.00}); {none} of them cannot be dived, at least {few} frames of release work");
+            }
+        }
+        /// <summary>For the harness: the last ring goes on a fizz globe: does the cloud lie in water? And does the demo start again properly?</summary>
+        public void Ends(System.Action<string> log)
+        {
+            autoplay = false; int n = 0, wet = 0; for (int seed = 1; seed < 80; seed++) { seedOverride = seed; Restart(false); while (globes.Count < LAST) Add(); int at = globes.FindIndex(q => q.n >= 10 && q.kind == 3); if (at < 0) continue; level = at; pos = globes[at].p; Leave(180, V0, pos.x); rings = 0; st = St.Flop; stT = 0; for (int f = 0; f < 240 && !landed; f++) Sim(1 / 60f); n++; foreach (var q in globes) if (!q.gone && !q.sea && q.n > at && (q.p - new Vector2(bedX, endY - 1)).magnitude < q.r + 1.5f) wet++; }
+            log($"CLOUD {n} runs that end on a fizz globe: {wet} with water round the penguin"); seedOverride = 0; Restart(true); string s = ""; int was = -1; for (float t = 0; t < 260; t += 1 / 60f) { Sim(1 / 60f); if (Score < was) s += $" {t:0} s ({was})"; was = Score; } log("DEMO the live preview starts again at" + s);
+        }
+#endif
     }
 }

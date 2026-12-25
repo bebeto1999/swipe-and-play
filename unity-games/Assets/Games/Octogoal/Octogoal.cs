@@ -12,13 +12,13 @@ namespace Sap
         enum Sfx { Kick = 1, Whoosh, Slap, Net, Cheer, Aww, Goal, Pop, Limp, Sneeze, Post, Clock, Over, Ring, Crowd = 20 }
         enum St { Aim, Fly, After }
         enum End { None, Goal, Save, Miss, Late }
-        struct Arm { public float sway, curl, ph, fwd; public int k; public float grow, limp; public int limpFor; }
+        struct Arm { public float sway, curl, ph, fwd, mid; public int k; public float grow, limp; public int limpFor; }
         struct Shot { public Vector2 to; public float bend, secs, from; }
 
         public const float GZ = 11, GW = 3.5f, GH = 3.5f, BALL = .32f; const float LOOP = 3.2f, BENDK = 7f, STRAIGHT = .025f;
         const int KICKS = 30, RINGS = 8;
         // The arms in the order they grow: where they start round the body (degrees, 0 is right) and how long they are.
-        static readonly float[] slot = { 172, 8, 132, 48, 206, -26, 106, 74 }, reach = { 3.0f, 3.0f, 2.95f, 2.95f, 2.6f, 2.6f, 2.35f, 2.35f };
+        static readonly float[] slot = { 172, 8, 106, 48, 132, 74, 206, -26 }, reach = { 3.45f, 3.45f, 3.1f, 3.4f, 3.4f, 3.1f, 2.75f, 2.75f };
         static readonly Vector3 C = new(0, 1.15f, GZ - .25f);
 
         readonly Arm[] arms = new Arm[8], old = new Arm[8]; float blend; float armT, pace, stT, clock, ft, clear; St st; End end; int level, kicks, goals, balls, streak, row; Shot shot, gap; Vector3 ball, ballV; bool ring, ringHit, bent;
@@ -31,46 +31,65 @@ namespace Sap
         // ------------------------------------------------------------------ the arms: the picture and the ball use the same points
         static Vector3 Point(in Arm a, int i, float s, float t)
         {
-            float w = a.k * 6.2832f / LOOP * t + a.ph, d = slot[i] + a.sway * Mathf.Sin(w) * (.4f + .6f * s) + a.curl * s * s * Mathf.Sin(w + 1.1f); float len = reach[i] * a.grow;
+            float w = a.k * 6.2832f / LOOP * t + a.ph, d = slot[i] + a.mid + a.sway * Mathf.Sin(w) * (.4f + .6f * s) + a.curl * s * s * Mathf.Sin(w + 1.1f); float len = reach[i] * a.grow;
             if (a.limp > 0) { d = Mathf.LerpAngle(d, slot[i] > 90 ? 250 : -70, a.limp); len *= 1 - .45f * a.limp; }
             d *= Mathf.Deg2Rad; var p = C + new Vector3(Mathf.Cos(d) * len * s, Mathf.Sin(d) * len * s, -.1f - a.fwd * (i > 1 && slot[i] > 40 && slot[i] < 140 ? -.24f : 1) * Mathf.Sin(s * 2.3f)); if (p.y < .16f) p.y = .16f; return p;
         }
         public static float Thick(float s) => s > .95f ? .25f : Mathf.Lerp(.36f, .15f, s);
-        Arm Now(int i) { var a = arms[i]; if (blend < 1) { var o = old[i]; float e = Ease.S(blend); a.sway = Mathf.Lerp(o.sway, a.sway, e); a.curl = Mathf.Lerp(o.curl, a.curl, e); a.fwd = Mathf.Lerp(o.fwd, a.fwd, e); } return a; }
+        /// <summary>Where arm i is now, for the picture and for the ball. After a kick it goes over from its old swing to the new one: the points are mixed, so nothing jumps.</summary>
+        Vector3 At(int i, float s, float t, float grow)
+        {
+            var a = arms[i]; a.grow = grow; var p = Point(a, i, s, t); if (blend >= 1) return p; var o = old[i]; o.grow = grow; o.limp = a.limp; return Vector3.Lerp(Point(o, i, s, t), p, Ease.S(blend));
+        }
         Vector3 Path(in Shot s, float u) => new(Mathf.LerpUnclamped(s.from, s.to.x, u) + s.bend * 4 * u * (1 - u), Mathf.LerpUnclamped(BALL, s.to.y, u) + .55f * 4 * u * (1 - u), GZ * u);
         /// <summary>How much room the ball has beside this arm on its whole way, if it is kicked at time t (negative: it hits).</summary>
         float Room(in Arm a, int i, in Shot s, float t, float pace)
         {
             float best = 9; if (a.grow < .1f) return best; for (int q = 0; q <= 7; q++) { float u = .72f + q * .04f; var p = Path(s, u); float at = t + u * s.secs * pace; for (int j = 1; j <= RINGS; j++) { float f = j / (float)RINGS; best = Mathf.Min(best, (Point(a, i, f, at) - p).magnitude - Thick(f) - BALL); } } return best;
         }
+        // One arm's whole swing as a table, so that the search can ask about many shots without working the arm out again.
+        const int TAB = 96; readonly Vector3[] tab = new Vector3[TAB * RINGS];
+        void Fill(in Arm a, int i) { for (int q = 0; q < TAB; q++) for (int j = 0; j < RINGS; j++) tab[q * RINGS + j] = Point(a, i, (j + 1) / (float)RINGS, q * LOOP / TAB); }
+        /// <summary>Is the arm in the table in the way of the shot, kicked at time t? With this much room to spare.</summary>
+        bool Blocks(in Shot s, float t, float pace, float room)
+        {
+            for (int q = 0; q <= 5; q++) { float u = .75f + q * .05f; var p = Path(s, u); int row = Mathf.RoundToInt((t + u * s.secs * pace) / LOOP * TAB) % TAB * RINGS; for (int j = 2; j < RINGS; j++) { float r = Thick((j + 1) / (float)RINGS) + BALL + room; if ((tab[row + j] - p).sqrMagnitude < r * r) return true; } } return false;
+        }
         static float Body(Vector3 p) => Mathf.Min((p - C - new Vector3(0, -.78f, 0)).magnitude - .50f, (p - C - new Vector3(0, -.1f, 0)).magnitude - .72f, (p - C - new Vector3(0, .85f, -.05f)).magnitude - .72f) - BALL;
 
         // ------------------------------------------------------------------ a kick is made backwards: the gap first, then arms that leave it open
-        IEnumerator<int> plan; Shot nextGap; float nextBx, nextOpen; readonly Arm[] made = new Arm[8], keep = new Arm[8];
-        /// <summary>Looks for the next kick's gap and arms, one arm at a time, so that the search never holds up a picture.</summary>
+        IEnumerator<int> plan; readonly List<Shot> known = new(); const int KNOWN = 3; Shot nextGap; float nextBx, nextOpen; readonly Arm[] made = new Arm[8], keep = new Arm[8];
+        /// <summary>
+        /// Looks for the next kick's gap and arms, a few poses at a time, so that the search never holds up a picture. The keeper remembers the
+        /// last kicks and holds its arms where they went: the same stroke again works only at the right moment, the new gap is somewhere else.
+        /// </summary>
         IEnumerator<int> Plan()
         {
-            int next = Mathf.Min(KICKS, kicks + 1), n = next == KICKS ? 8 : Arms; float pc = PaceAt(goals); nextBx = goals < 10 ? 0 : rng.R(1.1f, 2.1f) * (rng.Chance(.5f) ? 1 : -1); nextOpen = -1; const int PH = 32; var shut = new bool[PH]; float need = .5f + .5f * Mathf.Clamp01(1 - goals / 8f);
-            for (int tries = 0; tries < 14 && nextOpen < need; tries++)
+            int next = Mathf.Min(KICKS, kicks + 1), n = next == KICKS ? 8 : Arms; float pc = PaceAt(goals); nextBx = goals < 10 ? 0 : rng.R(1.1f, 2.1f) * (rng.Chance(.5f) ? 1 : -1); nextOpen = -1; const int PH = 32; var shut = new bool[PH]; float need = .5f + .5f * Mathf.Clamp01(1 - goals / 8f), best = -1; const int GP = 8;
+            var watch = new List<Shot>(); for (int i = known.Count - 1; i >= 0; i--) { var s = known[i]; s.from = nextBx; watch.Add(s); } foreach (float y in new[] { 3.08f, 2.3f, .42f }) for (int sg = -1; sg <= 1; sg += 2) watch.Add(new Shot { from = nextBx, secs = .85f, to = new Vector2(sg * 3.06f, y), bend = sg * 1.6f }); var held = new bool[watch.Count, GP]; float Worth(int w) => w < known.Count ? 6 - w * 1.5f : 2;
+            for (int tries = 0; tries < 12 && best < .92f; tries++)
             {
-                float side = rng.Chance(.5f) ? 1 : -1; var g = new Shot { from = nextBx, secs = .85f, to = new Vector2(side * rng.R(1.55f, 2.8f), rng.R(.7f, 2.85f)), bend = next < 3 ? 0 : rng.R(.8f, 1.6f) * (rng.Chance(.75f) ? side : -side) }; System.Array.Clear(shut, 0, PH);
+                float side = rng.Chance(.5f) ? 1 : -1; var g = new Shot { from = nextBx, secs = .85f, to = new Vector2(side * rng.R(1.55f, 2.8f), rng.R(.7f, 2.85f)), bend = next < 3 ? 0 : rng.R(.8f, 1.6f) * (rng.Chance(.75f) ? side : -side) }; System.Array.Clear(shut, 0, PH); System.Array.Clear(held, 0, held.Length); foreach (var s in known) if ((s.to - g.to).sqrMagnitude < 1.4f) { g.to.x = -g.to.x; g.bend = -g.bend; break; }
                 for (int i = 0; i < 8; i++)
                 {
-                    var a = arms[i]; bool on = i < n; Arm pick = a; int pickCost = 999; for (int k = 0; k < (on ? 9 : 1); k++)
+                    var a = arms[i]; bool on = i < n; Arm pick = a; float pickCost = 9999; for (int k = 0; k < (on ? 12 : 1); k++)
                     {
-                        a.k = goals < 3 ? 1 : 1 + rng.I(2); a.sway = rng.R(16, 30) / a.k; a.curl = rng.R(10, 26); a.ph = rng.R(0, 6.28f); a.fwd = goals < 3 ? rng.R(.2f, .7f) : rng.R(.3f, 1.7f); var full = a; full.grow = 1; full.limp = 0; int c = 0; if (on) for (int f = 0; f < PH; f++) if (!shut[f] && Room(full, i, g, f * LOOP / PH, pc) < .05f) c++;
+                        a.k = goals < 3 ? 1 : 1 + rng.I(2); a.sway = rng.R(16, 30) / a.k; a.curl = rng.R(10, 26); a.ph = rng.R(0, 6.28f); a.fwd = goals < 3 ? rng.R(.2f, .7f) : rng.R(.3f, 1.7f); a.mid = rng.R(-26, 26); if (!on) { pick = a; break; }
+                        var full = a; full.grow = 1; full.limp = 0; Fill(full, i); int c = 0; for (int f = 0; f < PH; f++) if (!shut[f] && Blocks(g, f * LOOP / PH, pc, .08f)) c++;
                         /* Some arm has to be in the way now and then, or there is nothing to time. */
-                        int cost = c == 0 ? 3 : c < PH / 4 ? c - PH / 4 : c * 2; if (cost < pickCost) { pickCost = cost; pick = a; }
+                        float cost = c == 0 ? 3 : c < PH / 4 ? c - PH / 4 : c * 3; for (int w = 0; w < watch.Count; w++) for (int f = 0; f < GP; f++) if (!held[w, f] && Blocks(watch[w], f * LOOP / GP, pc, -.05f)) cost -= Worth(w); if (cost < pickCost) { pickCost = cost; pick = a; } if (k % 3 == 2) yield return i;
                     }
-                    if (on) { var full = pick; full.grow = 1; full.limp = 0; for (int f = 0; f < PH; f++) if (Room(full, i, g, f * LOOP / PH, pc) < .05f) shut[f] = true; } made[i] = pick; yield return i;
+                    if (on) { var full = pick; full.grow = 1; full.limp = 0; Fill(full, i); for (int f = 0; f < PH; f++) if (Room(full, i, g, f * LOOP / PH, pc) < .05f) shut[f] = true; for (int w = 0; w < watch.Count; w++) for (int f = 0; f < GP; f++) held[w, f] |= Blocks(watch[w], f * LOOP / GP, pc, -.05f); } made[i] = pick; yield return i;
                 }
-                int run = 0, most = 0; for (int f = 0; f < PH * 2; f++) { if (shut[f % PH]) run = 0; else most = Mathf.Max(most, ++run); } float secs = Mathf.Min(most, PH) * LOOP / PH / pc; if (secs > nextOpen) { nextOpen = secs; nextGap = g; System.Array.Copy(made, keep, 8); }
+                int run = 0, most = 0; for (int f = 0; f < PH * 2; f++) { if (shut[f % PH]) run = 0; else most = Mathf.Max(most, ++run); } float secs = Mathf.Min(most, PH) * LOOP / PH / pc; float guard = 1; for (int w = 0; w < watch.Count; w++) { int c = 0; for (int f = 0; f < GP; f++) if (held[w, f]) c++; float want = (w < known.Count ? .75f : .5f) * Mathf.Clamp01(n / 5f); guard = Mathf.Min(guard, c / (float)GP / want); }
+                /* First of all there has to be a way through; then the known shots have to be watched. */
+                float good = secs < need ? secs / need * .5f : .5f + .5f * guard; if (good > best) { best = good; nextOpen = secs; nextGap = g; System.Array.Copy(made, keep, 8); }
             }
         }
         static float PaceAt(int goals) => Mathf.Min(2, Mathf.Pow(1.05f, goals)) * .72f;
         void NewKick()
         {
-            plan ??= Plan(); while (plan.MoveNext()) { } plan = null; st = St.Aim; stT = 0; end = End.None; kicks = Mathf.Min(KICKS, kicks + 1); pace = PaceAt(goals); clock = full = Mathf.Lerp(6, 3, (kicks - 1) / 18f); bx = nextBx; gap = nextGap; open = nextOpen; ball = new Vector3(bx, BALL + 1.6f, 0); drop = 0; ballV = Vector3.zero; trail.Clear(); path.Clear(); drawing = planned = ringHit = slowed = false;
+            plan ??= Plan(); while (plan.MoveNext()) { } plan = null; st = St.Aim; stT = 0; end = End.None; kicks = Mathf.Min(KICKS, kicks + 1); pace = PaceAt(goals); clock = full = Mathf.Lerp(6, 3, (kicks - 1) / 18f); bx = nextBx; gap = nextGap; open = nextOpen; ball = new Vector3(bx, BALL + 1.6f, 0); drop = 0; ballV = Vector3.zero; trail.Clear(); if (Bot) { path.Clear(); drawing = false; } planned = ringHit = slowed = false;
             System.Array.Copy(arms, old, 8); blend = 0; for (int i = 0; i < 8; i++) { var a = keep[i]; a.grow = arms[i].grow; a.limp = arms[i].limp; a.limpFor = Mathf.Max(0, arms[i].limpFor - 1); arms[i] = a; } ring = kicks >= 3; if (kicks == KICKS) { Hud.PopHud("LAST KICK!", 206, Hud.H * .62f, 40, Gfx.Hex("#ffe14a"), Ink, 1.4f, 10); Snd.Play((int)Sfx.Cheer, .8f); }
         }
 
@@ -87,7 +106,7 @@ namespace Sap
             float edge = GW - BALL - .12f; if (kicks <= 3) { x = Mathf.Clamp(x, -edge, edge); y = Mathf.Min(y, 2.9f); } else if (Mathf.Abs(x) < GW + .22f) x = Mathf.Clamp(x, -edge, edge);
             s = new Shot { from = bx, to = new Vector2(Mathf.Clamp(x, -7, 7), y), bend = Bend(Bow(p)), secs = Mathf.Lerp(1, .7f, (l / Mathf.Max(.05f, secs) - 400) / 1200) }; return true;
         }
-        void Kick(Shot s) { shot = s; st = St.Fly; ft = stT = 0; clear = 9; bent = Mathf.Abs(s.bend) > .7f; drawing = false; trail.Clear(); trail.Add(ball); Fx.Burst(new Vector3(ball.x, .1f, ball.z), 16, Gfx.Hex("#ffe0a6"), 4.2f, .16f, .55f, 1, 11, 0, Vector3.up, .8f); Rig.Kick(new Vector3(0, 0, .5f)); Snd.Play((int)Sfx.Kick, 1, Mathf.Lerp(.9f, 1.2f, 1 - (s.secs - .7f) / .3f)); Snd.Play((int)Sfx.Whoosh, .5f, 1, .03f, Mathf.Clamp(s.bend * .3f, -.8f, .8f)); }
+        void Kick(Shot s) { shot = s; known.Add(s); if (known.Count > KNOWN) known.RemoveAt(0); pend = false; st = St.Fly; ft = stT = 0; clear = 9; bent = Mathf.Abs(s.bend) > .7f; drawing = false; trail.Clear(); trail.Add(ball); Fx.Burst(new Vector3(ball.x, .1f, ball.z), 16, Gfx.Hex("#ffe0a6"), 4.2f, .16f, .55f, 1, 11, 0, Vector3.up, .8f); Rig.Kick(new Vector3(0, 0, .5f)); Snd.Play((int)Sfx.Kick, 1, Mathf.Lerp(.9f, 1.2f, 1 - (s.secs - .7f) / .3f)); Snd.Play((int)Sfx.Whoosh, .5f, 1, .03f, Mathf.Clamp(s.bend * .3f, -.8f, .8f)); }
 
         protected override void Build()
         {
@@ -95,19 +114,19 @@ namespace Sap
         }
         protected override void Begin()
         {
-            level = kicks = goals = streak = row = 0; plan = null; net = headX = headY = eyes = default; cheer = sneeze = hitArm = 0; struck = -1; crowdOn = false; balls = 3; armT = 0; for (int i = 0; i < 8; i++) arms[i] = new Arm { k = 1, grow = i < 2 ? 1 : 0 }; if (preview) { goals = 7; kicks = 6; for (int i = 0; i < Arms; i++) arms[i].grow = 1; } LookAt(1); Rig.Step(cam, 0); NewKick(); blend = 1;
+            level = kicks = goals = streak = row = 0; plan = null; known.Clear(); path.Clear(); drawing = pend = false; pathT = restT = 0; bx = 0; net = headX = headY = eyes = default; cheer = sneeze = hitArm = 0; struck = -1; crowdOn = false; balls = 3; armT = 0; for (int i = 0; i < 8; i++) arms[i] = new Arm { k = 1, grow = i < 2 ? 1 : 0 }; if (preview) { goals = 7; kicks = 6; for (int i = 0; i < Arms; i++) arms[i].grow = 1; } LookAt(1); Rig.Step(cam, 0); NewKick(); blend = 1;
         }
 
         // ------------------------------------------------------------------ one frame
         protected override void Step(float dt)
         {
-            stT += dt; Lively(dt); if (st == St.After && !Over && balls > 0 && kicks < KICKS && plan != null) for (int i = 0; i < 2; i++) plan.MoveNext(); armT += dt * pace; blend = Mathf.Min(1, blend + dt * 2.5f); int n = kicks == KICKS ? 8 : Arms;
+            stT += dt; Lively(dt); if (st == St.After && !Over && balls > 0 && kicks < KICKS && plan != null) for (int i = 0; i < 9; i++) plan.MoveNext(); armT += dt * pace; blend = Mathf.Min(1, blend + dt * 2.5f); int n = kicks == KICKS ? 8 : Arms;
             for (int i = 0; i < 8; i++) { float to = i < n ? 1 : 0; if (to > arms[i].grow && arms[i].grow == 0) { Snd.Play((int)Sfx.Pop, .9f); headY.v += 5; var p = Point(new Arm { grow = 1, k = 1 }, i, .5f, 0); Fx.Burst(p + Vector3.back * .5f, 14, Gfx.Hex("#ffe14a"), 5, .2f, .6f, 6, 6, 0); Fx.Ring(p + Vector3.back * .5f, Color.white, .2f, 1.5f, .4f); } arms[i].grow = Mathf.MoveTowards(arms[i].grow, to, dt * 3); arms[i].limp = Mathf.MoveTowards(arms[i].limp, arms[i].limpFor > 0 ? 1 : 0, dt * 3); }
-            switch (st)
+            if (!Bot) Trace(dt); switch (st)
             {
                 case St.Aim: Aim(dt); break;
                 case St.Fly: Fly(dt); break;
-                case St.After: ballV.y -= 9 * dt; ball += ballV * dt; if (ball.y < BALL) { ball.y = BALL; ballV.y *= -.5f; ballV.x *= .8f; ballV.z *= .8f; } if (end == End.Goal) { if (ball.z > GZ + 1.3f) { ball.z = GZ + 1.3f; ballV.z = -.5f; ballV.x *= .4f; } } if (stT > .95f && !Over) Go(); else if (Over && preview && stT > 2) Begin(); break;
+                case St.After: ballV.y -= 9 * dt; ball += ballV * dt; if (ball.y < BALL) { ball.y = BALL; ballV.y *= -.5f; ballV.x *= .8f; ballV.z *= .8f; } if (end == End.Goal) { if (ball.z > GZ + 1.3f) { ball.z = GZ + 1.3f; ballV.z = -.5f; ballV.x *= .4f; } } if (stT > .95f && !Over) Go(); else if (Over && preview && stT > 2) Restart(true); break;
             }
             LookAt(Ease.K(4, dt));
         }
@@ -115,24 +134,39 @@ namespace Sap
         void Aim(float dt)
         {
             float was = clock; clock -= dt; if (clock < 2.2f && !drawing && Mathf.Floor(was * 2) != Mathf.Floor(clock * 2)) Snd.Play((int)Sfx.Clock, .5f, clock < 1 ? 1.3f : 1); if (Bot) BotStep(dt);
-            else
-            {
-                if (finger.down) { path.Clear(); path.Add(finger.start); pathT = 0; drawing = true; }
-                if (drawing) { pathT += dt; if (finger.held || finger.up) if ((finger.pos - path[path.Count - 1]).sqrMagnitude > 9) path.Add(finger.pos); if (!finger.held || pathT > .6f) { bool ok = Read(path, pathT, out var s); if (ok) { Kick(s); return; } if (!finger.held) { drawing = false; path.Clear(); } } }
-            }
-            if (st == St.Aim && clock <= 0) { Lose(End.Late); ballV = new Vector3(1.5f, 0, -2); }
+            else if (pend && drop >= DOWN) { pend = false; if (Read(path, strokeT, out var s)) { Kick(s); return; } path.Clear(); }
+            /* A stroke that has begun may be finished. */
+            if (st == St.Aim && clock <= 0 && !pend && !(drawing && (Bot || pathT > 0 && pathT <= STROKE))) { Lose(End.Late); ballV = new Vector3(1.5f, 0, -2); }
+        }
+        const float DOWN = .34f, STROKE = .6f; bool pend; float restT, strokeT; Vector2 rest;
+        /// <summary>
+        /// Follows the finger. A resting thumb is no stroke: the path and its time begin when it really moves. A stroke ends when the finger
+        /// lifts, stops, or after 0.6 s; one that ends a moment before the ball is there waits for it.
+        /// </summary>
+        void Trace(float dt)
+        {
+            if (Over || st == St.Fly) return; var p = finger.pos; void Fresh2(Vector2 at) { path.Clear(); path.Add(at); rest = at; pathT = restT = 0; drawing = true; pend = false; }
+            if (finger.down) Fresh2(finger.start); else if (finger.held && !drawing && !pend) Fresh2(p); if (!drawing) return;
+            if ((p - rest).sqrMagnitude > 64) { rest = p; restT = 0; } else restT += dt; if (pathT > 0 || (p - path[0]).sqrMagnitude > 64) { pathT += dt; if ((p - path[path.Count - 1]).sqrMagnitude > 9) path.Add(p); }
+            if (finger.held && restT < .15f && pathT <= STROKE) return; bool soon = st == St.Aim || stT > .6f, ok = pathT > 0 && Read(path, strokeT = Mathf.Max(.04f, pathT - restT), out _);
+            if (ok && soon) { drawing = false; pend = true; } else if (!finger.held) { drawing = false; path.Clear(); } else if (restT >= .15f || !soon) Fresh2(p);
         }
         void Fly(float dt)
         {
-            ft += dt; float u = ft / shot.secs; ball = Path(shot, Mathf.Min(u, 1.02f)); trail.Add(ball); int n = 8;
-            if (ball.z > 7.2f) for (int i = 0; i < n; i++)
+            /* In small steps, so that a slow phone judges the ball like a quick one; at the line it is judged on the line. */
+            int steps = Mathf.Max(1, Mathf.CeilToInt(dt * 120)); for (int q = 1; q <= steps; q++) if (Fly(dt / steps, armT - dt * pace * (1 - q / (float)steps))) return; trail.Add(ball);
+        }
+        bool Fly(float dt, float at)
+        {
+            ft += dt; float u = ft / shot.secs; ball = Path(shot, Mathf.Min(u, 1));
+            if (ball.z > 7.2f) for (int i = 0; i < 8; i++)
             {
-                if (arms[i].grow < .1f) continue; var a = Now(i); for (int j = 1; j <= RINGS; j++) { float s = j / (float)RINGS, d = (Point(a, i, s, armT) - ball).magnitude - Thick(s) - BALL; clear = Mathf.Min(clear, d); if (d < 0) { struck = i; hitArm = 1; Saved(Point(a, i, s, armT)); return; } }
+                if (arms[i].grow < .1f) continue; for (int j = 1; j <= RINGS; j++) { float s = j / (float)RINGS; var a = At(i, s, at, arms[i].grow); float d = (a - ball).magnitude - Thick(s) - BALL; clear = Mathf.Min(clear, d); if (d < 0) { trail.Add(ball); struck = i; hitArm = 1; Saved(a); return true; } }
             }
             if (!slowed && u > .74f && clear < .3f) { slowed = true; Slow(.28f, 2.6f); }
-            if (Body(ball) < 0) { Saved(C + Vector3.up * .5f); return; }
-            if (u < 1) return; bool inside = Mathf.Abs(ball.x) < GW - BALL * .6f && ball.y < GH - BALL * .6f;
-            if (inside) Goal(); else { bool post = Mathf.Abs(ball.x) < GW + BALL + .1f && ball.y < GH + BALL + .1f; Lose(End.Miss); ballV = post ? new Vector3(shot.to.x > 0 ? 2 : -2, 1, -6) : new Vector3((shot.to.x - shot.from) * .8f, 1, 9); if (post) Snd.Play((int)Sfx.Post, .8f); }
+            if (Body(ball) < 0) { trail.Add(ball); Saved(C + Vector3.up * .5f); return true; }
+            if (u < 1) return false; trail.Add(ball); bool inside = Mathf.Abs(ball.x) < GW - BALL * .6f && ball.y < GH - BALL * .6f;
+            if (inside) Goal(); else { bool post = Mathf.Abs(ball.x) < GW + BALL + .1f && ball.y < GH + BALL + .1f; Lose(End.Miss); ballV = post ? new Vector3(shot.to.x > 0 ? 2 : -2, 1, -6) : new Vector3((shot.to.x - shot.from) * .8f, 1, 9); if (post) Snd.Play((int)Sfx.Post, .8f); } return true;
         }
         void Saved(Vector3 by) { Lose(End.Save); var d = (ball - by).normalized; ballV = new Vector3(d.x * 4, 2.5f + d.y * 2, -6); Snd.Play((int)Sfx.Slap, 1); Rig.Shake(.35f); headX.v += d.x * 4; headY.v -= 5; Fx.Burst(ball, 18, Color.white, 7, .2f, .45f, 3, 4); Fx.Ring(ball, Color.white, .3f, 1.7f, .3f); Say("SAVED!", "#ff5f70"); }
         void Lose(End why) { end = why; st = St.After; stT = 0; if (kicks > 2 || why == End.Late) balls--; streak = row = 0; Snd.Play((int)Sfx.Aww, .6f); if (why == End.Miss) Say("MISSED!", "#ff5f70"); else if (why == End.Late) Say("TOO LATE!", "#ff5f70"); if (balls > 0 && kicks < KICKS) plan = Plan(); }
@@ -144,11 +178,23 @@ namespace Sap
             if (ringHit) { int n = Arms, i = rng.I(n); arms[i].limpFor = 3; sneeze = .85f; Snd.Play((int)Sfx.Sneeze, .9f); Snd.Play((int)Sfx.Limp, .5f, 1, .03f, .2f); Snd.Play((int)Sfx.Ring, .8f); Fx.Burst(new Vector3(gap.to.x, gap.to.y, GZ - .2f), 26, Gfx.Hex("#ffd21c"), 7, .24f, .7f, 3, 3); Fx.Glow(new Vector3(gap.to.x, gap.to.y, GZ - .2f), Gfx.Hex("#ffd21c"), 2.4f, .4f); }
             if (balls > 0 && kicks < KICKS) plan = Plan();
         }
-        float lean;
-        void LookAt(float k) { lean = Mathf.Lerp(lean, st == St.Fly ? shot.bend * .8f : 0, k); float x = Mathf.Lerp(Rig.pos.x, bx * .8f, k); if (k >= 1) { x = 0; lean = 0; } var from = new Vector3(x, 3.1f, -4.6f); Rig.hfov = 31; Rig.pos = from; Rig.rot = Quaternion.LookRotation(new Vector3(x * .25f, 1.0f, GZ) - from, Vector3.up) * Quaternion.Euler(0, 0, -lean); }
+        float lean, fitFor; Vector3 fitBy; static readonly Vector3 EYE = new(0, 3.1f, -4.6f);
+        /// <summary>On short and wide screens the camera steps back, until the ball, the goal and the board are in the picture.</summary>
+        void FitTo(float asp)
+        {
+            if (fitFor == asp) return; fitFor = asp; var inv = Quaternion.Inverse(Quaternion.LookRotation(new Vector3(0, 1, GZ) - EYE)); Vector3 b = inv * (Vector3.zero - EYE), t = inv * (new Vector3(0, 8.7f, 19.8f) - EYE); float tv = Mathf.Tan(15.5f * Mathf.Deg2Rad) / Mathf.Min(asp, .72f);
+            const float LOW = 1 - 2 * .088f, TOP = 1 - 2 * .165f; float d = Mathf.Max(0, (t.y - b.y - tv * (TOP * t.z + LOW * b.z)) / ((TOP + LOW) * tv)), hi = b.y + LOW * tv * (b.z + d), lo = t.y - TOP * tv * (t.z + d); fitBy = Quaternion.Inverse(inv) * new Vector3(0, Mathf.Clamp(0, lo, hi), -d);
+        }
+        void LookAt(float k) { lean = Mathf.Lerp(lean, st == St.Fly ? shot.bend * .8f : 0, k); float x = Mathf.Lerp(Rig.pos.x, bx * .8f, k); if (k >= 1) { x = 0; lean = 0; } FitTo(cam.aspect); var from = new Vector3(x, 3.1f, -4.6f); Rig.hfov = 31; Rig.pos = from + fitBy; Rig.rot = Quaternion.LookRotation(new Vector3(x * .25f, 1.0f, GZ) - from, Vector3.up) * Quaternion.Euler(0, 0, -lean); }
 
         // ------------------------------------------------------------------ the demo player draws a swipe like everybody else
-        bool planned, swiping; float botAt, botT, botErrX, botErrY, botPatience; Shot botShot; const float SWIPE = .26f; readonly List<Vector2> botPath = new();
+        bool planned, swiping; public static int stroke = -1; public static string strokeName; float botAt, botT, botErrX, botErrY, botPatience; Shot botShot; const float SWIPE = .26f; readonly List<Vector2> botPath = new();
+        /// <summary>For the harness: one of 24 strokes, the same at every kick, at any moment. The first 16 always go to one place (the near side once the ball lies aside), the last 8 swap sides every time.</summary>
+        void Repeat()
+        {
+            float[] xs = { 3.06f, 3.06f, 3.06f, 3.06f, 2.4f, 1.6f, .8f, 3.06f }, ys = { 3.08f, 3.08f, 3.08f, 2.4f, 3.08f, 3.08f, 3.08f, .42f }, bs = { 1.6f, .8f, 2.6f, 1.6f, 1.6f, -1.6f, -1.6f, 1.6f }; int k = stroke % 8, set = stroke / 8 % 3; float side = set == 2 ? kicks % 2 == 0 ? 1 : -1 : (set == 0 ? 1 : -1) * (bx < 0 ? -1 : 1);
+            botShot = new Shot { to = new Vector2(xs[k] * side, ys[k]), bend = bs[k] * side }; botAt = rng.R(.4f, 2.2f); strokeName = $"({xs[k]:0.0}, {ys[k]:0.0}) bend {bs[k]:0.0} " + (set == 0 ? "one side" : set == 1 ? "other side" : "swapping sides");
+        }
         void BotStep(float dt)
         {
             if (!planned)
@@ -156,9 +202,10 @@ namespace Sap
                 planned = true; swiping = false; botShot = gap; float e = clumsy <= 0 ? .05f : clumsy < 1.5f ? .32f : .6f; if (clumsy > 1.5f && rng.Chance(.45f)) { botShot.to = new Vector2(rng.R(-3.2f, 3.2f), rng.R(.5f, 3)); botShot.bend = rng.R(-1, 1); }
                 botShot.to += new Vector2(rng.G() * e, rng.G() * e * .8f); botShot.bend += rng.G() * e; botAt = clumsy <= 0 ? rng.R(.5f, .8f) : rng.R(.6f, 1.6f); botPatience = clumsy <= 0 ? 9 : clumsy < 1.5f ? 1.2f : .25f;
             }
+            if (stroke >= 0 && !swiping && stT < .02f) Repeat();
             if (!swiping)
             {
-                if (stT < botAt || blend < 1) return; bool free = true; float early = SWIPE + (clumsy > 0 ? rng.G() * .12f * clumsy : 0); for (int i = 0; i < 8 && free; i++) free = Room(arms[i], i, botShot, armT + early * pace, pace) > .08f; if (!free && stT < botAt + botPatience && clock > .6f) return;
+                if (stT < botAt || blend < 1) return; bool free = true; float early = SWIPE + (clumsy > 0 ? rng.G() * .12f * clumsy : 0); for (int i = 0; i < 8 && free; i++) free = Room(arms[i], i, botShot, armT + early * pace, pace) > .08f; if (stroke < 0 && !free && stT < botAt + botPatience && clock > .6f) return;
                 swiping = true; botT = 0; path.Clear(); botPath.Clear(); var a = Screen2(new Vector3(bx, BALL, 0)); var o = Screen2(new Vector3(botShot.to.x, botShot.to.y, GZ)); var d = (o - a).normalized * (60 + 290 * Mathf.Clamp01((botShot.to.y - .42f) / 2.66f)); var r = new Vector2(d.y, -d.x) * (Mathf.Abs(botShot.bend) < .02f ? 0 : botShot.bend / BENDK + Mathf.Sign(botShot.bend) * STRAIGHT); for (int i = 0; i <= 14; i++) { float w = i / 14f; botPath.Add(a + d * w + r * (4 * w * (1 - w))); }
             }
             botT += dt; int upTo = Mathf.Clamp(Mathf.CeilToInt(botT / SWIPE * 14), 1, 14); path.Clear(); for (int i = 0; i <= upTo; i++) path.Add(botPath[i]); drawing = true; if (botT >= SWIPE && Read(path, SWIPE, out var s)) { swiping = false; Kick(s); }
@@ -254,10 +301,10 @@ namespace Sap
             var id = Quaternion.identity; int n = kicks == KICKS ? 8 : Arms; float busy = Mathf.Sin(armT * 6.2832f / LOOP); bool sad = st == St.After && end == End.Goal, glad = st == St.After && end == End.Save, sn = sneeze > 0 && sneeze < .45f;
             for (int i = 0; i < 8; i++)
             {
-                var a = Now(i); if (a.grow <= .02f) continue; a.grow = Ease.Back(a.grow); var t = tubes[i]; const int R = 18; t.Begin(R + 1); var cA = Color.Lerp(Gfx.Hex("#ff6673"), Gfx.Hex("#b7a0d8"), a.limp); var cB = Color.Lerp(Gfx.Hex("#ffd2c0"), Gfx.Hex("#ddd2ea"), a.limp); float flash = struck == i ? hitArm : 0; cA = Color.Lerp(cA, Color.white, flash * .5f); Vector3 end3 = default, dir = Vector3.up;
+                var a = arms[i]; if (a.grow <= .02f) continue; a.grow = Ease.Back(a.grow); var t = tubes[i]; const int R = 18; t.Begin(R + 1); var cA = Color.Lerp(Gfx.Hex("#ff6673"), Gfx.Hex("#b7a0d8"), a.limp); var cB = Color.Lerp(Gfx.Hex("#ffd2c0"), Gfx.Hex("#ddd2ea"), a.limp); float flash = struck == i ? hitArm : 0; cA = Color.Lerp(cA, Color.white, flash * .5f); Vector3 end3 = default, dir = Vector3.up;
                 for (int r = 0; r <= R; r++)
                 {
-                    float s = r / (float)R; var p = Point(a, i, s, armT); var f = (Point(a, i, Mathf.Min(1, s + .03f), armT) - Point(a, i, Mathf.Max(0, s - .03f), armT)).normalized; float th = Tube01(s) * (1 + flash * .35f * Mathf.Sin(s * 18 - T * 30)); var up = Vector3.back - f * Vector3.Dot(Vector3.back, f); up.Normalize(); bool dot = r % 2 == 1 && s > .2f; t.Ring(p, f, up, th, th, -.2f, cA, .6f, .02f, u => { float d = Mathf.Abs(u - .25f); return d < .085f && dot ? cB : d < .15f ? Color.Lerp(cA, cB, .45f) : cA; }); end3 = p; dir = f;
+                    float s = r / (float)R; var p = At(i, s, armT, a.grow); var f = (At(i, Mathf.Min(1, s + .03f), armT, a.grow) - At(i, Mathf.Max(0, s - .03f), armT, a.grow)).normalized; float th = Tube01(s) * (1 + flash * .35f * Mathf.Sin(s * 18 - T * 30)); var up = Vector3.back - f * Vector3.Dot(Vector3.back, f); up.Normalize(); bool dot = r % 2 == 1 && s > .2f; t.Ring(p, f, up, th, th, -.2f, cA, .6f, .02f, u => { float d = Mathf.Abs(u - .25f); return d < .085f && dot ? cB : d < .15f ? Color.Lerp(cA, cB, .45f) : cA; }); end3 = p; dir = f;
                 }
                 t.End(); Gfx.One(t.mesh, Matrix4x4.identity, art.clay); float side = slot[i] > 90 ? -1 : 1; Gfx.Mesh(side > 0 ? "gloveR" : "gloveL", end3 - dir * .06f, Quaternion.LookRotation(Vector3.back - dir * Vector3.Dot(Vector3.back, dir), dir), Vector3.one * (1.12f * Mathf.Min(1.1f, a.grow)), Color.Lerp(Gfx.Hex(gloveCol[i / 2 % 2]), Gfx.Hex("#cfc6dc"), a.limp));
             }
@@ -280,6 +327,48 @@ namespace Sap
         }
 
 #if UNITY_EDITOR
+        /// <summary>Does this shot go in against the arms as they stand now, kicked at time t? The same rules as Fly().</summary>
+        const int FINE = 320; readonly Vector3[] all8 = new Vector3[FINE * 8 * RINGS]; readonly float[] reachR = new float[RINGS]; double planMs, planMax; int plans;
+        /// <summary>All arms at 320 moments of their swing, 10 ms apart, so that thousands of shots can be tried quickly.</summary>
+        void Table() { for (int j = 0; j < RINGS; j++) { float r = Thick((j + 1) / (float)RINGS) + BALL; reachR[j] = r * r; } for (int q = 0; q < FINE; q++) for (int i = 0; i < 8; i++) if (arms[i].grow > .1f) for (int j = 0; j < RINGS; j++) all8[(q * 8 + i) * RINGS + j] = Point(arms[i], i, (j + 1) / (float)RINGS, q * LOOP / FINE); }
+        IEnumerator<int> Timed(IEnumerator<int> p) { var w = new System.Diagnostics.Stopwatch(); while (true) { w.Restart(); bool on = p.MoveNext(); double ms = w.Elapsed.TotalMilliseconds; planMs += ms; planMax = System.Math.Max(planMax, ms); if (!on) { plans++; yield break; } yield return p.Current; } }
+        bool Scores(in Shot s, float t)
+        {
+            for (float u = .6f; u < 1; u += .0125f) { var p = Path(s, u); if (Body(p) < 0) return false; if (p.z > 7.2f) { int q = Mathf.RoundToInt((t + u * s.secs * pace) / LOOP * FINE) % FINE * 8; for (int i = 0; i < 8; i++) if (arms[i].grow > .1f) for (int j = 0; j < RINGS; j++) if ((all8[(q + i) * RINGS + j] - p).sqrMagnitude < reachR[j]) return false; } }
+            var e = Path(s, 1); return Mathf.Abs(e.x) < GW - BALL * .6f && e.y < GH - BALL * .6f;
+        }
+        void Fresh(int g) { known.Clear(); balls = 3; bx = 0; preview = false; for (int k = 0; k < 8; k++) arms[k] = new Arm { k = 1 }; goals = g; kicks = Mathf.Max(3, g); for (int k = 0; k < 8; k++) arms[k].grow = k < Arms ? 1 : 0; if (again is Shot s) { /* the side it lies on is drawn inside Plan: give both */ for (int k = 0; k < (g < 10 ? 1 : 2); k++) { var t = s; if (k == 1) { t.to.x = -t.to.x; t.bend = -t.bend; } known.Add(t); } } plan = Timed(Plan()); NewKick(); blend = 1; for (int k = 0; k < 8; k++) arms[k].limp = 0; Table(); } Shot? again;
+        /// <summary>For the harness: 315 strokes, each kicked blindly at random moments against many different kicks: how often does the best of them score? From the side the corners are mirrored, as a player would do.</summary>
+        public static float half; public void Strokes(System.Action<string> log)
+        {
+            var all = new List<Shot>(); foreach (float x in new[] { 0, .8f, 1.6f, 2.4f, 3.06f, -.8f, -1.6f, -2.4f, -3.06f }) foreach (float y in new[] { .42f, 1.1f, 1.8f, 2.5f, 3.08f }) foreach (float b in new[] { -2.6f, -1.6f, -.8f, 0, .8f, 1.6f, 2.6f }) all.Add(new Shot { to = new Vector2(x, y), bend = b, secs = .85f });
+            foreach (int g in half == 0 ? new[] { 0, 2, 4, 6 } : new[] { 9, 10, 14, 28 })
+            {
+                known.Clear(); var hit = new int[all.Count]; const int N = 16, M = 5; var sw0 = System.Diagnostics.Stopwatch.StartNew(); planMs = planMax = 0; plans = 0; for (int n = 0; n < N; n++) { rng = new Rng(500 + n * 31 + g); Fresh(g); float m = bx < 0 ? -1 : 1; var when = new float[all.Count * M]; for (int i = 0; i < when.Length; i++) when[i] = rng.R(0, 20); System.Threading.Tasks.Parallel.For(0, all.Count, i => { var s = all[i]; s.to.x *= m; s.bend *= m; s.from = bx; for (int q = 0; q < M; q++) if (Scores(s, when[i * M + q])) hit[i]++; }); }
+                var order = new List<int>(); for (int i = 0; i < all.Count; i++) order.Add(i); order.Sort((a, b) => hit[b].CompareTo(hit[a])); float sum = 0; foreach (int h in hit) sum += h; string S(int i) => $"{hit[i] * 100f / (N * M):0} % to ({all[i].to.x:0.0}, {all[i].to.y:0.0}) bend {all[i].bend:0.0}"; int sure = 0; foreach (int h in hit) if (h >= N * M * .8f) sure++; log($"STROKES after {g} goals, {Arms} arms: best {S(order[0])}; {S(order[1])}; {S(order[2])}; {sure} of {all.Count} score 80 % or more; all together {sum * 100 / (N * M * all.Count):0} %");
+                /* The ten best again, now against a keeper that has just seen them. */
+                float top = 0, mean = 0; string name = ""; for (int c = 0; c < 10; c++) { var s0 = all[order[c]]; int got = 0; for (int n = 0; n < N; n++) { rng = new Rng(900 + n * 17 + g); again = s0; Fresh(g); again = null; var s = s0; float m = bx < 0 ? -1 : 1; s.to.x *= m; s.bend *= m; s.from = bx; for (int q = 0; q < M; q++) if (Scores(s, rng.R(0, 20))) got++; } float pct = got * 100f / (N * M); mean += pct / 10; if (pct > top) { top = pct; name = S(order[c]); } } log($"STROKES      ({sw0.Elapsed.TotalSeconds:0} s; a search takes {planMs / Mathf.Max(1, plans):0} ms in all, one step at most {planMax:0.0} ms) the ten best repeated: {mean:0} % on average, the best {top:0} % (was {name})");
+            }
+        }
+        static void Send(Bridge.Ev e, float x, float y) => Bridge.queue.Enqueue(new Bridge.Event { type = e, x = x, y = y });
+        /// <summary>For the harness: fingers that rest, come early or are still drawing when the clock runs out, all with the same stroke of 300 px in 0.2 s.</summary>
+        public void Fingers(System.Action<string> log)
+        {
+            string Try(float rest, float at, float wobble, bool lift = true) { autoplay = false; seedOverride = 5; Bridge.queue.Clear(); Restart(false); kicks = 5; for (int i = 0; i < 8; i++) arms[i].grow = i < 2 ? 1 : 0; float t = -1; bool down = false; string got = "no kick"; var r = new Rng(3); if (at < 0) { end = End.Miss; st = St.After; stT = .95f + at; plan = Plan(); } for (int f = 0; f < 700; f++) { float now = f / 60f, s = at < 0 ? 0 : at; if (now >= s) { if (!down) { down = true; Send(Bridge.Ev.Down, 206, 150); t = now; } float u = Mathf.Clamp01((now - t - rest) / .2f); if (u <= 0) Send(Bridge.Ev.Move, 206 + r.R(-wobble, wobble), 150 + r.R(-wobble, wobble)); else { Send(Bridge.Ev.Move, 206 + 40 * u, 150 + 297 * u); if (u >= 1 && lift) Send(Bridge.Ev.Up, 246, 447); } } int k = kicks; Sim(1 / 60f); if (st == St.Fly) { got = $"kick at height {shot.to.y:0.00}, {shot.secs:0.00} s, {(now - t - rest):0.00} s after the finger moved"; break; } if (end == End.Late) { got = "TOO LATE"; break; } } return got; }
+            foreach (float rest in new[] { 0f, .3f, .7f, 1.5f, 3f }) log($"FINGER rests {rest:0.0} s on the ball (trembling 2 px), then swipes: " + Try(rest, 1, 2)); log("FINGER swipes and stays on the glass: " + Try(0, 1, 0, false)); foreach (float e in new[] { -.25f, -.1f, -.02f }) log($"FINGER goes down {-e:0.00} s before the next ball: " + Try(0, e, 0)); foreach (float l in new[] { .15f, .05f }) log($"FINGER starts {l:0.00} s before the clock runs out: " + Try(0, Mathf.Lerp(6, 3, 0 / 18f) - l, 0));
+        }
+        /// <summary>For the harness: bent kicks into the far corner without arms at three frame rates, and how far the gloves move in the first picture of a new kick.</summary>
+        public void Rates(System.Action<string> log)
+        {
+            foreach (int fps in new[] { 30, 60, 120 }) { int bad = 0, n = 0; var r = new Rng(9); for (int i = 0; i < 1500; i++) { Fresh(12); for (int k = 0; k < 8; k++) arms[k].grow = 0; float far = bx < 0 ? 1 : -1; if (i == 0) known.Clear(); Kick(new Shot { from = bx, to = new Vector2(far * 3.06f, r.R(1, 3)), bend = -far * r.R(1.5f, 2.6f) * -1, secs = r.R(.7f, 1) }); for (int f = 0; f < 200 && st == St.Fly; f++) Fly(1f / fps); n++; if (end == End.Miss) bad++; if (i > 250) break; } log($"LINE at {fps} pictures a second: {bad} of {n} good bent kicks called a miss"); }
+            var jump = new List<float>(); for (int i = 0; i < 120; i++) { rng = new Rng(40 + i); Fresh(8); for (int q = 0; q < 60; q++) armT += pace / 60; var was = new Vector3[8]; for (int k = 0; k < 8; k++) was[k] = At(k, 1, armT, 1); plan = Plan(); NewKick(); for (int k = 0; k < Arms; k++) jump.Add((At(k, 1, armT, 1) - was[k]).magnitude); } jump.Sort(); log($"ARMS a glove moves {jump[jump.Count / 2]:0.00} m (one in ten {jump[jump.Count * 9 / 10]:0.00} m) in the picture in which a new kick begins");
+            seedOverride = 0; autoplay = false; Restart(true); string s = ""; int last = -1, kickN = 0, wasK = -1; for (float t = 0; t < 260; t += 1 / 60f) { Sim(1 / 60f); if (kicks != wasK) { kickN++; wasK = kicks; } if (Score < last) s += $" {t:0} s ({last})"; last = Score; } log($"DEMO the live preview starts again at{s}; {kickN} kicks in 260 s");
+        }
+        /// <summary>For the harness: where ball, crossbar and board are on screens of many shapes, in shares of the height from the bottom.</summary>
+        public void Shapes2(System.Action<string> log)
+        {
+            foreach (var (w, h) in new[] { (412f, 892f), (390f, 844f), (360f, 740f), (375f, 667f), (360f, 640f), (390f, 664f), (375f, 553f), (640f, 800f), (640f, 900f) }) { cam.aspect = w / h; Restart(false); LookAt(1); Rig.Step(cam, 0); float Y(float y, float z) => cam.WorldToViewportPoint(new Vector3(0, y, z)).y * h; var post = cam.WorldToViewportPoint(new Vector3(GW + .3f, 0, GZ)); log($"SHAPE {w} x {h}: the ball from {Y(0, 0):0} to {Y(2 * BALL, 0):0} px above the bottom edge, the crossbar {h - Y(GH + .2f, GZ):0} px and the board {h - Y(8.7f, 19.8f):0} px below the top, the post at {post.x * 100:0} % of the width"); } cam.ResetAspect();
+        }
         /// <summary>For the harness: how close the ball's path on the screen comes to the path the finger drew (both as a share of their own length), and how long the gaps stay open.</summary>
         public void BendCheck(System.Action<string> log)
         {

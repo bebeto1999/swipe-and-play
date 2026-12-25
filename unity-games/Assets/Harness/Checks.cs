@@ -10,7 +10,7 @@ namespace Sap
     public static class Checks
     {
         const BindingFlags ANY = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
-        public static void Go(string what, Action<string> log) { if (what is "BendCheck" or "Windows" or "Depth") { Game.I.StopAllCoroutines(); Game.I.GetType().GetMethod(what).Invoke(Game.I, new object[] { log }); return; } if (what == "ends") Ends(log); else if (what == "quality") Watching(log); else if (what == "gaps") Gaps(log); else if (what == "lost") Lost(log); }
+        public static void Go(string what, Action<string> log) { if (Game.I.GetType().GetMethod(what) != null && char.IsUpper(what[0])) { Game.I.StopAllCoroutines(); Game.I.GetType().GetMethod(what).Invoke(Game.I, new object[] { log }); return; } if (what == "ends") Ends(log); else if (what == "quality") Watching(log); else if (what == "gaps") Gaps(log); else if (what == "lost") Lost(log); }
 
         /// <summary>Which way the slide points at its end, over many races: 0 degrees is straight at the numbers in the lagoon.</summary>
         static void Ends(Action<string> log)

@@ -21,10 +21,10 @@ namespace Sap
             var knife = g.GetType().GetField("k", BindingFlags.NonPublic | BindingFlags.Instance); var how = g.GetType().GetField("how", BindingFlags.NonPublic | BindingFlags.Instance);
             foreach (var who in G("who", "demo,mash,idle").Split(','))
             {
-                var lens = new List<float>(); var scores = new List<int>(); var stages = new List<int>(); var ends = new List<string>(); int open = 0, twice = 0, wrong = 0, played = 0; var sw = System.Diagnostics.Stopwatch.StartNew();
+                var lens = new List<float>(); var scores = new List<int>(); var stages = new List<int>(); var ends = new List<string>(); var best = new Dictionary<string, List<int>>(); int open = 0, twice = 0, wrong = 0, played = 0; var sw = System.Diagnostics.Stopwatch.StartNew();
                 for (int run = 0; run < runs && sw.Elapsed.TotalSeconds < wall; run++)
                 {
-                    played++; Game.seedOverride = 11 + run * 7; bool bot = who is "demo" or "clumsy" or "slip" || who == "novice" && knife == null; Game.autoplay = bot; Game.slips = who == "slip" ? .5f : 0; Game.clumsy = who is "clumsy" or "slip" ? 1 : bot && who == "novice" ? 2 : 0; string hand = g.Hand; float h0 = .12f + .07f * (run % 8), g0 = .15f + .22f * (run / 8 % 6); int swipe = -1; Vector2 sa = default, sb = default, sc = default; var r = new Rng(991 + run * 13); UnityEngine.Random.InitState(run); Bridge.queue.Clear();
+                    var rep = g.GetType().GetField("stroke"); rep?.SetValue(null, who == "repeat" ? run : -1); played++; Game.seedOverride = 11 + run * 7; bool bot = who is "demo" or "clumsy" or "slip" or "repeat" || who == "novice" && knife == null; Game.autoplay = bot; Game.slips = who == "slip" ? .5f : 0; Game.clumsy = who is "clumsy" or "slip" ? 1 : bot && who == "novice" ? 2 : 0; string hand = g.Hand; float h0 = .12f + .07f * (run % 8), g0 = .15f + .22f * (run / 8 % 6); int swipe = -1; Vector2 sa = default, sb = default, sc = default; var r = new Rng(991 + run * 13); UnityEngine.Random.InitState(run); Bridge.queue.Clear();
                     int overs = 0, said = -1; float at = -1; Bridge.onOver = s => { overs++; said = s; }; g.Restart(false); float next = 0, t = 0, beat = who == "steady" ? .2f + .05f * (run % 13) : 0; bool down = false; Vector2 p = default;
                     for (; t < cap && (at < 0 || t < at + 6); t += DT)
                     {
@@ -53,10 +53,11 @@ namespace Sap
                         }
                         g.Sim(DT); if (overs > 0 && at < 0) at = t;
                     }
-                    if (at < 0) open++; else { lens.Add(at); if (how != null) ends.Add((string)how.GetValue(g)); scores.Add(said); if (said != g.Score) wrong++; } if (overs > 1) twice++; stages.Add(Convert.ToInt32(stage.GetValue(g)) + 1);
+                    if (at < 0) open++; else { lens.Add(at); if (how != null) ends.Add((string)how.GetValue(g)); if (who == "repeat") { string nm = (string)g.GetType().GetField("strokeName").GetValue(null); if (!best.ContainsKey(nm)) best[nm] = new List<int>(); best[nm].Add(said); } scores.Add(said); if (said != g.Score) wrong++; } if (overs > 1) twice++; stages.Add(Convert.ToInt32(stage.GetValue(g)) + 1);
                 }
                 lens.Sort(); scores.Sort(); string Q(List<float> l) => l.Count == 0 ? "-" : $"{l[0]:0} / {l[l.Count / 2]:0} / {l[l.Count - 1]:0} s"; string S(List<int> l) => l.Count == 0 ? "-" : $"{l[0]} / {l[l.Count / 2]} / {l[l.Count - 1]}";
-                log($"RUNS {G("game", "")} {who,-6} {played} runs: {lens.Count} ended, {open} still going after {cap:0} s; length {Q(lens)}; score {S(scores)}; stage mean {stages.Average():0.0}, best {stages.Max()}; over sent twice {twice}, wrong score {wrong}{(ends.Count > 0 ? "; " + string.Join(", ", ends.GroupBy(e => e).Select(e => $"{e.Key} {e.Count()}")) : "")}");
+                log($"RUNS {G("game", "")} {who,-6} {played} runs: {lens.Count} ended, {open} still going after {cap:0} s; length {Q(lens)}; score {S(scores)}; stage mean {stages.Average():0.0}, best {stages.Max()}; over sent twice {twice}, wrong score {wrong}{(ends.Count > 0 ? "; " + string.Join(", ", ends.GroupBy(e => e).Select(e => $"{e.Key} {e.Count()}")) : "")}"); foreach (var e in best.OrderByDescending(x => x.Value.Average()).Take(5)) log($"RUNS   repeated {e.Key}: {e.Value.Count} runs, score {e.Value.Average():0} on average, best {e.Value.Max()}");
+                g.GetType().GetField("stroke")?.SetValue(null, -1);
             }
             Game.clumsy = Game.slips = 0; Bridge.onOver = null;
         }

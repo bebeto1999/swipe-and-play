@@ -260,29 +260,29 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/octogoal/preview.mp4",
-          "bytes": 574248,
-          "sha256": "536bf32785fd06bca1fbaeb3a7752d93e7588ce14891c7141726354e202b1753"
+          "bytes": 582700,
+          "sha256": "ca85b137d6349cb99d3f8b45b6a3e0fbdec10909619fac09d2947bac549fd1f9"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/octogoal/preview.webm",
-          "bytes": 584837,
-          "sha256": "d44683123123b24d643e080022562159a52517f31c866c70a7c5349ac4770b52"
+          "bytes": 584857,
+          "sha256": "4f02fdaa5b78da6ba87c5a4bb7d0421a7f6d5a435c3a1f03974bb797a5719c5f"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/octogoal/preview.webp",
-        "bytes": 46146,
-        "sha256": "3acb0207f315c67fd9693d4cadd29c8e95587be06a55cb446ac429014297527c"
+        "bytes": 46078,
+        "sha256": "252f680a50352c5fc22a3ff03aea31b69ecfa3573e27df00d70df36d36b4f1bc"
       },
       "seconds": 7,
       "window": {
-        "from": 8.68,
-        "to": 15.68
+        "from": 9.4,
+        "to": 16.4
       },
-      "liveliness": 0.898,
-      "recordedAt": "2026-12-25T19:05:37.524Z",
+      "liveliness": 0.899,
+      "recordedAt": "2026-12-25T20:18:36.728Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,
@@ -296,29 +296,29 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/ropetroop/preview.mp4",
-          "bytes": 578334,
-          "sha256": "3a7fd402d6722d1d381db8388eb7ea8cb890f141e06a851d9ee20b4652b3d233"
+          "bytes": 567327,
+          "sha256": "fa92fcff4fa975a770eec60dcaa27c4c2d125c12d20b7aefb10bbe14d57472d3"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/ropetroop/preview.webm",
-          "bytes": 586305,
-          "sha256": "c839abe511e0269f8323269d92cd20e842b1aadcddf752eae43294d27a56c54e"
+          "bytes": 582145,
+          "sha256": "6575281d7c63de809cf1fd9bd05baf80b3e87b495b6215cdec520ed4415fe7c7"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/ropetroop/preview.webp",
-        "bytes": 59258,
-        "sha256": "00495e39347fa642c46efef13b808667c011ad044c7e13e93712369fe495c481"
+        "bytes": 59606,
+        "sha256": "6cb9da1f94eb4f064bd781bfbae276368fdd10ceb15c470e6b98f703be44d465"
       },
       "seconds": 7,
       "window": {
         "from": 2.6,
         "to": 9.6
       },
-      "liveliness": 0.964,
-      "recordedAt": "2026-12-25T19:06:33.899Z",
+      "liveliness": 0.952,
+      "recordedAt": "2026-12-25T20:19:34.104Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,

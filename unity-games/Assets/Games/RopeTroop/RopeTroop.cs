@@ -13,7 +13,7 @@ namespace Sap
         sealed class Pal { public int kind; public float x, wantX, y, vy, seed, born, outT = -1; public Vector3 o; public Spring sqS, ear; }
 
         public const float HAND = 1.55f, PEAK = 1.0f, FEET = .13f, JUMP = .42f, LIFT = .3f, SPACE = .92f; const float END = 90;
-        readonly List<Pal> line = new(), seats = new(); float phase, turnT, wantT, holdT, jumpT, jumpD, puff, len, stop, runT, windUp, lastErr; bool airborne, swept, fair, finale; int level, turns, clean, row, free, joined, party; float partyT;
+        readonly List<Pal> line = new(), seats = new(); float phase, turnT, wantT, holdT, jumpT, jumpD, puff, len, stop, runT, windUp, lastErr; bool airborne, swept, fun, finale; int level, turns, clean, row, free, joined, party; float partyT;
 
         protected override bool DragMode => false;
         protected override float OverDelay => 1.5f;
@@ -33,7 +33,7 @@ namespace Sap
         }
         protected override void Begin()
         {
-            line.Clear(); seats.Clear(); phase = .1f; turnT = wantT = 1.4f; holdT = puff = stop = runT = windUp = perfectT = shock = partyT = 0; fakes = 0; sway = default; airborne = finale = false; turns = clean = row = joined = 0; free = 3; party = 0; level = 0; n0 = 0; Join(); Join(); level = 2; if (preview) { for (int i = 0; i < 5; i++) Join(); turns = 14; clean = 1; row = 7; wantT = turnT = 1.05f; free = 0; } else { phase = .02f; holdT = 1.1f; } foreach (var p in line) p.x = p.wantX; len = WantLen; lift = preview ? .13f : 0; planned = false; wasT = turnT;
+            line.Clear(); seats.Clear(); phase = .1f; turnT = wantT = 1.4f; holdT = puff = stop = runT = windUp = perfectT = shock = partyT = 0; fakes = 0; restT = 0; panic = -1; botStop = -1; for (int i = 0; i < 3; i++) laneT[i] = -9; sway = default; airborne = finale = false; turns = clean = row = joined = 0; free = 3; party = 0; level = 0; n0 = 0; rows = 0; Join(); Join(); level = 2; if (preview) { for (int i = 0; i < 5; i++) Join(); turns = 14; clean = 1; row = 7; wantT = turnT = 1.05f; free = 0; } else { phase = .02f; holdT = 1.1f; } foreach (var p in line) p.x = p.wantX; len = WantLen; lift = preview ? .13f : 0; planned = false; wasT = turnT;
         }
         int n0; float lift; float WantLen => Mathf.Max(2.5f, line.Count * SPACE * .5f + 1.75f);
         void Join()
@@ -46,19 +46,22 @@ namespace Sap
         // ------------------------------------------------------------------ one frame
         protected override void Step(float dt)
         {
-            runT += dt; Lively(dt); bool tap = Bot ? BotStep(dt) : finger.down; if (finale) { if (preview && runT > 3) Begin(); foreach (var p in line) { p.y = Mathf.Abs(Mathf.Sin(Real * 6 + p.seed)) * .4f; } return; }
+            runT += dt; Lively(dt); bool tap = Bot ? BotStep(dt) : finger.down; if (Over && preview && (restT += dt) > 3) { Restart(true); return; } if (finale) { foreach (var p in line) { p.y = Mathf.Abs(Mathf.Sin(Real * 6 + p.seed)) * .4f; } return; }
             for (int i = 0; i < line.Count; i++) { var p = line[i]; p.x = Mathf.MoveTowards(p.x, p.wantX, dt * 2.6f); }
             len = Mathf.MoveTowards(len, WantLen, dt * 1.2f); lift = Mathf.MoveTowards(lift, Mathf.Lerp(0, LIFT, turns / 45f), dt * .1f);
             // ---- the jump: always the same share of a turn
-            if (tap && !Over) { if (!airborne && puff <= 0) { airborne = true; swept = false; jumpT = 0; jumpD = turnT * JUMP; Snd.Play((int)Sfx.Jump, .5f, .9f + .3f * (1.4f - turnT)); foreach (var p in line) p.sqS.v += 2.2f; } else puff = Mathf.Max(puff, turnT * .3f); }
-            if (airborne) { jumpT += dt; if (jumpT >= jumpD) { airborne = false; if (!swept && stop <= 0) puff = Mathf.Max(puff, turnT * .33f); Landed(); } } else puff = Mathf.Max(0, puff - dt);
+            /* While the rope lies on the ground a tap is only a late one: it must not spoil the next jump. In the wait before the first turn they may
+               hop for fun, as long as they are down again before the rope comes. */
+            bool idle = stop > 0 || turns == 0 && holdT > 0; if (idle && (stop > 0 || holdT < .4f)) tap = false;
+            if (tap && !Over) { if (!airborne && puff <= 0) { fun = idle; airborne = true; swept = false; jumpT = 0; jumpD = turnT * JUMP; Snd.Play((int)Sfx.Jump, .5f, .9f + .3f * (1.4f - turnT)); foreach (var p in line) p.sqS.v += 2.2f; } else { puff = Mathf.Max(puff, turnT * .3f); if (!airborne) Snd.Play((int)Sfx.Puff, .8f, 1.1f, .12f); } }
+            if (airborne) { jumpT += dt; if (jumpT >= jumpD) { airborne = false; if (!swept && !fun && stop <= 0) { puff = Mathf.Max(puff, turnT * .33f); Snd.Play((int)Sfx.Puff, .8f); } Landed(); } } else puff = Mathf.Max(0, puff - dt);
             foreach (var p in line) { p.y = airborne ? Height(jumpT) : 0; p.vy = airborne ? PEAK * 4 * (1 - 2 * jumpT / jumpD) / jumpD : 0; }
             // ---- the rope
-            if (stop > 0) { stop -= dt; if (stop <= 0) phase = .02f; return; }
+            if (stop > 0) { if (Over) return; stop -= dt; if (stop <= 0) { phase = .02f; puff = 0; } return; }
             if (holdT > 0) { holdT -= dt; if (holdT > 0) return; }
             float was = phase; turnT = Mathf.MoveTowards(turnT, wantT, dt * 2.2f); phase += dt / turnT;
             Band(was, phase); if (was < .30f && phase >= .30f) Snd.Play((int)Sfx.Whoosh, .55f, Mathf.Clamp(1.25f / turnT, .8f, 1.6f)); if (was < .5f && phase >= .5f) Sweep(); if (phase >= 1) { phase -= 1; Top(); }
-            if (runT > END && !finale && phase > .6f) { finale = true; runT = 0; Say("BRAVO!", "#ffe14a", 56, .30f); Confetti(90); Snd.Play((int)Sfx.Party, .9f); Snd.Play((int)Sfx.Cheer, .9f); EndRun(); }
+            if (runT > END && !finale && phase > .6f) { finale = true; runT = 0; Say("BRAVO!", "#ffe14a", 56); Confetti(90); Snd.Play((int)Sfx.Party, .9f); Snd.Play((int)Sfx.Cheer, .9f); EndRun(); }
         }
         void Landed() { Snd.Play((int)Sfx.Land, .6f); int[] ch = { 0, 4, 7, 12, 16, 19, 24, 7, 12 }; for (int i = 0; i < Mathf.Min(5, line.Count); i++) Snd.Play((int)Sfx.Voice, .20f, Mathf.Pow(2, (ch[i] + new[] { 0, 5, 7, 0 }[turns % 4] - 5) / 12f), 0, (i - 2) * .2f); Rig.Kick(new Vector3(0, -.25f - .05f * line.Count, 0)); foreach (var p in line) { p.sqS.v -= 6; Fx.Burst(new Vector3(p.x, .05f, -.1f), 3, Gfx.Hex("#eafff0"), 1.6f, .11f, .35f, 7, 0, 0, Vector3.up, 1.4f); } }
         /// <summary>At the top it may hold its breath for half a beat: long before anybody has to jump.</summary>
@@ -73,7 +76,7 @@ namespace Sap
                 if (down.Count == line.Count) { down.Clear(); int n = (line.Count + 1) / 2; for (int i = 0; i < n; i++) down.Add(i % 2 == 0 ? line[line.Count - 1 - i / 2] : line[i / 2]); }
                 foreach (var p in down) { line.Remove(p); p.outT = 0; seats.Add(p); Fx.Burst(new Vector3(p.x, .5f, -.4f), 10, Gfx.Hex("#ffe14a"), 5, .16f, .5f, 3, 4); } sway.v += 6; partyT = 0; Say(line.Count == 0 ? "ALL DOWN!" : down.Count == 1 ? "TRIPPED!" : down.Count + " DOWN!", "#ff8f9c", 38); Places(); Snd.Play((int)Sfx.Trip, .9f); Rig.Shake(.4f); stop = .85f; level = line.Count; if (line.Count == 0) { Snd.Play((int)Sfx.Over, .9f); EndRun(); stop = 99; } else Pace(true); return;
             }
-            bool perfect = Mathf.Abs(lastErr) < .05f; clean++; row++; if (row == 10) { party = 1; Confetti(50); Say("PARTY x2!", "#ffe14a", 44, .29f); Snd.Play((int)Sfx.Party, .8f); } int pts = line.Count * (perfect ? 2 : 1) * (party > 0 ? 2 : 1); AddScore(pts); Hud.PopHud("+" + pts, 206, Hud.H * .655f, perfect ? 40 : 30, perfect ? Gfx.Hex("#ffe14a") : Color.white, Ink, .75f, 34);
+            bool perfect = Mathf.Abs(lastErr) < .05f; clean++; row++; if (row == 10) { party = 1; Confetti(50); Say("PARTY x2!", "#ffe14a", 44); Snd.Play((int)Sfx.Party, .8f); } int pts = line.Count * (perfect ? 2 : 1) * (party > 0 ? 2 : 1); AddScore(pts); Hud.PopHud("+" + pts, 206, Hud.H * (Hud.H < 750 ? .73f : .655f), perfect ? 40 : 30, perfect ? Gfx.Hex("#ffe14a") : Color.white, Ink, .75f, 34);
             if (perfect) { perfectT = .5f; Freeze(.05f); Snd.Play((int)Sfx.Perfect, .6f, Snd.Step5(Mathf.Min(row, 12))); foreach (var p in line) Fx.Add(new Fx.P { pos = new Vector3(p.x, .04f, 0), vel = Vector3.zero, life = .35f, s0 = .25f, s1 = .8f, col = Gfx.Hex("#fff3b0"), kind = 2, add = .7f, floor = -9 }); }
             if (clean % 4 == 0 && line.Count < 9) { Join(); level = line.Count; Snd.Play((int)Sfx.Join, .8f); Say("+1 JUMPER", "#a8ffd8", 28); } Pace(false);
         }
@@ -85,10 +88,12 @@ namespace Sap
         }
 
         // ------------------------------------------------------------------ the demo player
-        bool planned; float botErr; int botTurn = -1; float early;
+        bool planned; int botStop; float panic; float botErr; int botTurn = -1; float early;
         bool BotStep(float dt)
         {
             if (botTurn != turns) { botTurn = turns; float ms = clumsy <= 0 ? 14 : clumsy < 1.5f ? 42 : 80; botErr = preview && turns == 19 ? -.115f : rng.G() * ms * .001f + (clumsy > 0 ? (wasT - turnT) * .12f * clumsy : 0); planned = false; early = clumsy > .5f && rng.Chance(.12f * clumsy) ? 1 : 0; }
+            /* Careless players also tap a moment too late, or because they cannot wait. */
+            if (clumsy > 0 && (stop > 0 || turns == 0 && holdT > 0)) { int at = turns * 2 + (stop > 0 ? 1 : 0); if (botStop != at) { botStop = at; panic = rng.Chance(.4f * clumsy) ? rng.R(.04f, .8f) : -1; } if (panic > 0 && (panic -= dt) <= 0) return true; return false; }
             if (planned || airborne || puff > 0 || stop > 0) return false; if (holdT > 0) { if (early > 0 && holdT < turnT * .15f) { planned = true; return true; } return false; }
             if (phase >= .5f) return false; float left = (.5f - phase) * turnT; if (left <= turnT * JUMP * .5f + botErr) { planned = true; return true; } return false;
         }
@@ -126,20 +131,23 @@ namespace Sap
         /// <summary>The rope as drawn: after a trip it lies on the ground, then the flamingos lift it up again.</summary>
         float Shown => stop > 0 ? .5f + .5f * Ease.S(1 - stop / .5f) : phase;
         /// <summary>In front of the row, side by side as the camera sees them: whoever is out stays in the picture.</summary>
-        Vector3 Seat(int i) { float s = (i % 4 - 1.35f) * .92f + (i / 4) * .4f, n = (i / 4) * .95f + 1.05f; return new Vector3(-len + .75f + .47f * s - .88f * n, 0, -1.45f - .88f * s - .47f * n); }
+        Vector3 Seat(int i) => Spot((i % 3 - 1.25f) * .84f + (i / 3 % 2) * .3f, (i / 3) * .8f + 1.05f);
+        Vector3 Spot(float s, float n) { return new Vector3(-len + .75f + .47f * s - .88f * n, 0, -1.45f - .88f * s - .47f * n); }
         void Lively(float dt)
         {
-            perfectT -= dt; shock = Mathf.Max(0, shock - dt); if ((blink -= dt) < -.12f) blink = Random.Range(1.2f, 3.2f); sway.Step(0, 2.5f, .3f, dt); partyT = Mathf.MoveTowards(partyT, party, dt * 2);
+            perfectT -= dt; shock = Mathf.Max(0, shock - dt); if ((blink -= dt) < -.12f) blink = Random.Range(1.2f, 3.2f); sway.Step(0, 2.5f, .3f, dt); partyT = Mathf.MoveTowards(partyT, party, dt * 2); rows = Mathf.Lerp(rows, (seats.Count + 2) / 3, Ease.K(2.5f, dt));
             foreach (var p in line) { p.sqS.Step(0, 3.6f, .28f, dt); p.ear.Step(p.vy * .09f, 2.6f, .22f, dt); } foreach (var p in seats) { p.outT += dt; p.sqS.Step(0, 3.6f, .28f, dt); p.ear.Step(0, 2.6f, .22f, dt); }
             if (party > 0 && Random.value < dt * 16) Confetti(1);
         }
         void Confetti(int n) { for (int i = 0; i < n; i++) Fx.Add(new Fx.P { pos = new Vector3(Random.Range(-len, len), Random.Range(4f, 6.5f), Random.Range(-2f, 3f)), vel = new Vector3(Random.Range(-.8f, .8f), Random.Range(-2f, .5f), 0), grav = 2.6f, drag = 1.2f, life = Random.Range(1.2f, 2.4f), s0 = .11f, s1 = .09f, rot = Random.value * 6, spin = Random.Range(-7f, 7f), col = Gfx.Hex(bunting[i % 5 == 0 ? Random.Range(0, 5) : i % 5]), kind = 6, floor = .03f }); }
-        void Say(string s, string c, float size = 34, float at = .22f) => Hud.PopHud(s, 206, Hud.H * at, size, Gfx.Hex(c), Ink, .95f, 12);
+        readonly float[] laneT = new float[3]; float restT;
+        /// <summary>Three lines for messages: a new one takes the first that is free, so two never lie on each other.</summary>
+        void Say(string s, string c, float size = 34) { int k = 0; while (k < 2 && Real < laneT[k]) k++; laneT[k] = Real + 1; Hud.PopHud(s, 206, Mathf.Max(Hud.Top + 114, Hud.H * .2f) + k * 48, size, Gfx.Hex(c), Ink, .95f, 12); }
 
         protected override void Draw()
         {
             Gfx.World(Gfx.Hex("#d5ecff").Mul(.58f), Gfx.Hex("#ffd2a8").Mul(.50f), Gfx.Hex("#fff4d8").Mul(.5f), Gfx.Hex("#5a4a9a").Mul(.24f), Gfx.Hex("#ffe6cc"), Gfx.Hex("#e4f6f8"), 40, 110); Gfx.Sun(new Vector3(.34f, -.88f, .34f), Gfx.Hex("#fff0d0"), 1.22f, .74f); Gfx.Lamp(Vector3.zero, 1, Color.black, 0); art.extra.SetFloat("_Now", Real); art.extra.SetFloat("_Len", len); var id = Quaternion.identity;
-            Rig.hfov = 36; Rig.rot = Quaternion.Euler(PITCH, YAW, 0); fit[0] = new Vector3(-len - .75f, 1.4f, .3f); fit[1] = new Vector3(len + .5f, 0, 0); fit[2] = new Vector3(-len - .3f, 2.75f, 0); fit[3] = new Vector3(len + .3f, 2.75f, 0); fit[4] = new Vector3(-len + .6f, 0, -2.1f); fit[5] = new Vector3(0, HAND * 2.1f, 0); Rig.pos = Rig.Fit(fit, 6, Rig.rot, Rig.hfov, cam.aspect, .92f, .62f, .60f);
+            Rig.hfov = 36; Rig.rot = Quaternion.Euler(PITCH, YAW, 0); fit[0] = new Vector3(-len - .75f, 1.4f, .3f); fit[1] = new Vector3(len + .5f, 0, 0); fit[2] = new Vector3(-len - .3f, 2.75f, 0); fit[3] = new Vector3(len + .3f, 2.75f, 0); fit[4] = new Vector3(-len + .6f, 0, -2.1f); fit[5] = new Vector3(0, HAND * 2.1f, 0); /* The more animals rest in front, the further the camera steps back: everybody stays in the picture. */ fit[6] = Vector3.Lerp(fit[4], Spot(seats.Count == 1 && rows <= 1 ? .1f : 1.4f, 1.05f + .8f * (Mathf.Max(1, rows) - 1)) + Vector3.up * 1.15f, rows); Rig.pos = Rig.Fit(fit, 7, Rig.rot, Rig.hfov, cam.aspect, .92f, .62f, .60f);
             Gfx.One(sky, Matrix4x4.identity, art.sky, false, false); Gfx.One(yard, Matrix4x4.identity, art.extra, false); Yard();
             // The rope: one arc and one angle, the same as in the rules.
             float sh = Shown, a = sh * 6.2832f; const int N = 110; rope.Begin(N + 1); float shiver = holdT > 0 ? Mathf.Sin(T * 40) * .03f : 0; for (int i = 0; i <= N; i++) { float x = (i / (float)N * 2 - 1) * len; var p = Rope(x, len, lift, sh); p.y += shiver * (1 - Mathf.Abs(x) / len); var f = (Rope(Mathf.Min(len, x + .04f), len, lift, sh) - Rope(Mathf.Max(-len, x - .04f), len, lift, sh)).normalized; rope.Ring(p, f, Vector3.Cross(f, Vector3.right).sqrMagnitude > .01f ? Vector3.Cross(f, Vector3.Cross(Vector3.up, f)).normalized : Vector3.up, .078f, .078f, 0, i / 5 % 2 == 0 ? Gfx.Hex("#ff4458") : Gfx.Hex("#fffaf0"), .6f, .06f); } rope.End(); Gfx.One(rope.mesh, Matrix4x4.identity, art.clay);
@@ -189,9 +197,9 @@ namespace Sap
         void Panel()
         {
             if (preview || Over) return; float y = Hud.Top + 24; Hud.Text(line.Count + (line.Count == 1 ? " JUMPER" : " JUMPERS"), 24, y, 17, Color.white, Ink, 0); float k = Mathf.Clamp01(1 - runT / END); Hud.Box(24 + 52, y + 21, 104, 11, 5.5f, Ink.A(.4f), Color.white.A(.9f)); if (k > .05f) Hud.Box(26 + 50 * k, y + 21, 100 * k, 7, 3.5f, Gfx.Hex("#ffd23a"), Color.clear);
-            if (party > 0) Hud.Text("PARTY x2", 24, y + 42, 13, Gfx.Hex("#ffe14a"), Ink, 0, 0, .06f); if (turns < 4 && stop <= 0) { float left = (.5f - phase) * turnT, need = turnT * JUMP * .5f; bool now = !airborne && phase < .5f && left < need + .17f && left > need - .13f; float cy = Hud.H * .86f; Hud.Text(now ? "TAP!" : "JUMP THE ROPE", 206, cy, now ? 44 : 24, now ? Gfx.Hex("#ffe14a") : Color.white, Ink); }
+            if (party > 0) Hud.Text("PARTY x2", 24, y + 42, 13, Gfx.Hex("#ffe14a"), Ink, 0, 0, .06f); if (turns < 4 && stop <= 0) { float left = (.5f - phase) * turnT, need = turnT * JUMP * .5f; bool now = !airborne && puff <= 0 && holdT <= 0 && phase < .5f && left < need + .17f && left > need - .13f; float cy = Hud.H * .86f; Hud.Text(now ? "TAP!" : "JUMP THE ROPE", 206, cy, now ? 44 : 24, now ? Gfx.Hex("#ffe14a") : Color.white, Ink); }
         }
-        public static float YAW = 62, PITCH = 22; readonly Vector3[] fit = new Vector3[6];
+        public static float YAW = 62, PITCH = 22; readonly Vector3[] fit = new Vector3[7]; float rows;
 #if UNITY_EDITOR
         /// <summary>For the harness: can the eye tell where the rope is? How far the middle of the rope moves on the screen in the last quarter turn before the feet, and in the last 100 ms.</summary>
         public void Depth(System.Action<string> log)
@@ -207,6 +215,29 @@ namespace Sap
         public void Windows(System.Action<string> log)
         {
             foreach (int n in new[] { 2, 4, 6, 9 }) foreach (float t in new[] { 1.4f, .75f }) { float l = Mathf.Max(2.5f, n * SPACE * .5f + 1.75f); float W(float x) { float k = Low(x, l, t > 1 ? 0 : LIFT) / PEAK; return k >= 1 ? 0 : JUMP * .5f * Mathf.Sqrt(1 - k) * t * 1000; } log($"WINDOW {n} animals, a turn of {t:0.00} s: middle {W(n % 2 == 0 ? .46f : 0):0} ms either side, ends {W((n - 1) * .5f * SPACE):0} ms"); }
+        }
+#endif
+
+#if UNITY_EDITOR
+        static void Send(Bridge.Ev e, float x, float y) => Bridge.queue.Enqueue(new Bridge.Event { type = e, x = x, y = y });
+        /// <summary>For the harness: one tap too late (or one too many in the opening wait), then perfect taps: how many trips?</summary>
+        public void Late(System.Action<string> log)
+        {
+            autoplay = false; string Try(float late, float early) { seedOverride = 5; Bridge.queue.Clear(); Restart(false); int seen = 0; string s = ""; bool first = early < 0, tapped = false; float after = -1; if (early >= 0) after = -2; for (float t = 0; t < 14 && seen < 5; t += 1 / 60f)
+                { int was = turns, c = clean; float left = (.5f - phase) * turnT; bool turning = stop <= 0 && holdT <= 0; if (early >= 0 && t >= early && t - 1 / 60f < early) Send(Bridge.Ev.Down, 200, 300); if (first && late >= 0) { if (turns == 1 && after < 0) after = t; if (after >= 0 && t >= after + late) { first = false; Send(Bridge.Ev.Down, 200, 300); } } else if (turning && phase < .5f && left <= turnT * JUMP * .5f && !tapped) { tapped = true; Send(Bridge.Ev.Down, 200, 300); } Sim(1 / 60f); if (turns != was) { seen++; tapped = false; s += clean > c ? " ok" : " DOWN"; } } return s; }
+            foreach (float d in new[] { .02f, .05f, .1f, .2f, .3f, .5f, .65f }) log($"LATE the first tap {d:0.00} s late, then perfect ones:" + Try(d, -1)); foreach (float e in new[] { .2f, .5f, .7f, .8f, .9f, 1.05f }) log($"EARLY a tap {e:0.00} s after the start, in the wait, then perfect ones:" + Try(-1, e));
+        }
+        /// <summary>For the harness: what happens after a lost run when the card stays open, whether messages overlap, and whether the demo goes on.</summary>
+        public void After(System.Action<string> log)
+        {
+            autoplay = false; seedOverride = 5; Bridge.queue.Clear(); Restart(false); int overs = 0; Bridge.onOver = _ => overs++; bool party0 = false; for (float t = 0; t < 180; t += 1 / 60f) { Sim(1 / 60f); party0 |= finale; } log($"AFTER 180 s with nobody playing: over sent {overs} time(s), celebrated: {party0}, turns {turns}"); Bridge.onOver = null;
+            seedOverride = 0; Restart(true); string s = ""; int was = -1, best = 0; for (float t = 0; t < 230; t += 1 / 60f) { Sim(1 / 60f); if (Score < was) s += $" {t:0} s ({was})"; was = Score; best = Mathf.Max(best, line.Count); } log($"DEMO the live preview starts again at{s}; it now scores {Score} with {line.Count} animals");
+        }
+        /// <summary>For the harness: where everybody sits on the screen (share of the width), for several shapes.</summary>
+        public void Seats(System.Action<string> log)
+        {
+            foreach (int left in new[] { 1, 3, 6, 8 }) { cam.aspect = 412f / 892; Restart(false); while (line.Count < left) Join(); while (line.Count > left) line.RemoveAt(0); Places(); foreach (var p in line) p.x = p.wantX; len = WantLen; seats.Clear(); for (int i = left; i < 9; i++) seats.Add(new Pal { kind = i, outT = 5, o = Seat(i - left) }); rows = (seats.Count + 2) / 3; Draw(); Rig.Step(cam, 0); string s = ""; string V(Vector3 p) { var v = cam.WorldToViewportPoint(p); return $"({v.x * 100:0},{v.y * 100:0};{v.z:0.0})"; } for (int i = 0; i < 9 - left; i++) s += " " + V(Seat(i)); log($"SEAT {left} jump, len {len:0.0}: near bird {V(new Vector3(-len - .42f, 0, .62f))}, far bird {V(new Vector3(len + .62f, 0, .2f))}, first {V(new Vector3(line[0].x, 0, 0))}, seats{s}"); }
+            foreach (var (w, h) in new[] { (412f, 892f), (412f, 700f), (375f, 553f), (640f, 800f) }) { cam.aspect = w / h; float lo = 9, hi = -9, low = 9; for (int left = 0; left < 9; left++) { Restart(false); while (line.Count < Mathf.Max(1, left)) Join(); len = WantLen; seats.Clear(); for (int i = line.Count; i < 9; i++) seats.Add(new Pal { kind = i, outT = 5 }); rows = (seats.Count + 2) / 3; Draw(); Rig.Step(cam, 0); Gfx.Begin(); for (int i = 0; i < seats.Count; i++) for (int k = -1; k <= 1; k += 2) { var v = cam.WorldToViewportPoint(Seat(i) + Rig.rot * Vector3.right * .45f * k); lo = Mathf.Min(lo, v.x); hi = Mathf.Max(hi, v.x); low = Mathf.Min(low, v.y); } } log($"SEATS on {w} x {h}: all seats lie between {lo * 100:0} % and {hi * 100:0} % of the width, the lowest {low * 100:0} % above the bottom"); } cam.ResetAspect();
         }
 #endif
     }

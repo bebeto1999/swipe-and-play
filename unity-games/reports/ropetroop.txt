@@ -1,4 +1,4 @@
-sap:check 1.0.0: C:\Dev\SwipeAndPlay\.claude\worktrees\unity-games-2db37a\apps\games\public\builds\ropetroop
+sap:check 1.0.0: C:\Dev\SwipeAndPlay-unity\Out\stage\apps\games\public\builds\ropetroop
   an HTML5 build (folder, 7 files, 1.8 MB) as /builds/ropetroop/; engine: not recognised; SDK: sap-sdk.js 1.1.0
   run on the Pixel 7 (Playwright profile, touch, mobile user agent), 412x915, sandbox="allow-scripts", the game origin's Content-Security-Policy
 
@@ -7,8 +7,8 @@ sap:check 1.0.0: C:\Dev\SwipeAndPlay\.claude\worktrees\unity-games-2db37a\apps\g
                         - console: Failed to load resource: the server responded with a status of 404 (Not Found)
   PASS  Portrait        fits 412×915 with no sideways scroll; its canvas is 412×915
   PASS  Touch           a tap in play mode reached the game's own listeners (4 calls)
-  PASS  Load time       1495 ms to the preview’s first frame (budget 3000 ms on this machine)
-                        - sap:ready after 1415 ms, first frame after 1495 ms
+  PASS  Load time       1677 ms to the preview’s first frame (budget 3000 ms on this machine)
+                        - sap:ready after 1583 ms, first frame after 1677 ms
   PASS  Size            5.6 MB in 8 files downloaded in the first run (budget 15 MB)
   PASS  Network         no request left the game origin (8 requests, all the build's own files)
   PASS  Audio           silent through loading and the preview
@@ -19,6 +19,6 @@ sap:check 1.0.0: C:\Dev\SwipeAndPlay\.claude\worktrees\unity-games-2db37a\apps\g
   PASS  Pause           held still on sap:pause and went on at sap:resume
 
 Verdict: PASS
-Measured: ready 1415 ms, first frame 1495 ms, 5.6 MB transferred, a run without input ended after 10.3 s
+Measured: ready 1583 ms, first frame 1677 ms, 5.6 MB transferred, a run without input ended after 10.3 s
 Suggested catalog entry fields: {"id":"ropetroop","source":"submitted","build":"/builds/ropetroop/"} (title, creator, moods, category and length are yours: npm run sap:package)
 Wrapping: No source: nothing is injected into the build. Wrapping is the checker plus drag-mode tagging; the SDK is added by the developer by hand (the guide: https://play.sholagames.com/sdk/guide.html). The AI integration agent for games with source is a later build.

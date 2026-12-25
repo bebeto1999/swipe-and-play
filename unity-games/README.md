@@ -43,6 +43,10 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./do.sh "shot game=ChopHop sim=60 who=demo,clumsy,hop,novice,mash,steady,idle cap=200 wall=12"   # Assets/Harness/Runs.cs
 ./do.sh "shot game=ChopHop check=gaps" "shot game=ChopHop check=quality" "shot game=SlippyDerby check=ends" "shot game=Glowcoil check=lost"
 ./do.sh "shot game=Skydip sim=60 who=demo,slip cap=200 wall=9"      # slip: the app takes the held touch away about every 2 seconds
+./do.sh "shot game=Octogoal sim=48 who=repeat cap=200 wall=45"       # 24 strokes, each repeated at every kick without watching the arms: none may win
+./do.sh "shot game=Octogoal check=Strokes" "shot game=Octogoal check=Strokes set.half=1"   # 315 blind strokes at 0 to 6 and at 9 to 28 goals
+./do.sh "shot game=Octogoal check=Fingers" "shot game=Octogoal check=Rates" "shot game=Octogoal check=Shapes2"
+./do.sh "shot game=Skydip check=Flops" "shot game=Skydip check=Ends" "shot game=RopeTroop check=Late" "shot game=RopeTroop check=After" "shot game=RopeTroop check=Seats"
 ./do.sh "shot game=Octogoal check=BendCheck" "shot game=RopeTroop check=Depth" "shot game=RopeTroop check=Windows"
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
 ```
@@ -57,7 +61,7 @@ npm run catalog
 ```
 
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
-Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 8.7, Rope Troop from 2.6.
+Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 9.4, Rope Troop from 2.6.
 
 The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
 have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
@@ -90,10 +94,14 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
 
 - **Skydip.** The spin is slower (420 degrees a second) and eases onto the line in the last 30 degrees. Swirl globes, from the third on, let the
   penguin out at another angle, so no fixed length of hold works all the way down. The first two flops cost nothing. Scores are ten times higher.
+  After a flop the penguin leaves as fast as after a clean dive, because the next globe hangs at the distance for that.
 - **Octogoal.** The arms start slower, a nearly straight swipe flies straight, the first two kicks cost no ball, ten points a goal. The keeper
-  sits in a bucket, and the score is on the board behind the goal.
+  sits in a bucket, and the score is on the board behind the goal. Its two longest arms reach the top corners, and it holds its arms where
+  the last three kicks went (and in the four corners), so one stroke repeated does not win. A way through always stays open for half a second
+  or more. A stroke counts from when the finger moves, and one that has begun may be finished after the clock runs out.
 - **Rope Troop.** The camera stands much further round (62 degrees): from the front the depth of the rope could not be read. A jump lasts 42%
-  of a turn, not half; the first three trips cost nobody; who tripped comes back before a new animal does.
+  of a turn, not half; the first three trips cost nobody; who tripped comes back before a new animal does. A tap while the
+  rope lies on the ground does nothing. The camera steps back as more animals rest in front.
 
 ## Sources and licences
 

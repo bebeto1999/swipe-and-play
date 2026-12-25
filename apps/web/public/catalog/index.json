@@ -187,7 +187,7 @@
         "quick-reflex",
         "silly"
       ],
-      "length": "short",
+      "length": "medium",
       "url": "/catalog/skydip.json",
       "build": "/builds/skydip/",
       "preview": {
@@ -216,7 +216,7 @@
         "aim",
         "silly"
       ],
-      "length": "short",
+      "length": "medium",
       "url": "/catalog/octogoal.json",
       "build": "/builds/octogoal/",
       "preview": {
@@ -247,7 +247,7 @@
         "quick-reflex",
         "silly"
       ],
-      "length": "short",
+      "length": "medium",
       "url": "/catalog/ropetroop.json",
       "build": "/builds/ropetroop/",
       "preview": {

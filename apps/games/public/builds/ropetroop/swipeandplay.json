@@ -1,7 +1,7 @@
 {
   "id": "ropetroop",
   "title": "Rope Troop",
-  "length": "short",
+  "length": "medium",
   "moods": [
     "quick-reflex",
     "silly"

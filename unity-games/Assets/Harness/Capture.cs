@@ -48,10 +48,10 @@ namespace Sap
         }
         void Recorded() { if (heard == null) return; File.WriteAllText($"{dir}/sound.json", $"{{\"game\":\"{G("game", "")}\",\"fps\":{fps},\"frames\":{saved},\"rate\":{Synth.RATE},\"events\":[{heard}]}}\n"); log($"  {sounds} sounds"); }
         int errors; void Trap(string s, string st, LogType t) { if ((t == LogType.Exception || t == LogType.Error) && ++errors > 3) Quit(); }
-        void Quit() { Application.logMessageReceived -= Trap; Bridge.onOver = null; Bridge.onLoad = null; Bridge.onSound = null; Snd.recorded = false; if (g && g.cam) g.cam.targetTexture = null; UnityEditor.EditorApplication.isPlaying = false; enabled = false; }
+        void Quit() { Game.clumsy = 0; Application.logMessageReceived -= Trap; Bridge.onOver = null; Bridge.onLoad = null; Bridge.onSound = null; Snd.recorded = false; if (g && g.cam) g.cam.targetTexture = null; UnityEditor.EditorApplication.isPlaying = false; enabled = false; }
         void LateUpdate()
         {
-            frame++; if (frame < 0) return; if (frame == 0) { if (G("hands", "") == "off") Game.autoplay = false; g.Restart(!play); return; }
+            frame++; if (frame < 0) return; if (frame == 0) { if (G("hands", "") == "off") Game.autoplay = false; Game.clumsy = float.Parse(G("clumsy", "0")); g.Restart(!play); return; }
             if (a.TryGetValue("tap", out var beat)) Tap(beat);
             int f = frame - 1; bool want = all ? f >= warm * fps : at.Contains(f);
             if (want)
