@@ -63,7 +63,7 @@ namespace Sap
             length = Mathf.Min(430 + race * 45, 640); n = (int)(length / DS) + 1; C = new Vector3[n]; F = new Vector3[n]; Rt = new Vector3[n]; U = new Vector3[n]; float slope = .185f, y0 = length * slope + 7; var p = new Vector3(0, y0, 0); float side = rng.Chance(.5f) ? 1 : -1; float bend = 0; float next = 34; float swing = 0, len = 1; float yaw = 0;
             for (int i = 0; i < n; i++)
             {
-                float s = i * DS; if (s >= next) { swing = side * rng.R(1.55f, 2.05f) * (bend == 0 ? .55f : 1); side = -side; len = rng.R(74, 96); next = s + len; if (s > length - 90) { swing = -yaw; next = 99999; len = 60; } bend = s; from = yaw; }
+                float s = i * DS; if (s >= next) { swing = side * rng.R(1.55f, 2.05f) * (bend == 0 ? .55f : 1); side = -side; len = rng.R(74, 96); next = s + len; if (s + len > length - 60) { next = 99999; len = Mathf.Clamp(length - s - 36, 40, 96); } bend = s; from = yaw; }
                 if (bend > 0) { float k = Mathf.Clamp01((s - bend) / len); float target = next > 9999 ? 0 : swing; yaw = Mathf.Lerp(from, target, Ease.S(k)); }
                 float sl = slope * (s < 22 ? .5f + s / 44 : 1) * (1 + .35f * Mathf.Sin(s * .12f)); if (s > length - 30) sl = Mathf.Lerp(sl, -.42f, Ease.S((s - length + 30) / 26)); var d = new Vector3(Mathf.Sin(yaw), -sl, Mathf.Cos(yaw)).normalized; C[i] = p; F[i] = d; p += d * DS;
             }

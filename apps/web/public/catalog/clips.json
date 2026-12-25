@@ -80,21 +80,21 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/glowcoil/preview.mp4",
-          "bytes": 482160,
-          "sha256": "619cee5670888356e1d4a72c5a4bb09bcc8d22088e7425c00be2d0e6413a2651"
+          "bytes": 570337,
+          "sha256": "389c6e79265af159e1535e478c92f18afb20dbc5b1919323a40b7e1dbe394a59"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/glowcoil/preview.webm",
-          "bytes": 545037,
-          "sha256": "32aa3d0ab79f3a4e1630e430d55e56cc76a32c643a76d57edd276d3ca8eaed7a"
+          "bytes": 576826,
+          "sha256": "f400ce9de2fcbae64c19c746dbbd20c0b8eba9c4aeeec9c79c3f77fd78f49df6"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/glowcoil/preview.webp",
-        "bytes": 35040,
-        "sha256": "dc4f4eea8eef00d820af89c608564616e2ecae4f6d06540e3118eb895da6c6f7"
+        "bytes": 35890,
+        "sha256": "6e8ec05260400ec4d5e736d2cf24b2e42495a42f33a95da99fe2c3515c933bc1"
       },
       "seconds": 7,
       "window": {
@@ -102,7 +102,7 @@
         "to": 18
       },
       "liveliness": 1,
-      "recordedAt": "2026-12-25T15:30:49.484Z",
+      "recordedAt": "2026-12-25T16:22:00.718Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,
@@ -116,29 +116,29 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/slippyderby/preview.mp4",
-          "bytes": 563121,
-          "sha256": "5f0d19973fa169ea9ed0f98663d29d1e3e21ae46b5db852343b4a9b992fa017c"
+          "bytes": 586387,
+          "sha256": "c65805df4b4f988fca1e4b3316e21a8ad88de798e88028b74f61b1317dd4da52"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/slippyderby/preview.webm",
-          "bytes": 584640,
-          "sha256": "f832b512a4d4b04fc64ba15056c07a6ff6e51a6c44c7650949abefacf1f1b369"
+          "bytes": 586647,
+          "sha256": "3df523140c1bed611922500f7109974ea3065532ae212646720637f259dfb853"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/slippyderby/preview.webp",
-        "bytes": 31156,
-        "sha256": "505b098874d2c78792d2007c418f85bc1b9322470ae58e7395717db7cf303bed"
+        "bytes": 33708,
+        "sha256": "b570407f5d4577f2b619a8ac51b176cfdb05facc0d0273539079ad8ff716dce4"
       },
       "seconds": 7,
       "window": {
-        "from": 11.12,
-        "to": 18.12
+        "from": 12.92,
+        "to": 19.92
       },
       "liveliness": 1,
-      "recordedAt": "2026-12-25T15:35:34.229Z",
+      "recordedAt": "2026-12-25T17:00:58.605Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,
@@ -152,29 +152,29 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/chophop/preview.mp4",
-          "bytes": 546252,
-          "sha256": "c42bd1525d4316db8598e1eab2e971a05d2d0e7ba74f4252a994e9f85cad54c8"
+          "bytes": 564020,
+          "sha256": "be29f274d2fa8c8b9c54fdc149e25cae29b78de6b74975e1b8e30c977da52fcd"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/chophop/preview.webm",
-          "bytes": 591701,
-          "sha256": "356345c16f949bddcb7e7b5036c13f7d6fd5ce023ed8c8d3ea93b05bef0d2de2"
+          "bytes": 582463,
+          "sha256": "97b34faeafeeaa58615fed19e29049869868b4c5583d633c1519af9b5ce2cebf"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/chophop/preview.webp",
-        "bytes": 45198,
-        "sha256": "3fc2271c19062aff2e46f1b751804217d1d271b180ed841abf7ab1e2edce464d"
+        "bytes": 43756,
+        "sha256": "7bb74e9a23012ef5f79cf5449db4576cbac921a1f70d3fe7064b3c471305bf42"
       },
       "seconds": 7,
       "window": {
         "from": 10.6,
         "to": 17.6
       },
-      "liveliness": 0.957,
-      "recordedAt": "2026-12-25T15:38:03.344Z",
+      "liveliness": 0.958,
+      "recordedAt": "2026-12-25T17:02:15.326Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,
@@ -188,14 +188,14 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/noodlepup/preview.mp4",
-          "bytes": 585607,
-          "sha256": "02e118d818ef0fea0841dd495b59fd69e26508ac39b16de02e4879f7458b2d0d"
+          "bytes": 610920,
+          "sha256": "45abd25b0a35d0b751c4e1e7ad21cca9cb02af6052a95a1915c36f0981b58097"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/noodlepup/preview.webm",
-          "bytes": 498072,
-          "sha256": "321b223cbdbcac581ff1c761dd33bed60b5d84fe50eb7e44ad3dfa3d7b5f5e72"
+          "bytes": 580949,
+          "sha256": "599a4f32010676948d7d14cb4cf59f408b205c5c151ed38ebdec1d144a054aa0"
         }
       ],
       "still": {
@@ -210,7 +210,7 @@
         "to": 10.88
       },
       "liveliness": 0.72,
-      "recordedAt": "2026-12-25T15:26:08.565Z",
+      "recordedAt": "2026-12-25T16:18:01.327Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,

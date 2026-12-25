@@ -43,6 +43,8 @@ namespace Sap
 #else
         public static Action<int> onOver;
         public static Action<int, float[], int> onLoad;
+        /// <summary>Set by the harness when a take is recorded with sound: what shell.js would be told (kind, id, volume, pitch, pan or seconds).</summary>
+        public static Action<string, int, float, float, float> onSound;
         public static void Poll() { }
         public static void Ready(bool drag) { }
         public static void Idle() { }
@@ -51,9 +53,9 @@ namespace Sap
         public static void FirstFrame() { }
         public static float SafeTop() => 64f;
         public static void SndLoad(int id, float[] d, int rate, bool loop) => onLoad?.Invoke(id, d, rate);
-        public static void SndPlay(int id, float v, float p, float pan) { }
-        public static void SndLoop(int id, float v, float p) { }
-        public static void SndFade(int id, float v, float p, float s) { }
+        public static void SndPlay(int id, float v, float p, float pan) => onSound?.Invoke("play", id, v, p, pan);
+        public static void SndLoop(int id, float v, float p) => onSound?.Invoke("loop", id, v, p, 0);
+        public static void SndFade(int id, float v, float p, float s) => onSound?.Invoke("fade", id, v, p, s);
 #endif
     }
 

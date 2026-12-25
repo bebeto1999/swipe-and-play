@@ -1,1 +1,1 @@
-{ "name": "Sap.Harness", "rootNamespace": "Sap", "references": ["Sap.Core"], "defineConstraints": ["UNITY_EDITOR"], "autoReferenced": true }
+{ "name": "Sap.Harness", "rootNamespace": "Sap", "references": ["Unity.RenderPipelines.Core.Runtime","Unity.RenderPipelines.Universal.Runtime","Sap.Core"], "defineConstraints": ["UNITY_EDITOR"], "autoReferenced": true }

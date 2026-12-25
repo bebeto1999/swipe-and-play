@@ -15,6 +15,8 @@ namespace Sap
         /// <summary>Set by the test harness: a fixed step in seconds (0: real time).</summary>
         public static float fixedDt;
         public static int seedOverride;
+        /// <summary>Set by the test harness: 0 plays as well as the demo can, 1 hesitates and taps by mistake.</summary>
+        public static float clumsy;
 
         protected bool preview;
         protected bool Bot => preview || autoplay;
@@ -66,6 +68,13 @@ namespace Sap
             Bridge.Idle();
         }
 
+#if UNITY_EDITOR
+        /// <summary>Editor only: makes every sound at once, before a recorded take begins.</summary>
+        public void SoundsNow() { StopAllCoroutines(); var s = new Synth(); DefineSounds(s); var r = s.Render(); while (r.MoveNext()) { } }
+        /// <summary>Editor only: one step of the run without a picture, so that hundreds of runs can be played in a minute.</summary>
+        public void Sim(float dt) { Pump(); Real += dt; Advance(dt); }
+#endif
+
         public void Restart(bool asPreview)
         {
             preview = asPreview;
@@ -75,9 +84,9 @@ namespace Sap
             int seed = seedOverride != 0 ? seedOverride : asPreview ? 7 : (int)(System.DateTime.Now.Ticks & 0x7fffffff);
             rng = new Rng(seed);
             Fx.Clear(); Hud.Clear(); Rig.Reset(cam);
-            Snd.muted = asPreview;
+            Snd.muted = asPreview && !Snd.recorded;
             Begin();
-            if (!asPreview) Snd.StartMusic(); else Snd.StopMusic();
+            if (!Snd.muted) Snd.StartMusic(); else Snd.StopMusic();
         }
 
         void Pump()
@@ -118,28 +127,30 @@ namespace Sap
             float dt = fixedDt > 0 ? fixedDt : Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             Real += dt;
             if (fixedDt <= 0) Quality.Watch(Time.unscaledDeltaTime);
-            if (Started)
-            {
-                if (Bot) finger = default;
-                if (finger.held) finger.heldTime += dt;
-                float sdt = dt;
-                if (freeze > 0) { freeze -= dt; sdt = 0; }
-                sdt *= speed;
-                speed = Mathf.MoveTowards(speed, 1f, speedBack * dt);
-                T += sdt;
-                Step(sdt);
-                Rig.Step(cam, dt);
-                Fx.Step(sdt);
-                Hud.Step(dt);
-                Snd.Step(dt);
-                if (Over && !overSent && !preview && (overAt -= dt) <= 0) { overSent = true; Bridge.Over(Score); }
-            }
+            if (Started) Advance(dt);
             Gfx.Begin();
             Draw();
             Fx.Draw(cam);
             Hud.Draw(cam);
             Gfx.Flush();
             if (Started && !firstFrame) { firstFrame = true; Bridge.FirstFrame(); }
+        }
+
+        void Advance(float dt)
+        {
+            if (Bot) finger = default;
+            if (finger.held) finger.heldTime += dt;
+            float sdt = dt;
+            if (freeze > 0) { freeze -= dt; sdt = 0; }
+            sdt *= speed;
+            speed = Mathf.MoveTowards(speed, 1f, speedBack * dt);
+            T += sdt;
+            Step(sdt);
+            Rig.Step(cam, dt);
+            Fx.Step(sdt);
+            Hud.Step(dt);
+            Snd.Step(dt);
+            if (Over && !overSent && !preview && (overAt -= dt) <= 0) { overSent = true; Bridge.Over(Score); }
         }
 
         void DesktopFinger()

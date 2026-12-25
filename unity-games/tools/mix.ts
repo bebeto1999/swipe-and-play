@@ -1,0 +1,130 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// `npx --no-install vite-node unity-games/tools/mix.ts -- <folder of a take recorded with sound=1>`
+// The take's sound, as a player hears it: sound.json lists what the game told the page (play, loop, fade) on the frames' own
+// clock, s<id>.f32 are the samples it made. This does with them what `Shell/shell.js` does with WebAudio (one gain per sound, equal-power
+// pan, the same voice limit, the same compressor and the game's own volume) and writes <folder>/take.wav: 48 kHz, stereo, float.
+const RATE = 48000;
+const VOICES = 22;
+interface Heard { t: number; kind: 'play' | 'loop' | 'fade'; id: number; vol: number; pitch: number; pan?: number; secs?: number }
+interface Take { game: string; fps: number; frames: number; rate: number; events: Heard[] }
+
+/** A buffer read between its samples, as the browser does for another speed or rate. */
+function sampleAt(data: Float32Array, at: number, loop: boolean): number {
+  const i = Math.floor(at), a = data[i] ?? 0, b = data[i + 1] ?? (loop ? (data[0] ?? 0) : 0);
+  return a + (b - a) * (at - i);
+}
+
+/** The value of an AudioParam that ramps up once and is then sent towards new targets. */
+interface Glide { now: number; to: number; tau: number; ramp: number }
+
+function mix(folder: string, take: Take): [Float32Array, Float32Array] {
+  const length = Math.round((take.frames / take.fps) * RATE), left = new Float32Array(length), right = new Float32Array(length);
+  const made = new Map<number, Float32Array>();
+  const sound = (id: number) => {
+    let data = made.get(id);
+    if (!data) { const raw = readFileSync(join(folder, `s${id}.f32`)); data = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)); made.set(id, data); }
+    return data;
+  };
+  let playing: number[] = [], skipped = 0;
+  const speed = take.rate / RATE;
+  for (const e of take.events.filter((x) => x.kind === 'play')) {
+    playing = playing.filter((end) => end > e.t);
+    if (playing.length > VOICES) { skipped++; continue; }
+    const data = sound(e.id), step = speed * e.pitch, from = Math.round(e.t * RATE), n = Math.ceil((data.length - 1) / step);
+    playing.push(e.t + data.length / take.rate / e.pitch);
+    const x = (Math.max(-1, Math.min(1, e.pan ?? 0)) + 1) * Math.PI / 4, l = e.pan ? Math.cos(x) : 1, r = e.pan ? Math.sin(x) : 1;
+    for (let i = 0; i < n && from + i < length; i++) { const v = sampleAt(data, i * step, false) * e.vol; left[from + i]! += v * l; right[from + i]! += v * r; }
+  }
+  // Loops: a loop told to start again starts from its beginning; a fade for a loop that never started changes nothing.
+  for (const id of new Set(take.events.filter((x) => x.kind === 'loop').map((x) => x.id))) {
+    const told = take.events.filter((x) => x.id === id && x.kind !== 'play'), data = sound(id);
+    let next = 0, at = -1;
+    const vol: Glide = { now: 0, to: 0, tau: 0, ramp: 0 }, pitch: Glide = { now: 1, to: 1, tau: 0, ramp: 0 };
+    for (let i = 0; i < length; i++) {
+      for (let e = told[next]; e && e.t * RATE <= i; e = told[++next]) {
+        if (e.kind === 'loop') { at = 0; Object.assign(vol, { now: 0, to: e.vol, tau: 0, ramp: e.vol / (.25 * RATE) }); Object.assign(pitch, { now: e.pitch, to: e.pitch }); }
+        else if (at >= 0) { const tau = Math.max(.01, (e.secs ?? 0) / 3) * RATE; Object.assign(vol, { to: e.vol, tau, ramp: 0 }); Object.assign(pitch, { to: e.pitch, tau }); }
+      }
+      if (at < 0) continue;
+      if (vol.ramp) { vol.now = Math.min(vol.to, vol.now + vol.ramp); if (vol.now >= vol.to) vol.ramp = 0; } else if (vol.tau) vol.now += (vol.to - vol.now) / vol.tau;
+      if (pitch.tau) pitch.now += (pitch.to - pitch.now) / pitch.tau;
+      const v = sampleAt(data, at, true) * vol.now; left[i]! += v; right[i]! += v;
+      at += speed * pitch.now; if (at >= data.length) at -= data.length;
+    }
+  }
+  if (skipped) console.log(`${skipped} sounds over the page's voice limit left out, as there`);
+  return [left, right];
+}
+
+/**
+ * The browser's DynamicsCompressorNode (Chromium's kernel, the one Safari's came from too) with the page's settings: a soft knee
+ * of 30 dB, a release that quickens with the reduction, and its make-up gain. Its 6 ms look-ahead is taken out again, so a hit stays on its frame.
+ */
+function compress(channels: [Float32Array, Float32Array], o: { threshold: number; ratio: number; attack: number; release: number }): void {
+  const KNEE = 30, AHEAD = Math.round(.006 * RATE), DIVISION = 32, SPACING = 5;
+  const db = (x: number) => 20 * Math.log10(x), lin = (x: number) => 10 ** (x / 20);
+  const threshold = lin(o.threshold), kneeEnd = lin(o.threshold + KNEE), slope = 1 / o.ratio;
+  const kneeCurve = (x: number, k: number) => (x < threshold ? x : threshold + (1 - Math.exp(-k * (x - threshold))) / k);
+  const slopeAt = (x: number, k: number) => { if (x < threshold) return 1; const x2 = x * 1.001; return (db(kneeCurve(x2, k)) - db(kneeCurve(x, k))) / (db(x2) - db(x)); };
+  let low = .1, high = 10000, k = 5;
+  for (let i = 0; i < 15; i++) { if (slopeAt(kneeEnd, k) < slope) high = k; else low = k; k = Math.sqrt(low * high); }
+  const kneeOut = db(kneeCurve(kneeEnd, k)), saturate = (x: number) => (x < kneeEnd ? kneeCurve(x, k) : lin(kneeOut + slope * (db(x) - db(kneeEnd))));
+  const makeUp = (1 / saturate(1)) ** .6;
+  const attackFrames = Math.max(.001, o.attack) * RATE, releaseFrames = o.release * RATE, saturateRelease = .0025 * RATE;
+  // The release's speed: a quartic through these four points, 0 to 12 dB of reduction (the node's own release zones).
+  const [y1, y2, y3, y4] = [.09, .16, .42, .98].map((z) => releaseFrames * z) as [number, number, number, number];
+  const kA = .9999999999999998 * y1 + 1.8432219684323923e-16 * y2 - 1.9373394351676423e-16 * y3 + 8.824516011816245e-18 * y4;
+  const kB = -1.5788320352845888 * y1 + 2.3305837032074286 * y2 - .9141194204840429 * y3 + .1623677525612032 * y4;
+  const kC = .5334142869106424 * y1 - 1.272736789213631 * y2 + .9258856042207512 * y3 - .18656310191776226 * y4;
+  const kD = .08783463138207234 * y1 - .1694162967925622 * y2 + .08588057951595272 * y3 - .00429891410546283 * y4;
+  const kE = -.042416883008123074 * y1 + .1115693827987602 * y2 - .09764676325265872 * y3 + .028494263462021576 * y4;
+  const n = channels[0].length, [l, r] = channels, outL = new Float32Array(n), outR = new Float32Array(n);
+  let detector = 0, gain = 1, maxAttack = -1;
+  for (let start = 0; start < n + AHEAD; start += DIVISION) {
+    if (Number.isNaN(detector) || !Number.isFinite(detector)) detector = 1;
+    const wanted = Math.asin(Math.max(0, Math.min(1, detector))) / (Math.PI / 2);
+    const releasing = wanted > gain;
+    let rate: number, diff = wanted === 0 ? (releasing ? -1 : 1) : db(gain / wanted);
+    if (releasing) {
+      maxAttack = -1; if (!Number.isFinite(diff)) diff = -1;
+      const x = .25 * (Math.max(-12, Math.min(0, diff)) + 12);
+      rate = lin(SPACING / (kA + kB * x + kC * x ** 2 + kD * x ** 3 + kE * x ** 4));
+    } else {
+      if (!Number.isFinite(diff)) diff = 1;
+      if (maxAttack === -1 || maxAttack < diff) maxAttack = diff;
+      rate = 1 - (.25 / Math.max(.5, maxAttack)) ** (1 / attackFrames);
+    }
+    for (let i = start; i < start + DIVISION && i < n + AHEAD; i++) {
+      const loud = i < n ? Math.max(Math.abs(l[i]!), Math.abs(r[i]!)) : 0, cut = loud < .0001 ? 1 : saturate(loud) / loud;
+      const back = Math.max(0, -db(cut)), quick = back < 2 ? (lin(2) ** (1 / saturateRelease)) - 1 : (lin(back) ** (1 / saturateRelease)) - 1;
+      detector += (cut - detector) * (cut > detector ? quick : 1); detector = Math.min(1, detector);
+      if (rate < 1) gain += (wanted - gain) * rate; else gain = Math.min(1, gain * rate);
+      const to = i - AHEAD; if (to >= 0) { const g = Math.sin(gain * Math.PI / 2) * makeUp; outL[to] = l[to]! * g; outR[to] = r[to]! * g; }
+    }
+  }
+  l.set(outL); r.set(outR);
+}
+
+function wav(l: Float32Array, r: Float32Array): Buffer {
+  const head = Buffer.alloc(44), body = new Float32Array(l.length * 2);
+  for (let i = 0; i < l.length; i++) { body[i * 2] = l[i]!; body[i * 2 + 1] = r[i]!; }
+  head.write('RIFF', 0); head.writeUInt32LE(36 + body.byteLength, 4); head.write('WAVEfmt ', 8); head.writeUInt32LE(16, 16); head.writeUInt16LE(3, 20); head.writeUInt16LE(2, 22);
+  head.writeUInt32LE(RATE, 24); head.writeUInt32LE(RATE * 8, 28); head.writeUInt16LE(8, 32); head.writeUInt16LE(32, 34); head.write('data', 36); head.writeUInt32LE(body.byteLength, 40);
+  return Buffer.concat([head, Buffer.from(body.buffer)]);
+}
+
+const [given] = process.argv.slice(2).filter((a) => a !== '--');
+if (!given) throw new Error('usage: mix.ts <folder of a take recorded with sound=1>');
+const folder = resolve(given), take = JSON.parse(readFileSync(join(folder, 'sound.json'), 'utf8')) as Take;
+const shell = JSON.parse(readFileSync(join(fileURLToPath(new URL('../Shell/', import.meta.url)), `${take.game}.json`), 'utf8')) as { volume?: number };
+const channels = mix(folder, take);
+if (process.env.DRY) writeFileSync(join(folder, 'dry.wav'), wav(...channels));
+compress(channels, { threshold: -10, ratio: 5, attack: .003, release: .18 });
+const volume = shell.volume ?? 1;
+for (const c of channels) for (let i = 0; i < c.length; i++) c[i]! *= volume;
+writeFileSync(join(folder, 'take.wav'), wav(...channels));
+const peak = channels.reduce((m, c) => c.reduce((a, v) => Math.max(a, Math.abs(v)), m), 0);
+console.log(`${take.game}: ${take.events.filter((e) => e.kind === 'play').length} sounds over ${(take.frames / take.fps).toFixed(2)} s, peak ${peak.toFixed(2)} -> take.wav`);
