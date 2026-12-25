@@ -14,8 +14,8 @@ import { PostMedia, tileTone } from './PostMedia';
 /**
  * Home B (2026-12-10, the owner's pick "B with Teasers"; `docs/home-b-and-teasers.md` "Part 1: Home B"; the board
  * `docs/design/home-b-teasers/HomeB.dc.html` guides the layout only): the header's two round buttons (Search and This week's
- * crowns), the game of the day, Crowns up for grabs (2026-12-25, the owner: big cards like the game of the day's, side by side,
- * a red Beat it on each; the whole list as rows behind See all and the header's crown), Trending this week (a shelf, and its
+ * crowns), Crowns up for grabs (2026-12-25, the owner: first, as big cards like the game of the day's, side by side, a red
+ * Beat it on each; the whole list as rows behind See all and the header's crown), the game of the day, Trending this week (a shelf, and its
  * See all screen). A game opens in the full-screen Feed (`onPlay`), as a post's does.
  */
 export const SHELF_COPY = {

@@ -754,6 +754,8 @@ const FR_APP: Words = {
 
   // What's new.
   'What’s new': 'Nouveautés',
+  'Scores to beat come first': 'Les scores à battre en premier',
+  'Crowns up for grabs now opens Home, above the Game of the day.': '« Couronnes à prendre » ouvre maintenant l’accueil, au-dessus du Jeu du jour.',
   'Scores to beat, up front': 'Des scores à battre, bien en vue',
   'Crowns up for grabs moved up Home, with big cards. Swipe sideways to see each game and the score to beat.':
     '« Couronnes à prendre » est plus haut sur l’accueil, avec de grandes cartes. Glisse sur le côté pour voir chaque jeu et le score à battre.',

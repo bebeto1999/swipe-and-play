@@ -40,7 +40,7 @@ import { crownCards, localShelves, shelfGameIds, shelvesFrom, visibleShelves, ty
  * - the circles (Instagram's stories): followed creators with a game newer than 7 days, a coral-to-cyan ring until opened on
  *   this device; a tap opens their newest game in the Feed. Nobody followed, or nothing new: Rising creators in their place;
  * - Home B's shelves (`HomeShelves.tsx`, `shelves.ts`, the server's `home_shelves`; without it the device's own from the
- *   catalog): the game of the day, Crowns up for grabs (big cards side by side; every one behind the crown), Trending this
+ *   catalog): Crowns up for grabs (big cards side by side; every one behind the crown), the game of the day, Trending this
  *   week (and its See all), then the Player of the week (when somebody holds a crown this week);
  * - the posts, one per game, endless (`HomePost.tsx`), in the Home order: the server's (`home_feed`, a page of ten at a time
  *   as the end comes near), the catalog games it never named after its last page; without the server the device's own
@@ -429,8 +429,8 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
             ))}
           </section>
         ) : null}
-        {shelves?.day ? <DayCard day={shelves.day} onPlay={onPlay} /> : null}
         {shelves ? <CrownsShelf cards={crownCards(shelves)} total={shelves.crowns.length} startAt={restored?.crownsLeft} onMove={(left) => (crownsAt.current = left)} onPlay={onPlay} onSeeAll={(button) => over.open('crowns', button)} /> : null}
+        {shelves?.day ? <DayCard day={shelves.day} onPlay={onPlay} /> : null}
         {shelves ? <TrendingShelf trending={shelves.trending} onPlay={onPlay} onSeeAll={(button) => over.open('trending', button)} /> : null}
         {weekPlayer ? <WeekPlayerCard player={weekPlayer} actions={actions} /> : null}
         <div className="home__posts" data-testid="home-posts">

@@ -29,7 +29,7 @@ export interface SeenMedia {
 
 /**
  * The media that may play: at least `ACTIVE_RATIO` on screen and the most in view. When several are wholly on screen (a crown's
- * card under the game of the day, on a tall window), the last one to come in: the card just swiped to, not the one above it.
+ * card over the game of the day, on a tall window), the last one to come in: the card just swiped to, not the other one.
  */
 export function frontMedia(seen: Iterable<SeenMedia>): string | null {
   let best: SeenMedia | null = null;

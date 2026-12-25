@@ -13,7 +13,7 @@ import { welcomed } from './helpers/welcome';
 // every 4th a game in its trial, the rest the house's; Rising creators and a Player of the week. Hermetic (no Supabase).
 // Nothing runs on Home: a post is a picture or a title tile; a tap opens the full-screen Feed at its game.
 // Home B (2026-12-10): the search bar went: Search and a crown are round buttons in the wordmark row; under the circles the
-// seed's shelves (the game of the day with Kofi's best, Crowns up for grabs as big cards side by side (five crowns,
+// seed's shelves, the crowns first (the game of the day with Kofi's best, Crowns up for grabs as big cards side by side (five crowns,
 // without the game of the day's), Trending this week with its See all), then the Player of the week, then the posts under their headings.
 
 const READY_BUDGET_MS = 10_000;
@@ -201,7 +201,7 @@ test('Home B: the game of the day (its best, Play opens the Feed at it), Trendin
   await expect(home(page)).toBeVisible();
 });
 
-test('Home B: Crowns up for grabs (big cards under the game of the day, Beat it opens the Feed); the crown opens This week’s crowns, every one; the phone’s back closes it', async ({ page }) => {
+test('Home B: Crowns up for grabs (big cards over the game of the day, Beat it opens the Feed); the crown opens This week’s crowns, every one; the phone’s back closes it', async ({ page }) => {
   await page.goto(HOME);
   const shelf = page.getByTestId('crowns-shelf');
   await shelf.scrollIntoViewIfNeeded();
@@ -214,7 +214,7 @@ test('Home B: Crowns up for grabs (big cards under the game of the day, Beat it 
   expect([4, 5]).toContain(games.length);
   await expect(shelf.getByTestId('crown-line').first()).toHaveText(/^Best \d[\d,]* · .*@[a-z_]+/);
   const [above, box0, below] = await Promise.all([page.getByTestId('day-card').boundingBox(), shelf.boundingBox(), page.getByTestId('trending-shelf').boundingBox()]);
-  expect(above && box0 && below && above.y < box0.y && box0.y < below.y, 'between the game of the day and Trending').toBe(true);
+  expect(above && box0 && below && box0.y < above.y && above.y < below.y, 'over the game of the day, then Trending').toBe(true);
   for (const button of await shelf.getByTestId('crown-beat').all()) {
     const box = await button.boundingBox();
     expect(box && box.height >= 44, 'a 44px target').toBe(true);

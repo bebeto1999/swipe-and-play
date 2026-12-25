@@ -502,8 +502,8 @@ describe('Home B (2026-12-10): the shelves', () => {
     act(() => within(cards[2]!).getByRole('button', { name: SHELF_COPY.beatGame('House 8') }).click());
     expect(onPlay).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'h8' }));
 
-    // The order: the game of the day, the crowns, Trending, the Player of the week, then the posts.
-    const order = ['day-card', 'crowns-shelf', 'trending-shelf', 'week-card', 'home-posts'].map((id) => screen.getByTestId(id));
+    // The order: the crowns, the game of the day, Trending, the Player of the week, then the posts.
+    const order = ['crowns-shelf', 'day-card', 'trending-shelf', 'week-card', 'home-posts'].map((id) => screen.getByTestId(id));
     for (let i = 1; i < order.length; i += 1) expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

@@ -123,7 +123,7 @@ export function visibleShelves(view: ShelvesView, hidden: (entry: CatalogEntry) 
 }
 
 /**
- * The crowns shown as big cards: at most `CROWNS_SHELF`, without the game of the day (its own big card is right above, the
+ * The crowns shown as big cards: at most `CROWNS_SHELF`, without the game of the day (its own big card is right below, the
  * same clip twice in a row would look like a mistake) unless it is the only one. The full list keeps it.
  */
 export function crownCards(view: Pick<ShelvesView, 'day' | 'crowns'>): ShelfCrown[] {

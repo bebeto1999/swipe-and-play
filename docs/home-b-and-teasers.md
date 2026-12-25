@@ -34,8 +34,8 @@ moments). From the top, it becomes:
    never for a teen or unknown-band creator's game, the same rule as `game_counts`), ranked by plays in the last 7 days,
    with "#1" to "#3" on the first three. "See all" opens the same list as a screen.
 5. **Crowns up for grabs:** a game that shows a best, "Best 66 · @yacinee" and a "Beat it" button that opens the game in the
-   Feed. Ranked by plays this week, never the caller's own crowns. Since 2026-12-25 (the owner) it sits right under the game
-   of the day and looks like it: up to 10 big cards side by side, each with the game's preview (only the card in front plays),
+   Feed. Ranked by plays this week, never the caller's own crowns. Since 2026-12-25 (the owner) it comes first, right over
+   the game of the day, and looks like it: up to 10 big cards side by side, each with the game's preview (only the card in front plays),
    its title, the best and a wide red Beat it; the next card's edge shows. The full screen keeps the rows.
 6. **Player of the week:** the existing card (`WeekPlayerCard`), moved up here, only when someone holds a crown this week.
 7. **The posts** as today, under a heading: "From people you follow" while the posts are followed creators' (reason

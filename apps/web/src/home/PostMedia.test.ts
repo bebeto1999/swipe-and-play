@@ -10,7 +10,7 @@ describe('the one preview that may play', () => {
     expect(frontMedia([seen('a', 0.7, 9), seen('b', 0.9, 1)])).toBe('b');
   });
 
-  it('several wholly on screen: the last one to come in, so a crown just swiped to plays, not the game of the day above it', () => {
+  it('several wholly on screen: the last one to come in, so a crown just swiped to plays, not the game of the day beside it', () => {
     expect(frontMedia([seen('day', 1, 1), seen('crown:a', 0, 1), seen('crown:b', 1, 4)])).toBe('crown:b');
     // Half a pixel short of whole is whole.
     expect(frontMedia([seen('day', 1, 1), seen('crown:b', 0.98, 4)])).toBe('crown:b');
