@@ -1,0 +1,1 @@
+{ "name": "Sap.Editor", "rootNamespace": "Sap", "references": ["Sap.Harness","Sap.Core","Sap.Glowcoil","Sap.SlippyDerby","Sap.ChopHop","Sap.NoodlePup","Unity.RenderPipelines.Core.Runtime","Unity.RenderPipelines.Universal.Runtime","Unity.RenderPipelines.Core.Editor","Unity.RenderPipelines.Universal.Editor"], "includePlatforms": ["Editor"], "autoReferenced": true }

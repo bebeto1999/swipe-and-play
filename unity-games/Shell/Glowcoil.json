@@ -1,0 +1,1 @@
+{ "background": "#0e1440", "volume": 0.85, "accent": "#7dffb0", "manifest": { "id": "glowcoil", "title": "Glowcoil", "length": "medium", "moods": ["chill", "quick-reflex"], "category": "timing", "palette": ["#0E1440", "#3A2A86", "#7DFFB0", "#FF7AC8", "#FFD95A", "#FFFFFF"], "needsVerticalInput": true, "engine": "Unity 6000.7.1f1", "sdk": "1.1.0" } }

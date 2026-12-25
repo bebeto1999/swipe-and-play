@@ -1,0 +1,26 @@
+{
+  "id": "chophop",
+  "source": "submitted",
+  "title": "Chop Hop",
+  "description": "Tap to flip the knife, slice everything on the counter and land on a big number.",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "short",
+  "build": "/builds/chophop/",
+  "preview": {
+    "poster": "/catalog/assets/chophop/poster.svg",
+    "clip": "/catalog/assets/chophop/preview.webm",
+    "clips": [
+      "/catalog/assets/chophop/preview.mp4",
+      "/catalog/assets/chophop/preview.webm"
+    ],
+    "still": "/catalog/assets/chophop/preview.webp",
+    "seconds": 7
+  },
+  "added": "2026-12-25",
+  "song": "funky"
+}

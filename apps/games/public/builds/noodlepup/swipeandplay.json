@@ -1,0 +1,22 @@
+{
+  "id": "noodlepup",
+  "title": "Noodle Pup",
+  "length": "medium",
+  "moods": [
+    "brainy",
+    "chill",
+    "silly"
+  ],
+  "category": "physics",
+  "palette": [
+    "#FFC36B",
+    "#FF9E7A",
+    "#B5652F",
+    "#5CC8B8",
+    "#FF5D73",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": true,
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
+}

@@ -5,7 +5,7 @@ import type { CatalogEntry } from './catalog';
 /**
  * Remix, rethought (the owner, 2026-12-16; the canvas "Remix, rethought"): a player puts THEMSELVES in a game they played
  * (their face, their voice, their words), the TikTok and Instagram way. Every game made in the studio may be remixed, with
- * no switch: a published Studio game (`/u/<id>/`) and the house games built with it (`/builds/<id>/`, all but the two
+ * no switch: a published Studio game (`/u/<id>/`) and the house games built with it (`/builds/<id>/`, all but the ones
  * listed in `NOT_REMIXABLE`). The Remix button (the rail's fifth, in red) and "Remix this game" on the end card open the
  * studio's remix screen (`/studio/#/remix/<id>`); a guest is asked to sign in first (accounts publish).
  *
@@ -18,8 +18,8 @@ import type { CatalogEntry } from './catalog';
 /** The remix's own colour (the canvas's): the rail's fifth button and the end card's Remix this game. */
 export const REMIX_RED = '#FF6A4D';
 
-/** The two house builds that were not made in the studio (no project in their game.js; `remix.test.ts` keeps this true). */
-export const NOT_REMIXABLE = ['meldrop', 'pop-parade'] as const;
+/** The house builds that were not made in the studio (no project in their game.js; `remix.test.ts` keeps this true): two by hand, four in Unity. */
+export const NOT_REMIXABLE = ['meldrop', 'pop-parade', 'glowcoil', 'slippyderby', 'chophop', 'noodlepup'] as const;
 
 const REMIXABLE_BUILD = /^\/(?:builds|u)\/([A-Za-z0-9_.-]{1,64})\/$/;
 

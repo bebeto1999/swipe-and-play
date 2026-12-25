@@ -10,6 +10,8 @@ import { CatalogFormError, POSTER_FILE, buildCatalog, buildExternal, checkCatalo
 import { MMINER_DEFINITIONS } from './mminer';
 
 const fixture = (): ExternalDefinition => structuredClone(EXTERNAL_DEFINITIONS[0]!);
+/** The four Unity games (2026-12-25, `unity-games/`). */
+const UNITY = ['glowcoil', 'slippyderby', 'chophop', 'noodlepup'];
 /** Pop Parade's line under the title (2026-12-09). */
 const POP_LINE = 'Pop the balloons as they float up, before three of them get away.';
 const bytes = (content: string | Uint8Array) => (typeof content === 'string' ? Buffer.from(content) : Buffer.from(content));
@@ -18,14 +20,14 @@ describe('buildCatalog (2026-12-07: the outside builds only)', () => {
   const built = buildCatalog(CATALOG_DEFINITIONS);
 
   it('lists the outside builds in hand order, every one a build, with unique ids and titles', () => {
-    expect(EXTERNAL_DEFINITIONS.map((d) => [d.id, d.source])).toEqual([['pop-parade', 'submitted'], ['meldrop', 'submitted']]);
+    expect(EXTERNAL_DEFINITIONS.map((d) => [d.id, d.source])).toEqual(['pop-parade', 'meldrop', ...UNITY].map((id) => [id, 'submitted']));
     expect(CATALOG_DEFINITIONS.every(isExternalDefinition)).toBe(true);
     expect(built.index.games.map((g) => g.id)).toEqual(CATALOG_DEFINITIONS.map((d) => d.id));
     // The merge (2026-12-08): after the two outside builds, the mMiner engine's 79 example games (the owner: the feed's
     // house games are the engine's examples), each packaged with the shared runtime.
     expect(MMINER_DEFINITIONS).toHaveLength(79);
     expect(MMINER_DEFINITIONS.every((d) => d.source === 'submitted' && d.build === `/builds/${d.id}/`)).toBe(true);
-    expect(built.external.map((g) => g.id)).toEqual(['pop-parade', 'meldrop', ...MMINER_DEFINITIONS.map((d) => d.id)]);
+    expect(built.external.map((g) => g.id)).toEqual(['pop-parade', 'meldrop', ...UNITY, ...MMINER_DEFINITIONS.map((d) => d.id)]);
     expect(built.entries.map((g) => g.id)).toEqual(CATALOG_DEFINITIONS.map((d) => d.id));
     expect(new Set(built.entries.map((g) => g.title)).size).toBe(built.entries.length);
     // v1.1 step 3: every first-party game is the house account's (the team), never an invented person.
@@ -124,7 +126,8 @@ describe('the external kind: third-party builds (step 21)', () => {
     // Only the games whose build declares vertical input (drag mode, the checker's handle mode) carry it: Meldrop and 42 mMiner
     // games (seven until 2026-12-22, when every game played with drags got it: the feed holds still while they play).
     const handled = built.index.games.filter((game) => 'handleMode' in game).map((game) => game.id);
-    expect(handled).toEqual(['fruitdrop', 'helixfall', 'armymerge', 'arrowhero', 'badminton', 'blockburst', 'blockdrop', 'brickblitz', 'cardclash', 'cleanshine', 'cliffdash', 'crownswap', 'doubleup', 'grainsort', 'gridiron', 'heartmaze', 'holemuncher', 'hoopflick', 'hoproad', 'kartclash', 'lastsquad', 'mergecafe', 'mergekeep', 'minigolf', 'nightswarm', 'paintgrab', 'patience', 'pinpull', 'pizzarush', 'poolbreak', 'popdefence', 'railrush', 'shelfsort', 'skysweep', 'snakearena', 'sunnyfarm', 'tankbrawl', 'trafficrush', 'tunnelglide', 'wheelrush', 'wordwheel', 'yolkbattle']);
+    // 2026-12-25: and the Unity games but Chop Hop, which is played with taps.
+    expect(handled).toEqual([...UNITY.filter((id) => id !== 'chophop'), 'fruitdrop', 'helixfall', 'armymerge', 'arrowhero', 'badminton', 'blockburst', 'blockdrop', 'brickblitz', 'cardclash', 'cleanshine', 'cliffdash', 'crownswap', 'doubleup', 'grainsort', 'gridiron', 'heartmaze', 'holemuncher', 'hoopflick', 'hoproad', 'kartclash', 'lastsquad', 'mergecafe', 'mergekeep', 'minigolf', 'nightswarm', 'paintgrab', 'patience', 'pinpull', 'pizzarush', 'poolbreak', 'popdefence', 'railrush', 'shelfsort', 'skysweep', 'snakearena', 'sunnyfarm', 'tankbrawl', 'trafficrush', 'tunnelglide', 'wheelrush', 'wordwheel', 'yolkbattle']);
     for (const id of handled) expect(CATALOG_DEFINITIONS.find((d) => d.id === id)?.handleMode, id).toBe(true);
   });
 
@@ -163,7 +166,7 @@ describe('writeCatalog and checkCatalog', () => {
     const report = writeCatalog(dir, built);
     expect(report.written.length).toBe(built.files.length);
     expect(checkCatalog(dir, built)).toEqual([]);
-    expect(JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8')).games).toHaveLength(2);
+    expect(JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8')).games).toHaveLength(EXTERNAL_DEFINITIONS.length);
 
     writeFileSync(join(dir, 'old-game.json'), '{}');
     writeFileSync(join(dir, 'assets', defs[0]!.id, 'extra.svg'), '<svg/>');

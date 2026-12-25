@@ -55,6 +55,126 @@
       }
     },
     {
+      "id": "glowcoil",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Glowcoil",
+      "description": "Steer a snake of light round a tiny dark planet, close loops and make it bloom.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/glowcoil.json",
+      "build": "/builds/glowcoil/",
+      "preview": {
+        "poster": "/catalog/assets/glowcoil/poster.svg",
+        "clip": "/catalog/assets/glowcoil/preview.webm",
+        "clips": [
+          "/catalog/assets/glowcoil/preview.mp4",
+          "/catalog/assets/glowcoil/preview.webm"
+        ],
+        "still": "/catalog/assets/glowcoil/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-25",
+      "song": "chill"
+    },
+    {
+      "id": "slippyderby",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Slippy Derby",
+      "description": "Race nine rivals down a giant water slide, and leap off the edge for a shortcut.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/slippyderby.json",
+      "build": "/builds/slippyderby/",
+      "preview": {
+        "poster": "/catalog/assets/slippyderby/poster.svg",
+        "clip": "/catalog/assets/slippyderby/preview.webm",
+        "clips": [
+          "/catalog/assets/slippyderby/preview.mp4",
+          "/catalog/assets/slippyderby/preview.webm"
+        ],
+        "still": "/catalog/assets/slippyderby/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-25",
+      "song": "upbeat"
+    },
+    {
+      "id": "chophop",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Chop Hop",
+      "description": "Tap to flip the knife, slice everything on the counter and land on a big number.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "short",
+      "url": "/catalog/chophop.json",
+      "build": "/builds/chophop/",
+      "preview": {
+        "poster": "/catalog/assets/chophop/poster.svg",
+        "clip": "/catalog/assets/chophop/preview.webm",
+        "clips": [
+          "/catalog/assets/chophop/preview.mp4",
+          "/catalog/assets/chophop/preview.webm"
+        ],
+        "still": "/catalog/assets/chophop/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-25",
+      "song": "funky"
+    },
+    {
+      "id": "noodlepup",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Noodle Pup",
+      "description": "Swipe to stretch a very long dog until it fills every tile of the garden.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/noodlepup.json",
+      "build": "/builds/noodlepup/",
+      "preview": {
+        "poster": "/catalog/assets/noodlepup/poster.svg",
+        "clip": "/catalog/assets/noodlepup/preview.webm",
+        "clips": [
+          "/catalog/assets/noodlepup/preview.mp4",
+          "/catalog/assets/noodlepup/preview.webm"
+        ],
+        "still": "/catalog/assets/noodlepup/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-25",
+      "song": "upbeat"
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",

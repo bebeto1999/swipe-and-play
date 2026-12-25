@@ -1,0 +1,21 @@
+{
+  "id": "slippyderby",
+  "title": "Slippy Derby",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "silly"
+  ],
+  "category": "runner",
+  "palette": [
+    "#39B7F0",
+    "#7FE3F5",
+    "#FF6B9A",
+    "#FFD23A",
+    "#FF8A3D",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": true,
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
+}

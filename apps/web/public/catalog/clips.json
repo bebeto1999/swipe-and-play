@@ -75,6 +75,150 @@
       }
     },
     {
+      "id": "glowcoil",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/glowcoil/preview.mp4",
+          "bytes": 482160,
+          "sha256": "619cee5670888356e1d4a72c5a4bb09bcc8d22088e7425c00be2d0e6413a2651"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/glowcoil/preview.webm",
+          "bytes": 545037,
+          "sha256": "32aa3d0ab79f3a4e1630e430d55e56cc76a32c643a76d57edd276d3ca8eaed7a"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/glowcoil/preview.webp",
+        "bytes": 35040,
+        "sha256": "dc4f4eea8eef00d820af89c608564616e2ecae4f6d06540e3118eb895da6c6f7"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 11,
+        "to": 18
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-25T15:30:49.484Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "slippyderby",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/slippyderby/preview.mp4",
+          "bytes": 563121,
+          "sha256": "5f0d19973fa169ea9ed0f98663d29d1e3e21ae46b5db852343b4a9b992fa017c"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/slippyderby/preview.webm",
+          "bytes": 584640,
+          "sha256": "f832b512a4d4b04fc64ba15056c07a6ff6e51a6c44c7650949abefacf1f1b369"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/slippyderby/preview.webp",
+        "bytes": 31156,
+        "sha256": "505b098874d2c78792d2007c418f85bc1b9322470ae58e7395717db7cf303bed"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 11.12,
+        "to": 18.12
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-25T15:35:34.229Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "chophop",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/chophop/preview.mp4",
+          "bytes": 546252,
+          "sha256": "c42bd1525d4316db8598e1eab2e971a05d2d0e7ba74f4252a994e9f85cad54c8"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/chophop/preview.webm",
+          "bytes": 591701,
+          "sha256": "356345c16f949bddcb7e7b5036c13f7d6fd5ce023ed8c8d3ea93b05bef0d2de2"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/chophop/preview.webp",
+        "bytes": 45198,
+        "sha256": "3fc2271c19062aff2e46f1b751804217d1d271b180ed841abf7ab1e2edce464d"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 10.6,
+        "to": 17.6
+      },
+      "liveliness": 0.957,
+      "recordedAt": "2026-12-25T15:38:03.344Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "noodlepup",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/noodlepup/preview.mp4",
+          "bytes": 585607,
+          "sha256": "02e118d818ef0fea0841dd495b59fd69e26508ac39b16de02e4879f7458b2d0d"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/noodlepup/preview.webm",
+          "bytes": 498072,
+          "sha256": "321b223cbdbcac581ff1c761dd33bed60b5d84fe50eb7e44ad3dfa3d7b5f5e72"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/noodlepup/preview.webp",
+        "bytes": 39256,
+        "sha256": "6504359b17e7931621c509b89fcc4e4e288a8656eb45dc91042c4c3eb3f29550"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 3.88,
+        "to": 10.88
+      },
+      "liveliness": 0.72,
+      "recordedAt": "2026-12-25T15:26:08.565Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {

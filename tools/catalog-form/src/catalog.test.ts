@@ -43,7 +43,7 @@ describe('the catalog on disk', () => {
       const build = readJson<ThirdPartyGame>(join(DIR, `${entry.id}.json`));
       // v1.1 step 3: every first-party game is credited to the house account, linked by its handle.
       const line = { id: build.id, source: build.source, template: THIRD_PARTY_TEMPLATE, category: build.category, title: build.title, ...(build.description ? { description: build.description } : {}), creator: build.creator, creatorHandle: HOUSE_HANDLE, tags: build.tags, length: build.length, url: `/catalog/${build.id}.json`, build: build.build, preview: build.preview };
-      expect(entry, 'a build: its source, the html5 key, its build path').toEqual({ ...line, ...(build.handleMode ? { handleMode: true } : {}) });
+      expect(entry, 'a build: its source, the html5 key, its build path').toEqual({ ...line, ...(build.handleMode ? { handleMode: true } : {}), ...(build.added ? { added: build.added } : {}), ...(build.song ? { song: build.song } : {}) });
     }
   });
 

@@ -6,3 +6,4 @@
 *.zip binary
 *.exe binary
 *.wasm binary
+*.bin binary
