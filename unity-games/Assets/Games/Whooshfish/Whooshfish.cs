@@ -24,6 +24,7 @@ namespace Sap
 
         protected override bool DragMode => false;
         public override string Hand => "hold";
+        protected override float OnlyBack => .3f;
         protected override float OverDelay => 1.7f;
 
         // ------------------------------------------------------------------ the reef, screen by screen

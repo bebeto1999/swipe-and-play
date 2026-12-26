@@ -75,7 +75,7 @@ namespace Sap
         protected override void Begin()
         {
             P.Clear(); yawAt.Clear(); curve.Clear(); rise.Clear(); bends.Clear(); stops.Clear(); tower.Clear(); floaters.Clear(); yaw = 0; end = Vector3.zero; pieces = planned = 0; bendDir = 1; for (int i = 0; i < 3; i++) Leg();
-            s = 6; v = VMIN; lean = leanV = teeter = heldT = 0; wait = grace = 0; level = chain = lost = last = 0; time = CANDLE; ended = warned = wasHeld = braking = saving = false; endT = slipT = hop = gladT = puff = 0; camYaw = camUp = 0; why = ""; botWait = 0; botHold = true; tower.Add(new Animal { kind = 3, born = -9 }); tower.Add(new Animal { kind = 0, born = -9 }); if (preview) { for (int i = 0; i < 5; i++) tower.Add(new Animal { kind = new[] { 2, 4, 1, 0, 5 }[i], born = -9 }); level = 5; } tallest = tower.Count; Dress(); SetCamera(1);
+            s = 6; v = VMIN; lean = leanV = teeter = heldT = over = 0; wait = grace = 0; level = chain = lost = last = 0; time = CANDLE; ended = warned = wasHeld = braking = saving = false; endT = slipT = hop = gladT = puff = 0; camYaw = camUp = 0; why = ""; botWait = 0; botHold = true; tower.Add(new Animal { kind = 3, born = -9 }); tower.Add(new Animal { kind = 0, born = -9 }); if (preview) { for (int i = 0; i < 5; i++) tower.Add(new Animal { kind = new[] { 2, 4, 1, 0, 5 }[i], born = -9 }); level = 5; } tallest = tower.Count; Dress(); SetCamera(1);
         }
 
         protected override void Step(float dt)
@@ -87,6 +87,8 @@ namespace Sap
             if (hop > 0) hop -= dt * 2; Sounds(dt); if (!preview) time -= dt; Ride(dt); if (time < 6 && !warned) { warned = true; } if (time < 5 && !preview && Mathf.Ceil(time) != Mathf.Ceil(time + dt)) Snd.Play((int)Sfx.Warn, .5f, 1 + .1f * (5 - time));
             if (time <= 0 && !Arriving) Finish("candle"); SetCamera(Ease.K(5, dt));
         }
+        /// <summary>By how much this bend was taken too fast: its push at the worst, 1 is what the tower just stands. A little too fast is saved by the brake, full speed is not.</summary>
+        float over; public static float softly = .3f, okay = 1.3f, lostAt = 2.2f;
         bool wasHeld, braking, saving; float endT, slipT;
         /// <summary>The nose is all but in the station: it still counts.</summary>
         bool Arriving { get { foreach (var t in stops) if (!t.done && t.s - s < 2) return true; return false; } }
@@ -98,7 +100,7 @@ namespace Sap
             float push = -v * v * Curve(s), tip = Tip, w = 5.6f / Mathf.Sqrt(1 + .22f * n), heavy = 0; foreach (var a in tower) heavy += HEAVY[a.kind]; w /= Mathf.Sqrt(Mathf.Max(1, heavy / n)); float target = push / tip; int m = Mathf.Max(1, Mathf.CeilToInt(dt / .012f)); for (int i = 0; i < m; i++) { float h = dt / m; leanV += (w * w * (target - lean) - 1.25f * w * leanV) * h; lean += leanV * h; }
             lean = Mathf.Clamp(lean, -1.9f, 1.9f); float a1 = Mathf.Abs(lean); if (a1 > .7f) Snd.Play((int)Sfx.Creak, .25f + .3f * (a1 - .7f), .8f + a1 * .4f, .32f);
             // who lets go in time saves the animal: the clock stops once the train is slow enough here, and runs slowly while it brakes
-            if (ended) return; if (a1 > 1) { teeter += dt * (!saving ? 1 : Mathf.Abs(target) < 1 ? 0 : .3f); if (teeter > .45f && (level > 1 || level > 0 && tower.Count > 1 || preview)) { Lose(); teeter = .08f; } } else teeter = Mathf.Max(0, teeter - dt * 2);
+            over = a1 > .9f ? Mathf.Max(over, Mathf.Abs(target)) : Mathf.Max(Mathf.Abs(target), Mathf.MoveTowards(over, 0, dt * 5)); if (ended) return; if (a1 > 1) { teeter += dt * (!saving ? 1 : Mathf.Lerp(softly, 1, (over - okay) / (lostAt - okay))); if (teeter > .45f && (level > 1 || level > 0 && tower.Count > 1 || preview)) { Lose(); teeter = .08f; } } else teeter = Mathf.Max(0, teeter - dt * 2);
         }
         void Lose()
         {
@@ -111,7 +113,7 @@ namespace Sap
         {
             for (int i = 0; i < bends.Count; i++)
             {
-                var b = bends[i]; if (b.paid || s < b.a) continue; if (b.hump) { if (s > (b.a + b.b) / 2) { b.paid = true; if (v > HumpV) { leanV += (rng.Chance(.5f) ? 1 : -1) * (2.0f + 3.4f * (v - HumpV)); hop = 1; } else if (v > HumpV * .72f) Close(i); bends[i] = b; } continue; }
+                var b = bends[i]; if (b.paid || s < b.a) continue; if (b.hump) { if (s > (b.a + b.b) / 2) { b.paid = true; if (v > HumpV) { leanV += (rng.Chance(.5f) ? 1 : -1) * (2.0f + 3.4f * (v - HumpV)); over = v * v / (HumpV * HumpV); hop = 1; } else if (v > HumpV * .72f) Close(i); bends[i] = b; } continue; }
                 if (Mathf.Abs(lean) > .62f) b.close = true; if (s >= b.b) { b.paid = true; if (b.close && last == lost) Close(i); last = lost; } bends[i] = b;
             }
             for (int i = 0; i < stops.Count; i++)
@@ -153,15 +155,20 @@ namespace Sap
 #if UNITY_EDITOR
         public override bool Plays(string who, int run, float t)
         {
-            late = who == "late" ? .28f : who == "early" ? -.45f : 0; if (who != "repeat" && who != "rest") return false; if (t < 0) { finger = default; down = false; return true; }
+            late = who == "late" ? .28f : who == "early" ? -.45f : 0; if (who != "repeat" && who != "rest" && who != "reacts") return false; if (t < 0) { finger = default; down = false; return true; }
+            if (who == "reacts")
+            {
+                // never looks at the rail: holds until the tower tips, lets go a moment later and holds again when it stands
+                float slow = new[] { .1f, .2f, .3f, .4f }[run % 4]; trying = $"looks only at the tower, lets go {slow} s after it tips"; tipped = Mathf.Abs(lean) > 1 ? tipped + 1 / 60f : Mathf.Abs(lean) < .7f || t < .05f ? 0 : tipped; bool go = tipped <= slow; if (go != down) { down = go; Send(go ? Bridge.Ev.Down : Bridge.Ev.Up, 206, 200); } return true;
+            }
             if (who == "rest") { trying = "holds from the start for ever"; if (t < 1 / 60f) Send(Bridge.Ev.Down, 206, 200); return true; }
             float[] on = { .15f, .25f, .35f, .5f, .2f, .3f, .6f, .1f }, off = { .15f, .25f, .35f, .5f, .4f, .6f, .3f, .3f }; int k = run % 8; trying = $"holds {on[k]} s, lets go {off[k]} s"; bool want = Mathf.Repeat(t, on[k] + off[k]) < on[k]; if (want != down) { down = want; Send(want ? Bridge.Ev.Down : Bridge.Ev.Up, 206, 200); } return true;
         }
-        bool down;
+        bool down; float tipped;
         /// <summary>Too fast into a bend, then the brake a moment after the tower begins to tip: is the animal saved?</summary>
         public void Tipping(System.Action<string> log)
         {
-            const float H = 1 / 60f; foreach (float over in new[] { 1.10f, 1.20f, 1.35f }) { string o = ""; foreach (float react in new[] { 0, .1f, .2f, .3f, 99f }) { int lose = 0, all = 0, base0 = 0; foreach (float r in new[] { 5.4f, 8, 14 }) foreach (int n in new[] { 3, 5, 9 }) foreach (float ang in new[] { .7f, 1.0f, 1.3f }) { bool Go(float wait) { Restart(false); P.Clear(); yawAt.Clear(); curve.Clear(); rise.Clear(); bends.Clear(); stops.Clear(); tower.Clear(); yaw = 0; end = Vector3.zero; Straight(12); Turn(r, ang, 1); Straight(400); stops.Add(new Station { s = 1e6f }); for (int i = 0; i < n; i++) tower.Add(new Animal { kind = 0, born = -9 }); level = 5; s = 4; float top = 0; foreach (var c in curve) top = Mathf.Max(top, c); v = over * Mathf.Sqrt(Tip / top); float since = -1; for (int i = 0; i < 360; i++) { if (since < 0 && Mathf.Abs(lean) > 1) since = 0; saving = since >= wait; if (since >= 0) since += H; if (saving) v = Mathf.MoveTowards(v, VMIN, DOWN * H); Ride(H); if (tower.Count < n) return true; } return false; } if (!Go(99)) continue; all++; if (Go(react)) lose++; } o += $" {(react > 9 ? "never" : react.ToString("0.0") + " s")}: {all - lose} of {all} saved;"; } log($"TIPPING {over * 100 - 100:0} % too fast, lets go after{o}"); }
+            const float H = 1 / 60f; foreach (float over in new[] { 1.10f, 1.20f, 1.35f, 1.60f }) { string o = ""; foreach (float react in new[] { 0, .1f, .2f, .3f, 99f }) { int lose = 0, all = 0, base0 = 0; foreach (float r in new[] { 5.4f, 8, 14 }) foreach (int n in new[] { 3, 5, 9 }) foreach (float ang in new[] { .7f, 1.0f, 1.3f }) { bool Go(float wait) { Restart(false); P.Clear(); yawAt.Clear(); curve.Clear(); rise.Clear(); bends.Clear(); stops.Clear(); tower.Clear(); yaw = 0; end = Vector3.zero; Straight(12); Turn(r, ang, 1); Straight(400); stops.Add(new Station { s = 1e6f }); for (int i = 0; i < n; i++) tower.Add(new Animal { kind = 0, born = -9 }); level = 5; s = 4; float top = 0; foreach (var c in curve) top = Mathf.Max(top, c); v = over * Mathf.Sqrt(Tip / top); float since = -1; for (int i = 0; i < 360; i++) { if (since < 0 && Mathf.Abs(lean) > 1) since = 0; saving = since >= wait; if (since >= 0) since += H; if (saving) v = Mathf.MoveTowards(v, VMIN, DOWN * H); Ride(H); if (tower.Count < n) return true; } return false; } if (!Go(99)) continue; all++; if (Go(react)) lose++; } o += $" {(react > 9 ? "never" : react.ToString("0.0") + " s")}: {all - lose} of {all} saved;"; } log($"TIPPING {over * 100 - 100:0} % too fast, lets go after{o}"); }
         }
 #endif
     }

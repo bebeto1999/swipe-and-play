@@ -113,7 +113,10 @@ namespace Sap
         public static void StartMusic() { wantMusic = true; if (ready && !muted) Bridge.SndLoop(MUSIC, musicVol, 1); }
         public static void StopMusic() { wantMusic = false; if (ready) Bridge.SndFade(MUSIC, 0, 1, .2f); }
         public static void Duck(float vol, float pitch, float secs) { if (ready && !muted) Bridge.SndFade(MUSIC, musicVol * vol, pitch, secs); }
-        public static void Loop(int id, float vol, float pitch) { if (ready && !muted) Bridge.SndFade(id, vol, pitch, .08f); }
+        public static void Loop(int id, float vol, float pitch) { if (!ready || muted) return; if (id != MUSIC) loops[id] = pitch; Bridge.SndFade(id, vol, pitch, .08f); }
+        static readonly System.Collections.Generic.Dictionary<int, float> loops = new();
+        /// <summary>The picture stands still: wheels, wind and the like are silent until the game sets them again in its next step. The music plays on.</summary>
+        public static void Hush() { if (ready && !muted) foreach (var l in loops) Bridge.SndFade(l.Key, 0, l.Value, .08f); }
         public static void StartLoop(int id) { if (ready && !muted) Bridge.SndLoop(id, 0, 1); }
     }
 }

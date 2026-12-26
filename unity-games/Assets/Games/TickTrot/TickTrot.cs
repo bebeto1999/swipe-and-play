@@ -24,6 +24,7 @@ namespace Sap
 
         protected override bool DragMode => true;
         public override string Hand => "drag";
+        protected override float OnlyBack => .5f; // the lift is the leap
         protected override float OverDelay => 1.6f;
 
         /// <summary>After the end everything on the road comes to rest together.</summary>

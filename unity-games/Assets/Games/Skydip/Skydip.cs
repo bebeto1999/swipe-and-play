@@ -25,6 +25,7 @@ namespace Sap
         protected override bool DragMode => false;
         protected override float OverDelay => 1.7f;
         public override string Hand => "hold";
+        protected override float OnlyBack => .3f;
 
         // ------------------------------------------------------------------ the way down
         /// <summary>How far it falls in t seconds when it leaves a globe at v0.</summary>

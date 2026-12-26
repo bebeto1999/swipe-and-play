@@ -21,6 +21,9 @@ namespace Sap
         /// <summary>A hold of many seconds: in swipe mode the feed would take a thumb that drifts a little.</summary>
         protected override bool DragMode => true;
         public override string Hand => "hold";
+        /// <summary>The touch after a pause may come over a bump, where the blade was rightly up: it stays up until the bump is past.</summary>
+        protected override void TouchedBack() => gentle = true;
+        bool gentle;
         protected override float OverDelay => 2.0f;
         float Thread => Mathf.Lerp(.72f, .46f, fruit / 9f);
 
@@ -64,7 +67,7 @@ namespace Sap
 
         protected override void Begin()
         {
-            fruit = 0; slices = SLICES; snaps = 0; mult = 1; longest = 0; at = lifted = length = whole = cm = change = idle = bounce = time = endT = 0; on = attached = ended = false; why = ""; botOn = false; botT = 0; Dress(); NewFruit(); SetCamera(1);
+            fruit = 0; slices = SLICES; snaps = 0; mult = 1; longest = 0; at = lifted = length = whole = cm = change = idle = bounce = time = endT = 0; on = attached = ended = gentle = false; why = ""; botOn = false; botT = 0; Dress(); NewFruit(); SetCamera(1);
         }
 
         protected override void Step(float dt)
@@ -72,7 +75,7 @@ namespace Sap
             time += dt; Ribbon(dt); if (ended) { if (endT < .3f && endT + dt >= .3f) Hud.Clear(); endT += dt; if (preview && endT > 1.4f) { Restart(true); return; } SetCamera(dt); return; }
             bool hold = Bot ? BotHold(dt) : finger.held; if (Bot && slips > 0) { if (slipT <= 0 && rng.Chance(slips * .6f * dt)) slipT = .12f; if ((slipT -= dt) > 0) hold = false; } bounce = hold ? Mathf.Max(0, bounce - dt) : 0;
             if (change > 0) { change -= dt; on = hold; if (change <= CHANGE * .5f && fruit != level) { NewFruit(); Snd.Play((int)Sfx.Land, .6f); } if (change <= 0) lifted = 0; Pulling(0, dt); SetCamera(dt); return; }
-            bool was = on; on = hold && bounce <= 0; float move = spin * dt, from = at; if (!attached && !on && at < .02f && time < 1.5f) move = 0; at += move; if (attached) idle = 0; else idle += dt;
+            if (gentle) { gentle = hold && Bumpy; if (gentle) hold = false; } bool was = on; on = hold && bounce <= 0; float move = spin * dt, from = at; if (!attached && !on && at < .02f && time < 1.5f) move = 0; at += move; if (attached) idle = 0; else idle += dt;
             // the blade over a bump: with a little kindness at both ends
             for (int i = 0; i < bumps.Count; i++)
             {
@@ -83,6 +86,7 @@ namespace Sap
             else { if (was && attached) Snd.Play((int)Sfx.Lift, .4f); if (attached) { if (lifted < Thread * .5f && lifted + dt >= Thread * .5f) Snd.Play((int)Sfx.Warn, .4f); lifted += dt; if (lifted > Thread) Snap("thread"); } else if (idle > 2.4f) { idle = 0; Snap("waiting"); } Pulling(0, dt); }
             if (!ended && at >= TURNS - .02f) Done(); SetCamera(dt);
         }
+        bool Bumpy { get { foreach (var b in bumps) if (!b.passed && at > b.a - .25f * spin && at <= b.b) return true; return false; } }
         /// <summary>After a bump the blade stays off so long, or until the finger has been lifted: one mistake costs one slice.</summary>
         const float CHANGE = .72f, BOUNCE = .80f; float slipT, endT;
 

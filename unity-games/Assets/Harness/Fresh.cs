@@ -44,14 +44,22 @@ namespace Sap
             if (f < LOOK[LOOK.Length - 1]) return; if (shots.Count > 0) { log($"FRESH {g.GetType().Name} seed {seed}, after {b} {BEFORE[b].name}: pictures differ, {string.Join(", ", shots)}"); shots.Clear(); } if (++b < BEFORE.Length) { Warm(); return; } if (fields.Count > 0) log($"FRESH {g.GetType().Name} seed {seed} left over (now/fresh, after try): {string.Join("; ", fields)}"); log($"FRESH {g.GetType().Name} seed {seed}: {bad} differences in {BEFORE.Length - 1} tries"); Game.clumsy = 0; Time.timeScale = 1; var q = done; done = null; q();
         }
         /// <summary>Not part of a run: the wall clock, sound loops that are started once, meshes and the work space of the drawing.</summary>
-        static readonly HashSet<string> SKIP = new() { "Real", "art", "cam", "I", "trying", "firstFrame", "idleFrames", "botFinger", "v", "nn", "uv", "tri", "v3", "cc", "n3", "px8", "tp", "tw", "lamp", "at", "drawnHill", "hillNo", "overAt", "windOn", "spare", "runOn", "loops", "loop", "crowdOn", "tubes", "rope", "fit", "bodies" };
+        static readonly HashSet<string> SKIP = new() { "Real", "art", "cam", "I", "trying", "firstFrame", "idleFrames", "botFinger" };
+        /// <summary>The same for one game only: v is a list of corners in one game and the speed in another.</summary>
+        static readonly Dictionary<string, HashSet<string>> SKIPIN = new()
+        {
+            ["Skydip"] = new() { "windOn" }, ["Octogoal"] = new() { "crowdOn", "tubes" }, ["RopeTroop"] = new() { "rope" }, ["Whooshfish"] = new() { "loop", "tubes" },
+            ["Snowplop"] = new() { "windOn", "drawnHill", "hillNo", "lamp", "px8", "tp", "tw", "at", "v", "nn", "uv", "tri" }, ["ToppleTrain"] = new() { "runOn", "v3", "nn", "cc", "tri" },
+            ["SnugPot"] = new() { "loops", "spare", "v3", "nn", "uv", "tri" }, ["ZestyLoop"] = new() { "loop", "bodies", "v3", "nn", "cc", "uv", "tri" }
+        };
         void Compare(string when, Dictionary<string, string> a, Dictionary<string, string> c)
         {
             foreach (var k in a.Keys.Union(c.Keys)) { a.TryGetValue(k, out var x); c.TryGetValue(k, out var y); if (x == y) continue; string top = k.Split('.', '[')[0]; if (!told.Add(top)) continue; bad++; fields.Add($"{k} {y ?? "-"}/{x ?? "-"} ({b}{(when == "begin" ? "" : " " + when)})"); }
         }
-        Dictionary<string, string> Dump()
+        Dictionary<string, string> Dump() => State(g);
+        public static Dictionary<string, string> State(Game g)
         {
-            var o = new Dictionary<string, string>(); for (var t = g.GetType(); t != null && t != typeof(MonoBehaviour); t = t.BaseType) foreach (var q in t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)) { string n = q.Name.StartsWith("<") ? q.Name.Substring(1, q.Name.IndexOf('>') - 1) : q.Name; if (!SKIP.Contains(n)) Put(o, n, q.GetValue(g), 0); } return o;
+            var o = new Dictionary<string, string>(); for (var t = g.GetType(); t != null && t != typeof(MonoBehaviour); t = t.BaseType) foreach (var q in t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)) { string n = q.Name.StartsWith("<") ? q.Name.Substring(1, q.Name.IndexOf('>') - 1) : q.Name; if (!SKIP.Contains(n) && !(SKIPIN.TryGetValue(g.GetType().Name, out var also) && also.Contains(n))) Put(o, n, q.GetValue(g), 0); } return o;
         }
         static void Put(Dictionary<string, string> o, string k, object v, int deep)
         {

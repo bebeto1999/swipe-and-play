@@ -53,7 +53,9 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=Clatterline sim=100 who=demo,clumsy,slip,novice,mash,steady,idle,repeat,rest,late,early cap=250 wall=6"
 # repeat: one move for ever (the results are listed per move); rest: the finger lies still first; late, early: good moves at the wrong time.
 ./go.sh "shot game=Clatterline fresh=11 fps=30 w=240 h=520"             # Fresh.cs: is a run after the preview, or after another run, the same as after loading?
-./go.sh "shot game=Clatterline check=back" "shot game=ToppleTrain check=Tipping"   # the moment after Resume; is the tower saved by letting go?
+./go.sh "shot game=Clatterline check=back" "shot game=ToppleTrain check=Tipping"   # the moment after Resume, and do the sound loops fall silent?; is the tower saved by letting go?
+./go.sh "shot game=RopeTroop check=touch"             # is the touch that TOUCH TO GO ON asks for played as a move? a tap, a finger that stays, a lift after .8 s
+./go.sh "shot game=ToppleTrain sim=200 who=reacts"    # a player who never looks at the rail and only brakes once the tower tips
 ./go.sh "shot game=SnugPot check=AsDrawn" "shot game=SnugPot check=OnlyOut" "shot game=Whooshfish check=Press" "shot game=Whooshfish check=Boings"
 ./go.sh "shot game=ZestyLoop check=Pausing" "shot game=ZestyLoop check=Late" "shot game=TickTrot check=Circle" "shot game=TickTrot check=Jumps"   # in <Game>.Test.cs
 # "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.
@@ -97,6 +99,9 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
 - **Slow connections.** The feed gives a page 10 seconds to say ready. When loading takes longer than 5, `shell.js` says it before Unity
   is there: the card keeps its clip (or the page's loading bar, after Play) and the game starts by itself once it has arrived.
 - **Holding still.** On `sap:pause`, and after loading until its turn, the frame loop is stopped, not just the game's clock.
+- **Going on.** After `sap:resume` a run waits for a touch, 2.5 s at most (`Core/Game.cs`); its sound loops are silent and its messages hidden until
+  then. A game in which a tap, a hold or a lift is a move says with `OnlyBack` for how many seconds that touch only means "go on"; a finger that
+  stays longer plays on as a hold. In Zesty Loop the blade stays up when the touch comes over a bump (`TouchedBack`).
 - **Slow phones.** `Quality` in `Gfx.cs` lowers the drawing size, then the edge smoothing, then the shadows when frames take too long. A
   step that does not make the frames at least 7% faster is taken back and no more follow; a steady 30 frames a second (a battery saver)
   does not count as slow.
@@ -119,7 +124,8 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
 - **Snowplop.** Things stuck to the ball are worth more the bigger they are (3 to 15 points) plus a bonus for a row, without the design's limit of
   40: with the limit every good run ended on the same score.
 - **Topple Train.** The track winds over an endless table instead of going round. Nobody can fall off before the first station, and losing one
-  animal steadies the others for a moment. Letting go stops the clock of a tipping tower as soon as the train is slow enough for the place.
+  animal steadies the others for a moment. Letting go slows the clock of a tipping tower, the less the faster the bend was taken: 10 to 20 % too fast is
+  saved by a quick release, 35 % seldom, 60 % never. When every release saved it, not looking at the rail scored more than braking ahead.
 - **Clatterline.** The line only runs forward, and a domino turns at most 30 degrees from the last. Every book or mug that is bumped makes the falling
   wave faster for good, and so does running back along the same book: without that, swaying or shaking blindly reached the finale. The first ten seconds forgive one catch, and the wave waits up to
   seven seconds for the first touch.

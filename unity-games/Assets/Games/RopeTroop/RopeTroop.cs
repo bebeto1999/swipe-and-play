@@ -18,6 +18,7 @@ namespace Sap
         protected override bool DragMode => false;
         protected override float OverDelay => 1.5f;
         public override string Hand => "tap";
+        protected override float OnlyBack => 99; // a touch is a jump: this one never
 
         // ------------------------------------------------------------------ the rope is one arc, turned by one angle
         /// <summary>How high above the ground the rope passes at x when it is at the bottom.</summary>

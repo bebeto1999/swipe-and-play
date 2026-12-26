@@ -38,6 +38,11 @@ namespace Sap
         float overAt; bool overSent;
         /// <summary>After a pause the run stands still until the finger is back, but not for ever: nobody has a thumb on the glass the moment Resume is pressed.</summary>
         float waitBack; const float BACK = 2.5f;
+        /// <summary>So many seconds the touch that ends the wait only means "go on" and is no move yet: for games where a tap, a hold or a lift is one. A finger that stays longer counts from then on.</summary>
+        protected virtual float OnlyBack => 0;
+        /// <summary>The finger has just ended the wait.</summary>
+        protected virtual void TouchedBack() { }
+        bool back, heldThen;
         bool firstFrame; int idleFrames;
 
         protected virtual bool DragMode => true;
@@ -90,7 +95,7 @@ namespace Sap
         {
             preview = asPreview;
             Started = true; Paused = false; Over = false; overSent = false;
-            Score = 0; T = 0; speed = 1; speedBack = 6; freeze = 0; overAt = waitBack = 0; firstFrame = false;
+            Score = 0; T = 0; speed = 1; speedBack = 6; freeze = 0; overAt = waitBack = 0; back = heldThen = false; Hud.quiet = false; firstFrame = false;
             finger = default; botFinger = default;
             int seed = seedOverride != 0 ? seedOverride : asPreview ? 7 : (int)(System.DateTime.Now.Ticks & 0x7fffffff);
             rng = new Rng(seed);
@@ -112,8 +117,8 @@ namespace Sap
                 {
                     case Bridge.Ev.ModePreview: Restart(true); break;
                     case Bridge.Ev.ModePlay: Restart(false); break;
-                    case Bridge.Ev.Pause: Paused = true; finger.held = false; break;
-                    case Bridge.Ev.Resume: if (Paused && !preview && !Over && T > .2f) waitBack = BACK; Paused = false; break;
+                    case Bridge.Ev.Pause: if (!Paused && waitBack <= 0) heldThen = finger.held; Paused = true; finger.held = false; break;
+                    case Bridge.Ev.Resume: if (Paused && !preview && !Over && T > .2f) { waitBack = BACK; back = false; Hud.quiet = true; Snd.Hush(); } Paused = false; break;
                     case Bridge.Ev.Down:
                         finger.held = finger.down = true; finger.heldTime = 0; finger.pos = finger.start = new Vector2(e.x, e.y); break;
                     case Bridge.Ev.Move:
@@ -152,19 +157,26 @@ namespace Sap
         void Advance(float dt)
         {
             if (Bot) finger = default;
-            if (waitBack > 0) { waitBack -= dt; if (!finger.down && waitBack > 0) { Snd.Step(dt); return; } waitBack = 0; Slow(.3f, 1.4f); }
+            if (waitBack > 0) { waitBack -= dt; if (!finger.down && waitBack > 0) { Snd.Step(dt); return; } waitBack = 0; Hud.quiet = false; Slow(.3f, 1.4f); if (finger.down) { back = OnlyBack > 0 && !(heldThen && Hand == "hold"); TouchedBack(); } }
             if (finger.held) finger.heldTime += dt;
             float sdt = dt;
             if (freeze > 0) { freeze -= dt; sdt = 0; }
             sdt *= speed;
             speed = Mathf.MoveTowards(speed, 1f, speedBack * dt);
             T += sdt;
-            Step(sdt);
+            var real = finger; bool hidden = back; if (back) hidden = StillBack(); Step(sdt); if (hidden) finger = real;
             Rig.Step(cam, dt);
             Fx.Step(sdt);
             Hud.Step(dt);
             Snd.Step(dt);
             if (Over && !overSent && !preview && (overAt -= dt) <= 0) { overSent = true; Bridge.Over(Score); }
+        }
+
+        /// <summary>Hides from the game what this touch must not do yet. A drag game may steer with it from the start: only its lift does not count.</summary>
+        bool StillBack()
+        {
+            if (finger.held && finger.heldTime > OnlyBack) { back = false; finger.down = Hand == "hold"; return false; } if (!finger.held) back = false;
+            finger.down = finger.up = false; if (Hand != "drag") { finger.held = false; finger.delta = Vector2.zero; } return true;
         }
 
         void DesktopFinger()
