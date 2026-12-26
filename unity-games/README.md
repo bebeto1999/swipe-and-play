@@ -54,7 +54,7 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./do.sh "shot game=Octogoal check=BendCheck" "shot game=RopeTroop check=Depth" "shot game=RopeTroop check=Windows"
 ./go.sh "shot game=Clatterline sim=100 who=demo,clumsy,slip,novice,mash,steady,idle,repeat,rest,late,early cap=250 wall=6"
 # repeat: one move for ever (the results are listed per move); rest: the finger lies still first; late, early: good moves at the wrong time.
-./go.sh "shot game=BeatCube twice=4 who=good,human,random wall=40"       # Twice.cs: the same seed and the same player must score the same after itself, after a preview, after somebody else's run and after a run left half way
+./go.sh "shot game=BeatCube twice=4 who=good,human,random wall=40"       # every game must pass this and fresh= below. Twice.cs: the same seed and the same player must score the same after itself, after a preview, after somebody else's run and after a run left half way
 ./go.sh "shot game=Clatterline fresh=11 fps=30 w=240 h=520"             # Fresh.cs: is a run after the preview, or after another run, the same as after loading?
 ./go.sh "shot game=Clatterline check=back" "shot game=ToppleTrain check=Tipping"   # the moment after Resume, and do the sound loops fall silent?; is the tower saved by letting go?
 ./go.sh "shot game=RopeTroop check=touch"             # is the touch that TOUCH TO GO ON asks for played as a move? a tap, a finger that stays, a lift after .8 s
@@ -78,9 +78,9 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=NeonWave check=Ways" "shot game=NeonWave check=Trail" "shot game=NeonWave sim=20 who=good,human,novice,poor,hold,pulse,random,idle"   # is there always a way, frame rates, touches, the pause; players
 ./go.sh "shot game=BeatCube check=Track" "shot game=BeatCube check=Taps_" "shot game=BeatCube w=375 h=553 check=Sight" "shot game=BeatCube sim=20 who=good,human,novice,poor,beat,pulse,half,random,idle"   # how early or late a tap may be, frame rates, the pause; players
 ./go.sh "shot game=BurgerStack check=Kitchen" "shot game=BurgerStack check=Plates" "shot game=BurgerStack sim=20 who=good,human,novice,poor,aim,pulse,random,idle"   # time and room on every page, one mistake costs one plate, frame rates, the pause; players
-./go.sh "shot game=BrickBlitz check=Glass" "shot game=BrickBlitz sim=16 who=good,human,novice,poor,still,sweep,random,idle"   # time for each window, frame rates, the pause; players
-./go.sh "shot game=PinPull w=412 h=892 check=Foundry" "shot game=PinPull w=640 h=800 check=Foundry" "shot game=PinPull check=Same" "shot game=PinPull sim=16 who=good,human,novice,poor,random,spray,pulse,idle"   # every plate at both heights, frame rates, players
-./go.sh "shot game=IdleMine check=Shaft" "shot game=IdleMine sim=16 who=good,human,novice,poor,still,sweep,random,idle"   # demo runs, room beside the rocks, frame rates, the pause; players
+./go.sh "shot game=BrickBlitz check=Glass" "shot game=BrickBlitz check=Thumbs" "shot game=BrickBlitz w=640 h=800 check=Last" "shot game=BrickBlitz sim=16 who=good,human,novice,poor,still,sweep,random,idle"   # time for each window, a change of thumbs, time under the lowest row, glass still falling when the last ball is lost, frame rates, the pause; players
+./go.sh "shot game=PinPull w=412 h=892 check=Foundry" "shot game=PinPull w=640 h=800 check=Foundry" "shot game=PinPull check=Heads" "shot game=PinPull check=Late" "shot game=PinPull check=Same" "shot game=PinPull sim=16 who=good,human,novice,poor,random,spray,pulse,idle"   # every plate at both heights, taps all over every head and shank, a pour that ends after the clock, frame rates, players
+./go.sh "shot game=IdleMine check=Shaft" "shot game=IdleMine check=Thumbs" "shot game=IdleMine w=640 h=800 check=Fair" "shot game=IdleMine sim=16 who=good,human,novice,poor,still,sweep,random,idle"   # demo runs, room beside the rocks, a change of thumbs, what a still thumb brings, frame rates, the pause; players
 # "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.
 # A game plays these itself: `Game.Plays`. "set.from=94" starts Clatterline 94 s into a run, to look at the finale.
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
@@ -126,6 +126,12 @@ npx --no-install vite-node unity-games/tools/touch.ts -- apps/games/public haunt
 ```
 
 Haunted Keep can take six minutes: its cards only come after a night that was survived. The older games' tests still use `Send`.
+
+Three things every game gets from `Game.cs`, so that nobody works them out again:
+
+- **From the world to the glass and back.** `Seen(world)` gives the place of the picture, `OnPlane(seen)` the place in the world, `PerUnit` the pixels of one unit in a game that is 10 units wide. Never write 41.2: on a screen wider than .72 the camera shows more than the 10 units.
+- **A change of thumbs.** The page numbers the fingers, and a second one stays the second after the first is lifted. A slide game says `AnyThumb => true` and then sees one thumb, whichever it is.
+- **`TouchedYet`.** Also true when the first touch was the one that ended a pause; a flag of the game's own that is set on `Down` misses that one.
 
 ## How a build fits the platform
 

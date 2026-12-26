@@ -86,6 +86,34 @@ namespace Sap
             Bridge.Idle();
         }
 
+        // ------------------------------------------------------------------ from the world to the glass and back
+        /// <summary>Where the camera shows a thing of the world, as a place of the picture: x from the left and y from the TOP, 412 wide, as the Hud draws and Thumb touches.</summary>
+        protected Vector2 Seen(Vector3 world) { var v = cam.WorldToViewportPoint(world); return new Vector2(v.x * 412, (1 - v.y) * Hud.H); }
+        /// <summary>The place in the world, at the depth z, that is seen there: Seen turned round.</summary>
+        protected Vector3 OnPlane(Vector2 seen, float z = 0) { var r = cam.ViewportPointToRay(new Vector3(seen.x / 412, 1 - seen.y / Hud.H, 0)); return r.origin + r.direction * ((z - r.origin.z) / r.direction.z); }
+        /// <summary>For a game seen straight from the front that is made 10 units wide: how many pixels of the picture one unit is. 41.2 on a phone; less on a wide screen, where Rig shows more than the 10 units.</summary>
+        protected float PerUnit => 41.2f * Mathf.Min(1, .72f * Hud.H / 412);
+
+        // ------------------------------------------------------------------ one thumb out of two
+        /// <summary>
+        /// True for a slide game that wants one thumb, whichever it is: a second finger that lands while the first is down changes nothing, its slides count as the first one's,
+        /// and it steers on when the first is lifted. Then the game sees Down, Move and Up only, never Down2 and its like. Without this a change of thumbs without a gap leaves the control dead.
+        /// </summary>
+        protected virtual bool AnyThumb => false;
+        /// <summary>The player has touched the glass in this run, be it only to go on after a pause.</summary>
+        protected bool TouchedYet { get; private set; }
+        bool th1, th2; Vector2 pt1, pt2, ptAs;
+        /// <summary>Turns an event of either finger into one of a single thumb. False: it is nothing to the game.</summary>
+        bool OneThumb(ref Bridge.Event e)
+        {
+            var p = new Vector2(e.x, e.y); bool second = e.type >= Bridge.Ev.Down2; switch (second ? e.type - 10 : e.type)
+            {
+                case Bridge.Ev.Down: { bool held = th1 || th2; if (second) { th2 = true; pt2 = p; } else { th1 = true; pt1 = p; } if (held) return false; ptAs = p; e.type = Bridge.Ev.Down; return true; }
+                case Bridge.Ev.Move: { if (!(second ? th2 : th1)) return false; ptAs += p - (second ? pt2 : pt1); if (second) pt2 = p; else pt1 = p; e.type = Bridge.Ev.Move; e.x = ptAs.x; e.y = ptAs.y; return true; }
+                default: { if (!(second ? th2 : th1)) return false; if (second) th2 = false; else th1 = false; if (th1 || th2) return false; if (second) e.type -= 10; e.x = ptAs.x; e.y = ptAs.y; return true; }
+            }
+        }
+
         /// <summary>For the harness: what a simulated player tries in this run, or how the run ended, so that the results can be told apart.</summary>
         [System.NonSerialized] public string trying;
 #if UNITY_EDITOR
@@ -103,8 +131,6 @@ namespace Sap
         protected static void Thumb(Bridge.Ev e, float x, float y) => Send(e, x, Hud.H - y);
         protected static void Thumb(Bridge.Ev e, Vector2 seen) => Thumb(e, seen.x, seen.y);
         protected static void Tap(Vector2 seen) { Thumb(Bridge.Ev.Down, seen); Thumb(Bridge.Ev.Up, seen); }
-        /// <summary>Where the camera shows a thing of the world, as a place of the picture for Thumb.</summary>
-        protected Vector2 Seen(Vector3 world) { var v = cam.WorldToViewportPoint(world); return new Vector2(v.x * 412, (1 - v.y) * Hud.H); }
         protected static void Send(Bridge.Ev e, float x, float y) => Bridge.queue.Enqueue(new Bridge.Event { type = e, x = x, y = y });
 #endif
 
@@ -113,7 +139,7 @@ namespace Sap
             preview = asPreview;
             Started = true; Paused = false; Over = false; overSent = false;
             Score = 0; T = 0; speed = 1; speedBack = 6; freeze = 0; overAt = waitBack = 0; back = heldThen = false; Hud.quiet = false; firstFrame = false;
-            finger = default; botFinger = default;
+            finger = default; botFinger = default; th1 = th2 = TouchedYet = false;
             int seed = seedOverride != 0 ? seedOverride : asPreview ? 7 : (int)(System.DateTime.Now.Ticks & 0x7fffffff);
             rng = new Rng(seed);
             Fx.Clear(); Hud.Clear(); Rig.Reset(cam);
@@ -129,12 +155,12 @@ namespace Sap
             finger.down = finger.up = false; finger.delta = Vector2.zero; touches.Clear();
             while (Bridge.queue.Count > 0)
             {
-                var e = Bridge.queue.Dequeue(); if (e.type >= Bridge.Ev.Down) touches.Add(e);
+                var e = Bridge.queue.Dequeue(); if (e.type is Bridge.Ev.Down or Bridge.Ev.Down2) TouchedYet = true; if (e.type >= Bridge.Ev.Down) { if (AnyThumb && !OneThumb(ref e)) continue; touches.Add(e); }
                 switch (e.type)
                 {
                     case Bridge.Ev.ModePreview: Restart(true); break;
                     case Bridge.Ev.ModePlay: Restart(false); break;
-                    case Bridge.Ev.Pause: if (!Paused && waitBack <= 0) heldThen = finger.held; if (!Paused) Halted(); Paused = true; finger.held = false; touches.Clear(); break;
+                    case Bridge.Ev.Pause: if (!Paused && waitBack <= 0) heldThen = finger.held; if (!Paused) Halted(); Paused = true; finger.held = th1 = th2 = false; touches.Clear(); break;
                     case Bridge.Ev.Resume: if (Paused && WaitsBack && !preview && !Over && T > .2f) { waitBack = BACK; back = false; Hud.quiet = true; Snd.Hush(); } else if (Paused) GoesOn(); Paused = false; break;
                     case Bridge.Ev.Down:
                         finger.held = finger.down = true; finger.heldTime = 0; finger.pos = finger.start = new Vector2(e.x, e.y); break;
