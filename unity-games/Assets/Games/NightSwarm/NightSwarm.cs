@@ -23,7 +23,7 @@ namespace Sap
         static readonly float[] HP = { 1, 2.2f, 3.2f, 6, 62 }, SIZE = { .27f, .33f, .38f, .50f, .95f }; static readonly int[] PAY = { 10, 20, 30, 50, 500 }, WET = { 1, 1, 2, 3, 14 };
 
         readonly List<Foe> foes = new(); readonly List<Shot> shots = new(); readonly List<Drop> dew = new(); readonly List<Seed> seeds = new(); readonly List<Flower> flowers = new(); readonly int[] have = new int[7];
-        Phase phase; float phaseT, clock, spawnT, sparkT, thornT, orbit, walked, safe, slow, hurtT; int level, hearts, wet, need, owed, picks, sent, queens; Vector2 me, vel, face; bool first;
+        Phase phase; float phaseT, clock, spawnT, sparkT, thornT, orbit, walked, safe, slow, hurtT; int level, hearts, wet, need, owed, picks, sent, queens; Vector2 me, vel, face; bool first; int keepA, keepB; float restT;
 
         protected override float OverDelay => 2.4f;
         /// <summary>How far the lantern shines, which is also how far the sparks reach.</summary>
@@ -35,7 +35,7 @@ namespace Sap
         protected override void Begin()
         {
             foes.Clear(); shots.Clear(); dew.Clear(); seeds.Clear(); flowers.Clear(); System.Array.Clear(have, 0, 7); have[0] = 1; phase = Phase.Night; phaseT = clock = 0; spawnT = .6f; sparkT = .5f; thornT = 1.5f; orbit = walked = safe = slow = hurtT = 0; level = owed = picks = sent = queens = 0;
-            hearts = HEARTS; wet = 0; need = 5; me = vel = Vector2.zero; face = Vector2.up; first = true; stick = stick2 = default; botT = 0; botDir = Vector2.zero; if (Bot) { level = 0; clock = 21; have[0] = 2; have[1] = 2; have[3] = 1; need = 12; } LookBegin();
+            hearts = HEARTS; wet = 0; need = 5; me = vel = Vector2.zero; face = Vector2.up; first = true; stick = stick2 = default; keepA = keepB = -1; restT = 0; botT = 0; botDir = Vector2.zero; if (Bot) { level = 0; clock = 21; have[0] = 2; have[1] = 2; have[3] = 1; need = 12; } LookBegin();
             // a few to begin with, in sight but not near
             for (int i = 0; i < 4; i++) Add(K.Mote, Turn(new Vector2(0, 5), i * 90 + 40));
             if (preview) for (int i = 0; i < 16; i++) { var f = Add(i % 5 == 4 ? K.Dash : i % 3 == 2 ? K.Hop : K.Mote, Turn(new Vector2(0, 4.2f + i % 4 * 1.1f), i * 67)); f.t = 1; } if (preview) for (int i = 0; i < 9; i++) dew.Add(new Drop { p = Turn(new Vector2(0, 1.8f + i % 3 * .6f), i * 43), t = 1, n = 1 });
@@ -61,6 +61,9 @@ namespace Sap
             }
             if (!finger.held && !stick2.on) stick.on = false;
         }
+        // a pause forgets the thumbs; the touch that goes on is a thumb again from its first moment
+        protected override void Halted() { stick = stick2 = default; }
+        protected override void TouchedBack() { if (finger.held) stick = new Stick { on = true, from = finger.start, at = finger.pos }; }
         static void Pull_(ref Stick s, Vector2 p) { if (!s.on) return; s.at = p; var d = p - s.from; if (d.magnitude > FULL * 1.5f) s.from = p - d.normalized * FULL * 1.5f; }
         /// <summary>The thumb that pulls hardest leads, so that changing hands leaves no gap.</summary>
         Vector2 Wish() { Vector2 a = stick.on ? stick.at - stick.from : default, b = stick2.on ? stick2.at - stick2.from : default; if (b.sqrMagnitude > a.sqrMagnitude) a = b; float m = a.magnitude; return m < SLACK ? default : a / m * Mathf.Min(1, (m - SLACK) / (FULL - SLACK) + .25f); }
@@ -74,7 +77,7 @@ namespace Sap
         {
             if (phase != Phase.Night) return; clock += dt; int cap = Mathf.Min(130, 40 + 30 * level); float rate = (1.2f + 3.4f * clock / NIGHT) * (1 + .95f * level); spawnT -= dt * rate;
             while (spawnT <= 0) { spawnT += 1; if (foes.Count < cap) Add(Kind(), Edge()); }
-            if (queens <= level && clock > NIGHT * .60f) { queens++; Add(K.Queen, new Vector2(0, 7.6f)); QueenComes(); }
+            if (queens <= level && clock > NIGHT * .60f) { queens++; Add(K.Queen, new Vector2(0, 8.2f)); QueenComes(); }
             if (clock >= NIGHT) Morning();
         }
         void Morning()
@@ -118,7 +121,7 @@ namespace Sap
         void Ouch()
         {
             hearts--; safe = SAFE; hurtT = 0; foreach (var f in foes) { var d = f.p - me; float m = d.magnitude; if (m < 3.2f) { f.push += d / Mathf.Max(.1f, m) * (9 - 1.8f * m); if (f.k == K.Dash || f.k == K.Queen) { f.mode = 0; f.cd = 1.2f; } } }
-            Hit(); if (hearts > 0) return; phase = Phase.Out; phaseT = 0; flowers.Clear(); Lost(); EndRun();
+            Hit(); if (hearts > 0) return; phase = Phase.Out; phaseT = 0; flowers.Clear(); stick = stick2 = default; Lost(); EndRun();
         }
 
         // ------------------------------------------------------------------ what the lantern and its helpers do by themselves
@@ -151,20 +154,21 @@ namespace Sap
                 if (d.fly && m < .35f) { AddScore(5); wet++; Drink(); dew[i] = dew[^1]; dew.RemoveAt(dew.Count - 1); if (wet >= need) { wet -= need; picks++; need = 5 + 5 * picks; owed++; } } else dew[i] = d;
             }
             if (dew.Count > 90) dew.RemoveAt(0);
-            if (owed > 0 && flowers.Count == 0 && phase != Phase.Out) Open();
+            if (owed > 0 && flowers.Count == 0 && phase != Phase.Out && (restT -= dt) <= 0) Open();
             for (int i = flowers.Count - 1; i >= 0; i--)
             {
-                var f = flowers[i]; f.t += dt; if (f.gone == 0 && f.t > .35f && (f.p - me).magnitude < .72f) { f.gone = 1; for (int j = 0; j < flowers.Count; j++) if (j != i) { var o = flowers[j]; o.gone = 2; o.t = 0; flowers[j] = o; } f.t = 0; flowers[i] = f; owed--; slow = 0; Take(f.g, f.p); return; }
-                if (f.gone == 0 && (f.p - me).magnitude > 6.5f) { flowers.Clear(); return; } if (f.gone > 0 && f.t > .4f) flowers.RemoveAt(i); else flowers[i] = f;
+                var f = flowers[i]; f.t += dt; if (f.gone == 0 && f.t > .35f && (f.p - me).magnitude < .72f) { f.gone = 1; for (int j = 0; j < flowers.Count; j++) if (j != i) { var o = flowers[j]; o.gone = 2; o.t = 0; flowers[j] = o; } f.t = 0; flowers[i] = f; owed--; slow = 0; keepA = keepB = -1; restT = 0; Take(f.g, f.p); return; }
+                if (f.gone == 0 && (f.p - me).magnitude > 6.5f) { flowers.Clear(); restT = 4; return; } if (f.gone > 0 && f.t > .4f) flowers.RemoveAt(i); else flowers[i] = f;
             }
         }
-        /// <summary>Two flowers open, one on each side, at the same distance; time all but stands while there is a choice to read.</summary>
+        /// <summary>Two flowers open, one on each side, at the same distance; time all but stands while there is a choice to read, once for each gift. Who walks away finds the same two again after a while, in full time.</summary>
         void Open()
         {
-            var bag = new List<G>(); for (int i = 0; i < 5; i++) if (have[i] < MOST) { bag.Add((G)i); if (have[i] > 0 && i > 0) bag.Add((G)i); } if (hearts < HEARTS) { bag.Add(G.Heart); bag.Add(G.Heart); } if (picks == 1) { bag.Clear(); bag.Add(G.Bees); bag.Add(G.Thorns); } while (bag.Count < 1) bag.Add(G.Dew);
+            if (keepA >= 0) { Flowers(); return; } var bag = new List<G>(); for (int i = 0; i < 5; i++) if (have[i] < MOST) { bag.Add((G)i); if (have[i] > 0 && i > 0) bag.Add((G)i); } if (hearts < HEARTS) { bag.Add(G.Heart); bag.Add(G.Heart); } if (picks == 1) { bag.Clear(); bag.Add(G.Bees); bag.Add(G.Thorns); } while (bag.Count < 1) bag.Add(G.Dew);
             var a = bag[rng.I(bag.Count)]; bag.RemoveAll(g => g == a); var b = bag.Count > 0 ? bag[rng.I(bag.Count)] : a == G.Dew ? G.Heart : G.Dew; if (b == G.Heart && hearts >= MOST) b = G.Dew;
-            flowers.Add(new Flower { p = me + new Vector2(-2.05f, .75f), g = a }); flowers.Add(new Flower { p = me + new Vector2(2.05f, .75f), g = b }); slow = 2.6f; Opens();
+            keepA = (int)a; keepB = (int)b; slow = 2.6f; Flowers();
         }
+        void Flowers() { flowers.Add(new Flower { p = me + new Vector2(-2.05f, .75f), g = (G)keepA }); flowers.Add(new Flower { p = me + new Vector2(2.05f, .75f), g = (G)keepB }); Opens(); }
         void Take(G g, Vector2 at) { if (g == G.Heart) hearts = Mathf.Min(MOST, hearts + 1); else if (g == G.Dew) AddScore(500 * (level + 1)); else have[(int)g]++; if (g == G.Thorns) thornT = .15f; first = false; Taken(g, at); }
 
         protected override void Step(float dt)
