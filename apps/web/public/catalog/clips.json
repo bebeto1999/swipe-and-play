@@ -903,6 +903,42 @@
       }
     },
     {
+      "id": "hillclimber",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/hillclimber/preview.mp4",
+          "bytes": 595680,
+          "sha256": "84e606d9c7de6f99cf5a57931ce4fb70585776c6f46f4ef3826a5fcf034883af"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/hillclimber/preview.webm",
+          "bytes": 607065,
+          "sha256": "9db8c57fcc97dd87a1883e30edb8c17215824fea183c68a3560474be120cd4c5"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/hillclimber/preview.webp",
+        "bytes": 25474,
+        "sha256": "539b66e97f496dd1f2e3c4e58507c7f5c29bfcbb81ebc3b3477967bfa6cf5d12"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 9.68,
+        "to": 16.68
+      },
+      "liveliness": 0.986,
+      "recordedAt": "2026-12-26T11:28:14.205Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -1903,42 +1939,6 @@
       },
       "liveliness": 0.442,
       "recordedAt": "2026-12-08T04:32:20.763Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "hillclimber",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/hillclimber/preview.mp4",
-          "bytes": 378606,
-          "sha256": "1abb048af139aed0ea4a107ae0ad1639955f208c0050fd305beba11cad3c022b"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/hillclimber/preview.webm",
-          "bytes": 425765,
-          "sha256": "386a38d08db0cce54a603456c61d75a1c66d669aff6c32cb2ccf5ba6acdc6e67"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/hillclimber/preview.webp",
-        "bytes": 15642,
-        "sha256": "b61f4f08eee0d1dd17c9cd19eba3ad48413149bebb87ba8fbac27f091121f421"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 12.32,
-        "to": 19.32
-      },
-      "liveliness": 0.562,
-      "recordedAt": "2026-12-08T04:37:49.189Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

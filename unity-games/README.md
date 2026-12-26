@@ -70,6 +70,7 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=SneakyLevel check=Rooms" "shot game=SneakyLevel sim=20 who=good,human,novice,poor,random,mash,beat,idle"   # can every room be done, how wide is the window of each trick, touches, the pause; players
 ./go.sh "shot game=Gridiron check=PlaysCheck" "shot game=Gridiron sim=20 who=good,human,novice,poor,random,tap,wiggle,idle"   # is somebody always free, does the badge keep its word, how fast must a thumb be, touches, the pause; players
 ./go.sh "shot game=HauntedKeep check=Keep" "shot game=HauntedKeep sim=20 who=good,human,novice,poor,random,circle,bed,idle"   # do the drawn circles tell the truth, how long each ghost takes to melt, touches, the pause; players
+./go.sh "shot game=HillClimber check=Hills" "shot game=HillClimber sim=20 who=good,human,novice,poor,hold,pulse,random,idle"   # can every land be crossed, jumps, frame rates, touches, the pause; players
 # "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.
 # A game plays these itself: `Game.Plays`. "set.from=94" starts Clatterline 94 s into a run, to look at the finale.
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
@@ -86,7 +87,8 @@ npm run catalog
 
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
 Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 9.4, Rope Troop from 2.6,
-Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2, Snug Pot from 2.5, Whooshfish from 5.2, Zesty Loop from 7.2, Tick Trot from 5.5.
+Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2, Snug Pot from 2.5, Whooshfish from 5.2, Zesty Loop from 7.2, Tick Trot from 5.5,
+Hill Climber from 9.7.
 
 The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
 have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
@@ -207,6 +209,7 @@ the page 11 ms after its time (middle value; mostly 5 to 15), and the tile is on
 - **Gridiron Drive.** Routes and guards are worked out before each play (Routes), so the badge, the throw and the catch all ask the same sum (Free). A defender dives at where the runner is heading and cannot change his mind; running across costs speed, so weaving is caught from behind. A play costs a try, the yellow line and a touchdown give one back. Later drives only run faster (Pace), so every run ends.
 
 - **Haunted Keep.** The light and the king each have a circle: where the two touch he wakes within a second, so the light cannot be left on guard. Out of the light a ghost grows whole again. The red pumpkin only comes if it is lit. A morning offers two gifts of six (none if nobody chooses); nights get faster and tougher without end, gifts have a limit, so every run ends.
+- **Hill Climber.** The jeep is a body on two springy wheels, stepped 240 times a second whatever the frame rate. Time empties the tank, never the thumb: smooth landings, flips, cans and flags fill it, a crash costs a third. Holding in the air turns the jeep over backwards, letting go levels it for the ground ahead, so holding blindly crashes at nearly every ramp. The ground is a line of knots; the steepest hill of each land can be climbed from a standstill, and `check=Hills` crosses every land to prove it. The drawn wheels ride up by as much as the springs give.
 
 ## Sources and licences
 

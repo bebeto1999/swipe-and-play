@@ -101,6 +101,16 @@ const checks: Record<string, () => Promise<void>> = {
     if (done < 4) say(false, `only ${done} mornings seen in 20 runs`);
   },
   /** The first ticket hangs too high for a walking puppet: only a jump gets it. The touch goes to the drawn white circle under TAP TO JUMP. */
+  async hillclimber() {
+    // The ground below the jeep tells whether it drives: how much of the picture's lower part changes in half a second.
+    const change = async () => { const crop = async () => spawnSync(ffmpeg, ['-loglevel', 'error', '-i', '-', '-vf', 'crop=iw:ih*0.3:0:ih*0.68', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { input: await picture(), maxBuffer: 1 << 26 }).stdout; const a = await crop(); await wait(500); const b = await crop(); let n = 0; for (let i = 0; i < a.length; i++) if (Math.abs(a[i]! - b[i]!) > 6) n++; return (100 * n) / a.length; };
+    let from = await run(); await wait(1500); let c = await change(); say(c < 1 && (await scoreAfter(from, 600)) === 0, `without a touch the jeep stands (${c.toFixed(1)} % of the ground changes)`);
+    for (const [name, x, y] of [['low on the right', 0.8, 0.85], ['in the middle', 0.5, 0.55], ['high on the left', 0.15, 0.25]] as const) {
+      from = await run(); await wait(900); await down(w * x, h * y); const first = await scoreAfter(from, 2500); await wait(500); c = await change(); if (name === 'in the middle') await picture('driving'); await up();
+      say(first > 0 && c > 4, `held ${name}: the jeep drives (score ${first}, ${c.toFixed(1)} % of the ground changes)`);
+      let still = 100; for (let i = 0; i < 6 && still >= 1; i++) { await wait(400); still = await change(); } say(still < 1, `let go: the jeep comes to a stop (${still.toFixed(1)} %)`);
+    }
+  },
   async sneakylevel() {
     const white: Colour = (r, g, b) => r > 236 && g > 236 && b > 236; let circle: Spot | undefined;
     await run(); await wait(900); for (let i = 0; i < 5 && !circle; i++) circle = patches(await picture('circle'), white, [22, 46], [22, 46]).find((q) => Math.abs(q.w - q.h) < 5 && q.y > h * 0.7);

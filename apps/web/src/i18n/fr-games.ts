@@ -38,7 +38,7 @@ export const FR_GAMES: Words = {
   'Tap a free catcher to throw, then drag to dodge the diving defenders all the way to the end.': 'Touche un receveur libre pour lancer, puis glisse pour esquiver les plongeons jusqu’au bout.',
   'Drag the light to melt the ghosts, but let the king sleep. Every morning, choose a gift.': 'Glisse la lumière pour faire fondre les fantômes sans réveiller le roi. Chaque matin, un cadeau.',
   'Draw one line through the maze to the heart, past sparks and doors, before time runs out.': 'Trace un seul trait dans le labyrinthe jusqu’au cœur, entre étincelles et portes, avant la fin du temps.',
-  'Drive your jeep over endless hills, mind the fuel and flip for coins.': 'Conduis ta jeep sur des collines sans fin, surveille l’essence et fais des saltos pour des pièces.',
+  'Hold to drive, let go to land. Jump for stars, flip for fuel, and reach the next flag.': 'Appuie pour rouler, lâche pour atterrir. Saute, fais des saltos pour l’essence et vise le drapeau.',
   'Drag the hole around the floor and swallow every ball before the clock runs out.': 'Promène le trou sur le sol et avale toutes les boules avant la fin du chrono.',
   'Flick the ball at the hoop and sink three in a row to set it on fire.': 'Lance le ballon vers le panier et mets-en trois de suite pour l’enflammer.',
   'Hop Mochi the cat across roads, rivers and railways, and ride the logs.': 'Fais sauter Mochi le chat par-dessus routes, rivières et rails, et voyage sur les rondins.',

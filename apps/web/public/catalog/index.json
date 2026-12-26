@@ -741,6 +741,35 @@
       "clipSound": true
     },
     {
+      "id": "hillclimber",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Hill Climber",
+      "description": "Hold to drive, let go to land. Jump for stars, flip for fuel, and reach the next flag.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/hillclimber.json",
+      "build": "/builds/hillclimber/",
+      "preview": {
+        "poster": "/catalog/assets/hillclimber/poster.svg",
+        "clip": "/catalog/assets/hillclimber/preview.webm",
+        "clips": [
+          "/catalog/assets/hillclimber/preview.mp4",
+          "/catalog/assets/hillclimber/preview.webm"
+        ],
+        "still": "/catalog/assets/hillclimber/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1506,33 +1535,6 @@
         "seconds": 7
       },
       "handleMode": true
-    },
-    {
-      "id": "hillclimber",
-      "source": "submitted",
-      "template": "html5",
-      "category": "physics",
-      "title": "Hill Climber",
-      "description": "Drive your jeep over endless hills, mind the fuel and flip for coins.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "silly",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/hillclimber.json",
-      "build": "/builds/hillclimber/",
-      "preview": {
-        "poster": "/catalog/assets/hillclimber/poster.svg",
-        "clip": "/catalog/assets/hillclimber/preview.webm",
-        "clips": [
-          "/catalog/assets/hillclimber/preview.mp4",
-          "/catalog/assets/hillclimber/preview.webm"
-        ],
-        "still": "/catalog/assets/hillclimber/preview.webp",
-        "seconds": 7
-      }
     },
     {
       "id": "holemuncher",

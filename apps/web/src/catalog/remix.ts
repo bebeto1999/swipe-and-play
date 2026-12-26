@@ -19,7 +19,7 @@ import type { CatalogEntry } from './catalog';
 export const REMIX_RED = '#FF6A4D';
 
 /** The house builds that were not made in the studio (no project in their game.js; `remix.test.ts` keeps this true): two by hand, the others in Unity. */
-export const NOT_REMIXABLE = ['meldrop', 'pop-parade', 'glowcoil', 'slippyderby', 'chophop', 'noodlepup', 'skydip', 'octogoal', 'ropetroop', 'snowplop', 'toppletrain', 'clatterline', 'snugpot', 'whooshfish', 'zestyloop', 'ticktrot', 'crownswap', 'quartetto', 'bopalong', 'puzzle', 'nightswarm', 'tankbrawl', 'sneakylevel', 'gridiron', 'hauntedkeep'] as const;
+export const NOT_REMIXABLE = ['meldrop', 'pop-parade', 'glowcoil', 'slippyderby', 'chophop', 'noodlepup', 'skydip', 'octogoal', 'ropetroop', 'snowplop', 'toppletrain', 'clatterline', 'snugpot', 'whooshfish', 'zestyloop', 'ticktrot', 'crownswap', 'quartetto', 'bopalong', 'puzzle', 'nightswarm', 'tankbrawl', 'sneakylevel', 'gridiron', 'hauntedkeep', 'hillclimber'] as const;
 
 const REMIXABLE_BUILD = /^\/(?:builds|u)\/([A-Za-z0-9_.-]{1,64})\/$/;
 

@@ -515,6 +515,23 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'hillclimber',
+    source: 'submitted',
+    title: 'Hill Climber',
+    description: 'Hold to drive, let go to land. Jump for stars, flip for fuel, and reach the next flag.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'physics',
+    tags: ['silly', 'quick-reflex'],
+    length: 'medium',
+    build: '/builds/hillclimber/',
+    palette: { bg: '#8fd3f5', bg2: '#fff2cf', primary: '#ff5a43', secondary: '#63cf5a', accent: '#ffd23c', ink: '#3a2436' },
+    preview: CLIP_PREVIEW,
+    added: '2026-12-26',
+    clipSound: true,
+  },
 ];
 
 /**

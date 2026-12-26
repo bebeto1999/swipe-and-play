@@ -11,8 +11,8 @@ import { MMINER_DEFINITIONS } from './mminer';
 
 const fixture = (): ExternalDefinition => structuredClone(EXTERNAL_DEFINITIONS[0]!);
 /** The Unity games (2026-12-25, `unity-games/`), and those of them played with taps or a hold, in the feed's normal swipe mode. */
-const UNITY = ['glowcoil', 'slippyderby', 'chophop', 'noodlepup', 'skydip', 'octogoal', 'ropetroop', 'snowplop', 'toppletrain', 'clatterline', 'snugpot', 'whooshfish', 'zestyloop', 'ticktrot', 'crownswap', 'quartetto', 'bopalong', 'puzzle', 'nightswarm', 'tankbrawl', 'sneakylevel', 'gridiron', 'hauntedkeep'];
-const TAPPED = ['sneakylevel', 'chophop', 'skydip', 'ropetroop', 'toppletrain', 'whooshfish'];
+const UNITY = ['glowcoil', 'slippyderby', 'chophop', 'noodlepup', 'skydip', 'octogoal', 'ropetroop', 'snowplop', 'toppletrain', 'clatterline', 'snugpot', 'whooshfish', 'zestyloop', 'ticktrot', 'crownswap', 'quartetto', 'bopalong', 'puzzle', 'nightswarm', 'tankbrawl', 'sneakylevel', 'gridiron', 'hauntedkeep', 'hillclimber'];
+const TAPPED = ['sneakylevel', 'hillclimber', 'chophop', 'skydip', 'ropetroop', 'toppletrain', 'whooshfish'];
 /** Pop Parade's line under the title (2026-12-09). */
 const POP_LINE = 'Pop the balloons as they float up, before three of them get away.';
 const bytes = (content: string | Uint8Array) => (typeof content === 'string' ? Buffer.from(content) : Buffer.from(content));
@@ -27,7 +27,7 @@ describe('buildCatalog (2026-12-07: the outside builds only)', () => {
     // The merge (2026-12-08): after the two outside builds, the mMiner engine's 79 example games (the owner: the feed's
     // house games are the engine's examples), each packaged with the shared runtime; 70 since eight left and Crown Swap was remade
     // in Unity on 2026-12-26.
-    expect(MMINER_DEFINITIONS).toHaveLength(64);
+    expect(MMINER_DEFINITIONS).toHaveLength(63);
     expect(MMINER_DEFINITIONS.every((d) => d.source === 'submitted' && d.build === `/builds/${d.id}/`)).toBe(true);
     expect(built.external.map((g) => g.id)).toEqual(['pop-parade', 'meldrop', ...UNITY, ...MMINER_DEFINITIONS.map((d) => d.id)]);
     expect(built.entries.map((g) => g.id)).toEqual(CATALOG_DEFINITIONS.map((d) => d.id));

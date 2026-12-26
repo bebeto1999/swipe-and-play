@@ -1,0 +1,16 @@
+{
+  "background": "#8fd3f5",
+  "volume": 0.6,
+  "accent": "#ff6a4d",
+  "manifest": {
+    "id": "hillclimber",
+    "title": "Hill Climber",
+    "length": "medium",
+    "moods": ["silly", "quick-reflex"],
+    "category": "physics",
+    "palette": ["#8fd3f5", "#7cc85a", "#ff6a4d", "#8a5a3c", "#ffd23c", "#fff6e0"],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

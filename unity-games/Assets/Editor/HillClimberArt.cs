@@ -1,0 +1,38 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace Sap
+{
+    /// <summary>A clay jeep with a bear at the wheel, and what stands along the way. The jeep looks along +X, so that a tilt is a turn round Z.</summary>
+    public static class HillClimberArt
+    {
+        static Color X(string h) => Gfx.Hex(h);
+        static Vector3 V(float x, float y, float z) => new(x, y, z);
+        static Field P(Field f) => f.Paint((p, h) => { h.k = 1; return h; });
+        const string INK = "#33243a", RED = "#ff5a43", CREAM = "#fff3dc", STEEL = "#5b5f86";
+        static float Star5(Vector2 p, float R, float r) { float s = Mathf.PI / 5, a = Mathf.Atan2(p.x, p.y); a = Mathf.Abs(a - 2 * s * Mathf.Round(a / (2 * s))); var q = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * p.magnitude; var t = new Vector2(R, 0); var e = new Vector2(r * Mathf.Cos(s), r * Mathf.Sin(s)) - t; var n = new Vector2(e.y, -e.x).normalized; return Vector2.Dot(q - t, n); }
+        public static IEnumerable<Model> Models()
+        {
+            Field tub = S.Box(V(0, .08f, 0), V(1.28f, .24f, .62f), .14f, RED, .7f).SU(S.Box(V(.82f, .30f, 0), V(.46f, .17f, .54f), .14f, RED, .7f), .08f).Cut(S.Box(V(-.28f, .42f, 0), V(.52f, .26f, .46f), .10f, "#7a2c36", .2f), .03f); for (int i = 0; i < 2; i++) { float x = i == 0 ? -.98f : .98f; tub = tub.Cut(S.Cyl(Vector3.zero, .52f, .52f, 1.2f, .02f, INK, .1f).Turn(90, 0, 0).Move(V(x, -.30f, 0)), .04f); }
+            yield return new Model("jeep").Add(P(tub), .045f).Add(P(S.Box(V(1.34f, -.02f, 0), V(.09f, .10f, .62f), .06f, STEEL, .7f).U(S.Box(V(-1.34f, -.02f, 0), V(.08f, .10f, .60f), .06f, STEEL, .7f)).U(S.Cyl(Vector3.zero, .30f, .30f, .11f, .08f, INK, .2f).Turn(0, 0, 90).Move(V(-1.42f, .36f, 0))).U(S.Box(V(.33f, .50f, 0), V(.04f, .20f, .50f), .03f, CREAM, .8f).Turn(0, 0, 8)).U(S.Box(V(-.62f, .36f, 0), V(.09f, .26f, .38f), .07f, "#ffd23c", .3f))), .04f)
+                .Add(P(S.Cap(V(-.80f, .25f, .50f), V(-.72f, 1.02f, .46f), .05f, .05f, CREAM, .8f).MirZ().U(S.Cap(V(-.72f, 1.02f, -.46f), V(-.72f, 1.02f, .46f), .05f, .05f, CREAM, .8f)).U(S.Ball(V(1.27f, .30f, .36f), .13f, "#fff2a8", .9f, .9f).MirZ()).U(S.Box(V(.1f, .02f, .635f), V(.42f, .05f, .02f), .02f, CREAM, .6f).MirZ())), .032f);
+            yield return new Model("wheel").Add(P(S.Cyl(Vector3.zero, .42f, .42f, .19f, .10f, INK, .25f).Turn(90, 0, 0).Paint((p, h) => { float a = Mathf.Atan2(p.y, p.x) / 6.2832f * 12; if (new Vector2(p.x, p.y).magnitude > .37f && Mathf.Repeat(a, 1) < .28f) h.c = X("#57466a"); return h; })), .036f).Add(P(S.Cyl(Vector3.zero, .22f, .22f, .225f, .05f, CREAM, .7f).Turn(90, 0, 0).U(S.Ball(V(0, 0, 0), .245f, "#ffd23c", .7f).Cut(S.Cyl(Vector3.zero, .09f, .09f, 1, .01f, INK).Turn(90, 0, 0).Paint((p, h) => { h.d = -h.d; return h; })))), .03f);
+            // the driver: a small bear with goggles, his seat at the origin
+            Field bear = S.Ell(V(0, .16f, 0), V(.23f, .27f, .24f), "#3fa9d8", .3f).SU(S.Ell(V(.02f, .56f, 0), V(.29f, .27f, .30f), "#c98a4b", .3f), .03f).SU(S.Ell(V(.27f, .49f, 0), V(.13f, .10f, .14f), "#ffe3b8", .3f), .03f).U(S.Ball(V(-.02f, .80f, .21f), .10f, "#c98a4b", .3f).MirZ()).U(S.Cap(V(.05f, .28f, .20f), V(.42f, .24f, .17f), .07f, .075f, "#c98a4b", .3f).MirZ());
+            yield return new Model("bear").Add(P(bear), .042f).Add(P(S.Ell(V(.395f, .535f, 0), V(.04f, .035f, .05f), INK, .9f).U(S.Ell(V(.235f, .635f, .115f), V(.085f, .085f, .09f), CREAM, .9f).MirZ()).U(S.Ell(V(.305f, .635f, .12f), V(.03f, .045f, .045f), INK, .95f).MirZ()).U(S.Torus(V(0, .33f, 0), .20f, .06f, "#ffd23c", .3f))), .028f);
+            yield return new Model("can").Add(P(S.Box(Vector3.zero, V(.36f, .42f, .20f), .10f, RED, .6f).U(S.Box(V(0, .02f, 0), V(.24f, .24f, .215f), .05f, CREAM, .5f))), .042f).Add(P(S.Cap(V(-.16f, .52f, 0), V(.10f, .52f, 0), .055f, .055f, STEEL, .7f).U(S.Cap(V(.24f, .40f, 0), V(.34f, .58f, 0), .08f, .06f, "#ffd23c", .7f)).U(S.Ell(V(0, -.04f, .21f), V(.11f, .12f, .03f), RED, .7f).SU(S.Cap(V(0, 0, .21f), V(0, .15f, .21f), .06f, .012f, RED, .7f), .03f).MirZ())), .03f);
+            yield return new Model("star").Add(P(S.Extrude(p => Star5(p, .44f, .22f) - .03f, .12f, .07f, "#ffc928", .85f, .25f)), .036f);
+            yield return new Model("flag").Add(P(S.Cap(Vector3.zero, V(0, 4.1f, 0), .09f, .07f, CREAM, .7f).U(S.Ball(V(0, 4.2f, 0), .16f, "#ffd23c", .8f)).U(S.Cyl(V(0, .12f, 0), .34f, .28f, .14f, .06f, STEEL, .4f))), .06f);
+            Field cloth = p => { float z = .16f * Mathf.Sin(p.x * 3.2f) * Mathf.Min(1, p.x); var q = V(Mathf.Abs(p.x - 1.0f) - 1.0f, Mathf.Abs(p.y - 3.35f) - .62f, Mathf.Abs(p.z - z) - .03f); bool k = (Mathf.FloorToInt(p.x / .5f) + Mathf.FloorToInt((p.y - 2.73f) / .42f) & 1) == 0; float d = Mathf.Max(q.x, Mathf.Max(q.y, q.z)) * .85f; return new Hit { d = d - .03f, c = k ? X(CREAM) : Color.white, k = k ? 1 : 0, g = .3f }; }; yield return new Model("cloth").Add(cloth, .055f);
+            Field pine = S.Cone(V(0, .7f, 0), .95f, 1.3f, .10f, "#ffffff", .2f).U(S.Cone(V(0, 1.45f, 0), .74f, 1.15f, .09f, "#f2f2f2", .2f)).U(S.Cone(V(0, 2.15f, 0), .52f, 1.0f, .07f, "#ffffff", .2f)); yield return new Model("pine").Add(pine.U(P(S.Cyl(V(0, .35f, 0), .20f, .16f, .45f, .05f, "#80533a", .2f))), .09f);
+            yield return new Model("oak").Add(S.Ball(V(0, 1.95f, 0), .85f, "#ffffff", .2f).SU(S.Ball(V(.62f, 1.55f, .1f), .55f, "#f0f0f0", .2f), .12f).SU(S.Ball(V(-.60f, 1.62f, -.1f), .60f, "#f6f6f6", .2f), .12f).U(P(S.Cap(V(0, 0, 0), V(0, 1.4f, 0), .22f, .15f, "#80533a", .2f))), .085f);
+            yield return new Model("cactus").Add(P(S.Cap(V(0, 0, 0), V(0, 1.9f, 0), .32f, .30f, "#4fae6a", .3f).SU(S.Cap(V(0, .9f, 0), V(.68f, 1.0f, 0), .17f, .19f, "#4fae6a", .3f).SU(S.Cap(V(.68f, 1.0f, 0), V(.70f, 1.6f, 0), .19f, .18f, "#4fae6a", .3f), .05f), .06f).SU(S.Cap(V(0, .65f, 0), V(-.62f, .75f, 0), .16f, .17f, "#4fae6a", .3f).SU(S.Cap(V(-.62f, .75f, 0), V(-.64f, 1.2f, 0), .17f, .16f, "#4fae6a", .3f), .05f), .06f).U(S.Ball(V(.05f, 2.24f, 0), .16f, "#ff7fb0", .3f)).Tint((p, c) => Mathf.Repeat(Mathf.Atan2(p.z, p.x) * 1.6f, 1) < .22f && p.y < 2.1f ? c * .86f : c)), .07f);
+            Field ice(Vector3 o, float h, float r, float tx) => S.Cyl(V(0, h * .5f, 0), r, r * .75f, h * .5f, .02f, "#bfeaff", .95f, .12f).U(S.Cone(V(0, h * .98f, 0), r * .76f, r * 1.5f, .02f, "#e4f8ff", .95f, .12f)).Turn(0, 0, tx).Move(o); yield return new Model("crystal").Add(P(ice(V(0, 0, 0), 1.5f, .36f, 4).U(ice(V(.45f, 0, .1f), .9f, .26f, -22)).U(ice(V(-.42f, 0, -.05f), 1.0f, .24f, 24))), .065f);
+            yield return new Model("shroom").Add(P(S.Cap(V(0, 0, 0), V(0, 1.0f, 0), .20f, .15f, CREAM, .3f)).U(S.Ell(V(0, 1.1f, 0), V(.80f, .52f, .80f), "#ffffff", .6f, .2f).Cut(S.Box(V(0, .55f, 0), V(2, .5f, 2), .02f, "#fff3dc", .2f), .05f)).Tint((p, c) => p.y > 1.12f && Mathf.PerlinNoise(p.x * 3.1f + 9, p.z * 3.1f + 5) > .62f ? X(CREAM) : c), .06f);
+            yield return new Model("rock").Add(S.Ell(V(0, .22f, 0), V(.70f, .46f, .55f), "#ffffff", .2f).SU(S.Ell(V(.45f, .12f, .2f), V(.38f, .30f, .36f), "#eeeeee", .2f), .08f), .07f);
+            yield return new Model("cloud").Add(P(S.Ball(Vector3.zero, .9f, "#ffffff", .1f).SU(S.Ball(V(1.0f, -.15f, 0), .65f, "#ffffff", .1f), .2f).SU(S.Ball(V(-1.0f, -.2f, 0), .6f, "#ffffff", .1f), .2f)), .12f);
+        }
+        public static void Look(Material sky, Bloom b, Vignette v, ColorAdjustments c) { sky.SetColor("_Top", X("#4fb4ee")); sky.SetColor("_Mid", X("#aee4fb")); sky.SetColor("_Low", X("#fff2cf")); sky.SetFloat("_Stars", 0); sky.SetFloat("_Clouds", .4f); sky.SetFloat("_SunDisc", 0); GridironArt.Look(sky, b, v, c); sky.SetColor("_Top", X("#4fb4ee")); sky.SetColor("_Mid", X("#aee4fb")); sky.SetColor("_Low", X("#fff2cf")); }
+    }
+}
