@@ -10,7 +10,15 @@ namespace Sap
     public static class Checks
     {
         const BindingFlags ANY = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
-        public static void Go(string what, Action<string> log) { if (Game.I.GetType().GetMethod(what) != null && char.IsUpper(what[0])) { Game.I.StopAllCoroutines(); Game.I.GetType().GetMethod(what).Invoke(Game.I, new object[] { log }); return; } if (what == "ends") Ends(log); else if (what == "quality") Watching(log); else if (what == "gaps") Gaps(log); else if (what == "lost") Lost(log); }
+        public static void Go(string what, Action<string> log) { if (Game.I.GetType().GetMethod(what) != null && char.IsUpper(what[0])) { Game.I.StopAllCoroutines(); Game.I.GetType().GetMethod(what).Invoke(Game.I, new object[] { log }); return; } if (what == "ends") Ends(log); else if (what == "quality") Watching(log); else if (what == "gaps") Gaps(log); else if (what == "lost") Lost(log); else if (what == "back") Back(log); }
+
+        /// <summary>A pause in the middle of a run, the thumb lifted before it: how long does the run stand still after Resume, and does it go on at once when touched? In the preview nothing waits.</summary>
+        static void Back(Action<string> log)
+        {
+            var g = Game.I; g.StopAllCoroutines(); Game.autoplay = true; Game.seedOverride = 21; string o = ""; void E(Bridge.Ev e) => Bridge.queue.Enqueue(new Bridge.Event { type = e, x = 206, y = 200 }); void Until(float t) { for (int i = 0; i < 3000 && g.T < t && !g.Over; i++) g.Sim(1 / 60f); }
+            foreach (float touch in new[] { 9f, .8f }) { g.Restart(false); Until(6); Game.autoplay = false; float t0 = g.T; int s0 = g.Score; E(Bridge.Ev.Pause); E(Bridge.Ev.Resume); float w = 0; bool down = false; while (w < 5 && g.T <= t0) { if (w >= touch && !down) { down = true; E(Bridge.Ev.Down); } g.Sim(1 / 60f); w += 1 / 60f; } o += $" touched {(touch > 5 ? "never" : "after " + touch + " s")}: goes on after {w:0.00} s, score {s0} to {g.Score};"; Game.autoplay = true; }
+            g.Restart(true); Until(3); { float t0 = g.T; E(Bridge.Ev.Pause); E(Bridge.Ev.Resume); g.Sim(1 / 60f); o += $" preview goes on at once: {g.T > t0};"; } g.Restart(false); g.Sim(1 / 60f); { float t0 = g.T; E(Bridge.Ev.Resume); g.Sim(1 / 60f); o += $" a Resume without a pause changes nothing: {g.T > t0}"; } log($"BACK {g.GetType().Name}:{o}");
+        }
 
         /// <summary>Which way the slide points at its end, over many races: 0 degrees is straight at the numbers in the lagoon.</summary>
         static void Ends(Action<string> log)

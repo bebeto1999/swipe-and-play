@@ -36,6 +36,8 @@ namespace Sap
         protected float speed = 1f, speedBack = 6f;
         float freeze;
         float overAt; bool overSent;
+        /// <summary>After a pause the run stands still until the finger is back, but not for ever: nobody has a thumb on the glass the moment Resume is pressed.</summary>
+        float waitBack; const float BACK = 2.5f;
         bool firstFrame; int idleFrames;
 
         protected virtual bool DragMode => true;
@@ -88,13 +90,14 @@ namespace Sap
         {
             preview = asPreview;
             Started = true; Paused = false; Over = false; overSent = false;
-            Score = 0; T = 0; speed = 1; freeze = 0; firstFrame = false;
+            Score = 0; T = 0; speed = 1; speedBack = 6; freeze = 0; overAt = waitBack = 0; firstFrame = false;
             finger = default; botFinger = default;
             int seed = seedOverride != 0 ? seedOverride : asPreview ? 7 : (int)(System.DateTime.Now.Ticks & 0x7fffffff);
             rng = new Rng(seed);
             Fx.Clear(); Hud.Clear(); Rig.Reset(cam);
             Snd.muted = asPreview && !Snd.recorded;
             Begin();
+            Rig.Step(cam, 0); // the camera stands right before the first step asks what is where on the glass
             if (!Snd.muted) Snd.StartMusic(); else Snd.StopMusic();
         }
 
@@ -110,7 +113,7 @@ namespace Sap
                     case Bridge.Ev.ModePreview: Restart(true); break;
                     case Bridge.Ev.ModePlay: Restart(false); break;
                     case Bridge.Ev.Pause: Paused = true; finger.held = false; break;
-                    case Bridge.Ev.Resume: Paused = false; break;
+                    case Bridge.Ev.Resume: if (Paused && !preview && !Over && T > .2f) waitBack = BACK; Paused = false; break;
                     case Bridge.Ev.Down:
                         finger.held = finger.down = true; finger.heldTime = 0; finger.pos = finger.start = new Vector2(e.x, e.y); break;
                     case Bridge.Ev.Move:
@@ -139,6 +142,7 @@ namespace Sap
             if (Started) Advance(dt);
             Gfx.Begin();
             Draw();
+            if (waitBack > 0) { Color ink = Gfx.Hex("#22143a"); Hud.Box(206, Hud.H / 2, 440, Hud.H + 40, 1, ink.A(.34f), Color.clear); Hud.Text("TOUCH TO GO ON", 206, Hud.H * .5f, 32, Color.white, ink); Hud.Box(206, Hud.H * .5f + 36, 150 * waitBack / BACK + 8, 8, 4, Color.white, ink); }
             Fx.Draw(cam);
             Hud.Draw(cam);
             Gfx.Flush();
@@ -148,6 +152,7 @@ namespace Sap
         void Advance(float dt)
         {
             if (Bot) finger = default;
+            if (waitBack > 0) { waitBack -= dt; if (!finger.down && waitBack > 0) { Snd.Step(dt); return; } waitBack = 0; Slow(.3f, 1.4f); }
             if (finger.held) finger.heldTime += dt;
             float sdt = dt;
             if (freeze > 0) { freeze -= dt; sdt = 0; }

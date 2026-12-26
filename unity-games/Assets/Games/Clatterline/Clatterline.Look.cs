@@ -71,7 +71,7 @@ namespace Sap
         }
         void HudDraw()
         {
-            float top = Hud.Top + 26; Hud.Text(Score.ToString(), 206, top, 40, Color.white, Ink); var c = mult == 3 ? Gold : mult == 2 ? Mint : Blue; float pop = 1 + .5f * Mathf.Exp(-(T - multT) * 7); Hud.Text("x" + mult, 206, top + 42, 26 * pop, c, Ink);
+            float top = Hud.Top + 26; Hud.Text(Score.ToString(), 206, top, 40, Color.white, Ink); var c = mult == 3 ? Gold : mult == 2 ? Mint : Blue; float pop = 1 + .5f * Mathf.Exp(-Mathf.Max(0, T - multT) * 7); Hud.Text("x" + mult, 206, top + 42, 26 * pop, c, Ink);
             if (!preview && clock < 4 && !ended && dragged < 60) { float yy = Hud.H - 60; Hud.Text("DRAG: KEEP THE LINE GOING", 206, yy, 20, Color.white, Ink); }
             if (Over && endT > .5f) { Hud.Text(why == "finale" ? "WHAT A LINE!" : "THE WAVE CAUGHT YOU!", 206, Hud.H * .32f, 32, Color.white, Ink); Hud.Text((Count - 1) + " DOMINOES", 206, Hud.H * .32f + 44, 26, Gold, Ink); }
         }

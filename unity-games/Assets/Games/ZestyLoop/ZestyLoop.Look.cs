@@ -17,7 +17,7 @@ namespace Sap
         readonly List<Fallen> fallen = new(); struct Layer { public Color c; public float yaw, r, born; public Vector2 o; } readonly List<Layer> pile = new(); float toPile, sink, sinkV;
 
         static readonly Color Gold = Gfx.Hex("#ffe14a"), Red = Gfx.Hex("#ff5a4a");
-        void Dress() { blade = default; glad = 0; cut = 0; missed = -9; dyes.Clear(); fallen.Clear(); pile.Clear(); toPile = 0; stretch = 1; stretchV = 0; tip = 0; sink = 0; for (int i = 0; i < NODES; i++) sway[i] = swayV[i] = Vector2.zero; }
+        void Dress() { blade = default; glad = 0; cut = 0; missed = -9; dyes.Clear(); fallen.Clear(); pile.Clear(); toPile = 0; stretch = 1; stretchV = 0; tip = 0; sink = sinkV = crumbs = 0; for (int i = 0; i < NODES; i++) sway[i] = swayV[i] = Vector2.zero; }
         void Dressed() { landed = time; dyes.Add(new Dye { from = whole, skin = Gfx.Hex(Now.skin), flesh = Gfx.Hex(Now.flesh) }); }
         Vector3 BladeAt() { float s = change > CHANGE * .5f ? TURNS : at, u = Down(Mathf.Min(s, TURNS)), r = Along(Now.r, u) + .02f, a = BLADE * 6.28318f; return FORK + new Vector3(Mathf.Sin(a) * r, Now.h * (.5f - u), -Mathf.Cos(a) * r); }
         float glad, cut, missed, crumbs;

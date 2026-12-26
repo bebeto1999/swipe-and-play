@@ -37,10 +37,16 @@ namespace Sap
             s.Music(Snd.MUSIC, m);
         }
         float ph, lp; bool runOn;
+        void Rumble(float vol) { if (!runOn && Snd.ready && !Snd.muted) { runOn = true; Snd.StartLoop(RUN); } if (runOn) Snd.Loop(RUN, vol, .7f + v * .07f); }
+        /// <summary>Animals under their umbrellas float on, after the end of the run too.</summary>
+        void Floating(float dt)
+        {
+            gladT -= dt; for (int i = floaters.Count - 1; i >= 0; i--) { var f = floaters[i]; f.t += dt; f.v = Vector3.Lerp(f.v, new Vector3(Mathf.Sin(f.t * 2) * .7f, f.t > .3f ? -.55f : -3, 0), Ease.K(f.t > .3f ? 2.6f : .6f, dt)); f.p += f.v * dt; if (f.p.y < 0 || f.t > 8) floaters.RemoveAt(i); else floaters[i] = f; }
+        }
         void Sounds(float dt)
         {
-            gladT -= dt; if (!runOn && Snd.ready && !Snd.muted) { runOn = true; Snd.StartLoop(RUN); } if (runOn) Snd.Loop(RUN, .10f + .16f * Mathf.InverseLerp(VMIN, VMAX, v), .7f + v * .07f); clicks += v * dt; if (clicks > 2) { clicks -= 2; Snd.Play((int)Sfx.Click, .18f + .012f * v, .9f + v * .02f); }
-            for (int i = floaters.Count - 1; i >= 0; i--) { var f = floaters[i]; f.t += dt; f.v = Vector3.Lerp(f.v, new Vector3(Mathf.Sin(f.t * 2) * .7f, f.t > .3f ? -.55f : -3, 0), Ease.K(f.t > .3f ? 2.6f : .6f, dt)); f.p += f.v * dt; if (f.p.y < 0 || f.t > 8) floaters.RemoveAt(i); else floaters[i] = f; }
+            Rumble(.10f + .16f * Mathf.InverseLerp(VMIN, VMAX, v)); clicks += v * dt; if (clicks > 2) { clicks -= 2; Snd.Play((int)Sfx.Click, .18f + .012f * v, .9f + v * .02f); }
+            Floating(dt);
             puff += dt * (3 + v); while (puff > 3) { puff -= 3; var q = Turned(s + 1.75f); Fx.Add(new Fx.P { pos = At(s + 1.75f) + q * new Vector3(0, 1.75f, .45f), vel = new Vector3(Random.Range(-.3f, .3f), 1.6f, 0) - q * Vector3.forward * .8f, drag = .8f, life = 1.1f, s0 = .14f, s1 = .5f, col = new Color(1, .93f, .86f, .5f), kind = 7, floor = -9999 }); }
         }
 

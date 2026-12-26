@@ -65,7 +65,7 @@ namespace Sap
         protected override void Begin()
         {
             things.Clear(); bag.Clear(); built = 0; for (int i = 0; i < 4; i++) Screen(); p = new Vector2(0, .8f); v = Vector2.zero; puff = held = spin = lean = stun = safe = tired = flown = flight = bonus = squash = squashV = 0; size = THIN; noseT = 0; nose = 0; puffing = blown = hic = ended = went = fast = false; chain = height = pearls = level = 0; power = 0;
-            foam = -3.6f; foamV = .55f; wait = 5; runT = 0; why = ""; botDown = false; botT = botPlan = 0; planned = false; endT = 0; if (preview) { went = true; for (int i = 0; i < 3; i++) Screen(); } camY = p.y + 2.2f; Dress(); SetCamera(1);
+            foam = -3.6f; foamV = .55f; wait = 5; runT = 0; why = ""; botDown = false; squashDir = Vector2.up; botT = botPlan = botNose = botHold = plannedAt = 0; planned = false; endT = 0; if (preview) { went = true; for (int i = 0; i < 3; i++) Screen(); } camY = p.y + 2.2f; Dress(); SetCamera(1);
         }
 
         // ------------------------------------------------------------------ one step

@@ -52,6 +52,9 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./do.sh "shot game=Octogoal check=BendCheck" "shot game=RopeTroop check=Depth" "shot game=RopeTroop check=Windows"
 ./go.sh "shot game=Clatterline sim=100 who=demo,clumsy,slip,novice,mash,steady,idle,repeat,rest,late,early cap=250 wall=6"
 # repeat: one move for ever (the results are listed per move); rest: the finger lies still first; late, early: good moves at the wrong time.
+./go.sh "shot game=Clatterline fresh=11 fps=30 w=240 h=520"             # Fresh.cs: is a run after the preview, or after another run, the same as after loading?
+./go.sh "shot game=Clatterline check=back" "shot game=ToppleTrain check=Tipping"   # the moment after Resume; is the tower saved by letting go?
+# "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.
 # A game plays these itself: `Game.Plays`. "set.from=94" starts Clatterline 94 s into a run, to look at the finale.
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
 ```
@@ -67,7 +70,7 @@ npm run catalog
 
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
 Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 9.4, Rope Troop from 2.6,
-Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2.
+Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2, Snug Pot from 2.5, Whooshfish from 1.5, Zesty Loop from 7.2, Tick Trot from 5.5.
 
 The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
 have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
@@ -114,9 +117,9 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
 - **Snowplop.** Things stuck to the ball are worth more the bigger they are (3 to 15 points) plus a bonus for a row, without the design's limit of
   40: with the limit every good run ended on the same score.
 - **Topple Train.** The track winds over an endless table instead of going round. Nobody can fall off before the first station, and losing one
-  animal steadies the others for a moment.
+  animal steadies the others for a moment. Letting go stops the clock of a tipping tower as soon as the train is slow enough for the place.
 - **Clatterline.** The line only runs forward, and a domino turns at most 30 degrees from the last. Every book or mug that is bumped makes the falling
-  wave faster for good: without that, swaying blindly reached the finale. The first ten seconds forgive one catch, and the wave waits up to
+  wave faster for good, and so does running back along the same book: without that, swaying or shaking blindly reached the finale. The first ten seconds forgive one catch, and the wave waits up to
   seven seconds for the first touch.
 - **Snug Pot.** The clay gives way at a limited speed, so a pot is shaped and not swiped. A finished part turns green and stays. The candle also burns
   while an animal moves in, and faster when nobody touches the clay.

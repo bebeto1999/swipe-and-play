@@ -54,7 +54,7 @@ namespace Sap
         }
         protected override void Begin()
         {
-            globes.Clear(); level = 0; rings = 3; streak = 0; longAt = -1; crowns.Clear(); squash = ringJig = bedY = default; popped = seaT = perfectT = beakGlow = 0; landed = windOn = false; for (int i = 0; i < 3; i++) Add(); pos = Vector2.zero; Leave(180, V0, 0); camX = 0; camY = -4; camD = 24; tuck = 0;
+            globes.Clear(); level = 0; rings = 3; streak = 0; longAt = -1; crowns.Clear(); squash = ringJig = bedY = default; popped = seaT = perfectT = beakGlow = 0; landed = windOn = holding = botHold = false; blink = 2; streaks = bub = botAt = botTurn = away = a0 = endY = bedX = camLead = 0; popP = popV = default; vel = default; System.Array.Clear(hoopT, 0, hoopT.Length); for (int i = 0; i < 3; i++) Add(); pos = Vector2.zero; Leave(180, V0, 0); camX = 0; camY = -4; camD = 24; tuck = 0;
         }
         void Leave(float angle, float v0, float x) { st = St.Fall; stT = ft = 0; ang = angle; need = 360 - angle; spun = 0; hoops = 0; slowed = tucked = false; v = v0; x0 = x; g = globes[level]; clean = false; planned = false; }
 

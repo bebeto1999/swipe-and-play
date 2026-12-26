@@ -63,7 +63,7 @@ namespace Sap
 
         protected override void Begin()
         {
-            level = streak = made = snug = 0; time = CANDLE; ended = false; why = ""; touching = false; kind = 0; botT = 0; bot = default; shelf.Clear(); endT = 0; warned = 0; if (preview) level = 1; NewPot(); SetCamera(1);
+            level = streak = made = snug = 0; time = CANDLE; ended = false; why = ""; touching = false; kind = 0; botT = 0; bot = default; shelf.Clear(); endT = 0; warned = 0; spin = touchU = side = wetness = botU = glad = 0; spinV = 1; inside = rung = botDown = false; going = botTo = botWas = default; botJob = 0; botSide = 1; if (preview) level = 1; NewPot(); SetCamera(1);
         }
 
         protected override void Step(float dt)

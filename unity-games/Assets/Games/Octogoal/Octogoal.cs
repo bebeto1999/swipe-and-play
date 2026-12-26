@@ -118,7 +118,7 @@ namespace Sap
         }
         protected override void Begin()
         {
-            level = kicks = goals = streak = row = 0; plan = null; known.Clear(); path.Clear(); drawing = pend = false; pathT = restT = 0; bx = 0; net = headX = headY = eyes = default; cheer = sneeze = hitArm = 0; struck = -1; crowdOn = false; balls = 3; armT = 0; for (int i = 0; i < 8; i++) arms[i] = new Arm { k = 1, grow = i < 2 ? 1 : 0 }; if (preview) { goals = 7; kicks = 6; for (int i = 0; i < Arms; i++) arms[i].grow = 1; } LookAt(1); Rig.Step(cam, 0); NewKick(); blend = 1;
+            level = kicks = goals = streak = row = 0; plan = null; known.Clear(); path.Clear(); drawing = pend = false; pathT = restT = 0; bx = 0; net = headX = headY = eyes = default; cheer = sneeze = hitArm = 0; struck = -1; crowdOn = bent = swiping = false; blink = 2; ft = clear = crowdVol = botAt = botT = botPatience = botErrX = botErrY = 0; shot = botShot = default; botPath.Clear(); netAt = default; look = default; spin = Quaternion.identity; balls = 3; armT = 0; for (int i = 0; i < 8; i++) arms[i] = new Arm { k = 1, grow = i < 2 ? 1 : 0 }; if (preview) { goals = 7; kicks = 6; for (int i = 0; i < Arms; i++) arms[i].grow = 1; } LookAt(1); Rig.Step(cam, 0); NewKick(); blend = 1;
         }
 
         // ------------------------------------------------------------------ one frame

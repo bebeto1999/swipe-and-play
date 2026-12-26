@@ -30,7 +30,7 @@ namespace Sap
 
         protected override void Begin()
         {
-            had = false; lostT = -9; line.Clear(); toys.Clear(); blocks.Clear(); gone = 0; bumps = 0; hitting = null; wave = 0; rate = 6; heading = 0; aimX = 0; aimZ = 0; laidT = wait = clock = stopped = halt = 0; pen = new Vector3(0, 0, -4); drawing = forgiven = going = finale = ended = blocked = false; level = hits = climb = 0; mult = shownMult = 2; why = ""; bumpT = 0; seen = 0; botX = 0; botT = 0; dragged = 0; hue = rng.F();
+            had = false; lostT = -9; line.Clear(); toys.Clear(); blocks.Clear(); gone = 0; bumps = 0; hitting = null; wave = 0; rate = 6; heading = 0; aimX = 0; aimZ = 0; laidT = wait = clock = stopped = halt = 0; pen = new Vector3(0, 0, -4); drawing = forgiven = going = finale = ended = blocked = false; level = hits = climb = 0; mult = shownMult = 2; multT = bumpT = -9; endT = finaleT = slideZ = slipT = 0; slideD = 0; spiral = default; why = ""; seen = 0; botX = 0; botT = 0; dragged = 0; hue = rng.F();
             for (int i = 0; i < 10; i++) Lay(0, -99); genZ = pen.z + 4.5f; genT = 0; camZ = line[0].p.z; camX = 0; if (preview) { clock = 34; genT = 34; going = true; } else if (from > 0) { clock = genT = from; going = true; } Rows(); SetCamera(1);
         }
         /// <summary>Set by the harness: seconds into the run at which to begin, to look at the end without playing up to it.</summary>
@@ -73,14 +73,21 @@ namespace Sap
         {
             if (Ahead >= MOST) return false; float dx = aimX - pen.x, dz = aimZ - pen.z; if (dz < GAP * .5f && Mathf.Abs(dx) < GAP || dz < -GAP) return false; float want = Mathf.Clamp(Mathf.Atan2(dx, Mathf.Max(.05f, dz)) * Mathf.Rad2Deg, -74, 74), h = Mathf.MoveTowards(heading, want, 30); blocked = false;
             Vector3 Next(float a) => pen + Quaternion.Euler(0, a, 0) * Vector3.forward * GAP;
-            if (!Free(Next(h))) { Bump(); bool ok = false; if (Mathf.Abs(dx) > .3f) for (float a = 40; a <= 91 && !ok; a += 10) if (Free(Next(Mathf.Sign(dx) * a))) { h = Mathf.Sign(dx) * a; ok = true; } if (!ok) { h = want; if (!Free(Next(h))) { blocked = true; return false; } } }
+            if (!Free(Next(h))) { Bump(); bool ok = false; float d = Mathf.Sign(dx); if (Mathf.Abs(dx) > .3f) for (float a = 40; a <= 91 && !ok; a += 10) if (Free(Next(d * a))) { h = d * a; ok = true; } if (ok) { if (slideD != 0 && d != slideD && pen.z < slideZ + GAP) TurnBack(d); slideD = d; slideZ = pen.z; } if (!ok) { h = want; if (!Free(Next(h))) { blocked = true; return false; } } }
             heading = h; Lay(h * Mathf.Deg2Rad, T); return true;
         }
 
+        /// <summary>To run back along the same block costs as much as running into it: one wrong turn is forgiven, shaking to and fro is not.</summary>
+        void TurnBack(float d) { pen.x += d * GAP * .5f; Faster(); }
+        float slideD, slideZ;
         /// <summary>Every block that is run into makes the wave faster for the rest of the run: swaying about without looking does not last.</summary>
         void Bump()
         {
-            var b = hitting; if (b == null || b.hit > 0) return; b.hit = Mathf.Max(.01f, T); bumps++; bumpT = T; Snd.Play((int)Sfx.Bump, .8f, 1, .1f); Rig.Shake(.25f); Hud.PopHud("BUMP! WAVE FASTER", 206, Hud.H * .26f, 24, Gfx.Hex("#ff5f70"), Color.white, 1.1f);
+            var b = hitting; if (b == null || b.hit > 0) return; b.hit = Mathf.Max(.01f, T); Faster();
+        }
+        void Faster()
+        {
+            bool told = T - bumpT < .7f; bumps++; if (told) return; bumpT = T; Snd.Play((int)Sfx.Bump, .8f, 1, .1f); Rig.Shake(.25f); Hud.PopHud("BUMP! WAVE FASTER", 206, Under(.26f), 24, Gfx.Hex("#ff5f70"), Color.white, 1.1f);
         }
 
         protected override void Step(float dt)
@@ -89,7 +96,7 @@ namespace Sap
             // the wave waits for the first touch, but not for ever
             if (!going) { wait += dt; if (finger.held && dragged > 3 || Bot && wait > .3f || wait > 7) { going = true; } }
             if (going) clock += dt; if (clock >= END && !finale) Spiral(); level = (int)(clock / 10); rate = Rate(clock) + .7f * bumps; if (!finale) { Thumb(dt); Rows(); } laidT += dt;
-            bool was = blocked; if (drawing && !finale) { int n = 0; while (laidT > 1 / FAST && n < 4) { laidT -= 1 / FAST; if (!Extend()) { laidT = 0; break; } n++; if (n == 1) Snd.Play((int)Sfx.Shuffle, .22f, 1 + .2f * rng.F(), .07f); } } else laidT = Mathf.Min(laidT, 1 / FAST);
+            bool was = blocked; if (drawing && !finale) { int n = 0; while (laidT > 1 / FAST && n < 4) { laidT -= 1 / FAST; if (!Extend()) { /* try again on the very next frame, also on a slow phone */ laidT = 1 / FAST; break; } n++; if (n == 1) Snd.Play((int)Sfx.Shuffle, .22f, 1 + .2f * rng.F(), .07f); } } else laidT = Mathf.Min(laidT, 1 / FAST);
             if (going) Run(dt); if (!ended) { float g = Ahead; mult = finale ? 3 : g < 8 ? 3 : g <= 16 ? 2 : 1; if (mult != shownMult) { shownMult = mult; multT = T; } } Tidy(); SetCamera(Ease.K(6, dt));
         }
         void Thumb(float dt)
@@ -104,7 +111,7 @@ namespace Sap
             if (halt > 0) { halt -= dt; return; } int from = Mathf.FloorToInt(wave); wave += (finale ? Mathf.Lerp(rate, 20, Mathf.Clamp01((T - finaleT) / 3)) : rate) * dt; int to = Mathf.FloorToInt(wave);
             for (int i = from + 1; i <= to && i < Count; i++) Fall(i); if (wave < Count - 1) return; wave = Count - 1;
             if (finale) { Finish("finale"); return; }
-            if (clock < 10 && !forgiven && !preview) { forgiven = true; halt = 2.0f; wave = Count - 1.6f; Snd.Play((int)Sfx.Phew, .8f); Hud.PopHud("ONE MORE CHANCE!", 206, Hud.H * .30f, 28, Color.white, Ink, 1.6f); return; } Finish("caught");
+            if (clock < 10 && !forgiven && !preview) { forgiven = true; halt = 2.0f; wave = Count - 1.6f; Snd.Play((int)Sfx.Phew, .8f); Hud.PopHud("ONE MORE CHANCE!", 206, Under(.30f), 28, Color.white, Ink, 1.6f); return; } Finish("caught");
         }
         void Fall(int i)
         {
@@ -129,12 +136,14 @@ namespace Sap
         {
             finale = true; finaleT = T; drawing = false; blocks.RemoveAll(b => b.z > pen.z - .4f); toys.RemoveAll(t => t.z > pen.z - .4f && t.at < 0); float r = 4.3f; spiral = new Vector3(0, 0, pen.z + 7.5f); var goal = spiral + new Vector3(-r, 0, 0); // up the left side first
             for (int i = 0; i < 40 && (goal - pen).magnitude > GAP; i++) { float w = Mathf.Atan2(goal.x - pen.x, goal.z - pen.z) * Mathf.Rad2Deg; heading = Mathf.MoveTowards(heading, w, 20); Lay(heading * Mathf.Deg2Rad, T + i * .02f); }
-            float a = Mathf.PI; int n = 0; while (r > .7f) { a -= GAP / r; r -= GAP * .92f / (2 * Mathf.PI * r) * GAP * 1.9f; var p = spiral + new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r); var d = p - pen; pen = p; line.Add(new Domino { p = p, yaw = Mathf.Atan2(d.x, d.z), born = T + .5f + n++ * .012f, fell = -1, hue = Count }); } Hud.PopHud("GRAND FINALE!", 206, Hud.H * .30f, 38, Gold, Ink, 2);
+            float a = Mathf.PI; int n = 0; while (r > .7f) { a -= GAP / r; r -= GAP * .92f / (2 * Mathf.PI * r) * GAP * 1.9f; var p = spiral + new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r); var d = p - pen; pen = p; line.Add(new Domino { p = p, yaw = Mathf.Atan2(d.x, d.z), born = T + .5f + n++ * .012f, fell = -1, hue = Count }); } Hud.PopHud("GRAND FINALE!", 206, Under(.30f), 38, Gold, Ink, 2);
         }
         Vector3 spiral; float finaleT;
+        /// <summary>A height for a message that stays clear of the multiplier on short screens.</summary>
+        static float Under(float share) => Mathf.Max(Hud.H * share, Hud.Top + 26 + 42 + 62);
         void Tidy()
         {
-            int cut = 0; while (cut < line.Count - 40 && line[cut].p.z < camZ - 9 && cut + gone < wave - 8) cut++; if (cut > 12) { line.RemoveRange(0, cut); gone += cut; } while (toys.Count > 0 && toys[0].z < camZ - 10) toys.RemoveAt(0); while (blocks.Count > 0 && blocks[0].z < camZ - 10) blocks.RemoveAt(0);
+            int cut = 0; while (cut < line.Count - 40 && (line[cut].p.z < camZ - 9 || cut + gone < wave - 90) && cut + gone < wave - 8) cut++; if (cut > 12) { line.RemoveRange(0, cut); gone += cut; } while (toys.Count > 0 && toys[0].z < camZ - 10) toys.RemoveAt(0); while (blocks.Count > 0 && blocks[0].z < camZ - 10) blocks.RemoveAt(0);
         }
 
         // ------------------------------------------------------------------ the camera keeps the wave at one height of the screen
@@ -149,6 +158,8 @@ namespace Sap
         float botX, botT;
         /// <summary>Set by the harness: seconds by which this player acts too late (below zero: too early).</summary>
         public static float late;
+        /// <summary>Set by the harness: a player who keeps the finger pulled back as far as it goes.</summary>
+        public static bool near;
         void BotStep(float dt)
         {
             drawing = true; float wz = WaveAt.z, v = rate * GAP; botT -= dt; if (botT <= 0)
@@ -158,16 +169,16 @@ namespace Sap
                 // not through a block that is right ahead: first past it, then across
                 foreach (var b in blocks) if (b.z + b.hz + .3f > pen.z && b.z - b.hz < from + 1.6f + v * .18f) { float l = b.x - b.hx - .42f, r = b.x + b.hx + .42f; if (pen.x >= b.x && r <= HALF) to = Mathf.Max(to, r); else if (pen.x < b.x && l >= -HALF) to = Mathf.Min(to, l); } botX = to + rng.G() * clumsy * .32f;
             }
-            float gap = clumsy <= 0 ? 5.2f + rate * .16f : 10; if (clumsy <= 0) foreach (var b in blocks) if (b.z > pen.z && b.z < pen.z + 4 && Mathf.Abs(pen.x - b.x) < b.hx + .3f) gap = 6.5f + rate * .25f; aimX = Mathf.MoveTowards(aimX, botX, dt * (clumsy > 1.5f ? 5 : clumsy > 0 ? 8 : 14)); aimZ = wz + gap * GAP + (aimZ < pen.z ? .1f : 0);
+            float gap = clumsy <= 0 ? 5.2f + rate * .16f : 10; if (clumsy <= 0) foreach (var b in blocks) if (b.z > pen.z && b.z < pen.z + 4 && Mathf.Abs(pen.x - b.x) < b.hx + .3f) gap = 6.5f + rate * .25f; aimX = Mathf.MoveTowards(aimX, botX, dt * (clumsy > 1.5f ? 5 : clumsy > 0 ? 8 : 14)); aimZ = wz + (near ? .6f : gap * GAP + (aimZ < pen.z ? .1f : 0));
             if (clumsy > 0 && slips > 0) { if (slipT <= 0 && rng.Chance(slips * dt)) slipT = .45f; if ((slipT -= dt) > 0) drawing = false; }
         }
         float slipT;
 #if UNITY_EDITOR
         public override bool Plays(string who, int run, float t)
         {
-            late = who == "late" ? .35f : who == "early" ? -.6f : 0; if (who != "repeat" && who != "rest") return false; if (t < 0) { finger = default; return true; } if (t < 1 / 60f) { Send(Bridge.Ev.Down, 206, 200); return true; }
+            late = who == "late" ? .35f : who == "early" ? -.6f : 0; near = who == "near"; if (who != "repeat" && who != "rest") return false; if (t < 0) { finger = default; return true; } if (t < 1 / 60f) { Send(Bridge.Ev.Down, 206, 200); return true; }
             if (who == "rest") { trying = "rests, moves a little, rests for ever"; Send(Bridge.Ev.Move, 206 + (t < 1 ? 6 * t : 6), 200); return true; }
-            string[] name = { "far ahead and still", "close and still", "sways slowly", "sways quickly", "sways wide and far ahead", "along the left edge", "along the right edge", "middle, sways a little" }; int k = run % 8; trying = name[k]; float up = k is 0 or 4 ? 240 : k == 1 ? 6 : 90, x = k == 2 ? 90 * Mathf.Sin(t * 1.4f) : k == 3 ? 90 * Mathf.Sin(t * 4) : k == 4 ? 130 * Mathf.Sin(t * 1.8f) : k == 5 ? -190 : k == 6 ? 190 : k == 7 ? 30 * Mathf.Sin(t * 2) : 0;
+            string[] name = { "far ahead and still", "close and still", "sways slowly", "sways quickly", "sways wide and far ahead", "along the left edge", "along the right edge", "middle, sways a little", "shakes, 30 px at 3 Hz", "shakes, 30 px at 2.5 Hz", "shakes, 35 px at 3.5 Hz" }; int k = run % 11; trying = name[k]; float up = k is 0 or 4 ? 240 : k == 1 ? 6 : 90, x = k == 2 ? 90 * Mathf.Sin(t * 1.4f) : k == 3 ? 90 * Mathf.Sin(t * 4) : k == 4 ? 130 * Mathf.Sin(t * 1.8f) : k == 5 ? -190 : k == 6 ? 190 : k == 7 ? 30 * Mathf.Sin(t * 2) : k == 8 ? 30 * Mathf.Sin(t * 18.85f) : k == 9 ? 30 * Mathf.Sin(t * 15.7f) : k == 10 ? 35 * Mathf.Sin(t * 22) : 0; if (k > 7) up = 0;
             Send(Bridge.Ev.Move, 206 + x * Mathf.Min(1, t), 200 + up * Mathf.Min(1, t)); return true;
         }
 #endif

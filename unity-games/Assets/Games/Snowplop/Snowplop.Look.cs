@@ -82,7 +82,7 @@ namespace Sap
         Vector3 lamp;
         protected override void Draw()
         {
-            if (drawnL != L || drawnLevel != level || drawnSeed != patches.Count * 1000 + patches[0].x) { drawnL = L; drawnLevel = level; drawnSeed = patches.Count * 1000 + patches[0].x; DrawHill(); }
+            if (drawnHill != hillNo) { drawnHill = hillNo; DrawHill(); }
             var moon = new Vector3(-.15f, .235f, .95f).normalized; Gfx.World(Gfx.Hex("#6f88dc"), Gfx.Hex("#4a4f9c"), Gfx.Hex("#a9c6ff"), Gfx.Hex("#3a3f92"), Gfx.Hex("#6d7fce"), Gfx.Hex("#c99ac4"), 10 + 14 * camR, 70 + 40 * camR); Gfx.Sun(new Vector3(.55f, -.75f, .25f), Gfx.Hex("#ffd9c0"), .92f, .85f);
             Gfx.One(sky, Matrix4x4.identity, art.sky, false, false); Gfx.One(hill, Matrix4x4.identity, snow, false); DrawTrail();
             var far = camP + moon * 150; Fx.Quad(far, 42, new Color(.75f, .8f, 1, .34f)); Fx.Quad(far, 10.5f, new Color(1, .97f, .86f, 1), 1, 0);
@@ -97,7 +97,7 @@ namespace Sap
             }
             Gfx.Lamp(lamp, 5 + 5 * camR, Gfx.Hex("#ff9a40"), 1.5f); Scenery(); if (st == St.Roll || st == St.Fly) Ball(ball, st == St.Fly ? fly == default ? flyA : fly : Centre, r); Man(); HudDraw();
         }
-        float drawnL, drawnSeed; int drawnLevel;
+        int drawnHill;
         void Ball(Part p, Vector3 c, float rad, bool face = false)
         {
             float q = Mathf.Clamp(p.sq.x, -.35f, .35f) * .8f; var sq = Matrix4x4.TRS(c + Vector3.up * q * rad, Quaternion.identity, new Vector3(1 - q * .5f, 1 + q, 1 - q * .5f)) * Matrix4x4.Rotate(p.q); Gfx.Mesh(art["ball"], sq * Matrix4x4.Scale(Vector3.one * rad), gold && p == ball && st == St.Roll ? Color.Lerp(Color.white, Gfx.Hex("#ffe9a0"), .35f + .25f * Mathf.Sin(T * 8)) : Color.white);
@@ -115,10 +115,12 @@ namespace Sap
         void Man()
         {
             int n = st == St.Wake ? 3 : st == St.Plop ? level + 1 : level; if (n == 0 || camP.z < L - 60) return; var g = Yard; bool dancing = st == St.Wake && measured; float beat = dance * 8.4f; int kind = golds >= 3 ? 2 : golds > 0 ? 1 : 0;
+            // small parts dance small and every part rests on the one below, however flat that is just now: the snowman never comes apart
+            float swing = Mathf.Min(1, Mathf.Min(parts[0].r, Mathf.Min(parts[1].r, parts[2].r)) / .85f), sunk = 0;
             for (int i = 0; i < n; i++)
             {
-                var p = parts[i]; var c = new Vector3(0, p.y, g.z); if (dancing) { float a = Mathf.Min(1, dance * 3); c.x += Mathf.Sin(beat + (kind == 1 ? i * 1.2f : 0)) * (i == 1 ? .26f : i == 0 ? -.10f : .08f) * a * (kind == 0 ? .7f : 1.1f); c.y += Mathf.Abs(Mathf.Sin(beat)) * (.10f + .12f * i) * a * (kind == 2 ? 1.6f : 1); }
-                if (i > 0) c.y += parts[i - 1].sq.x * parts[i - 1].r; Ball(p, c, p.r, i == 2); at[i] = c;
+                var p = parts[i]; var c = new Vector3(0, p.y, g.z); if (dancing) { float a = Mathf.Min(1, dance * 3); c.x += Mathf.Sin(beat + (kind == 1 ? i * 1.2f : 0)) * (i == 1 ? .26f : i == 0 ? -.10f : .08f) * a * swing * (kind == 0 ? .7f : 1.1f); c.y += Mathf.Abs(Mathf.Sin(beat)) * (.10f + .12f * i) * a * swing * (kind == 2 ? 1.6f : 1); }
+                c.y += sunk; sunk += Mathf.Clamp(p.sq.x, -.35f, .35f) * 1.6f * p.r; Ball(p, c, p.r, i == 2); at[i] = c;
             }
             if (st != St.Wake || showing && stT < .1f) return; var head = at[2]; float r2 = parts[2].r, r1 = parts[1].r; float turn = dancing ? Mathf.Sin(beat * .5f) * (kind == 2 ? 26 : 14) : 0; var hq = Quaternion.Euler(0, 180 + turn, dancing ? Mathf.Sin(beat) * 8 : 0);
             Vector3 On(Vector3 c, Quaternion q, float rad, float yaw, float pitch) => c + q * (Quaternion.Euler(-pitch, yaw, 0) * Vector3.forward) * rad;

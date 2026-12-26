@@ -37,7 +37,7 @@ namespace Sap
 
         protected override void Begin()
         {
-            toys.Clear(); blocks.Clear(); runT = road = sprint = moved = lane = endT = rescue = 0; sinceLand = 9; pace = 1; leaping = ended = dragged = false; leaps = chain = metres = level = tumbles = keys = 0; why = ""; nextBlock = 260; botT = 0; aim = null; botOff = 0; hesitate = 0;
+            toys.Clear(); blocks.Clear(); runT = road = sprint = moved = lane = endT = rescue = 0; sinceLand = 9; pace = 1; leaping = ended = dragged = markKey = false; markOn = null; leapT = reach = high = x0 = y0 = z0 = zEnd = 0; leaps = chain = metres = level = tumbles = keys = 0; why = ""; nextBlock = 260; botT = 0; aim = null; botOff = 0; hesitate = 0;
             on = new Toy { kind = 0, ridden = true, full = Spring(), y = 0, born = -9 }; toys.Add(on); lastZ = 0.6f; m = new Vector3(0, TOP[0], SEAT); slip = Vector3.zero; want = 0; Fill(); Dress(); SetCamera(1);
         }
 

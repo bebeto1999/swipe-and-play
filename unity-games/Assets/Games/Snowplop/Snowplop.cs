@@ -39,9 +39,11 @@ namespace Sap
         float Speed => VEL[level] * (.6f + .8f * Mathf.Clamp01(z / L)) * (1 + .30f * fast) * (1 - .45f * dip);
         Vector3 Yard => new(0, Hill(L) - 1.6f - 2.2f, L + 15);
 
+        /// <summary>Counts the hills made, so that the picture of the ground is made again for each one.</summary>
+        int hillNo;
         void MakeHill()
         {
-            items.Clear(); patches.Clear(); L = VEL[level] * SECS[level]; int[][] plan = { new[] { 0, 1, 2, 0, 1, 0 }, new[] { 0, 3, 2, 1, 3, 4 }, new[] { 0, 2, 5, 6, 3, 1 } }; var p = (int[])plan[level].Clone();
+            hillNo++; items.Clear(); patches.Clear(); L = VEL[level] * SECS[level]; int[][] plan = { new[] { 0, 1, 2, 0, 1, 0 }, new[] { 0, 3, 2, 1, 3, 4 }, new[] { 0, 2, 5, 6, 3, 1 } }; var p = (int[])plan[level].Clone();
             for (int i = 4; i > 1; i--) { int j = 1 + rng.I(i); (p[i], p[j]) = (p[j], p[i]); }
             float side = rng.Chance(.5f) ? 1 : -1; for (int i = 0; i < 6; i++) { Piece(p[i], L * i / 6 + (i == 0 ? 4 : 0), L / 6 - (i == 0 ? 4 : i == 5 ? 6 : 0), side); side = rng.Chance(.7f) ? -side : side; }
             // firs line the run
@@ -87,7 +89,7 @@ namespace Sap
         // ------------------------------------------------------------------ one run
         protected override void Begin()
         {
-            level = 0; things = golds = row = 0; cm = shownCm = 0; foreach (var p in parts) { p.on.Clear(); p.r = 0; p.sq = default; } showing = preview; NewRoll(); if (preview) Show(); SetCamera(1);
+            level = 0; things = golds = row = 0; cm = shownCm = 0; flake = puff = flurry = ducked = dance = flyT = 0; eyes = measured = false; landed = 0; camR = R0; camP = camL = fly = flyA = flyB = default; for (int i = 0; i < 3; i++) { var p = parts[i]; p.on.Clear(); p.r = p.y = 0; p.sq = default; p.q = Quaternion.identity; was[i] = false; } showing = preview; NewRoll(); if (preview) Show(); SetCamera(1);
         }
         void NewRoll()
         {
@@ -119,7 +121,7 @@ namespace Sap
                     float u = Mathf.Clamp01(stT / flyT); var p = Vector3.Lerp(flyA, flyB, u); p.y += 4 * u * (1 - u) * (2.2f + 1.2f * level); fly = p; ball.q = Quaternion.AngleAxis(dt * 260, Vector3.right) * ball.q; if (u > .25f && u < .55f && !plopped) { plopped = true; Slow(.35f, .9f); }
                     if (u >= 1) Plop(); break;
                 }
-                case St.Plop: if (stT > .75f) { if (level < 2) { level++; NewRoll(); flurry = 1; } else { st = St.Wake; stT = 0; } } break;
+                case St.Plop: if (stT > .75f) { if (level < 2) { level++; NewRoll(); flurry = 1; } else { st = St.Wake; stT = 0; eyes = measured = false; dance = 0; landed = 0; } } break;
                 case St.Wake: Wake(dt); break;
             }
             SetCamera(Ease.K(st == St.Roll ? 7 : 4.5f, dt));
@@ -137,13 +139,15 @@ namespace Sap
             float grow = (GOLD[level] - R0) / (L * .55f) * (on > 0 ? 1 : on < 0 ? 0 : .13f); if (air <= 0 && r < GOLD[level] * 1.12f) r += grow * dz; if (on > 0 && air <= 0) Spray(dt);
             ball.q = Quaternion.AngleAxis(-(x - ox) / r * Mathf.Rad2Deg, Vector3.forward) * Quaternion.AngleAxis(dz / r * Mathf.Rad2Deg, Vector3.right) * ball.q; Trail(on);
             if (!gold && r >= GOLD[level]) { gold = true; Snd.Play((int)Sfx.Gold, .8f); Hud.PopHud("GOLDEN SIZE!", 206, Hud.H * .30f, 30, Gfx.Hex("#ffe14a"), Ink); }
-            Touch(); if (z >= L) TakeOff();
+            Sledges(); Touch(); if (z >= L) TakeOff();
         }
+        /// <summary>The sledges cross the run all the time, so that one sees from far away where they go.</summary>
+        void Sledges() { foreach (var i in items) if (i.k == K.Runaway) { float t = T * 1.1f + i.ph; i.x = i.x0 + Mathf.Sin(t) * i.amp; i.yaw = Mathf.Cos(t) > 0 ? 90 : -90; } }
         void Touch()
         {
             foreach (var i in items)
             {
-                if (i.gone || i.z < z - 3) continue; if (i.z > z + r + 2.5f) break; if (i.k == K.Runaway) { float t = T * 1.1f + i.ph; i.x = i.x0 + Mathf.Sin(t) * i.amp; i.yaw = Mathf.Cos(t) > 0 ? 90 : -90; }
+                if (i.gone || i.z < z - 3) continue; if (i.z > z + r + 2.5f) break;
                 float dx = i.x - x, dz = i.z - z, d2 = dx * dx + dz * dz;
                 if (i.k <= K.Penguin)
                 {
@@ -172,12 +176,12 @@ namespace Sap
         // ------------------------------------------------------------------ down onto the last one
         void TakeOff()
         {
-            st = St.Fly; stT = 0; ball.r = r; was[level] = gold; Stack(); flyA = Centre; flyB = new Vector3(0, ball.y, Yard.z); flyT = 1.05f; plopped = false; Snd.Play((int)Sfx.Fly, .9f, 1.2f - .4f * r);
+            st = St.Fly; stT = 0; ball.r = r; was[level] = gold; Stack(); fly = flyA = Centre; flyB = new Vector3(0, ball.y, Yard.z); flyT = 1.05f; plopped = false; Snd.Play((int)Sfx.Fly, .9f, 1.2f - .4f * r);
         }
         void Plop()
         {
             st = St.Plop; stT = 0; int add = Mathf.RoundToInt(Mathf.Min(r, GOLD[level]) * 170); cm += add; AddScore(add); if (gold) golds++; for (int i = 0; i <= level; i++) parts[i].sq.v -= 7 - (level - i) * 1.5f; Snd.Play((int)Sfx.Plop, 1, 1.25f - .5f * r); Rig.Shake(.35f + .3f * r); Snd.Duck(.4f, .9f, .1f); ducked = .5f;
-            Fx.Burst(new Vector3(0, Yard.y + .3f, Yard.z - .4f), 30, Color.white, 5, .5f, .8f, 7, 1, 0, Vector3.up, 1.3f); Hud.PopHud("+" + add + " cm", 206, Hud.H * .27f, 40, gold ? Gfx.Hex("#ffe14a") : Color.white, Ink, 1.2f);
+            Fx.Burst(new Vector3(0, Yard.y + .3f, Yard.z - .4f), 30, Color.white, 5, .5f, .8f, 7, 1, 0, Vector3.up, 1.3f); Hud.PopHud("+" + add + " cm", 206, Mathf.Max(Hud.H * .27f, Hud.Top + 100), 40, gold ? Gfx.Hex("#ffe14a") : Color.white, Ink, 1.2f);
         }
         float ducked;
 
@@ -187,7 +191,7 @@ namespace Sap
         {
             if (stT < dt * 1.5f || showing && !eyes) { eyes = measured = false; }
             if (!eyes && stT > .75f) { eyes = true; parts[2].sq.v += 5; Snd.Play((int)Sfx.Wake, .8f, 1.3f - cm / 1400); }
-            if (eyes && !measured && stT > 1.0f) { shownCm = Mathf.MoveTowards(shownCm, cm, Mathf.Max(60, cm) * dt * 1.4f); if (shownCm >= cm - .5f) { measured = true; shownCm = cm; trying = trying ?? golds + " golden sizes"; Snd.Play((int)Sfx.Tune, 1, 1.25f - cm / 1400); if (golds == 3) { int more = Score / 4; AddScore(more); Hud.PopHud(more > 0 ? "ALL GOLDEN +" + more : "ALL GOLDEN!", 206, Hud.H * .30f, 32, Gfx.Hex("#ffe14a"), Ink, 1.8f); Confetti(60); } if (!preview) EndRun(); dance = 0; } }
+            if (eyes && !measured && stT > 1.0f) { shownCm = Mathf.MoveTowards(shownCm, cm, Mathf.Max(60, cm) * dt * 1.4f); if (shownCm >= cm - .5f) { measured = true; shownCm = cm; trying = trying ?? golds + " golden sizes"; Snd.Play((int)Sfx.Tune, 1, 1.25f - cm / 1400); if (golds == 3) { int more = Score / 4; AddScore(more); Hud.PopHud(more > 0 ? "ALL GOLDEN +" + more : "ALL GOLDEN!", 206, Mathf.Max(Hud.H * .30f, Hud.Top + 156), 32, Gfx.Hex("#ffe14a"), Ink, 1.8f); Confetti(60); } if (!preview) EndRun(); dance = 0; } }
             if (measured) dance += dt; if (preview && stT > (showing ? 3.6f : 5.4f)) { showing = false; LastRoll(); }
         }
         void Confetti(int n) { string[] c = { "#ff5f7d", "#ffd23a", "#5fd0ff", "#7be07b", "#ffffff" }; for (int i = 0; i < n; i++) Fx.Add(new Fx.P { pos = Yard + new Vector3(Random.Range(-3f, 3f), Random.Range(5f, 9f), Random.Range(-2f, 1f)), vel = new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), 0), grav = 2.4f, drag = 1.1f, life = Random.Range(1.4f, 2.8f), s0 = .13f, s1 = .11f, rot = Random.value * 6, spin = Random.Range(-7f, 7f), col = Gfx.Hex(c[i % 5]), kind = 6, floor = Yard.y + .03f }); }
@@ -201,7 +205,9 @@ namespace Sap
             Vector3 p, l; camR = Mathf.Lerp(camR, st == St.Roll ? r : camR, k * .4f);
             if (st == St.Roll) { float d = Back; var c = Centre; p = new Vector3(x * .84f, Ground(0, z) + r * .6f + d * .56f, z - d); l = new Vector3(x * .84f, Ground(0, z + d * 1.15f) + r * .5f, z + d * 1.15f); if (stT < dtFirst) k = 1; }
             else if (st == St.Fly) { float u = Mathf.Clamp01(stT / flyT); var c = fly == default ? flyA : fly; p = Vector3.Lerp(new Vector3(flyA.x * .84f, flyA.y + 1.6f, flyA.z - 5), Yard + new Vector3(0, 3.0f, -11.5f), Ease.S(u)); l = Vector3.Lerp(c, Yard + Vector3.up * 2.3f, Ease.S(u) * .8f); }
-            else { float top = .4f + cm * .0098f; float near = st == St.Wake ? 1 : 1.25f, d = 2.2f + top * 1.42f * near; p = Yard + new Vector3(Mathf.Sin(stT * .5f) * (st == St.Wake ? .8f : 0), top * .50f + .3f, -d); l = Yard + Vector3.up * top * .56f; }
+            else { float top = .4f + cm * .0098f; float near = st == St.Wake ? 1 : 1.25f, d = 2.2f + top * 1.42f * near;
+                // on short and wide screens it stands lower and further away, so that the height is written above its hat and not over its face
+                float th = Mathf.Tan(HF * .5f * Mathf.Deg2Rad) / Mathf.Min(cam.aspect, .72f), head = (Hud.Top + 122) / Hud.H, hat = top + .6f; d = Mathf.Max(d, hat / (2 * th * (.87f - head))); float mid = Mathf.Max(top * .56f, hat - d * th * (1 - 2 * head)); p = Yard + new Vector3(Mathf.Sin(stT * .5f) * (st == St.Wake ? .8f : 0), mid - top * .06f + .3f, -d); l = Yard + Vector3.up * mid; }
             if (k >= 1 || camP == default) { camP = p; camL = l; } else { camP = Vector3.Lerp(camP, p, st == St.Roll ? 1 : k); camL = Vector3.Lerp(camL, l, st == St.Roll ? 1 : k); }
             Rig.hfov = HF; Rig.Look(camP, camL, Vector3.up);
         }

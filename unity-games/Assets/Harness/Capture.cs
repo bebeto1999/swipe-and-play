@@ -24,6 +24,7 @@ namespace Sap
             foreach (var kv in a) if (kv.Key.StartsWith("set.")) g.GetType().GetField(kv.Key.Substring(4), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic).SetValue(null, float.Parse(kv.Value)); // set.YAW=50 tries a number
             if (G("sound", "0") == "1") Record();
             if (a.ContainsKey("check")) { Checks.Go(a["check"], log); Quit(); return; }
+            if (a.ContainsKey("fresh")) { gameObject.AddComponent<Fresh>().Go(int.Parse(a["fresh"]), rt, tex, log, Quit); enabled = false; return; }
             if (a.ContainsKey("sim")) { gameObject.AddComponent<Runs>().Go(a, log); Quit(); return; }
             Bridge.onOver = s => { overs++; log($"  over: score {s} after {g.T:0.0} s"); }; sw = new System.Diagnostics.Stopwatch();
         }
@@ -53,6 +54,7 @@ namespace Sap
         {
             frame++; if (frame < 0) return; if (frame == 0) { if (G("hands", "") == "off") Game.autoplay = false; Game.clumsy = float.Parse(G("clumsy", "0")); g.Restart(!play); return; }
             if (a.TryGetValue("tap", out var beat)) Tap(beat);
+            if (a.TryGetValue("pause", out var pz) && frame == Mathf.RoundToInt(float.Parse(pz) * fps)) { Bridge.queue.Enqueue(new Bridge.Event { type = Bridge.Ev.Pause }); Bridge.queue.Enqueue(new Bridge.Event { type = Bridge.Ev.Resume }); }
             int f = frame - 1; bool want = all ? f >= warm * fps : at.Contains(f);
             if (want)
             {
