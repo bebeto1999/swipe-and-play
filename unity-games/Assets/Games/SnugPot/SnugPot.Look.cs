@@ -12,7 +12,7 @@ namespace Sap
         static readonly Vector3[] EYE = { new(0, .56f, .535f), new(0, .86f, .415f), new(0, .60f, .665f), new(0, .54f, .515f), new(0, .62f, .425f), new(0, .60f, .555f) }; static readonly float[] BIG = { 1.15f, .92f, 1.25f, 1.05f, .95f, 1.0f }, UP = { .55f, 1.25f, .45f, .55f, .60f, .55f };
 
         struct Done { public Mesh m; public int kind, look; public bool good; public float born, high, rim, tilt; public Color glaze; }
-        readonly List<Done> shelf = new(); readonly Stack<Mesh> spare = new(); Mesh pot, quad; Material wall, wood; const int SIDES = 44; float spin, spinV = 1, dropT, popT, glad, camK; int wasLevel;
+        static readonly float[] HEAD = { 1.05f, 1.50f, 1.10f, 1.40f, 1.00f, 1.05f }; readonly List<Done> shelf = new(); readonly Stack<Mesh> spare = new(); Mesh pot, quad; Material wall, wood; const int SIDES = 44; float spin, spinV = 1, dropT, popT, glad, camK; int wasLevel;
 
         protected override void DefineSounds(Synth s)
         {
@@ -70,15 +70,16 @@ namespace Sap
             Settle(dt * (good ? 2 : 0)); if (!inside && showT > .42f) { inside = true; glad = 1.2f; Snd.Play((int)(good ? Sfx.Snore : Sfx.Giggle), good ? .8f : .6f, 1.12f - .06f * kind); Snd.Play((int)Sfx.Drop, .35f, 1.5f); if (good) Fx.Burst(new Vector3(0, h + .3f, 0), 16, Honey, 3.2f, .16f, .7f, 3, 2); } else if (!rung && showT > .14f) { rung = true; Snd.Play((int)Sfx.Hop, .5f, 1.1f - .04f * kind); }
         }
         /// <summary>The finished pot goes up to the shelf with its sleeper.</summary>
-        void Store() { var m = spare.Count > 0 ? spare.Pop() : NewMesh(); Lathe(m, 26, 2); shelf.Add(new Done { m = m, kind = kind, good = good, born = T, high = h, rim = r[N - 1], glaze = Glaze, look = made % 4, tilt = good ? 0 : rng.R(-1, 1) > 0 ? 22 : -22 }); }
+        void Store() { if (preview && shelf.Count >= 12) { spare.Push(shelf[0].m); shelf.RemoveAt(0); } var m = spare.Count > 0 ? spare.Pop() : NewMesh(); Lathe(m, 26, 2); shelf.Add(new Done { m = m, kind = kind, good = good, born = T, high = h, rim = r[N - 1], glaze = Glaze, look = made % 4, tilt = good ? 0 : rng.R(-1, 1) > 0 ? 22 : -22 }); }
         void Farewell() { if (preview) return; for (int i = 0; i < 26; i++) Fx.Add(new Fx.P { pos = Candle + Vector3.up * .4f, vel = new Vector3(Random.Range(-.3f, .3f), Random.Range(.5f, 1.8f), 0), drag = .7f, life = Random.Range(.8f, 1.8f), s0 = .10f, s1 = .5f, col = new Color(.9f, .8f, .75f, .35f), kind = 7, floor = -999 }); }
 
         // ------------------------------------------------------------------ the camera: on the wheel, and at the end on the shelf
-        static readonly Vector3 Candle = new(2.02f, 0, 1.55f); const float SHELF = 4.55f, ROW = 1.62f, EACH = .40f; const int PER = 6;
+        static readonly Vector3 Candle = new(2.02f, 0, 1.55f); const float SHELF = 4.55f, ROW = 1.90f, EACH = .40f; const int PER = 6;
         void SetCamera(float dt)
         {
             Rig.hfov = HF; float asp = Mathf.Min(cam.aspect, .72f), shortK = Mathf.InverseLerp(.50f, .68f, asp); if (dt >= 1) camK = 0; bool go = Over && !preview && shelf.Count > 0; camK = Mathf.MoveTowards(camK, go ? 1 : 0, dt * .75f); float k = Ease.S(camK);
-            int rows = (Mathf.Max(1, shelf.Count) - 1) / PER + 1; float mid = SHELF + (rows - 1) * ROW * .5f + .55f, tall = rows * ROW + 1.4f, away = Mathf.Max(12.6f, tall / 2 / (Mathf.Tan(HF * .5f * Mathf.Deg2Rad) / asp * .54f)); Vector3 a = new(0, 3.35f, -9.4f), at = new(0, 1.95f - .15f * shortK, 0), b = new(0, mid + 1.1f, 3.6f - away), bt = new(0, mid + .65f, 3.6f);
+            int rows = (Mathf.Max(1, shelf.Count) - 1) / PER + 1; // at the end the shelf fills the glass below the two lines of text
+            float th = Mathf.Tan(HF * .5f * Mathf.Deg2Rad) / asp, up = 1 - 2 * (TitleY + 64) / Hud.H, down = -.84f, tall = rows * ROW + .4f, away = Mathf.Max(12.6f, tall / ((up - down) * th)), mid = SHELF - .25f + tall / 2 - (up + down) / 2 * th * away; Vector3 a = new(0, 3.35f, -9.4f), at = new(0, 1.95f - .15f * shortK, 0), b = new(0, mid + .45f, 3.6f - away), bt = new(0, mid, 3.6f);
             if (preview) { a = new(Mathf.Sin(T * .5f) * .35f, 3.0f, -7.9f); at = new(0, 1.65f, 0); } Rig.Look(Vector3.Lerp(a, b, k), Vector3.Lerp(at, bt, k), Vector3.up);
         }
 
@@ -100,14 +101,16 @@ namespace Sap
         {
             if (showT > 0 || ended) return; var eye = cam.transform.position; Vector3 Near(float x, float y) => Vector3.Lerp(eye, new Vector3(x, y, 0), .70f); float a = Mathf.Clamp01(dropT * 4), beat = .9f + .1f * Mathf.Sin(T * 5);
             Vector3 lt = Near(-want[N - 1], wantH), rt = Near(want[N - 1], wantH); void Seg(Vector3 p, Vector3 q, bool ok) { Fx.Line(p, q, .13f, (ok ? Mint : Honey).A(.16f * a), 0, 1); Fx.Line(p, q, .040f, (ok ? Mint : Line).A(a * (ok ? .95f : beat)), 1, 0); }
-            for (int s = -1; s <= 1; s += 2) { Vector3 q = default; for (int i = 0; i < N; i++) { var p = Near(s * want[i], wantH * i / (N - 1)); if (i > 0) Seg(q, p, fits[i]); q = p; } } Vector3 lift = Vector3.up * .05f; Vector3 w = lt; for (int i = 1; i <= 10; i++) { float u = i / 10f; var p = Vector3.Lerp(lt, rt, u) + lift * Mathf.Sin(u * Mathf.PI); Seg(w, p, tall); w = p; }
+            for (int s = -1; s <= 1; s += 2) { Vector3 q = default; for (int i = 0; i < N; i++) { var p = Near(s * want[i], LineH * i / (N - 1)); if (i > 0) Seg(q, p, fits[i]); q = p; } } if (!tall) for (int s = -1; s <= 1; s += 2) for (float y = h + .10f; y < wantH - .05f; y += .22f) Fx.Line(Near(s * want[N - 1], y), Near(s * want[N - 1], Mathf.Min(wantH, y + .10f)), .032f, Line.A(a * .55f), 1, 0); Vector3 lift = Vector3.up * .05f; Vector3 w = lt; for (int i = 1; i <= 10; i++) { float u = i / 10f; var p = Vector3.Lerp(lt, rt, u) + lift * Mathf.Sin(u * Mathf.PI); Seg(w, p, tall); w = p; }
             Hint(Near);
         }
+        /// <summary>What there is most left to do: a ring to move, or the height. The arrows and the words both go by it.</summary>
+        void Worst(out int at, out bool up) { at = -1; float worst = .12f; for (int i = 2; i < N - 1; i++) if (!fits[i] && Mathf.Abs(want[i] - r[i]) > worst) { worst = Mathf.Abs(want[i] - r[i]); at = i; } up = !tall && Mathf.Abs(wantH - h) > worst * .8f; }
         delegate Vector3 Place(float x, float y);
         /// <summary>Arrows where the clay is furthest from the line: always for the first pots, later only when nothing happens for a while.</summary>
         void Hint(Place near)
         {
-            float a = level <= 2 || preview && false ? 1 : Mathf.Clamp01((hintT - 2.4f) * 2); if (Bot) a = 0; if (a <= 0 || dropT < .3f) return; int at = -1; float worst = .12f; for (int i = 2; i < N - 1; i++) if (!fits[i] && Mathf.Abs(want[i] - r[i]) > worst) { worst = Mathf.Abs(want[i] - r[i]); at = i; } bool upj = !tall && Mathf.Abs(wantH - h) > worst * .8f; if (at < 0 && !upj) return;
+            float a = level <= 2 || preview && false ? 1 : Mathf.Clamp01((hintT - 2.4f) * 2); if (Bot) a = 0; if (a <= 0 || dropT < .3f) return; Worst(out int at, out bool upj); if (at < 0 && !upj) return;
             float run = Mathf.Repeat(T * 1.6f, 1); for (int k = 0; k < 3; k++) { float u = (k + run) / 3, fade = Mathf.Sin(u * Mathf.PI) * a; if (upj) { float s = Mathf.Sign(wantH - h), y = h + .25f + (s > 0 ? u : 1 - u) * .8f; Chevron(near, new Vector2(0, y), new Vector2(0, s), fade); } else { float s = Mathf.Sign(want[at] - r[at]), y = h * at / (N - 1); for (int e = -1; e <= 1; e += 2) Chevron(near, new Vector2(e * (Mathf.Max(want[at], r[at]) + .18f + (s > 0 ? u : 1 - u) * .55f), y), new Vector2(e * s, 0), fade); } }
         }
         void Chevron(Place near, Vector2 p, Vector2 d, float a) { var n = new Vector2(-d.y, d.x) * .13f; var tip = near(p.x + d.x * .07f, p.y + d.y * .07f); for (int s = -1; s <= 1; s += 2) { var e = near(p.x - d.x * .07f + n.x * s, p.y - d.y * .07f + n.y * s); Fx.Line(e, tip, .062f, Ink.A(a * .7f), 1, 0); Fx.Line(e, tip, .040f, Color.white.A(a), 1, 0); } }
@@ -152,7 +155,7 @@ namespace Sap
             int rows = Mathf.Max(2, (shelf.Count - 1) / PER + 1 + (Over ? 1 : 0)); for (int i = 0; i < rows; i++) Gfx.Mesh("board", new Vector3(0, SHELF + i * ROW, 4.2f), Quaternion.identity, Vector3.one, Color.white);
             for (int i = 0; i < shelf.Count; i++)
             {
-                var d = shelf[i]; int row = i / PER, col = i % PER; var to = new Vector3((col - (PER - 1) / 2f) * 1.12f, SHELF + row * ROW, 4.0f); float u = Ease.Out(Mathf.Clamp01((T - d.born) / .55f)), k = Mathf.Lerp(.8f, EACH, u); var p = Vector3.Lerp(new Vector3(0, 7.2f, 1), to, u); if (u >= 1) { float w = T - d.born - .55f; k *= 1 + .12f * Mathf.Exp(-w * 7) * Mathf.Cos(w * 28); }
+                var d = shelf[i]; int row = i / PER, col = i % PER; var to = new Vector3((col - (PER - 1) / 2f) * 1.12f, SHELF + row * ROW, 4.0f); float u = Ease.Out(Mathf.Clamp01((T - d.born) / .55f)), k = Mathf.Lerp(.8f, Mathf.Min(EACH, (ROW - .30f) / (d.high + HEAD[d.kind])), u); var p = Vector3.Lerp(new Vector3(0, 7.2f, 1), to, u); if (u >= 1) { float w = T - d.born - .55f; k *= 1 + .12f * Mathf.Exp(-w * 7) * Mathf.Cos(w * 28); }
                 Gfx.One(d.m, Matrix4x4.TRS(p, Quaternion.Euler(0, i * 67, 0), Vector3.one * k), art.extra, true, true, d.glaze.linear, new Vector4(d.good ? 1 : 0, 0, 0, d.look)); float br = Mathf.Sin(T * 2.1f + i * 1.3f); Pal(d.kind, p + Vector3.up * (d.high + (d.good ? .04f + br * .03f : .34f)) * k, Quaternion.Euler(0, 0, d.good ? br * 2 : d.tilt + br * 5) * Face, k, d.good ? "sleep" : "glad", 1);
                 if (d.good && Over && Mathf.Repeat(T * .45f + i * .37f, 1) is var z && z < .8f) Hud.World("z", p + new Vector3(.30f + z * .22f, (d.high + 1.2f) * k + z * .45f, -.3f), .10f + .10f * z, Cream.A(Mathf.Sin(z / .8f * Mathf.PI) * .9f), Ink.A(0));
             }
@@ -165,12 +168,13 @@ namespace Sap
         }
         void Hand() { if (!Bot || !botDown || showT > 0 || ended) return; var g = OnClay(bot); var p = Vector3.Lerp(cam.transform.position, new Vector3(g.x, g.y, 0), .62f); Fx.Quad(p, .16f, Color.white.A(.55f), 1, 0); Fx.Quad(p, .23f, Color.white.A(.6f), 2, .4f); }
 
+        static float TitleY => Mathf.Max(Hud.H * .20f, Hud.Top + 80); string words = "DRAG OUT TO WIDEN";
         void HudDraw()
         {
             float top = Hud.Top + 26; Hud.Text(Score.ToString(), 206, top, Score >= 10000 ? 34 : 40, Color.white, Ink); if (streak > 1 && !Over) Hud.Text("x" + (streak == 2 ? "1.5" : streak == 3 ? "2" : "2.5"), 398, top, 18, Honey, Ink, 1);
             if (!Over && showT <= 0) { float w = 150, y = top + 38; Hud.Box(206, y, w + 8, 17, 8.5f, Ink.A(.6f), Cream.A(.5f)); Hud.Box(206 - w / 2 + w * shown / 2, y, Mathf.Max(9, w * shown), 10, 5, Color.Lerp(Honey, Mint, Mathf.InverseLerp(.6f, .92f, shown)), Color.clear); }
-            if (!preview && !Over && showT <= 0 && level <= 2 && dropT > .3f) { bool upj = !tall && Mathf.Abs(wantH - h) > .3f; Hud.Text(level == 1 ? "DRAG OUT TO WIDEN" : upj ? "DRAG UP TO STRETCH" : "DRAG IN TO SQUEEZE", 206, Hud.H - 64, 23, Color.white, Ink); }
-            if (Over && !preview) { float k = Ease.Back(Mathf.Clamp01((endT - .2f) * 3)); if (k > 0) { Hud.Text(snug == 0 ? "GOOD NIGHT!" : "ALL TUCKED IN!", 206, Mathf.Max(Hud.H * .20f, top + 54), 34 * k, Color.white, Ink); Hud.Text(snug + (snug == 1 ? " SNUG POT" : " SNUG POTS"), 206, Mathf.Max(Hud.H * .20f, top + 54) + 40, 24 * k, Honey, Ink); } }
+            if (!preview && !Over && showT <= 0 && level <= 2 && dropT > .3f) { Worst(out int at, out bool upj); if (at >= 0 || upj) words = upj ? "DRAG UP TO STRETCH" : want[at] > r[at] ? "DRAG OUT TO WIDEN" : "DRAG IN TO SQUEEZE"; Hud.Text(words, 206, Hud.H - 64, 23, Color.white, Ink); }
+            if (Over && !preview) { float k = Ease.Back(Mathf.Clamp01((endT - .2f) * 3)); if (k > 0) { Hud.Text(snug == 0 ? "GOOD NIGHT!" : "ALL TUCKED IN!", 206, TitleY, 34 * k, Color.white, Ink); Hud.Text(snug + (snug == 1 ? " SNUG POT" : " SNUG POTS"), 206, TitleY + 40, 24 * k, Honey, Ink); } }
         }
     }
 }

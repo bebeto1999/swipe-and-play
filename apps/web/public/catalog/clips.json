@@ -440,29 +440,29 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/snugpot/preview.mp4",
-          "bytes": 614322,
-          "sha256": "a5c153c3505b6c51b03fd8642aadba5ee897b4a7577d8c6495fb6509daa716af"
+          "bytes": 562589,
+          "sha256": "e99c492fee96b3fa7babdc7bd89f670bb6f911a5076da850197ffe399623731c"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/snugpot/preview.webm",
-          "bytes": 596134,
-          "sha256": "f770c595282b6f91a924b79b493c3cd8634f6ce8961b83688ee2b3f929220dea"
+          "bytes": 600269,
+          "sha256": "7c40b12b90b88796a53069f4c9101bdf13cdbda957f65997e506141f68c5994a"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/snugpot/preview.webp",
-        "bytes": 30420,
-        "sha256": "ae27f2945884a507929907bf76701b049907ccc5120f43b63ff3eb267b0473de"
+        "bytes": 30106,
+        "sha256": "c58eab38a0c3cb9a536961bed578fc3d540e7686007b2f88fb0a3a3dd6866f21"
       },
       "seconds": 7,
       "window": {
         "from": 2.52,
         "to": 9.52
       },
-      "liveliness": 0.913,
-      "recordedAt": "2026-12-25T22:52:30.654Z",
+      "liveliness": 0.914,
+      "recordedAt": "2026-12-26T00:32:39.020Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,
@@ -476,29 +476,29 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/whooshfish/preview.mp4",
-          "bytes": 613636,
-          "sha256": "9ebe62239cfd74c91dbc53df5f522f7670573f46fe30402e219f9ae28f7f6a9a"
+          "bytes": 594599,
+          "sha256": "2784204c7dc476886a71521422c08bc848280249a87224f22ed3b41ad36aaec0"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/whooshfish/preview.webm",
-          "bytes": 607672,
-          "sha256": "e5f3f332afe735aba4be66781c118fa89843107d14d1cca36ffd1ce1e7044ca8"
+          "bytes": 608258,
+          "sha256": "2df674b34b7c870d8767c93166012a0295ffbde8a6d2abd401652b7714f5b311"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/whooshfish/preview.webp",
-        "bytes": 36844,
-        "sha256": "cc7f0bebf7859d820b0df542ec2cd87e62b75c316c508110fb9a3355981a5550"
+        "bytes": 43860,
+        "sha256": "2f9576aa9ad5ea8465a243b3c3c1fcce40bb9e101dd162f30afcccf2b8b74dfd"
       },
       "seconds": 7,
       "window": {
-        "from": 1.52,
-        "to": 8.52
+        "from": 5.2,
+        "to": 12.2
       },
-      "liveliness": 0.935,
-      "recordedAt": "2026-12-25T22:52:31.154Z",
+      "liveliness": 0.998,
+      "recordedAt": "2026-12-26T00:33:49.466Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,

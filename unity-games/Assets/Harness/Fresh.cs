@@ -44,7 +44,7 @@ namespace Sap
             if (f < LOOK[LOOK.Length - 1]) return; if (shots.Count > 0) { log($"FRESH {g.GetType().Name} seed {seed}, after {b} {BEFORE[b].name}: pictures differ, {string.Join(", ", shots)}"); shots.Clear(); } if (++b < BEFORE.Length) { Warm(); return; } if (fields.Count > 0) log($"FRESH {g.GetType().Name} seed {seed} left over (now/fresh, after try): {string.Join("; ", fields)}"); log($"FRESH {g.GetType().Name} seed {seed}: {bad} differences in {BEFORE.Length - 1} tries"); Game.clumsy = 0; Time.timeScale = 1; var q = done; done = null; q();
         }
         /// <summary>Not part of a run: the wall clock, sound loops that are started once, meshes and the work space of the drawing.</summary>
-        static readonly HashSet<string> SKIP = new() { "Real", "art", "cam", "I", "trying", "firstFrame", "idleFrames", "botFinger", "v", "nn", "uv", "tri", "v3", "cc", "n3", "px8", "tp", "tw", "lamp", "at", "drawnHill", "hillNo", "overAt", "windOn", "runOn", "loops", "loop", "crowdOn", "tubes", "rope", "fit", "bodies" };
+        static readonly HashSet<string> SKIP = new() { "Real", "art", "cam", "I", "trying", "firstFrame", "idleFrames", "botFinger", "v", "nn", "uv", "tri", "v3", "cc", "n3", "px8", "tp", "tw", "lamp", "at", "drawnHill", "hillNo", "overAt", "windOn", "spare", "runOn", "loops", "loop", "crowdOn", "tubes", "rope", "fit", "bodies" };
         void Compare(string when, Dictionary<string, string> a, Dictionary<string, string> c)
         {
             foreach (var k in a.Keys.Union(c.Keys)) { a.TryGetValue(k, out var x); c.TryGetValue(k, out var y); if (x == y) continue; string top = k.Split('.', '[')[0]; if (!told.Add(top)) continue; bad++; fields.Add($"{k} {y ?? "-"}/{x ?? "-"} ({b}{(when == "begin" ? "" : " " + when)})"); }

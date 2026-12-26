@@ -19,7 +19,7 @@ namespace Sap
         readonly List<Thing> things = new(); int built; readonly List<int> bag = new();
 
         // the fish
-        Vector2 p, v; float puff, held, size, spin, lean, noseT, nose, stun, safe, tired; bool puffing, blown, hic; float power, flown, flight; int chain, height, pearls, level; float bonus;
+        Vector2 p, v; float puff, held, size, spin, lean, noseT, nose, stun, safe, tired; bool puffing, blown, hic, wants; float power, flown, flight; int chain, height, pearls, level; float bonus;
         float foam, foamV, wait, runT; bool ended, went, fast; string why = ""; public string how => why; float squash, squashV; Vector2 squashDir = Vector2.up;
 
         protected override bool DragMode => false;
@@ -54,7 +54,7 @@ namespace Sap
                 case 4: // jellyfish that throw the fish up
                     Add(Is.Jelly, side * 1.5f, y + 2.2f, .7f, .5f); Add(Is.Jelly, -side * 1.3f, y + 5.4f, .7f, .5f); Pearls(side * 1.5f, y + 3.4f, side * .6f, y + 6.6f, 4, -side * .4f); break;
                 case 5: // a slalom of shelves and one urchin at the tip
-                    gx = side * 1.4f; Shelf(-side * (WALL + .4f), -side * .1f, y + 2.4f, .25f); Add(Is.Urchin, side * 2.9f, y + 2.7f, .42f, y < 40 ? 0 : .5f); Pearls(side * 1.5f, y + 1.2f, side * 1.3f, y + 6.6f, 5); break;
+                    gx = side * 1.4f; Shelf(-side * (WALL + .4f), -side * .1f, y + 2.4f, .25f); Add(Is.Urchin, side * (y < 40 ? 2.75f : 2.5f), y + 2.7f, .42f, y < 40 ? 0 : .5f); Pearls(side * 1.5f, y + 1.2f, side * 1.3f, y + 6.6f, 5); break;
                 case 6: // two small holes, one with pearls
                     Shelf(-WALL - .4f, -1.5f - hole / 2 - .27f, y + 3.6f); Shelf(-1.5f + hole / 2 + .27f, 1.5f - hole / 2 - .27f, y + 3.6f); Shelf(1.5f + hole / 2 + .27f, WALL + .4f, y + 3.6f); Pearls(side * 1.5f, y + 1.8f, side * 1.5f, y + 6.2f, 5); if (y > 50) Add(Is.Urchin, -side * 1.5f, y + 5.4f, .48f, moves * .7f, round); break;
                 default: // a loose garden: three urchins, pearls in a bow
@@ -64,7 +64,7 @@ namespace Sap
 
         protected override void Begin()
         {
-            things.Clear(); bag.Clear(); built = 0; for (int i = 0; i < 4; i++) Screen(); p = new Vector2(0, .8f); v = Vector2.zero; puff = held = spin = lean = stun = safe = tired = flown = flight = bonus = squash = squashV = 0; size = THIN; noseT = 0; nose = 0; puffing = blown = hic = ended = went = fast = false; chain = height = pearls = level = 0; power = 0;
+            things.Clear(); bag.Clear(); built = 0; for (int i = 0; i < 4; i++) Screen(); p = new Vector2(0, .8f); v = Vector2.zero; puff = held = spin = lean = stun = safe = tired = flown = flight = bonus = squash = squashV = 0; size = THIN; noseT = 0; nose = 0; puffing = blown = hic = wants = ended = went = fast = false; chain = height = pearls = level = 0; power = 0;
             foam = -3.6f; foamV = .55f; wait = 5; runT = 0; why = ""; botDown = false; squashDir = Vector2.up; botT = botPlan = botNose = botHold = plannedAt = 0; planned = false; endT = 0; if (preview) { went = true; for (int i = 0; i < 3; i++) Screen(); } camY = p.y + 2.2f; Dress(); SetCamera(1);
         }
 
@@ -77,12 +77,14 @@ namespace Sap
             // the nose sways, with a rest at the ends and, at first, near the way that goes furthest
             if (!puffing) { noseT += dt / 1.6f * (Mathf.Abs(nose) < 9 && runT < 14 ? .55f : 1); nose = SWING * Mathf.Sin(noseT * 6.28318f); }
             stun = Mathf.Max(0, stun - dt); safe = Mathf.Max(0, safe - dt); tired = Mathf.Max(0, tired - dt * .9f);
-            if (down && stun <= 0 && !puffing) { puffing = true; held = 0; blown = false; fast = false; flight = 0; }
+            // a press while the fish is still dizzy counts as soon as it is not
+            if (down) wants = true; if (wants && stun <= 0 && !puffing) { wants = false; puffing = true; held = 0; blown = false; fast = false; flight = 0; }
             if (puffing)
             {
                 if (hold) { held += dt; puff = Mathf.Clamp01(held / FULL); if (held > HOLD) { puffing = false; hic = true; puff = 0; stun = .35f; v = new Vector2(0, -.6f); Snd.Play((int)Sfx.Hiccup, .7f); Say("HIC!", 30); } }
                 else Blow();
             }
+            if (!hold) wants = false;
             Swim(dt); Meet(dt);
             while (built * SCREEN < p.y + 22) Screen(); for (int i = things.Count - 1; i >= 0; i--) if ((things[i].kind == Is.Shelf ? things[i].a.y : things[i].p.y) < Mathf.Max(foam - 4, p.y - 18)) things.RemoveAt(i);
             int h = Mathf.FloorToInt(p.y); if (h > height) { AddScore(h - height); int was = height; height = h; level = h / (int)SCREEN; if (h / 40 > was / 40) Zone(h / 40); }
@@ -129,16 +131,17 @@ namespace Sap
                 switch (t.kind)
                 {
                     case Is.Pearl: t.gone = true; things[i] = t; chain++; pearls++; AddScore(chain); Snd.Play((int)Sfx.Pearl, .5f, Snd.Step5(chain - 1), .02f); Glint(t.p, chain); break;
-                    case Is.Jelly: if (v.y > 3 && m.y < 0) break; t.t = T; things[i] = t; v = new Vector2(m.x * 3 + (t.a.x > 0 ? -1.2f : 1.2f), 13.5f); blown = true; fast = true; flight = .001f; if (puffing) { puffing = false; } puff = 0; Snd.Play((int)Sfx.Jelly, .7f); Say("BOING!", 28); break;
+                    case Is.Jelly: if (t.t > 0 && T - t.t < .5f) break; if (v.y > 3 && m.y < 0) break; t.t = T; things[i] = t; v = new Vector2(m.x * 3 + (t.a.x > 0 ? -1.2f : 1.2f), 13.5f); blown = true; fast = true; flight = .001f; if (puffing) { puffing = false; } puff = 0; Snd.Play((int)Sfx.Jelly, .7f); Say("BOING!", 28); Boinged(); break;
                     case Is.Biscuit:
                         if (blown && power > .7f && v.magnitude > 1.5f || puffing && puff >= .9f) { Break(i); v *= .93f; } else { p = t.p + m * (size + t.r); float vn = Vector2.Dot(v, m); if (vn < 0) { if (vn < -2) Bump(m, -vn); v -= m * vn * 1.6f; } } break;
                     case Is.Urchin:
                         if (size > .72f || puffing && puff > .5f) { p = t.p + m * (size + t.r); float vn = Vector2.Dot(v, m); if (vn < 0) v -= m * vn * 1.3f; if (T - t.t > .7f) { t.t = T; things[i] = t; Snd.Play((int)Sfx.Tickle, .5f); squashV += 3; squashDir = m; } }
-                        else if (safe <= 0) { safe = 1.3f; stun = .5f; puffing = blown = fast = false; puff = 0; v = new Vector2(m.x * 2.5f, -4.6f); t.t = T; things[i] = t; Snd.Play((int)Sfx.Sting, .8f); Say("OUCH!", 34); Rig.Shake(.35f); Freeze(.06f); }
+                        else if (safe <= 0) { safe = 1.3f; stun = .5f; wants |= puffing; puffing = blown = fast = false; puff = 0; v = new Vector2(m.x * 2.5f, -4.6f); t.t = T; things[i] = t; Snd.Play((int)Sfx.Sting, .8f); Say("OUCH!", 34); Rig.Shake(.35f); Freeze(.06f); }
                         break;
                 }
             }
         }
+        partial void Boinged();
         void Thread() { if (T - threadT < .3f) return; threadT = T; AddScore(10); squashDir = Vector2.right; squashV += 7; Snd.Play((int)Sfx.Thread, .6f); Say("ZIP! +10", 30); }
         float threadT = -9;
         void Break(int i)
@@ -189,7 +192,7 @@ namespace Sap
         {
             late = who == "late" ? .22f : who == "early" ? -.3f : 0; lateT = -1; if (who != "repeat" && who != "rest") return false; if (t < 0) { hd = false; return true; }
             if (who == "rest") { trying = "holds for ever"; if (t < 1 / 60f) Send(Bridge.Ev.Down, 200, 300); return true; }
-            float[] on = { .15f, .4f, .8f, .8f, 1.2f, .3f, .82f, .6f }, off = { .15f, .2f, .3f, .8f, .4f, .5f, 1.58f, 1.0f }; int k = run % 8; trying = $"holds {on[k]} s, lets go {off[k]} s"; bool want = Mathf.Repeat(t + (run / 8) * .13f, on[k] + off[k]) < on[k]; if (want != hd) { hd = want; Send(want ? Bridge.Ev.Down : Bridge.Ev.Up, 200, 300); } return true;
+            float[] on = { .6f, .6f, .65f, .7f, .15f, .4f, .8f, .8f, 1.2f, .3f, .82f, .6f }, off = { .4f, .3f, .4f, .6f, .15f, .2f, .3f, .8f, .4f, .5f, 1.58f, 1.0f }; int k = run % 12; trying = $"holds {on[k]} s, lets go {off[k]} s"; bool want = Mathf.Repeat(t + (run / 12) * .13f, on[k] + off[k]) < on[k]; if (want != hd) { hd = want; Send(want ? Bridge.Ev.Down : Bridge.Ev.Up, 200, 300); } return true;
         }
 #endif
     }

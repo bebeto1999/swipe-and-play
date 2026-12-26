@@ -85,13 +85,15 @@ namespace Sap
             {
                 int k = i * 2 + (s > 0 ? 1 : 0); float y = i * 1.3f + Rnd(k, 1) * .5f, r = 1.0f + .35f * Rnd(k, 2); Gfx.Mesh("rock", new Vector3(s * (WALL + .62f + .25f * Rnd(k, 3)), y, .5f), Quaternion.Euler(Rnd(k, 4) * 360, Rnd(k, 5) * 360, 0), new Vector3(r, r, r), rock.Mul(.8f + .3f * Rnd(k, 6)));
                 if (i % 2 == 0) Gfx.Mesh("rock", new Vector3(s * (WALL + 1.2f - 1.5f * Rnd(k, 7)), y, 5.5f + 2 * Rnd(k, 8)), Quaternion.Euler(Rnd(k, 5) * 360, Rnd(k, 4) * 360, 0), Vector3.one * (1.5f + r * .6f), rock.Mul(.6f));
-                float what = Rnd(k, 9), sway = Mathf.Sin(T * 1.6f + k) * 5; var at = new Vector3(s * (WALL + .10f + .2f * Rnd(k, 10)), y + .2f, -.35f + .5f * Rnd(k, 11)); float turn = s * (52 + 26 * Rnd(k, 12)), size = .55f + .35f * Rnd(k, 13);
+                float what = Rnd(k, 9), sway = Mathf.Sin(T * 1.6f + k) * 5; var at = new Vector3(s * (WALL + .10f + .2f * Rnd(k, 10)), y + .2f, -.35f + .5f * Rnd(k, 11)); float turn = s * (52 + 26 * Rnd(k, 12)), size = .55f + .35f * Rnd(k, 13); if (Stings(s, at.y)) continue;
                 if (what < .24f) Gfx.Mesh("tubes", at, Quaternion.Euler(0, Rnd(k, 14) * 90 - 45, turn), Vector3.one * size, tube); else if (what < .46f) Gfx.Mesh("fan", at, Quaternion.Euler(0, s * -24, turn + sway), Vector3.one * size, fan); else if (what < .60f) for (int j = 0; j < 3; j++) Gfx.Mesh("bud", at + new Vector3(-s * .05f * j, (j - 1) * .34f, -.1f * j), Quaternion.Euler(0, 0, turn), Vector3.one * (.5f + .2f * j), j == 1 ? tube : moss); else if (what < .80f) Gfx.Mesh("grass", at, Quaternion.Euler(0, s * -30, turn * .8f + sway * 1.6f), Vector3.one * size * .9f, moss); else if (what < .87f) Gfx.Mesh("star", at + new Vector3(-s * .05f, 0, -.35f), Quaternion.Euler(0, s * 40, Rnd(k, 15) * 72), Vector3.one * .9f, tube);
             }
             // small fish in the distance
             for (int i = 0; i < 9; i++) { float w = T * (.35f + .1f * (i % 3)) + i * 2.1f, x = Mathf.Repeat(w, 14) - 7, y = Mathf.Repeat(i * 5.3f - camY * .55f + 60000, 20) - 10 + camY + Mathf.Sin(w * 2) * .3f; int d = i % 2 == 0 ? 1 : -1; Gfx.Mesh("minnow", new Vector3(x * d, y, 6.5f + i % 4), Quaternion.Euler(0, (d > 0 ? 0 : 180) + Mathf.Sin(T * 9 + i) * 10, 0), Vector3.one * .55f, i % 3 == 0 ? tube : fan, default, false); }
         }
 
+        /// <summary>No coral grows in front of an urchin near the wall.</summary>
+        bool Stings(int s, float y) { foreach (var t in things) if (t.kind == Is.Urchin && t.a.x * s + t.sway > 1.7f && Mathf.Abs(t.a.y - y) < 1.4f) return true; return false; }
         void Things(Color rock)
         {
             Color moss = Sea(4), tube = Sea(5), fan = Sea(6), rk = Color.Lerp(rock, Color.white, .18f);
@@ -142,7 +144,7 @@ namespace Sap
             float top = Hud.Top + 26; Hud.Text(Score.ToString(), 206, top, 40, Color.white, Ink); Hud.Text(height + " m", 206, top + 34, 19, Lemon, Ink); if (chain > 2 && blown) Hud.Text("x" + chain, 396, top, 26, Lemon, Ink, 1);
             float below = camY - 7.4f - foam; if (!ended && !preview && went && p.y - foam < 9) { float near = Mathf.InverseLerp(9, 2, p.y - foam); Hud.Text("FOAM " + Mathf.Max(0, Mathf.CeilToInt(p.y - foam)) + " m", 206, Hud.H - 34, 19 + 7 * near, Color.Lerp(Color.white, Pink, .5f + .5f * Mathf.Sin(T * 9) * near), Ink); }
             if (!preview && !ended && height < 9) Hud.Text(puffing ? puff >= .9f ? "LET GO!" : "PUFF UP..." : "HOLD WHEN IT POINTS UP", 206, Hud.H - 74, 22, Color.white, Ink);
-            if (Over && !preview) { float k = Ease.Back(Mathf.Clamp01(endT * 3)); Hud.Text("BUBBLE BATH!", 206, Hud.H * .34f, 36 * k, Color.white, Ink); Hud.Text(height + " METRES UP", 206, Hud.H * .34f + 44, 24 * k, Lemon, Ink); }
+            if (Over && !preview) { float k = Ease.Back(Mathf.Clamp01(endT * 3)); Hud.Text("BUBBLE BATH!", 206, Hud.H * .34f, 36 * k, Color.white, Ink); Hud.Text(height + (height == 1 ? " METRE UP" : " METRES UP"), 206, Hud.H * .34f + 44, 24 * k, Lemon, Ink); }
         }
     }
 }

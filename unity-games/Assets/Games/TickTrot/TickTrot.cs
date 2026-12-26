@@ -20,12 +20,14 @@ namespace Sap
         static readonly float[] HW = { 1.10f, .78f, .74f }, HL = { 1.50f, 1.05f, .95f }, TOP = { 1.78f, 1.36f, 1.12f }, TURN = { 6.0f, 8.0f, 9.0f }, KEY = { .62f, .42f, .40f }; // KEY: how far behind the middle the key stands
         const float SEAT = .32f;
 
-        Toy on; Vector3 m, slip; float want, runT, road, lastZ, nextBlock, sprint, sinceLand, moved, pace, lane; bool leaping, ended, dragged; float leapT, reach, high, x0, y0, z0, zEnd; int leaps, chain, metres, level, tumbles, keys; float rescue, endT; string why = ""; public string how => why;
+        Toy on; Vector3 m, slip; float want, runT, road, lastZ, nextBlock, sprint, sinceLand, moved, pace, lane; bool leaping, ended, dragged; float leapT, reach, high, x0, y0, z0, zEnd; float help, keyHelp, yEnd; Toy fresh; int leaps, chain, metres, level, tumbles, keys; float rescue, endT; string why = ""; public string how => why;
 
         protected override bool DragMode => true;
         public override string Hand => "drag";
         protected override float OverDelay => 1.6f;
 
+        /// <summary>After the end everything on the road comes to rest together.</summary>
+        float Halt => ended ? Mathf.Clamp01(1 - endT * 1.4f) : 1;
         float Hard => Mathf.Clamp01(runT / 90);
         float Trot => 9 + 6 * Hard;
         /// <summary>How much faster than the others the ridden toy is.</summary>
@@ -37,7 +39,7 @@ namespace Sap
 
         protected override void Begin()
         {
-            toys.Clear(); blocks.Clear(); runT = road = sprint = moved = lane = endT = rescue = 0; sinceLand = 9; pace = 1; leaping = ended = dragged = markKey = false; markOn = null; leapT = reach = high = x0 = y0 = z0 = zEnd = 0; leaps = chain = metres = level = tumbles = keys = 0; why = ""; nextBlock = 260; botT = 0; aim = null; botOff = 0; hesitate = 0;
+            toys.Clear(); blocks.Clear(); runT = road = sprint = moved = lane = endT = rescue = 0; sinceLand = 9; pace = 1; leaping = ended = dragged = markKey = false; markOn = null; leapT = reach = high = x0 = y0 = z0 = zEnd = 0; leaps = chain = metres = level = tumbles = keys = 0; why = ""; nextBlock = 260; botT = 0; aim = fresh = null; help = keyHelp = yEnd = 0; botOff = 0; hesitate = 0;
             on = new Toy { kind = 0, ridden = true, full = Spring(), y = 0, born = -9 }; toys.Add(on); lastZ = 0.6f; m = new Vector3(0, TOP[0], SEAT); slip = Vector3.zero; want = 0; Fill(); Dress(); SetCamera(1);
         }
 
@@ -57,7 +59,7 @@ namespace Sap
         // ------------------------------------------------------------------ one step
         protected override void Step(float dt)
         {
-            pace = Mathf.MoveTowards(pace, leaping ? SLOW : 1, dt * 6); if (leaping && leapT == 0) pace = SLOW; float w = dt * pace; sinceLand += dt; sprint = Mathf.MoveTowards(sprint, 0, w * 1.6f); if (!ended) runT += dt; road += Trot * w * (ended ? Mathf.Clamp01(1 - endT * 1.4f) : 1);
+            pace = Mathf.MoveTowards(pace, leaping ? SLOW : 1, dt * 6); if (leaping && leapT == 0) pace = SLOW; float w = dt * pace; sinceLand += dt; sprint = Mathf.MoveTowards(sprint, 0, w * 1.6f); if (!ended) runT += dt; road += Trot * w * Halt;
             Others(w); Animate(dt); if (ended) { endT += dt; m.z -= Trot * .5f * dt * Mathf.Clamp01(1 - endT * 1.4f); m.y = Mathf.Max(.35f, m.y - 5 * dt); if (preview && endT > 1.1f) { Restart(true); return; } SetCamera(dt); return; }
             bool lift; if (Bot) lift = BotPlay(dt); else { if (finger.held) { float d = finger.delta.x; moved += Mathf.Abs(d) + Mathf.Abs(finger.delta.y); if (moved > 7) dragged = true; want = Mathf.Clamp(want + d * PX, -ROAD, ROAD); } lift = finger.up && finger.heldTime > .08f && dragged; }
             if (rescue > 0) { Rescue(dt); return; }
@@ -70,13 +72,15 @@ namespace Sap
             float x = t.x, vx = Mathf.Clamp((want - x) * 14, -TURN[t.kind], TURN[t.kind]) * (stopped ? .4f : 1); float edge = ROAD - HW[t.kind] * .7f; t.x = Mathf.Clamp(x + vx * w, -edge, edge); t.lean = Mathf.Lerp(t.lean, vx, Ease.K(10, w)); if (Mathf.Abs(want) > edge) want = Mathf.Sign(want) * edge; float wad = t.kind == 1 ? Mathf.Sin(T * 7) * .10f : 0;
             m = new Vector3(t.x + wad, TOP[t.kind] + Hop(t, T), t.z + SEAT) + slip; slip *= Mathf.Exp(-11 * w); if (stopped) { t.still += w; if (t.still > STOP) { Tumble("stopped"); return; } } else if (left > .9f && t.wind * t.full <= .9f) Stutter();
             foreach (var o in toys) { if (o == t || o.off) continue; float dz = o.z - t.z, dx = X(o) - t.x, min = HW[o.kind] + HW[t.kind]; if (Mathf.Abs(dz) < HL[o.kind] + HL[t.kind] - .2f && Mathf.Abs(dx) < min) { float s = dx >= 0 ? 1 : -1; o.x += s * (min - Mathf.Abs(dx)) * Ease.K(16, w); if (T - o.push > .6f) { o.push = T; Shove(o); } } }
-            if (lift && leaps < 3 && Under(t.x, t.z + Reach(t.kind), Help, AIR * SLOW, out _, out _) == null) lift = false; // the first three leaps only go where there is a back to land on
+            if (lift && leaps < 3 && Under(t.x, t.z + Reach(t.kind), Help, AIR, out _, out _) == null) lift = false; // the first three leaps only go where there is a back to land on
             if (lift && sinceLand > .5f || lift && sinceLand > .25f && leaps == 0) Leap();
         }
 
         void Leap()
         {
-            leaping = true; leapT = 0; var t = on; t.ridden = false; t.off = true; t.back = 0; reach = Reach(t.kind); high = t.kind == 2 ? 2.3f : 1.7f; slip = Vector3.zero; x0 = m.x; y0 = m.y; z0 = m.z; zEnd = t.z + reach; want = m.x; leaps++; Leapt();
+            leaping = true; leapT = 0; var t = on; t.ridden = false; t.off = true; t.back = 0; reach = Reach(t.kind); high = t.kind == 2 ? 2.3f : 1.7f; slip = Vector3.zero; x0 = m.x; y0 = m.y; z0 = m.z; zEnd = t.z + reach; want = m.x;
+            // the whole leap keeps the kindness the circle showed at the lift
+            help = Help; keyHelp = KeyHelp; var to = Under(m.x, zEnd, help, AIR, out _, out _); yEnd = to != null ? TOP[to.kind] : .1f; leaps++; Leapt();
         }
         /// <summary>The toy under a point, and how well: 0 the key itself.</summary>
         Toy Under(float x, float z, float help, float ahead, out float dx, out float dz)
@@ -85,11 +89,11 @@ namespace Sap
         }
         void Fly(float w)
         {
-            leapT += w; float D = AIR * SLOW, u = Mathf.Clamp01(leapT / D); float vx = Mathf.Clamp((want - m.x) * 13, -9, 9); m.x = Mathf.Clamp(m.x + vx * w, -ROAD - .5f, ROAD + .5f); var to = Under(m.x, zEnd, Help, D - leapT, out float dx, out float dz);
+            leapT += w; float D = AIR * SLOW, u = Mathf.Clamp01(leapT / D); float vx = Mathf.Clamp((want - m.x) * 13, -9, 9); m.x = Mathf.Clamp(m.x + vx * w, -ROAD - .5f, ROAD + .5f); var to = Under(m.x, zEnd, help, (D - leapT) / SLOW, out float dx, out float dz);
             // the key draws the mouse in over the last part of the leap, strongly at first
-            if (to != null && u > .45f) { float pull = Ease.K(9, w), kz = dz + KEY[to.kind]; bool near = Mathf.Abs(dx) < KeyHelp && Mathf.Abs(kz) < KeyHelp + .15f; if (near) { m.x -= dx * pull; zEnd -= kz * pull; want = Mathf.Lerp(want, m.x, pull); } else { float ox = Mathf.Abs(dx) - HW[to.kind] * .8f, oz = Mathf.Abs(dz) - HL[to.kind] * .85f; if (ox > 0) m.x -= Mathf.Sign(dx) * ox * pull * 2; if (oz > 0) zEnd -= Mathf.Sign(dz) * oz * pull * 2; } }
-            float yEnd = to != null ? TOP[to.kind] : .1f; m.z = Mathf.Lerp(z0, zEnd, u); m.y = Mathf.Lerp(y0, yEnd, u) + high * 4 * u * (1 - u); if (u < 1) return;
-            leaping = false; to = Under(m.x, zEnd, Help, 0, out dx, out dz); if (to == null) { Tumble("floor"); return; } Sit(to, Mathf.Abs(dx) < KeyHelp * .75f && Mathf.Abs(dz + KEY[to.kind]) < KeyHelp * .75f + .1f);
+            if (to != null && u > .45f) { float pull = Ease.K(9, w), kz = dz + KEY[to.kind]; bool near = Mathf.Abs(dx) < keyHelp && Mathf.Abs(kz) < keyHelp + .15f; if (near) { m.x -= dx * pull; zEnd -= kz * pull; want = Mathf.Lerp(want, m.x, pull); } else { float ox = Mathf.Abs(dx) - HW[to.kind] * .8f, oz = Mathf.Abs(dz) - HL[to.kind] * .85f; if (ox > 0) m.x -= Mathf.Sign(dx) * ox * pull * 2; if (oz > 0) zEnd -= Mathf.Sign(dz) * oz * pull * 2; } }
+            yEnd = Mathf.Lerp(yEnd, to != null ? TOP[to.kind] : .1f, Ease.K(14, w)); m.z = Mathf.Lerp(z0, zEnd, u); m.y = Mathf.Lerp(y0, yEnd, u) + high * 4 * u * (1 - u); if (u < 1) return;
+            leaping = false; to = Under(m.x, zEnd, help, 0, out dx, out dz); if (to == null) { Tumble("floor"); return; } Sit(to, Mathf.Abs(dx) < keyHelp * .75f && Mathf.Abs(dz + KEY[to.kind]) < keyHelp * .75f + .1f);
         }
         void Sit(Toy t, bool key)
         {
@@ -98,22 +102,24 @@ namespace Sap
         }
         void Tumble(string what)
         {
-            leaping = false; on.ridden = false; on.off = true; tumbles++; chain = 0; Fell(what); if (tumbles == 1 && runT < 60 || preview) { rescue = 1.5f; x0 = m.x; z0 = m.z; return; } ended = true; why = what; trying ??= what; Snd.Play((int)Sfx.Out, .8f); Snd.Duck(.3f, .8f, .5f); EndRun();
+            leaping = false; on.ridden = false; on.off = true; tumbles++; chain = 0; Fell(what); if (tumbles == 1 && runT < 60 || preview) { rescue = 1.5f; x0 = m.x; y0 = m.y; z0 = m.z; toys.Add(fresh = new Toy { kind = 0, x = 0, z = z0 + 2.6f - SEAT, born = T }); return; } ended = true; why = what; trying ??= what; Snd.Play((int)Sfx.Out, .8f); Snd.Duck(.3f, .8f, .5f); EndRun();
         }
         /// <summary>A paper plane carries the mouse to a fresh elephant.</summary>
         void Rescue(float dt)
         {
-            rescue -= dt; float u = 1 - rescue / 1.5f; m = new Vector3(Mathf.Lerp(x0, 0, Ease.S(u)), Mathf.Lerp(.4f, TOP[0], Ease.S(u)) + 2.2f * Mathf.Sin(u * Mathf.PI), z0 + 2.6f * u); if (rescue <= 0) { rescue = 0; var t = new Toy { kind = 0, x = 0, z = m.z - SEAT, born = T }; foreach (var o in toys) if (!o.off && Mathf.Abs(o.z - t.z) < 3 && Mathf.Abs(o.x) < 2.3f) o.x = o.x >= 0 ? 2.5f : -2.5f; toys.Add(t); Sit(t, false); t.wind = 1; } SetCamera(dt);
+            rescue -= dt; float u = 1 - rescue / 1.5f; m = new Vector3(Mathf.Lerp(x0, 0, Ease.S(u)), Mathf.Lerp(y0, TOP[0], Ease.S(u)) + 2.2f * Mathf.Sin(u * Mathf.PI), z0 + 2.6f * u); 
+            // the toys around it make room while it flies
+            foreach (var o in toys) if (o != fresh && !o.off && Mathf.Abs(o.z - fresh.z) < 3 && Mathf.Abs(o.x) < 2.5f) o.x = Mathf.Lerp(o.x, o.x >= 0 ? 2.52f : -2.52f, Ease.K(5, dt)); if (rescue <= 0) { rescue = 0; var t = fresh; fresh = null; Sit(t, false); t.wind = 1; } SetCamera(dt);
         }
 
         // ------------------------------------------------------------------ toys without the mouse, and things on the road
         void Others(float w)
         {
-            for (int i = toys.Count - 1; i >= 0; i--) { var t = toys[i]; if (t.off) { t.back += w; t.z -= Trot * w * Mathf.Clamp01(t.back * 1.3f) * .8f; t.fall = Mathf.Clamp01((t.back - .5f) * 2); if (t.z < m.z - 16) toys.RemoveAt(i); } }
+            for (int i = toys.Count - 1; i >= 0; i--) { var t = toys[i]; if (t.off) { t.back += w; t.z -= Trot * w * Halt * Mathf.Clamp01(t.back * 1.3f) * .8f; t.fall = Mathf.Clamp01((t.back - .5f) * 2); if (t.z < m.z - 16) toys.RemoveAt(i); } }
             float at = road + m.z + 45; if (runT > 14 && at > nextBlock) { nextBlock = at + Mathf.Lerp(20, 11, Hard) * rng.R(.8f, 1.3f); if (runT > 16) blocks.Add(new Block { x = rng.R(-ROAD + .8f, ROAD - .8f), z = m.z + 45, kind = rng.I(3) }); }
             for (int i = blocks.Count - 1; i >= 0; i--)
             {
-                var b = blocks[i]; b.z -= Trot * w; blocks[i] = b; if (b.z < m.z - 12) { blocks.RemoveAt(i); continue; } if (b.gone) continue; foreach (var t in toys) { if (t.off || Mathf.Abs(b.z - t.z) > HL[t.kind] + .3f || Mathf.Abs(b.x - X(t)) > HW[t.kind] + .45f) continue; b.gone = true; blocks[i] = b; Scatter(b, t); if (!t.ridden) break; if (t.kind == 0) AddScore(5); else { t.wind = Mathf.Max(.02f, t.wind - .35f); Rig.Shake(.3f); } break; }
+                var b = blocks[i]; b.z -= Trot * w * Halt; blocks[i] = b; if (b.z < m.z - 12) { blocks.RemoveAt(i); continue; } if (b.gone) continue; foreach (var t in toys) { if (t.off || Mathf.Abs(b.z - t.z) > HL[t.kind] + .3f || Mathf.Abs(b.x - X(t)) > HW[t.kind] + .45f) continue; b.gone = true; blocks[i] = b; Scatter(b, t); if (!t.ridden) break; if (t.kind == 0) AddScore(5); else { t.wind = Mathf.Max(.02f, t.wind - .35f); Rig.Shake(.3f); } break; }
             }
         }
 
@@ -121,10 +127,10 @@ namespace Sap
         float botT, botOff, hesitate; Toy aim; public static float late;
         bool BotPlay(float dt)
         {
-            if (rescue > 0) return false; if (leaping) { if (aim != null && !aim.off) want = X(aim, AIR * SLOW - leapT) + botOff; return false; } if (sinceLand < .52f) { aim = null; return false; }
+            if (rescue > 0) return false; if (leaping) { if (aim != null && !aim.off) want = X(aim, AIR - leapT / SLOW) + botOff; return false; } if (sinceLand < .52f) { aim = null; return false; }
             float land = on.z + Reach(on.kind), gain = Gain; if (aim != null && (aim.off || aim.z < land - HL[aim.kind] * .6f)) aim = null;
             if (aim == null) { float best = 99; foreach (var t in toys) { if (t.off || t.ridden) continue; float ahead = t.z - land, need = Mathf.Abs(X(t) - on.x) / TURN[on.kind] * 1.2f; if (ahead < -HL[t.kind] * .3f) continue; float cost = Mathf.Max(ahead / gain, need) + (t.kind == 0 ? 0 : .15f); if (cost < best) { best = cost; aim = t; } } botOff = clumsy <= 0 ? 0 : rng.G() * .42f * clumsy; hesitate = clumsy <= 0 ? 0 : rng.R(-.18f, .24f) * clumsy; }
-            if (aim == null) return false; want = Mathf.Clamp(X(aim, AIR * SLOW) + botOff, -ROAD, ROAD); float dz = aim.z - KEY[aim.kind] - land + (hesitate + late) * gain, dx = Mathf.Abs(aim.x - on.x); if (slips > 0 && rng.Chance(slips * .25f * dt)) return true; bool hurry = on.wind <= 0 && on.still > .35f; return dx < 1.1f && dz < .22f || hurry && dz < HL[aim.kind];
+            if (aim == null) return false; want = Mathf.Clamp(X(aim, AIR) + botOff, -ROAD, ROAD); float dz = aim.z - KEY[aim.kind] - land + (hesitate + late) * gain, dx = Mathf.Abs(aim.x - on.x); if (slips > 0 && rng.Chance(slips * .25f * dt)) return true; bool hurry = on.wind <= 0 && on.still > .35f; return dx < 1.1f && dz < .22f || hurry && dz < HL[aim.kind];
         }
 #if UNITY_EDITOR
         bool hd;

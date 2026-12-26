@@ -63,7 +63,7 @@ namespace Sap
 
         protected override void Begin()
         {
-            level = streak = made = snug = 0; time = CANDLE; ended = false; why = ""; touching = false; kind = 0; botT = 0; bot = default; shelf.Clear(); endT = 0; warned = 0; spin = touchU = side = wetness = botU = glad = 0; spinV = 1; inside = rung = botDown = false; going = botTo = botWas = default; botJob = 0; botSide = 1; if (preview) level = 1; NewPot(); SetCamera(1);
+            level = streak = made = snug = 0; time = CANDLE; ended = false; why = ""; words = "DRAG OUT TO WIDEN"; touching = false; kind = 0; botT = 0; bot = default; foreach (var d in shelf) spare.Push(d.m); shelf.Clear(); endT = 0; warned = 0; spin = touchU = side = wetness = botU = glad = 0; spinV = 1; inside = rung = botDown = false; going = botTo = botWas = default; botJob = 0; botSide = 1; if (preview) level = 1; NewPot(); SetCamera(1);
         }
 
         protected override void Step(float dt)
@@ -102,7 +102,7 @@ namespace Sap
                 float wide = Mathf.Lerp(.24f, .115f, Mathf.Clamp01((level - 1) / 5f)); // the first pots are shaped with a broad thumb
                 for (int i = 0; i < N; i++)
                 {
-                    if (fits[i]) continue; float u = i / (N - 1f), k = (u - touchU) / wide; k = Mathf.Exp(-k * k * .5f); if (k < .01f) continue; float need = want[i] - r[i]; if (need * dx < 0) k *= .45f; // the clay goes more gladly where it should go
+                    if (fits[i]) continue; float u = i / (N - 1f), k = (u - touchU) / wide; k = Mathf.Exp(-k * k * .5f); if (k < .01f) continue; float need = want[i] - r[i];
                     float to = Mathf.Clamp(r[i] + dx * k, .30f, 1.95f); if (need * (want[i] - to) < 0 && pxs < 1100) to = want[i]; moved += Mathf.Abs(to - r[i]) / N * 3; r[i] = to;
                 }
                 for (int pass = 0; pass < 1; pass++) for (int i = 1; i < N - 1; i++) if (!fits[i]) { float u = i / (N - 1f); if (Mathf.Abs(u - touchU) < wide * 2.5f) r[i] = Mathf.Lerp(r[i], (r[i - 1] + r[i + 1]) / 2, .22f); }
@@ -124,6 +124,8 @@ namespace Sap
             int pay = Mathf.RoundToInt((p + (good ? 50 : 0)) * times); AddScore(pay); float more = Mathf.Max(0, 8 - .5f * (made - 1)) * (good ? 1 : half ? .5f : 0); if (!preview) time = Mathf.Min(CANDLE + 6, time + more); if (time > 5) warned = 99;
             Moved(pay, times);
         }
+        /// <summary>The lines beside the clay are as high as the clay, so that the line next to the finger is the one that counts.</summary>
+        float LineH => h;
         void Close() { if (ended) return; time = 0; ended = true; why = "candle"; trying = trying ?? why; touching = false; Snd.Play((int)Sfx.Out, .8f); Snd.Duck(.35f, .8f, .6f); EndRun(); Farewell(); }
 
         // ------------------------------------------------------------------ the camera stands still; the glass is measured where the clay turns
@@ -164,7 +166,7 @@ namespace Sap
             late = who == "late" ? .35f : who == "early" ? -.22f : 0; if (who != "repeat" && who != "rest") return false;
             if (t < 0) { hd = false; hr = new Rng(run + 5); return true; }
             if (who == "rest") { trying = "rests the finger"; if (t < 1 / 60f) Send(Bridge.Ev.Down, 300, 380); return true; }
-            string[] name = { "drags out in the middle for ever", "drags in at the top", "drags up", "scrubs in and out, middle", "strokes up along the wall going out", "strokes down going in", "zigzag slow", "out low, in high" }; int k = run % 8; trying = name[k]; float per = .5f + .1f * (run / 8 % 5), u = Mathf.Repeat(t, per) / per; int beat = (int)(t / per); bool down = u < .82f; float cy = Hud.H * .42f; Vector2 a, b;
+            string[] name = { "pulls up, then shakes while sliding down", "the same, shaking slower", "drags out in the middle for ever", "drags in at the top", "drags up", "scrubs in and out, middle", "strokes up along the wall going out", "strokes down going in", "zigzag slow", "out low, in high" }; int k = run % 10; trying = name[k]; if (k < 2) { float c = Mathf.Repeat(t, 3), hz = k == 0 ? 4 : 2.5f, wide = 30 + 6 * (run / 10 % 5), y0 = Hud.H * .36f; if (!hd) { hd = true; Send(Bridge.Ev.Down, 300, y0); } Send(Bridge.Ev.Move, 300 + (c < 1 ? 0 : wide * Mathf.Sin((c - 1) * hz * 6.2832f)), y0 + (c < 1 ? c * 200 : 200 - (c - 1) * 100)); return true; } k -= 2; float per = .5f + .1f * (run / 10 % 5), u = Mathf.Repeat(t, per) / per; int beat = (int)(t / per); bool down = u < .82f; float cy = Hud.H * .42f; Vector2 a, b;
             switch (k) { case 0: a = new Vector2(270, cy); b = new Vector2(345, cy); break; case 1: a = new Vector2(330, cy + 80); b = new Vector2(250, cy + 80); break; case 2: a = new Vector2(300, cy); b = new Vector2(300, cy + 110); break; case 3: a = new Vector2(260, cy); b = new Vector2(beat % 2 == 0 ? 340 : 190, cy); break; case 4: a = new Vector2(270, cy - 90); b = new Vector2(330, cy + 100); break; case 5: a = new Vector2(330, cy + 100); b = new Vector2(270, cy - 90); break; case 6: a = new Vector2(260, cy - 90 + 45 * (beat % 5)); b = a + new Vector2(beat % 2 == 0 ? 70 : -60, 0); break; default: a = new Vector2(beat % 2 == 0 ? 270 : 330, cy + (beat % 2 == 0 ? -70 : 80)); b = a + new Vector2(beat % 2 == 0 ? 70 : -80, 0); break; }
             var p = Vector2.Lerp(a, b, Mathf.Clamp01(u / .8f)); if (down != hd) { hd = down; Send(down ? Bridge.Ev.Down : Bridge.Ev.Up, down ? a.x : hp.x, down ? a.y : hp.y); } if (down) Send(Bridge.Ev.Move, p.x, p.y); hp = p; return true;
         }

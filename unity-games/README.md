@@ -54,6 +54,8 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 # repeat: one move for ever (the results are listed per move); rest: the finger lies still first; late, early: good moves at the wrong time.
 ./go.sh "shot game=Clatterline fresh=11 fps=30 w=240 h=520"             # Fresh.cs: is a run after the preview, or after another run, the same as after loading?
 ./go.sh "shot game=Clatterline check=back" "shot game=ToppleTrain check=Tipping"   # the moment after Resume; is the tower saved by letting go?
+./go.sh "shot game=SnugPot check=AsDrawn" "shot game=SnugPot check=OnlyOut" "shot game=Whooshfish check=Press" "shot game=Whooshfish check=Boings"
+./go.sh "shot game=ZestyLoop check=Pausing" "shot game=ZestyLoop check=Late" "shot game=TickTrot check=Circle" "shot game=TickTrot check=Jumps"   # in <Game>.Test.cs
 # "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.
 # A game plays these itself: `Game.Plays`. "set.from=94" starts Clatterline 94 s into a run, to look at the finale.
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
@@ -70,7 +72,7 @@ npm run catalog
 
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
 Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 9.4, Rope Troop from 2.6,
-Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2, Snug Pot from 2.5, Whooshfish from 1.5, Zesty Loop from 7.2, Tick Trot from 5.5.
+Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2, Snug Pot from 2.5, Whooshfish from 5.2, Zesty Loop from 7.2, Tick Trot from 5.5.
 
 The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
 have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
@@ -121,15 +123,18 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
 - **Clatterline.** The line only runs forward, and a domino turns at most 30 degrees from the last. Every book or mug that is bumped makes the falling
   wave faster for good, and so does running back along the same book: without that, swaying or shaking blindly reached the finale. The first ten seconds forgive one catch, and the wave waits up to
   seven seconds for the first touch.
-- **Snug Pot.** The clay gives way at a limited speed, so a pot is shaped and not swiped. A finished part turns green and stays. The candle also burns
+- **Snug Pot.** The clay gives way at a limited speed, so a pot is shaped and not swiped. A finished part turns green and stays. The lines
+  beside the clay are as high as the clay and grow with it up to the wanted rim, so the line next to the finger is the one that counts. The clay
+  follows the finger equally in both directions: when it went more gladly the right way, shaking without looking finished every pot. The candle also burns
   while an animal moves in, and faster when nobody touches the clay.
-- **Whooshfish.** The foam rises more slowly than designed and speeds up evenly, a sting costs half a second, and every biscuit lid has a small hole
+- **Whooshfish.** The foam rises more slowly than designed and speeds up evenly, a sting costs half a second (a press during it counts when it is over), and every biscuit lid has a small hole
   beside it for those who cannot break it.
-- **Zesty Loop.** It runs in drag mode although it only needs a hold: holds last many seconds, and in swipe mode the feed takes a thumb that drifts.
+- **Zesty Loop.** After a bump the blade stays off until the finger has been lifted, at most .8 s, so that one mistake costs one slice.
+  It runs in drag mode although it only needs a hold: holds last many seconds, and in swipe mode the feed takes a thumb that drifts.
   The thread holds .72 s at first and .46 s at the tenth fruit. The top of the tower stays at one height on the screen; the balcony sinks.
   Golden skin has moving stripes, because plain gold looked like peeled flesh.
 - **Tick Trot.** The circle where a leap would come down is always shown, also before the leap. All toys ahead trot at one speed, which makes the circle
-  honest. During the first three leaps a lift counts only when there is a back under the circle. A block costs a duck or a frog part of its spring.
+  honest. A leap keeps the kindness the circle showed at the lift. During the first three leaps a lift counts only when there is a back under the circle. A block costs a duck or a frog part of its spring.
 
 ## Sources and licences
 
