@@ -944,21 +944,21 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/stuntbike/preview.mp4",
-          "bytes": 599108,
-          "sha256": "bab78dcc17bc03128c1efd16d80c6c53355d1062347bea425fc066bc4ee8aafc"
+          "bytes": 595247,
+          "sha256": "071dee47968ed57dffcd29157e3a08172bd73a41529c9b4e319209d8ebba8d2e"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/stuntbike/preview.webm",
-          "bytes": 581628,
-          "sha256": "11d5107d667c129b902c90822a21fdfcd0fe62bc7307680695510fc8396346bc"
+          "bytes": 613223,
+          "sha256": "8b538e62c9e9b0067fedaf99b753f0372cdae2a356db14f59a74541b3a3e5b77"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/stuntbike/preview.webp",
-        "bytes": 54030,
-        "sha256": "d96842cfe105e0cfcb13ca632abcce5c084538eb7f3bb1351bdf2f1076bf9812"
+        "bytes": 53806,
+        "sha256": "d9643702b8b4e96c2540a1e45bc852f2f89fe05fbbc58dbe4bdbdd93c987c017"
       },
       "seconds": 7,
       "window": {
@@ -966,7 +966,7 @@
         "to": 15.6
       },
       "liveliness": 1,
-      "recordedAt": "2026-12-26T12:02:45.348Z",
+      "recordedAt": "2026-12-26T13:59:19.221Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,
