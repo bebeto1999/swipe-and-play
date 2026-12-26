@@ -16,6 +16,13 @@ namespace Sap
             (float late, float band, float slim) m = who switch { "good" => (.09f, .8f, .9f), "human" => (.16f, .8f, .5f), "novice" => (.24f, .7f, .3f), "poor" => (.33f, .6f, .3f), _ => (0, 0, 0) }; if (m.late == 0) return false; if (t < 0) return true; if (!begun) { if (t > 1) Hold(true); return true; }
             var f = At(z + Fast * .9f); if (f.slim != 0 && At(z + Fast * .9f - DZ * 2).slim == 0 && t > nextT) { goes = who1.F() < m.slim; nextT = t + 1; } bool now = Want(m.late * .85f, m.band, goes); if (now != wish) { wish = now; sinceT = t; } if (t - sinceT >= m.late * (.6f + .8f * who1.F())) Hold(wish); return true;
         }
+        /// <summary>`check=Trail`: does the line behind the spark show the zigzag at every frame rate; what a late first touch finds.</summary>
+        public void Trail(System.Action<string> log)
+        {
+            autoplay = false; foreach (int q in new[] { 1, 6 }) foreach (float fps in new[] { 30f, 60f, 120f }) { from = q; seedOverride = 4; Restart(false); on1 = on2 = false; var path = new System.Collections.Generic.List<Vector3>(); bool d = false; for (int i = 0; i < fps * 4 && !over; i++) { safe = 1; light = 1; if (i % (int)(fps * .4f) == 0) { d = !d; Thumb(d ? Bridge.Ev.Down : Bridge.Ev.Up, 200, 500); } Sim(1 / fps); path.Add(new Vector3(x, 0, z)); } float worst = 0; foreach (var p in path) { if (p.z < z - 16) continue; float best_ = 99; for (int i = 1; i < trail.Count; i++) { Vector3 a = trail[i - 1].p, b = trail[i].p; float u = Mathf.Clamp01(Vector3.Dot(p - a, b - a) / Mathf.Max(1e-6f, (b - a).sqrMagnitude)); best_ = Mathf.Min(best_, (a + (b - a) * u - p).magnitude); } worst = Mathf.Max(worst, best_); } log($"TRAIL zone {q} at {fps}: {trail.Count} points, the line is at most {worst:0.00} from where the spark flew, oldest {z - trail[0].p.z:0} behind"); Thumb(Bridge.Ev.Up, 200, 500); Sim(1 / 60f); }
+            float far_ = 0, near_ = 99, free_ = 99; for (int k = 0; k < 40; k++) { from = 1; seedOverride = 300 + k; Restart(false); on1 = on2 = false; for (int i = 0; i < 60 * 8.8f; i++) Sim(1 / 60f); far_ = Mathf.Max(far_, z); near_ = Mathf.Min(near_, rays[0].z - z); Thumb(Bridge.Ev.Down, 200, 500); Sim(1 / 60f); free_ = Mathf.Min(free_, start + 46 - z); Thumb(Bridge.Ev.Up, 200, 500); Sim(1 / 60f); } log($"TRAIL first touch after 8.8 s: the spark is at {far_:0.0} at most, the first light at least {near_:0.0} ahead, {free_:0} units of free touches from there");
+            from = 0; seedOverride = 0; on1 = on2 = held = false;
+        }
         /// <summary>`check=Ways`: can every zone be flown without a touch, frame rates, touches, the pause.</summary>
         public void Ways(System.Action<string> log)
         {

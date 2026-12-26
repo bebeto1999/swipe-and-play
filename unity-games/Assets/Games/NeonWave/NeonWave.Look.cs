@@ -30,14 +30,16 @@ namespace Sap
             s.Music(Snd.MUSIC, m);
         }
         protected override void Build() { glow = new Mesh { name = "light", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; glow.MarkDynamic(); }
-        void LookBegin() { trail.Clear(); wordT = flash = hum = shine = 0; word = sub_ = ""; camX = 0; camZ = z; note = 0; metres = 0; wasRight = false; }
+        /// <summary>Also at the start of a run: the first picture would otherwise be taken from where the last run ended.</summary>
+        void Eye() { Rig.hfov = 34; float tall = Mathf.Clamp01((Hud.H - 520) / 350); var at = new Vector3(camX, 0, camZ + Mathf.Lerp(5.2f, 7.4f, tall)); Rig.Look(at + new Vector3(0, 19.5f, -9.5f), at, Vector3.forward); }
+        void LookBegin() { trail.Clear(); wordT = flash = hum = shine = 0; word = sub_ = ""; camX = 0; camZ = z; note = 0; metres = 0; wasRight = false; Eye(); }
 
         // ------------------------------------------------------------------ what happens
         static readonly int[] SCALE = { 0, 4, 7, 12, 16, 19, 24 };
         void Lively(float dt)
         {
             if (dt <= 0) return; wordT -= dt; flash = Mathf.MoveTowards(flash, 0, dt * 2.2f); shine = Mathf.Lerp(shine, light, Ease.K(5, dt)); hum = Mathf.Lerp(hum, over ? 0 : wasRight ? 1 : .6f, Ease.K(14, dt)); if (!runOn && Snd.ready && !Snd.muted) { runOn = true; Snd.StartLoop(HUM); } if (runOn) Snd.Loop(HUM, .10f * hum, (wasRight ? 1.5f : 1.12f) * (1 + .05f * zone)); var row = At(z + 3); camX = Mathf.Lerp(camX, Mathf.Lerp((row.l + row.r) / 2, x, .25f), Ease.K(4.5f, dt)); camZ = z;
-            if (!over) { var p = new Vector3(x, 0, z); if (trail.Count > 1) { var a = trail[^1].p; var b = trail[^2].p; if ((p - a).sqrMagnitude < .02f || Vector3.Cross((a - b).normalized, (p - a).normalized).sqrMagnitude < .0004f && (p - b).sqrMagnitude < .8f) trail.RemoveAt(trail.Count - 1); } trail.Add((p, clock, narrow > 0 ? 1 : 0)); if (trail.Count > 90) trail.RemoveAt(0); if (narrow > 0 && Random.value < dt * 40) Fx.Add(new Fx.P { pos = p, vel = new Vector3(Random.Range(-2f, 2f), Random.Range(0, 3f), -2), drag = 1, life = .5f, s0 = .09f, s1 = 0, col = Tone(z).wall, kind = 0, add = 1, floor = -9999 }); }
+            if (!over) { var p = new Vector3(x, 0, z); /* the last point is the spark itself: it moves along until it is far from the last kept one or the way turns, then it stays as a corner */ if (trail.Count > 1) { var a = trail[^1].p; var b = trail[^2].p; if ((p - b).sqrMagnitude < .012f || Vector3.Cross((a - b).normalized, (p - a).normalized).sqrMagnitude < .0004f && Vector3.Dot(a - b, p - a) >= 0 && (p - b).sqrMagnitude < .8f) trail.RemoveAt(trail.Count - 1); } trail.Add((p, clock, narrow > 0 ? 1 : 0)); if (trail.Count > 200) trail.RemoveAt(0); if (narrow > 0 && Random.value < dt * 40) Fx.Add(new Fx.P { pos = p, vel = new Vector3(Random.Range(-2f, 2f), Random.Range(0, 3f), -2), drag = 1, life = .5f, s0 = .09f, s1 = 0, col = Tone(z).wall, kind = 0, add = 1, floor = -9999 }); }
         }
         (Color wall, Color far) Tone(float at) { var r = At(at); int q = r.zone; return TONES[q]; }
         void Say(string a, string b = "") { word = a; sub_ = b; wordT = 1.4f; }
@@ -86,7 +88,7 @@ namespace Sap
         }
         protected override void Draw()
         {
-            float beat = Mathf.Exp(-Mathf.Repeat(clock * BPM / 60, 1) * 4); Shader.SetGlobalVector("_NwP", new Vector4(Real, beat, 1 - 2 * (Hud.Top + 30) / Hud.H, 1 - 2 * (Hud.Top + 100) / Hud.H)); cam.backgroundColor = Color.black; Rig.hfov = 34; float tall = Mathf.Clamp01((Hud.H - 520) / 350); var at = new Vector3(camX, 0, camZ + Mathf.Lerp(5.2f, 7.4f, tall)); Rig.Look(at + new Vector3(0, 19.5f, -9.5f), at, Vector3.forward);
+            float beat = Mathf.Exp(-Mathf.Repeat(clock * BPM / 60, 1) * 4); Shader.SetGlobalVector("_NwP", new Vector4(Real, beat, 1 - 2 * (Hud.Top + 30) / Hud.H, 1 - 2 * (Hud.Top + 100) / Hud.H)); cam.backgroundColor = Color.black; Eye();
             vv.Clear(); cc.Clear(); uu.Clear(); tri.Clear(); Walls(); Rays(); var tone = Tone(z);
             // the spark's own line
             int n = Mathf.Min(trail.Count, line.Length); for (int i = 0; i < n; i++) { line[i] = trail[i].p; fade[i] = Mathf.Clamp01((trail[i].p.z - z + BACK) / BACK); } float full = .35f + .65f * shine; bool blink = safe > 0 && light > 0 && !over && Mathf.Repeat(safe * 9, 1) > .55f; if (n > 1 && !blink) { Ribbon(n, .55f * full, Color.Lerp(tone.wall, White, .35f), full, 1); }
@@ -107,7 +109,7 @@ namespace Sap
             // its light: one line, as long as there is some
             float by = Hud.Top + 38, w = 150; Hud.Box(206, by, w, 1.5f, .7f, Dim.A(.35f), Clear); if (shine > .01f) Hud.Box(206, by, Mathf.Max(3, w * shine), 4, 2, light < .35f ? Color.Lerp(White, C("#ff3040"), .5f + .5f * Mathf.Sin(Real * 12)) : White, Clear); if (chain > 1) Hud.Text("ROW ×" + chain, 206, by + 18, 11, tone.wall, Night); if (narrow > .15f) Hud.Text("×3", 206, by + 42, 26, White, Night);
             float y0 = Mathf.Max(Hud.H * .27f, by + 70); if (wordT > 0 && !Bot) { float k = Mathf.Clamp01(wordT * 3); Hud.Text(word, 206, y0, 30, White.A(k), Night); if (sub_ != "") Hud.Text(sub_, 206, y0 + 34, 15, tone.wall.A(k), Night); return; } if (Bot) return;
-            if (!begun) { Hud.Text("HOLD → RIGHT", 206, y0, 21, White, Night); Hud.Text("LET GO → LEFT", 206, y0 + 32, 21, Dim, Night); } else if (zone == 0 && z < 38 && turns < 9) { Hud.Text(wasRight ? "LET GO → LEFT" : "HOLD → RIGHT", 206, y0, 19, White, Night); } else if (zone == 0 && z < 60) Hud.Text("DON'T TOUCH THE LIGHT", 206, y0, 15, White, Night);
+            if (!begun) { Hud.Text("HOLD → RIGHT", 206, y0, 21, White, Night); Hud.Text("LET GO → LEFT", 206, y0 + 32, 21, Dim, Night); } else if (zone == 0 && z < start + 38 && turns < 9) { Hud.Text(wasRight ? "LET GO → LEFT" : "HOLD → RIGHT", 206, y0, 19, White, Night); } else if (zone == 0 && z < start + 60) Hud.Text("DON'T TOUCH THE LIGHT", 206, y0, 15, White, Night);
         }
     }
 }
