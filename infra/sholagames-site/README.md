@@ -39,7 +39,7 @@ ssh sholagames-server 'find ~/sites/hello/html -type d -exec chmod 755 {} + ; fi
 3. Check: `curl -sI https://sholagames.com/<file>` answers 200.
 
 Cloudflare keeps `site.css` for up to 4 hours, so the pages ask for `site.css?v=<mark>` and the build changes the mark when the style changes. After editing `site.css`, build again and copy the pages too.
-Backups so far: `~/sites/hello/index.html.bak-20261208` (the first placeholder), `~/sites/hello/backup-html-20261208-pages/` (before these pages), `~/sites/hello/backup-html-20261209-playnow/` (before the Play now button), and others since. The latest: `~/sites/hello/backup-html-20261226-0750-group2/` (before the guides of Crown Swap's remake, Quartetto and Bopalong), `~/sites/hello/backup-html-20261226-1800-group5/` (before the third group of remakes).
+Backups so far: `~/sites/hello/index.html.bak-20261208` (the first placeholder), `~/sites/hello/backup-html-20261208-pages/` (before these pages), `~/sites/hello/backup-html-20261209-playnow/` (before the Play now button), and others since. The latest: `~/sites/hello/backup-html-20261226-0750-group2/` (before the guides of Crown Swap's remake, Quartetto and Bopalong), `~/sites/hello/backup-html-20261226-1920-group6/` (before the third group of remakes).
 
 ## What must hold
 
