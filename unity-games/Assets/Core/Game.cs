@@ -95,6 +95,16 @@ namespace Sap
         public void Sim(float dt) { Pump(); Real += dt; Advance(dt); }
         /// <summary>Editor only: a player of the game's own, for the harness: it plays run number run by putting finger events in the queue. False: this game has no such player.</summary>
         public virtual bool Plays(string who, int run, float t) => false;
+        /// <summary>
+        /// The one way for a simulated thumb to touch: at a place of the PICTURE, x from the left and y from the TOP, 412 wide, as the Hud draws.
+        /// It is turned here into what the page sends for a real thumb there (y up from the bottom, shell.js). Never hand the rules' own numbers to
+        /// Send: a rule that is upside down then looks right in every simulated run (Gridiron Drive and Haunted Keep, 2026-12-26).
+        /// </summary>
+        protected static void Thumb(Bridge.Ev e, float x, float y) => Send(e, x, Hud.H - y);
+        protected static void Thumb(Bridge.Ev e, Vector2 seen) => Thumb(e, seen.x, seen.y);
+        protected static void Tap(Vector2 seen) { Thumb(Bridge.Ev.Down, seen); Thumb(Bridge.Ev.Up, seen); }
+        /// <summary>Where the camera shows a thing of the world, as a place of the picture for Thumb.</summary>
+        protected Vector2 Seen(Vector3 world) { var v = cam.WorldToViewportPoint(world); return new Vector2(v.x * 412, (1 - v.y) * Hud.H); }
         protected static void Send(Bridge.Ev e, float x, float y) => Bridge.queue.Enqueue(new Bridge.Event { type = e, x = x, y = y });
 #endif
 

@@ -16,6 +16,7 @@ letters, sounds, music, scenes and settings are all made by code.
 | `reports` | What `npm run sap:check` said about each build (run with Microsoft Edge) |
 | `tools/mix.ts` | Mixes the sounds a recorded take triggered into one WAV, as the page would play them |
 | `tools/clip.ts` | Turns the frames and that WAV into the catalog's preview clip |
+| `tools/touch.ts` | Touches a finished build in Edge at places seen in a screenshot, and checks that the right thing happens |
 
 **Never put Unity's `Library` folder in this repository.** Copy this folder somewhere outside it and open the copy.
 
@@ -97,6 +98,22 @@ every clip to -16 LUFS with true peaks under -1 dB, and searches for the best pi
 `npm run sap:check` needs Playwright's Chromium. Microsoft Edge works too: start it with `channel: 'msedge'` and the flags
 `--disable-site-isolation-trials --disable-features=IsolateSandboxedIframes,IsolateOrigins,site-per-process`; without the flags Edge
 gives the game's frame the wrong size (157 px wide instead of 412) and every game looks broken.
+
+## Touches: up is up
+
+The page sends y counted up from the bottom of the screen (`shell.js`), the Hud and most drawing code count it down from the top.
+Gridiron Drive and Haunted Keep once mixed the two, and no simulated run noticed, because their tests handed the drawn numbers straight
+to the rules. So:
+
+- A simulated thumb touches with `Thumb(...)` or `Tap(...)` in `Game.cs`, at a place of the picture; `Seen(world)` gives the place of a
+  thing the camera shows. `Send` is only for pause and resume.
+- A game that aims at something on the screen, or moves something up and down, gets a check in `tools/touch.ts`, run on the finished build:
+
+```
+npx --no-install vite-node unity-games/tools/touch.ts -- apps/games/public hauntedkeep 375x553
+```
+
+Haunted Keep can take six minutes: its cards only come after a night that was survived. The older games' tests still use `Send`.
 
 ## How a build fits the platform
 

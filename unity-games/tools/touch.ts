@@ -1,0 +1,116 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, resolve } from 'node:path';
+import { chromium, devices } from '@playwright/test';
+import { startServers } from '../../tools/sap-check/src/server';
+
+// `npx --no-install vite-node unity-games/tools/touch.ts -- <public folder> <game id> [412x892] [folder for pictures]`
+// Does a finished build do what a thumb on the glass means? Real touches in Microsoft Edge, at places found in a screenshot and
+// never at numbers taken from the game's code: the simulated players of two games once shared an upside-down rule with the game
+// and saw nothing wrong. Every game that aims at something on the screen, or moves something up and down, gets a check here.
+// The public folder is one with `builds/<id>` and `assets`, such as `apps/games/public`. Ends with 1 if a check fails.
+const [folder, id, size = '412x892', keep] = process.argv.slice(2).filter((a) => a !== '--');
+const [w, h] = size.split('x').map(Number) as [number, number];
+if (!folder || !id || !w || !h) throw new Error('touch.ts -- <public folder> <game id> [412x892] [folder for pictures]');
+const ffmpeg = createRequire(import.meta.url)('ffmpeg-static') as string;
+/** The games are 412 wide whatever the phone: sizes below are given on that scale. */
+const u = w / 412;
+type Spot = { x: number; y: number; w: number; h: number };
+type Colour = (r: number, g: number, b: number) => boolean;
+type Message = { type: string; score?: number };
+type Host = { __sapCheck: { log: { messages: { data: Message }[] }; send(m: unknown): void } };
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+const browser = await chromium.launch({ channel: 'msedge', args: ['--mute-audio', '--disable-site-isolation-trials', '--disable-features=IsolateSandboxedIframes,IsolateOrigins,site-per-process'] });
+const servers = await startServers(resolve(folder, 'builds', id), id, resolve(folder, 'assets'));
+const context = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+const page = await context.newPage();
+await page.goto(servers.hostUrl());
+const cdp = await context.newCDPSession(page);
+const messages = () => page.evaluate(() => (window as never as Host).__sapCheck.log.messages.map((m) => m.data));
+const send = (m: unknown) => page.evaluate((x) => (window as never as Host).__sapCheck.send(x), m);
+const down = (x: number, y: number) => cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+const move = (x: number, y: number) => cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y, id: 1 }] });
+const up = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+const tap = async (s: { x: number; y: number }) => { await down(s.x, s.y); await up(); };
+const drag = async (x: number, y: number, dx: number, dy: number) => { for (let i = 1; i <= 8; i++) { await move(x + (dx * i) / 8, y + (dy * i) / 8); await wait(16); } };
+let started = false;
+const run = async () => { const from = (await messages()).length; await send(started ? { type: 'sap:restart' } : { type: 'sap:mode', mode: 'play' }); started = true; return from; };
+const scoreAfter = async (from: number, ms: number) => { for (const t0 = Date.now(); Date.now() - t0 < ms; await wait(40)) { const m = (await messages()).slice(from).find((q) => q.type === 'sap:score' && (q.score ?? 0) > 0); if (m) return m.score!; } return 0; };
+const isOver = async (from: number) => (await messages()).slice(from).some((m) => m.type === 'sap:over');
+const picture = async (name?: string) => { const png = await page.screenshot(); if (name && keep) { mkdirSync(keep, { recursive: true }); writeFileSync(join(keep, `${id}-${size}-${name}.png`), png); } return png; };
+
+/** Patches of one colour in a picture, by their width and height on the 412 scale. */
+function patches(png: Buffer, is: Colour, wide: [number, number], high: [number, number]): Spot[] {
+  const raw = spawnSync(ffmpeg, ['-loglevel', 'error', '-i', '-', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { input: png, maxBuffer: 1 << 26 }).stdout;
+  const seen = new Uint8Array(w * h), out: Spot[] = [], hit = (i: number) => is(raw[i * 3]!, raw[i * 3 + 1]!, raw[i * 3 + 2]!);
+  for (let s = 0; s < w * h; s++) {
+    if (seen[s] || !hit(s)) continue;
+    const todo = [s]; seen[s] = 1; let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    while (todo.length) {
+      const i = todo.pop()!, x = i % w, y = (i / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !seen[j] && hit(j)) { seen[j] = 1; todo.push(j); }
+    }
+    const pw = (x1 - x0 + 1) / u, ph = (y1 - y0 + 1) / u; if (pw >= wide[0] && pw <= wide[1] && ph >= high[0] && ph <= high[1]) out.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: pw, h: ph });
+  }
+  return out;
+}
+let bad = 0;
+const say = (ok: boolean, text: string) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${id} ${size}: ${text}`); };
+
+const checks: Record<string, () => Promise<void>> = {
+  /** Green badges near, in the middle and far up the field: the ball must be caught about as far away as that badge was. */
+  async gridiron() {
+    // how many yards away a badge is, from its height in the picture (the camera stands 12.2 high, 18.5 behind the line; a badge floats at 3.1)
+    const tall = Math.tan((20.5 * Math.PI) / 180) / Math.min(w / h, 0.72), yards = (y: number) => 9.1 / Math.tan(Math.atan2(12.2, 32.5) - Math.atan((1 - (2 * y) / h) * tall)) - 18.5;
+    const green: Colour = (r, g, b) => Math.abs(r - 5) < 26 && Math.abs(g - 174) < 26 && Math.abs(b - 66) < 26;
+    for (const [name, lo, hi] of [['near', 2, 9], ['middle', 10, 16], ['far', 18, 40]] as const) for (let k = 0, tries = 0; k < 3; tries++) {
+      if (tries > 20) { say(false, `no ${name} badge seen in 20 plays`); break; }
+      await run(); await wait(700);
+      for (const t0 = Date.now(); Date.now() - t0 < 8000; await wait(60)) {
+        const b = patches(await picture(`${name}-badge`), green, [30, 56], [30, 56]).find((q) => yards(q.y) >= lo && yards(q.y) <= hi); if (!b) continue;
+        const from = (await messages()).length; await tap(b); const far = (await scoreAfter(from, 3000)) / 10, was = yards(b.y); await picture(`${name}-catch`);
+        say(far >= was - 1 && far <= was + 16, `${name} badge touched at ${Math.round(b.x)},${Math.round(b.y)}, ${was.toFixed(0)} yards away: ${far ? `caught ${far} yards away` : 'nothing was caught'}`); k++; break;
+      }
+    }
+  },
+  /** The ring of light must go where the thumb goes, and the gift card that is touched must be the one that is taken. */
+  async hauntedkeep() {
+    const ring: Colour = (r, g, b) => r > 225 && g > 165 && b < 175 && r - b > 70, light = async (name: string) => patches(await picture(name), ring, [84, 150], [84, 150])[0];
+    await run(); await wait(1700); let was = await light('light-start');
+    if (!was) say(false, 'the ring of light was not found'); else {
+      let x = 200 * u, y = h * 0.7; await down(x, y);
+      for (const [name, dx, dy] of [['up', 0, -90], ['down', 0, 90], ['right', 40, 0], ['left', -40, 0]] as const) {
+        await drag(x, y, dx * u, dy * u); x += dx * u; y += dy * u; await wait(220); const now = await light(`light-${name}`); if (!now) { say(false, `the ring was not found after the thumb went ${name}`); break; }
+        const mx = (now.x - was.x) / u, my = (now.y - was.y) / u; say(Math.abs(mx - dx) < 14 && Math.abs(my - dy) < 14, `thumb ${name} ${Math.abs(dx + dy)} px: the light moved ${Math.abs(mx).toFixed(0)} ${mx < 0 ? 'left' : 'right'} and ${Math.abs(my).toFixed(0)} ${my < 0 ? 'up' : 'down'}`); was = now;
+      }
+      await up();
+    }
+    const cream: Colour = (r, g, b) => r > 235 && g > 225 && b > 170 && b < 252, cards = async (name?: string) => patches(await picture(name), cream, [90, 190], [120, 230]).sort((a, b) => a.x - b.x);
+    let done = 0; for (let go = 0; go < 20 && done < 4; go++) {
+      // guard the king's left side and hope to see a morning
+      const from = await run(); await wait(900); const x = 200 * u, y = h * 0.6; await down(x, y); await drag(x, y, 0, -120 * u);
+      for (let n = 0, t0 = Date.now(); Date.now() - t0 < 40000; n++) {
+        await move(x + 8 * Math.sin(n), y - 120 * u - 25 * Math.sin(n / 3)); await wait(600); if (await isOver(from)) break; if (Date.now() - t0 < 11000 || (await cards()).length !== 2) continue;
+        await up(); await wait(350); const two = await cards('cards'); if (two.length !== 2) break; const side = done % 2, part = done < 2 ? 0 : -0.3, c = two[side]!; await tap({ x: c.x, y: c.y + part * c.h * u }); await wait(140);
+        const left = await cards(`card-${done}`); say(left.length === 1 && Math.abs(left[0]!.x - c.x) < 40 * u, `${side ? 'right' : 'left'} card touched ${part ? 'near its top' : 'in its middle'}: ${left.length === 1 ? `the ${left[0]!.x < w * 0.46 ? 'left' : 'right'} one was taken` : 'none was taken'}`); done++; break;
+      }
+      await up().catch(() => undefined);
+    }
+    if (done < 4) say(false, `only ${done} mornings seen in 20 runs`);
+  },
+  /** The first ticket hangs too high for a walking puppet: only a jump gets it. The touch goes to the drawn white circle under TAP TO JUMP. */
+  async sneakylevel() {
+    const white: Colour = (r, g, b) => r > 236 && g > 236 && b > 236; let circle: Spot | undefined;
+    await run(); await wait(900); for (let i = 0; i < 5 && !circle; i++) circle = patches(await picture('circle'), white, [22, 46], [22, 46]).find((q) => Math.abs(q.w - q.h) < 5 && q.y > h * 0.7);
+    if (!circle) return say(false, 'the white circle of the hint was not found');
+    let from = await run(); say((await scoreAfter(from, 2600)) === 0, 'without a touch the puppet walks under the ticket');
+    let at = 0; for (let ms = 700; ms <= 1700 && !at; ms += 100) { from = await run(); await wait(ms); await tap(circle); if ((await scoreAfter(from, 900)) === 50) at = ms; } await picture('jump');
+    say(at > 0, `the circle touched at ${Math.round(circle.x)},${Math.round(circle.y)}: ${at ? `the puppet jumps and gets the ticket (${at} ms into the run)` : 'no jump reached the ticket'}`);
+  },
+};
+
+const check = checks[id]; if (!check) throw new Error(`no check for ${id} yet: ${Object.keys(checks).join(', ')}`);
+for (let i = 0; i < 300 && !(await messages()).some((m) => m.type === 'sap:ready'); i++) await wait(50);
+await check(); await browser.close(); await servers.close(); process.exit(bad ? 1 : 0);
