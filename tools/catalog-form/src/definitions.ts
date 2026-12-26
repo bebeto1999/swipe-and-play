@@ -567,6 +567,23 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'neonwave',
+    source: 'submitted',
+    title: 'Neon Wave',
+    description: 'Hold to slant right, let go to slant left. Fly a spark up a canyon of light without touching it.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'runner',
+    tags: ['quick-reflex', 'rhythm'],
+    length: 'short',
+    build: '/builds/neonwave/',
+    palette: { bg: '#04100f', bg2: '#000000', primary: '#16f2b4', secondary: '#0a58ff', accent: '#ffa41c', ink: '#ffffff' },
+    preview: CLIP_PREVIEW,
+    added: '2026-12-26',
+    clipSound: true,
+  },
 ];
 
 /**

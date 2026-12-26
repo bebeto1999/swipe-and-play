@@ -1,0 +1,16 @@
+{
+  "background": "#000000",
+  "volume": 0.6,
+  "accent": "#16f2b4",
+  "manifest": {
+    "id": "neonwave",
+    "title": "Neon Wave",
+    "length": "short",
+    "moods": ["quick-reflex", "rhythm"],
+    "category": "runner",
+    "palette": ["#000000", "#16f2b4", "#0a58ff", "#ffa41c", "#ff3a90", "#ffffff"],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

@@ -10,7 +10,7 @@ export const FR_GAMES: Words = {
   'Hold to drift right, let go to drift left, and stay on the zig-zag road in the sky.': 'Maintiens pour déraper à droite, relâche pour aller à gauche, et reste sur la route en zigzag dans le ciel.',
   'Drop fruit into the jar and merge twins up to a watermelon before it overflows.': 'Lâche les fruits dans le bocal et fusionne les jumeaux jusqu’à la pastèque avant que ça déborde.',
   'Turn the tower so the ball drops through the gaps, and keep clear of the red.': 'Tourne la tour pour que la balle passe par les trous, et évite le rouge.',
-  'Hold and let go to zig-zag a glowing dart past the spikes and saws.': 'Maintiens et relâche pour faufiler une flèche lumineuse entre les pics et les scies.',
+  'Hold to slant right, let go to slant left. Fly a spark up a canyon of light without touching it.': 'Appuie pour filer à droite, lâche pour filer à gauche. Guide l’étincelle entre deux murs de lumière.',
   'Tap to drop each sliding slab and build the tallest tower you can.': 'Touche pour poser chaque bloc qui glisse et monte la plus haute tour possible.',
   'Merge soldiers and archers into stronger ranks, then press Fight and watch the clash.': 'Fusionne soldats et archers pour les renforcer, puis touche Combat et regarde la bataille.',
   'Drag to dodge, let go to shoot, and clear room after room of slimes and mages.': 'Glisse pour esquiver, relâche pour tirer, et nettoie salle après salle de slimes et de mages.',

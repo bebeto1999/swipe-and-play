@@ -829,6 +829,35 @@
       "clipSound": true
     },
     {
+      "id": "neonwave",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Neon Wave",
+      "description": "Hold to slant right, let go to slant left. Fly a spark up a canyon of light without touching it.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "rhythm"
+      ],
+      "length": "short",
+      "url": "/catalog/neonwave.json",
+      "build": "/builds/neonwave/",
+      "preview": {
+        "poster": "/catalog/assets/neonwave/poster.svg",
+        "clip": "/catalog/assets/neonwave/preview.webm",
+        "clips": [
+          "/catalog/assets/neonwave/preview.mp4",
+          "/catalog/assets/neonwave/preview.webm"
+        ],
+        "still": "/catalog/assets/neonwave/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -910,33 +939,6 @@
         "seconds": 7
       },
       "handleMode": true
-    },
-    {
-      "id": "neonwave",
-      "source": "submitted",
-      "template": "html5",
-      "category": "runner",
-      "title": "Neon Wave",
-      "description": "Hold and let go to zig-zag a glowing dart past the spikes and saws.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "rhythm"
-      ],
-      "length": "short",
-      "url": "/catalog/neonwave.json",
-      "build": "/builds/neonwave/",
-      "preview": {
-        "poster": "/catalog/assets/neonwave/poster.svg",
-        "clip": "/catalog/assets/neonwave/preview.webm",
-        "clips": [
-          "/catalog/assets/neonwave/preview.mp4",
-          "/catalog/assets/neonwave/preview.webm"
-        ],
-        "still": "/catalog/assets/neonwave/preview.webp",
-        "seconds": 7
-      }
     },
     {
       "id": "stacktower",

@@ -1011,6 +1011,42 @@
       }
     },
     {
+      "id": "neonwave",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/neonwave/preview.mp4",
+          "bytes": 585289,
+          "sha256": "04bb334e6287af57cc05b17d3641c79ad1d4f96b35a9100bdc472fdcc5710846"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/neonwave/preview.webm",
+          "bytes": 599845,
+          "sha256": "4d6b887c1a385366654d9a65c0577935aeb16638276e867c0625497972a0542a"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/neonwave/preview.webp",
+        "bytes": 27178,
+        "sha256": "5e3a01b0a27de2465284f079d9f49a25882bdaf6b328935e8638b9648e5a8f72"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 10.6,
+        "to": 17.6
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-26T14:46:52.810Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 22.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -1111,42 +1147,6 @@
       },
       "liveliness": 0.751,
       "recordedAt": "2026-12-08T02:59:15.849Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "neonwave",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/neonwave/preview.mp4",
-          "bytes": 151355,
-          "sha256": "0f02fd9c27744f1c0b7f1298a9da576e002a3370eed2311b33ca17e56a979142"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/neonwave/preview.webm",
-          "bytes": 155325,
-          "sha256": "6683dcf1903ec4df65cd96ca6ff0dad5f47104d5b23b1644cb3ed172c768d263"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/neonwave/preview.webp",
-        "bytes": 7504,
-        "sha256": "cf81ffb1feb60975d7b02b44029fe5cba1f2180d252130d71426b65b92c483f8"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 7.6,
-        "to": 14.6
-      },
-      "liveliness": 0.841,
-      "recordedAt": "2026-12-08T03:00:12.405Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
