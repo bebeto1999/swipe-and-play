@@ -56,7 +56,8 @@ namespace Sap
                 var ts = tiles.Where(x => x.t >= v.from - .01f && x.t < v.to && x.kind != Kind.Gold).ToList(); var gaps = new List<float>(); float worst = 0; for (int i = 1; i < ts.Count; i++) { float g = ts[i].t - ts[i - 1].End; gaps.Add(g); int a = ts[i - 1].way?.Last() ?? ts[i - 1].lane; worst = Mathf.Max(worst, Mathf.Abs(ts[i].lane - a) / g); }
                 o += $"\n  {v.n + 1} {v.u.name}: {v.to - v.from:0.0} s, {v.u.beats} beats, {v.u.harmony.Count} chords, taps {ts.Count(x => x.kind == Kind.Tap)} holds {ts.Count(x => x.kind == Kind.Hold)} slides {ts.Count(x => x.kind == Kind.Slide)} gold {tiles.Count(x => x.kind == Kind.Gold && x.t >= v.from - .01f && x.t < v.to)}, closest {gaps.Min():0.00} s, lanes a second at worst {worst:0.0}, lanes {string.Join("", ts.Select(x => x.kind == Kind.Slide ? "(" + string.Join("", x.way) + ")" : x.kind == Kind.Hold ? x.lane + "_" : x.lane.ToString()))}";
             }
-            log("TUNES" + o);
+            log("TUNES" + o); foreach (string name in new[] { "THE MOUNTAIN KING", "TURKISH MARCH" }) { var u = System.Array.Find(TUNES, z => z.name == name); log($"{name}: " + string.Join(" ", u.notes.Select(z => $"{z.midi}@{z.at}"))); }
+            preview = true; Restart(true); while (verses.Count < 3) AddVerse(); log("PREVIEW " + string.Join(", ", verses.Select(v => $"{v.u.name} {v.from + FIRST:0.0}-{v.to + FIRST:0.0}, bar 5 at {v.from + FIRST + 16 * v.spb:0.0}"))); preview = false;
         }
     }
 }

@@ -24,7 +24,9 @@ namespace Sap
         public const float PERFECT = .065f, GREAT = .120f, EARLY = .300f;
         /// <summary>How late a touch may come: kind at first, less so once the hand has shown its habit.</summary>
         float LATE => Mathf.Max(.13f, .22f - .012f * (verses.Count - 1));
-        const float AHEAD = .35f, SEE = .02f, FIRST = 2.4f;
+        /// <summary>How early: never less than EARLY, also for a hand that is used to being late.</summary>
+        bool Soon(Tile x, float t) => t - x.t - habit > -EARLY - Mathf.Max(0, habit);
+        const float SEE = .02f, FIRST = 2.4f;
         readonly List<Tile> tiles = new(); readonly List<Verse> verses = new(); readonly Thumb[] thumbs = new Thumb[2];
         double origin; float song, quietUntil, ducked, mercy, habit, nextVerse; int hearts, clean, level, hits, misses, perfects, wrongs, sung; float energy; bool stopped;
         int Mult => 1 + level;
@@ -92,7 +94,7 @@ namespace Sap
         {
             Place(); if (!stopped) song = (float)(Snd.Song - origin); if (Over) { Dance(dt); return; }
             if (song > nextVerse - 5) AddVerse(); mercy -= dt;
-            while (nextNote < notes.Count && notes[nextNote].t < song + AHEAD) { var x = notes[nextNote++]; if (x.layer <= level && x.t > song - .05f) Snd.At(x.id, origin + x.t, x.vol, x.pitch, x.bus, x.pan); }
+            while (nextNote < notes.Count && notes[nextNote].t < song + Snd.Ahead) { var x = notes[nextNote++]; if (x.layer <= level && x.t > song - .05f) Snd.At(x.id, origin + x.t, x.vol, x.pitch, x.bus, x.pan); }
             if (Bot) Autoplay(); else foreach (var e in touches) Touch((int)e.type % 10, e.type >= Bridge.Ev.Down2 ? 1 : 0, new Vector2(e.x, e.y), song - Mathf.Min(e.age, .25f));
             foreach (var x in tiles)
             {
@@ -117,7 +119,7 @@ namespace Sap
             if (x == null)
             {
                 foreach (var s in tiles) if (s.kind == Kind.Slide && s.state == HELD && thumbs[s.by].tile != s && s.way[s.node] == lane) { s.by = id; thumbs[id].tile = s; Carry(s, t); return; }
-                foreach (var y in tiles) { if (y.t > t + EARLY) break; if (y.state == WAITS && y.kind != Kind.Gold && y.t > t - LATE) { Wrong(lane, y.free); return; } }
+                foreach (var y in tiles) { if (y.t > t + EARLY + .1f) break; if (y.state == WAITS && y.kind != Kind.Gold && y.lane != lane && t - y.t - habit < LATE && Soon(y, t)) { Wrong(lane, y.free); return; } }
                 if (level > 0 || energy > 0) energy = Mathf.Max(0, energy - 2); clean = 0; Puff(lane); return;
             }
             float d = t - x.t - habit; int q = Mathf.Abs(d) < PERFECT ? 2 : Mathf.Abs(d) < GREAT ? 1 : 0; if (Mathf.Abs(d) < .20f && !Bot) habit = Mathf.Clamp(habit + d * .12f, -.09f, .09f);
@@ -127,13 +129,13 @@ namespace Sap
             if (x.kind == Kind.Tap) { x.state = DONE; x.doneAt = song; } else { x.state = HELD; x.node = 1; x.paid = 0; }
             if (clean >= (verses.Count < 4 ? 12 : 16 + 2 * verses.Count) && hearts < 3) { hearts++; clean = 0; Gift(); }
         }
-        Tile Due(int lane, float t) { foreach (var x in tiles) { if (x.t > t + EARLY + .1f) break; if (x.state == WAITS && x.lane == lane && t - x.t - habit < LATE && t - x.t - habit > -EARLY) return x; } return null; }
+        Tile Due(int lane, float t) { foreach (var x in tiles) { if (x.t > t + EARLY + .1f) break; if (x.state == WAITS && x.lane == lane && t - x.t - habit < LATE && Soon(x, t)) return x; } return null; }
 
         void Carry(Tile x, float t)
         {
             ref var f = ref thumbs[x.by];
             if (x.kind == Kind.Hold) { float got = Mathf.Clamp(t - x.t, 0, x.len); if (got - x.paid > .1f) { int k = Mathf.FloorToInt((got - x.paid) / .1f); x.paid += k * .1f; AddScore(k * 10 * Mult); } if (t >= x.End) Finish(x); return; }
-            if (f.held && f.tile == x) while (x.state == HELD && t > x.at[x.node] - .20f && Mathf.Abs(LaneOf(f.pos) - x.way[x.node] - .5f) < .72f) { hits++; clean++; energy = Mathf.Min(47, energy + 1); Pay(80, x.way[x.node], 1); sung++; if (++x.node >= x.way.Length) Finish(x); }
+            if (f.held && f.tile == x) while (x.state == HELD && t > x.at[x.node] - .20f && Mathf.Abs(Mathf.Clamp(LaneOf(f.pos), .5f, 3.5f) - x.way[x.node] - .5f) < .72f) { hits++; clean++; energy = Mathf.Min(47, energy + 1); Pay(80, x.way[x.node], 1); sung++; if (++x.node >= x.way.Length) Finish(x); }
             if (x.state == HELD && t - x.at[x.node] - habit > LATE) { x.state = MISSED; x.doneAt = song; Sad(x.way[x.node]); Drop(); }
         }
         void Finish(Tile x) { x.state = DONE; x.doneAt = song; if (thumbs[x.by].tile == x) thumbs[x.by].tile = null; if (x.kind == Kind.Hold) Full(x); }

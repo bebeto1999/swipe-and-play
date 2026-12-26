@@ -109,6 +109,8 @@ namespace Sap
         public static void At(int id, double when, float vol, float pitch, int bus = 0, float pan = 0) { if (ready && !muted) Bridge.SongAt(id, when, vol, pitch, bus, pan); }
         public static void Bus(int bus, float vol, float secs) { if (ready && !muted) Bridge.SongBus(bus, vol, secs); }
         public static void Cut() => Bridge.SongCut();
+        /// <summary>How far ahead of the heard time notes are handed over: a third of a second, and the way to the ear on top (slow headphones, cars, televisions).</summary>
+        public static float Ahead => .35f + Bridge.SongLag();
         public static void Play(int id, float vol = 1, float pitch = 1, float gap = .03f, float pan = 0)
         {
             if (muted || !ready) return; if (now - last[id] < gap && now >= last[id]) return; last[id] = now; Bridge.SndPlay(id, vol, pitch, pan);

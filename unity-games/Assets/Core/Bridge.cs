@@ -29,6 +29,7 @@ namespace Sap
         [DllImport("__Internal")] static extern void SapSongAt(int id, double when, float vol, float pitch, int bus, float pan);
         [DllImport("__Internal")] static extern void SapSongBus(int bus, float vol, float secs);
         [DllImport("__Internal")] static extern void SapSongCut();
+        [DllImport("__Internal")] static extern float SapSongLag();
         static readonly float[] buf = new float[3 * 64], old = new float[64];
         public static void Poll()
         {
@@ -49,6 +50,7 @@ namespace Sap
         public static void SongAt(int id, double when, float v, float p, int bus, float pan) => SapSongAt(id, when, v, p, bus, pan);
         public static void SongBus(int bus, float v, float s) => SapSongBus(bus, v, s);
         public static void SongCut() => SapSongCut();
+        public static float SongLag() => SapSongLag();
 #else
         public static Action<int> onOver;
         public static Action<int, float[], int> onLoad;
@@ -71,6 +73,7 @@ namespace Sap
         public static void SongAt(int id, double when, float v, float p, int bus, float pan) => onSong?.Invoke(id, (float)(when - Snd.Time), v, p, pan);
         public static void SongBus(int bus, float v, float s) { }
         public static void SongCut() { }
+        public static float SongLag() => 0;
 #endif
     }
 

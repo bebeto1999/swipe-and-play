@@ -55,7 +55,7 @@ namespace Sap
 
         float Z(Tile x, float t) => (t - song - SEE) / x.lead * L;
         void Bar(float x0, float z0, float x1, float z1, float w, Color c) { z0 = Mathf.Max(z0, -1.4f); z1 = Mathf.Min(z1, L + .3f); if (z1 <= z0) return; var d = new Vector3(x1 - x0, 0, z1 - z0); Gfx.Mesh("bar", new Vector3((x0 + x1) / 2 - 1.5f, 0, (z0 + z1) / 2), Quaternion.LookRotation(d), new Vector3(w, 1, d.magnitude), c); }
-        void Tip(string s, Tile x, ref int seen, int most) { float to = x.t - song; if (seen < most && x.state <= HELD && to < .75f && song < x.End) { var p = Glass(new Vector3(x.lane - 1.5f, 0, Mathf.Max(0, Z(x, x.t)))); Hud.Text(s, Mathf.Clamp(p.x, 52, 330), Hud.H - p.y - 44, 24, Color.white, Ink); } }
+        void Tip(string s, Tile x, ref int seen, int most) { float to = x.t - song; if (seen < most && x.state <= HELD && to < .75f && song < x.End) { var p = Glass(new Vector3(x.lane - 1.5f, 0, Mathf.Max(0, Z(x, x.t)))); Hud.Text(s, Mathf.Clamp(p.x, 52, 330), Mathf.Max(Hud.H - p.y - 44, Hud.H * .47f + 54), 24, Color.white, Ink); } }
 
         protected override void Draw()
         {

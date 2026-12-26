@@ -162,7 +162,7 @@ Games played to the beat (Quartetto) place everything on `Snd.Song`, the time of
 AudioContext's own time less `outputLatency`, smoothed, and lets it run on without sound. `Snd.At` plans a note ahead; it is heard when `Snd.Song` shows its
 time. Every touch comes with its age (`Bridge.Event.age`), so a frame that is late does not make the player late. A second finger comes as the events 20 to 23.
 A pause cuts what is planned (`Halted`), and `GoesOn` starts the tune 1.6 s earlier. Measured in Edge on 2026-12-26, before and after a pause: a note leaves
-the page 11 ms after its time (middle value; mostly 5 to 15), and the tile is on the line where it should be, mostly within 10 ms. Builds made before this keep their own `shell.js`.
+the page 11 ms after its time (middle value; mostly 5 to 15), and the tile is on the line where it should be, mostly within 10 ms. Builds made before this keep their own `shell.js`. Hand notes over `Snd.Ahead` before their time, never a fixed third of a second: on slow headphones or a television the way to the ear is longer than that, and late notes are dropped.
 
 - **Quartetto.** The tunes are old (Beethoven, Tchaikovsky, Mozart, Pachelbel, Offenbach, Grieg), written down note by note in `Quartetto.Music.cs` and played by our own synth.
   Every tile is a note of the melody. Difficulty comes as more tiles first, then more speed. The first tune cannot be lost by somebody who plays along. How

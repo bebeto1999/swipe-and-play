@@ -6,6 +6,7 @@ mergeInto(LibraryManager.library, {
   SapSongAt: function (id, when, vol, pitch, bus, pan) { window.SapShell.songAt(id, when, vol, pitch, bus, pan); },
   SapSongBus: function (bus, vol, secs) { window.SapShell.songBus(bus, vol, secs); },
   SapSongCut: function () { window.SapShell.songCut(); },
+  SapSongLag: function () { return window.SapShell.songLag(); },
   SapReady: function (drag) { window.SapShell.ready(!!drag, Module); },
   SapIdle: function () { window.SapShell.idle(); },
   SapScore: function (n) { window.SapShell.score(n); },
