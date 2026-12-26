@@ -754,6 +754,18 @@ const FR_APP: Words = {
 
   // What's new.
   'What’s new': 'Nouveautés',
+  'Glass, gold and a deep mine': 'Du verre, de l’or et une mine profonde',
+  'Brick Blitz: keep a ball of light in the air and bring down windows of glass.': 'Brick Blitz : garde une boule de lumière en l’air et fais tomber des vitres de verre.',
+  'Pin Pull: tap the pins in the right order to pour the gold, not the lava.': 'Pin Pull : touche les goupilles dans le bon ordre pour verser l’or, pas la lave.',
+  'Idle Mine: steer the drill, follow the veins and keep your lamp lit.': 'Idle Mine : dirige la foreuse, suis les filons et garde ta lampe allumée.',
+  'Three more games, each a new world': 'Trois autres jeux, chacun son univers',
+  'Neon Wave: hold and let go to fly a spark up a canyon of light.': 'Neon Wave : maintiens et relâche pour guider une étincelle dans un canyon de lumière.',
+  'Beat Cube: tap to the beat and run across a printed music poster.': 'Beat Cube : touche en rythme et cours à travers une affiche de musique imprimée.',
+  'Burger Stack: drop the right layers to feed the paper animals of a pop-up book.': 'Burger Stack : lâche les bonnes couches pour nourrir les animaux en papier d’un livre animé.',
+  'Three driving games, made new': 'Trois jeux de conduite, refaits à neuf',
+  'Hill Climber: bounce a jeep over the hills and flip it in the air to win fuel.': 'Hill Climber : fais bondir une jeep sur les collines et des saltos pour gagner du carburant.',
+  'Stunt Bike: a hen, a motorbike and thirty jumps. Slide your thumb to flip.': 'Stunt Bike : une poule, une moto et trente sauts. Glisse le pouce pour faire un salto.',
+  'Drive Over: hold to drive a tiny truck across a living blueprint, let go to stop.': 'Drive Over : maintiens pour conduire un petit camion sur un plan vivant, relâche pour t’arrêter.',
   'Three more old games, made new': 'Trois autres anciens jeux, refaits à neuf',
   'Sneaky Level: a puppet walks through a toy theatre full of tricks. One tap jumps.': 'Sneaky Level : une marionnette traverse un petit théâtre plein de pièges. Touche pour sauter.',
   'Gridiron Drive: throw to a free catcher, then dodge your way to a touchdown.': 'Gridiron Drive : lance à un joueur libre, puis esquive la défense jusqu’au touchdown.',

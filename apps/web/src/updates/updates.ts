@@ -30,6 +30,36 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-zzzzzzz-glass-gold-mine',
+    date: '2026-12-26',
+    title: t('Glass, gold and a deep mine'),
+    lines: [
+      t('Brick Blitz: keep a ball of light in the air and bring down windows of glass.'),
+      t('Pin Pull: tap the pins in the right order to pour the gold, not the lava.'),
+      t('Idle Mine: steer the drill, follow the veins and keep your lamp lit.'),
+    ],
+  },
+  {
+    id: '2026-12-26-zzzzzz-light-ink-paper',
+    date: '2026-12-26',
+    title: t('Three more games, each a new world'),
+    lines: [
+      t('Neon Wave: hold and let go to fly a spark up a canyon of light.'),
+      t('Beat Cube: tap to the beat and run across a printed music poster.'),
+      t('Burger Stack: drop the right layers to feed the paper animals of a pop-up book.'),
+    ],
+  },
+  {
+    id: '2026-12-26-zzzzz-driving-remakes',
+    date: '2026-12-26',
+    title: t('Three driving games, made new'),
+    lines: [
+      t('Hill Climber: bounce a jeep over the hills and flip it in the air to win fuel.'),
+      t('Stunt Bike: a hen, a motorbike and thirty jumps. Slide your thumb to flip.'),
+      t('Drive Over: hold to drive a tiny truck across a living blueprint, let go to stop.'),
+    ],
+  },
+  {
     id: '2026-12-26-zzzz-three-more-remakes',
     date: '2026-12-26',
     title: t('Three more old games, made new'),
