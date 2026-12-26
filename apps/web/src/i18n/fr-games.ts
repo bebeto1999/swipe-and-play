@@ -100,4 +100,5 @@ export const FR_GAMES: Words = {
   'Hold to puff up, let go to whoosh, and climb the reef before the pink foam does.': 'Appuie pour gonfler, lâche pour filer, et grimpe le récif plus vite que la mousse rose.',
   'Hold to peel one long curly ribbon, and lift over every bump before it snaps.': 'Appuie pour peler un long ruban bouclé, et lève la lame à chaque bosse avant qu’il casse.',
   'Steer a wind-up toy, then lift to leap to the next one before the key stops.': 'Dirige un jouet à ressort, puis lâche pour sauter sur le suivant avant que la clé s’arrête.',
+  'Tap, hold and glide old tunes down four lanes while a walrus, frog, cat and bird sing your notes.': 'Touche, tiens et glisse de vieux airs sur quatre voies : morse, grenouille, chat et oiseau chantent tes notes.',
 };

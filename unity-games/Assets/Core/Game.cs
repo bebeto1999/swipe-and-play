@@ -44,6 +44,11 @@ namespace Sap
         protected virtual bool WaitsBack => true;
         /// <summary>The finger has just ended the wait.</summary>
         protected virtual void TouchedBack() { }
+        /// <summary>For games on the audio clock: the run is held, and it goes on (at once, or when the wait is over).</summary>
+        protected virtual void Halted() { }
+        protected virtual void GoesOn() { }
+        /// <summary>Every touch since the last step in its order and with its age, the second finger's too. Empty while the run waits.</summary>
+        protected readonly System.Collections.Generic.List<Bridge.Event> touches = new();
         bool back, heldThen;
         bool firstFrame; int idleFrames;
 
@@ -111,16 +116,16 @@ namespace Sap
         void Pump()
         {
             Bridge.Poll();
-            finger.down = finger.up = false; finger.delta = Vector2.zero;
+            finger.down = finger.up = false; finger.delta = Vector2.zero; touches.Clear();
             while (Bridge.queue.Count > 0)
             {
-                var e = Bridge.queue.Dequeue();
+                var e = Bridge.queue.Dequeue(); if (e.type >= Bridge.Ev.Down) touches.Add(e);
                 switch (e.type)
                 {
                     case Bridge.Ev.ModePreview: Restart(true); break;
                     case Bridge.Ev.ModePlay: Restart(false); break;
-                    case Bridge.Ev.Pause: if (!Paused && waitBack <= 0) heldThen = finger.held; Paused = true; finger.held = false; break;
-                    case Bridge.Ev.Resume: if (Paused && WaitsBack && !preview && !Over && T > .2f) { waitBack = BACK; back = false; Hud.quiet = true; Snd.Hush(); } Paused = false; break;
+                    case Bridge.Ev.Pause: if (!Paused && waitBack <= 0) heldThen = finger.held; if (!Paused) Halted(); Paused = true; finger.held = false; touches.Clear(); break;
+                    case Bridge.Ev.Resume: if (Paused && WaitsBack && !preview && !Over && T > .2f) { waitBack = BACK; back = false; Hud.quiet = true; Snd.Hush(); } else if (Paused) GoesOn(); Paused = false; break;
                     case Bridge.Ev.Down:
                         finger.held = finger.down = true; finger.heldTime = 0; finger.pos = finger.start = new Vector2(e.x, e.y); break;
                     case Bridge.Ev.Move:
@@ -159,7 +164,7 @@ namespace Sap
         void Advance(float dt)
         {
             if (Bot) finger = default;
-            if (waitBack > 0) { waitBack -= dt; if (!finger.down && waitBack > 0) { Snd.Step(dt); return; } waitBack = 0; Hud.quiet = false; Slow(.3f, 1.4f); if (finger.down) { back = OnlyBack > 0 && !(heldThen && Hand == "hold"); TouchedBack(); } }
+            if (waitBack > 0) { waitBack -= dt; if (!finger.down && waitBack > 0) { Snd.Step(dt); return; } waitBack = 0; Hud.quiet = false; Slow(.3f, 1.4f); if (finger.down) { back = OnlyBack > 0 && !(heldThen && Hand == "hold"); TouchedBack(); } touches.Clear(); GoesOn(); }
             if (finger.held) finger.heldTime += dt;
             float sdt = dt;
             if (freeze > 0) { freeze -= dt; sdt = 0; }

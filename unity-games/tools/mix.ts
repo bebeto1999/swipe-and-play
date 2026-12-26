@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 // pan, the same voice limit, the same compressor and the game's own volume) and writes <folder>/take.wav: 48 kHz, stereo, float.
 const RATE = 48000;
 const VOICES = 22;
-interface Heard { t: number; kind: 'play' | 'loop' | 'fade'; id: number; vol: number; pitch: number; pan?: number; secs?: number }
+interface Heard { t: number; kind: 'play' | 'loop' | 'fade'; id: number; vol: number; pitch: number; pan?: number; secs?: number; /** Planned ahead on the song's clock: the page counts these apart. */ song?: number }
 interface Take { game: string; fps: number; frames: number; rate: number; events: Heard[] }
 
 /** A buffer read between its samples, as the browser does for another speed or rate. */
@@ -30,16 +30,16 @@ function mix(folder: string, take: Take): [Float32Array, Float32Array] {
   };
   let playing: number[] = [], skipped = 0;
   const speed = take.rate / RATE;
-  for (const e of take.events.filter((x) => x.kind === 'play')) {
+  for (const e of take.events.filter((x) => x.kind === 'play').sort((a, b) => a.t - b.t)) {
     playing = playing.filter((end) => end > e.t);
-    if (playing.length > VOICES) { skipped++; continue; }
+    if (!e.song && playing.length > VOICES) { skipped++; continue; }
     const data = sound(e.id), step = speed * e.pitch, from = Math.round(e.t * RATE), n = Math.ceil((data.length - 1) / step);
-    playing.push(e.t + data.length / take.rate / e.pitch);
+    if (!e.song) playing.push(e.t + data.length / take.rate / e.pitch);
     const x = (Math.max(-1, Math.min(1, e.pan ?? 0)) + 1) * Math.PI / 4, l = e.pan ? Math.cos(x) : 1, r = e.pan ? Math.sin(x) : 1;
     for (let i = 0; i < n && from + i < length; i++) { const v = sampleAt(data, i * step, false) * e.vol; left[from + i]! += v * l; right[from + i]! += v * r; }
   }
   // Loops: a loop told to start again starts from its beginning; a fade for a loop that never started changes nothing.
-  for (const id of new Set(take.events.filter((x) => x.kind === 'loop').map((x) => x.id))) {
+  for (const id of new Set(take.events.filter((x) => x.kind === 'loop' && existsSync(join(folder, `s${x.id}.f32`))).map((x) => x.id))) { // a game without a looped tune asks for one all the same
     const told = take.events.filter((x) => x.id === id && x.kind !== 'play'), data = sound(id);
     let next = 0, at = -1;
     const vol: Glide = { now: 0, to: 0, tau: 0, ramp: 0 }, pitch: Glide = { now: 1, to: 1, tau: 0, ramp: 0 };

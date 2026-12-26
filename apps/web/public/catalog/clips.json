@@ -615,6 +615,42 @@
       }
     },
     {
+      "id": "quartetto",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/quartetto/preview.mp4",
+          "bytes": 595497,
+          "sha256": "0501f89442efd2beb8f0715fed4da99631e7e86e0cb5c821c498012d910ce44c"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/quartetto/preview.webm",
+          "bytes": 612610,
+          "sha256": "f330b10d25aa002450a895a8a76c9bf60694f3c8f2b5b0eaca00b7b4a06e3014"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/quartetto/preview.webp",
+        "bytes": 39118,
+        "sha256": "b30c7ef33af097c8d79e4a961ae51557708272d80077be8d4b589fe4203273eb"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 2.84,
+        "to": 9.84
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-26T03:39:54.806Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {

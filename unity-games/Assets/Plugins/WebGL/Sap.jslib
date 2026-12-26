@@ -1,6 +1,11 @@
 // The game's side of the page: everything real happens in shell.js (window.SapShell), which also runs before Unity does.
 mergeInto(LibraryManager.library, {
   SapPoll: function (buf, max) { return window.SapShell.poll(HEAPF32, buf >> 2, max); },
+  SapAges: function (buf, max) { window.SapShell.ages(HEAPF32, buf >> 2, max); },
+  SapSongNow: function () { return window.SapShell.songNow(); },
+  SapSongAt: function (id, when, vol, pitch, bus, pan) { window.SapShell.songAt(id, when, vol, pitch, bus, pan); },
+  SapSongBus: function (bus, vol, secs) { window.SapShell.songBus(bus, vol, secs); },
+  SapSongCut: function () { window.SapShell.songCut(); },
   SapReady: function (drag) { window.SapShell.ready(!!drag, Module); },
   SapIdle: function () { window.SapShell.idle(); },
   SapScore: function (n) { window.SapShell.score(n); },

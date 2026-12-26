@@ -502,6 +502,36 @@
       "clipSound": true
     },
     {
+      "id": "quartetto",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Quartetto",
+      "description": "Tap, hold and glide old tunes down four lanes while a walrus, frog, cat and bird sing your notes.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "rhythm",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/quartetto.json",
+      "build": "/builds/quartetto/",
+      "preview": {
+        "poster": "/catalog/assets/quartetto/poster.svg",
+        "clip": "/catalog/assets/quartetto/preview.webm",
+        "clips": [
+          "/catalog/assets/quartetto/preview.mp4",
+          "/catalog/assets/quartetto/preview.webm"
+        ],
+        "still": "/catalog/assets/quartetto/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",

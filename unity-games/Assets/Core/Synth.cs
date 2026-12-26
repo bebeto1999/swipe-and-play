@@ -102,8 +102,13 @@ namespace Sap
         /// <summary>Set by the harness only: a preview's sounds are written down for its clip. In the game a preview is silent.</summary>
         public static bool recorded;
         public static bool muted = true, ready, wantMusic; public static float musicVol = .5f;
-        static readonly float[] last = new float[64]; static float now;
+        static readonly double[] last = new double[64]; static double now; public static double Time => now;
         public static void Step(float dt) => now += dt;
+        // ---- a song on the audio clock: Song is the time heard right now, At plays a note at such a time, Bus turns a group of them down, Cut stops what is planned
+        public static double Song => Bridge.SongNow();
+        public static void At(int id, double when, float vol, float pitch, int bus = 0, float pan = 0) { if (ready && !muted) Bridge.SongAt(id, when, vol, pitch, bus, pan); }
+        public static void Bus(int bus, float vol, float secs) { if (ready && !muted) Bridge.SongBus(bus, vol, secs); }
+        public static void Cut() => Bridge.SongCut();
         public static void Play(int id, float vol = 1, float pitch = 1, float gap = .03f, float pan = 0)
         {
             if (muted || !ready) return; if (now - last[id] < gap && now >= last[id]) return; last[id] = now; Bridge.SndPlay(id, vol, pitch, pan);
