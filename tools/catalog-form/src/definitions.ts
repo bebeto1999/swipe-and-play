@@ -550,6 +550,23 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'driveover',
+    source: 'submitted',
+    title: 'Drive Over',
+    description: 'Hold to drive, let go to stop. Carry a wobbly pudding past gloves, stamps and swinging bridges.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'timing',
+    tags: ['silly', 'quick-reflex'],
+    length: 'medium',
+    build: '/builds/driveover/',
+    palette: { bg: '#7fd0c8', bg2: '#ffcf7a', primary: '#ff5f57', secondary: '#4f7fe8', accent: '#ffd23c', ink: '#3a2a4a' },
+    preview: CLIP_PREVIEW,
+    added: '2026-12-26',
+    clipSound: true,
+  },
 ];
 
 /**

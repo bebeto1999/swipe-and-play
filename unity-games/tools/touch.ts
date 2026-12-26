@@ -42,8 +42,10 @@ const isOver = async (from: number) => (await messages()).slice(from).some((m) =
 const picture = async (name?: string) => { const png = await page.screenshot(); if (name && keep) { mkdirSync(keep, { recursive: true }); writeFileSync(join(keep, `${id}-${size}-${name}.png`), png); } return png; };
 
 /** Patches of one colour in a picture, by their width and height on the 412 scale. */
+let lastPng: Buffer | null = null, lastRaw: Buffer = Buffer.alloc(0);
 function patches(png: Buffer, is: Colour, wide: [number, number], high: [number, number]): Spot[] {
-  const raw = spawnSync(ffmpeg, ['-loglevel', 'error', '-i', '-', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { input: png, maxBuffer: 1 << 26 }).stdout;
+  // a check asks for several colours of one picture: decode it once
+  const raw = png === lastPng ? lastRaw : (lastRaw = spawnSync(ffmpeg, ['-loglevel', 'error', '-i', '-', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { input: png, maxBuffer: 1 << 26 }).stdout); lastPng = png;
   const seen = new Uint8Array(w * h), out: Spot[] = [], hit = (i: number) => is(raw[i * 3]!, raw[i * 3 + 1]!, raw[i * 3 + 2]!);
   for (let s = 0; s < w * h; s++) {
     if (seen[s] || !hit(s)) continue;
@@ -110,6 +112,27 @@ const checks: Record<string, () => Promise<void>> = {
       say(first > 0 && c > 4, `held ${name}: the jeep drives (score ${first}, ${c.toFixed(1)} % of the ground changes)`);
       let still = 100; for (let i = 0; i < 6 && still >= 1; i++) { await wait(400); still = await change(); } say(still < 1, `let go: the jeep comes to a stop (${still.toFixed(1)} %)`);
     }
+  },
+  async driveover() {
+    // The strip and the two lamps before the next contraption say it all: green, go; red, wait. The car is blue.
+    const blue: Colour = (r, g, b) => b > 170 && b - r > 70 && b - g > 50, red: Colour = (r, g, b) => r > 200 && g < 110 && b < 120, green: Colour = (r, g, b) => g > 150 && g - r > 90 && g - b > 50;
+    const best = async (from: number) => (await messages()).slice(from).reduce((m, q) => (q.type === 'sap:score' ? Math.max(m, q.score ?? 0) : m), 0);
+    let from = await run(); const still = await picture('start'); await wait(1500); const car = (png: Awaited<ReturnType<typeof picture>>) => patches(png, blue, [12, 80], [10, 70]).filter((q) => q.y > h * 0.3).sort((a, b) => b.w * b.h - a.w * a.h)[0];
+    const c0 = car(still), c1 = car(await picture()); say(!!c0 && !!c1 && Math.hypot(c1.x - c0.x, c1.y - c0.y) < 3 * u, 'without a touch the car stands still');
+    await down(w / 2, h * 0.8); await wait(2300); await picture('held'); await wait(300); const blind = await best(from); await up(); say(blind === 0, `held without looking, the first bridge stops it: ${blind} points`);
+    // as a beginner plays: let go before the strip, wait until red turns green, then cross in one go
+    let got = 0, runs = 0; for (; runs < 3 && got < 80; runs++) { // the script looks five times a second, slower than an eye: it may lose a run
+    from = await run(); got = 0; let held = false, waits = false, sawRed = false, blindUntil = 0; const t0 = Date.now();
+    while (Date.now() - t0 < 40000 && got < 80 && !(await isOver(from))) {
+      const png = await picture(), c = car(png); got = await best(from); if (!c) continue;
+      const near = (is: Colour) => patches(png, is, [6, 60], [6, 60]).filter((q) => q.y < c.y + 4 * u && q.y > h * 0.2).map((q) => Math.hypot(q.x - c.x, q.y - c.y)).filter((d) => d > 27 * u).sort((a, b) => a - b)[0] ?? 999; // nearer than that is the cherry on the pudding
+      const r = near(red), g = near(green); if (!waits && Date.now() > blindUntil && Math.min(r, g) < 80 * u) { waits = true; sawRed = false; }
+      if (waits && r < 95 * u && r < g) sawRed = true; else if (waits && sawRed && g < 95 * u) { waits = false; blindUntil = Date.now() + 1400; } // no looking until it is across: a boxing glove is as red as a strip
+      if (held === waits) { if (waits) await up(); else await down(w / 2, h * 0.8); held = !waits; }
+    }
+    if (held) await up();
+    }
+    await picture('played'); say(got >= 80, `strips read from the picture, red waits and green goes: ${got} points in run ${runs}`);
   },
   async stuntbike() {
     // The bar on the screen says how fast the bike is: hold while the needle is left of the green band's middle. In the air the bar is gone.

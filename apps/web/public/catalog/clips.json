@@ -975,6 +975,42 @@
       }
     },
     {
+      "id": "driveover",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/driveover/preview.mp4",
+          "bytes": 566967,
+          "sha256": "f745a8f1edb040115fd3650760dc9fbb5cf54f054386e8c0c890e75e37eb4283"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/driveover/preview.webm",
+          "bytes": 581402,
+          "sha256": "be9ce81ca355af88674ebc24710ffb03217fa378e84eff15afc0bbc58d3546e5"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/driveover/preview.webp",
+        "bytes": 58000,
+        "sha256": "48bf06eb516eb0fda60dca2e8e8fd86ea39d4ef0717a81c40031db904de2a8c3"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 7.6,
+        "to": 14.6
+      },
+      "liveliness": 0.999,
+      "recordedAt": "2026-12-26T13:03:21.192Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -1723,42 +1759,6 @@
       },
       "liveliness": 0.421,
       "recordedAt": "2026-12-08T04:12:46.573Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "driveover",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/driveover/preview.mp4",
-          "bytes": 449793,
-          "sha256": "4a17cc72548822d41c7d5a48de9590e15b4210a5173a7885def29361fedf7b6b"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/driveover/preview.webm",
-          "bytes": 475695,
-          "sha256": "e882c27725d9722525bc608329a64c19c4d706dac3c4d746d67fb30816160abe"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/driveover/preview.webp",
-        "bytes": 12404,
-        "sha256": "9749cb3be200f08f74abb2eafafdb27be9ed3407cd523928bbdedc3f641290b4"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 4.76,
-        "to": 11.76
-      },
-      "liveliness": 0.85,
-      "recordedAt": "2026-12-08T04:14:04.373Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

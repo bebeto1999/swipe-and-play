@@ -29,7 +29,7 @@ export const FR_GAMES: Words = {
   'Swipe to turn, jump and slide along a cliff path high above the mist.': 'Glisse pour tourner, sauter et te baisser sur un chemin de falaise au-dessus de la brume.',
   'Swap royal sweets, match three, make striped jellies and sugar bombs, and please the pudding king.': 'Échange les bonbons royaux, alignes-en trois, crée gelées rayées et bombes en sucre, et régale le roi pudding.',
   'Swipe the board to merge equal tiles and keep doubling up to the biggest number.': 'Glisse pour fusionner les tuiles égales et double sans fin jusqu’au plus grand nombre.',
-  'Two pedals, one little buggy: cross seesaws, lifts and crumbling bridges without flipping.': 'Deux pédales, un petit buggy : traverse bascules, ascenseurs et ponts fragiles sans te retourner.',
+  'Hold to drive, let go to stop. Carry a wobbly pudding past gloves, stamps and swinging bridges.': 'Appuie pour rouler, lâche pour freiner. Un flan qui tremble, des gants, des tampons et des ponts qui bougent.',
   'Move the basket to catch every egg rolling down the four chutes.': 'Déplace le panier pour attraper tous les œufs qui roulent des quatre rampes.',
   'Bounce the jumpers from the burning house safely into the ambulance.': 'Fais rebondir ceux qui sautent de la maison en feu jusqu’à l’ambulance.',
   'Find the hidden five-letter word in six tries, with a new word every day.': 'Trouve le mot caché de cinq lettres en six essais, avec un nouveau mot chaque jour.',

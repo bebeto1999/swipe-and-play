@@ -2,9 +2,9 @@
   "id": "driveover",
   "source": "submitted",
   "title": "Drive Over",
-  "description": "Two pedals, one little buggy: cross seesaws, lifts and crumbling bridges without flipping.",
+  "description": "Hold to drive, let go to stop. Carry a wobbly pudding past gloves, stamps and swinging bridges.",
   "creator": "Swipe And Play",
-  "category": "physics",
+  "category": "timing",
   "tags": [
     "silly",
     "quick-reflex"
@@ -20,5 +20,7 @@
     ],
     "still": "/catalog/assets/driveover/preview.webp",
     "seconds": 7
-  }
+  },
+  "added": "2026-12-26",
+  "clipSound": true
 }
