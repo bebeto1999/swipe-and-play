@@ -107,7 +107,7 @@ namespace Sap
             if (map[c] != 3) return; map[c] = 0; var p = Mid(c); Boom(p); for (int i = 0; i < map.Length; i++) if (map[i] > 1 && (Mid(i) - p).magnitude < 1.6f) { if (map[i] == 3) Blow(i, mine); else Crumble(i); }
             foreach (var f in foes) if (!f.gone && f.t > 0 && (f.p - p).magnitude < 1.5f + f.r) { f.hp -= 2; f.hit = .16f; f.v += (f.p - p).normalized * 5; if (f.hp <= 0) Dead(f, 0, true); } if (safe <= 0 && (me - p).magnitude < 1.25f + ME) Ouch();
         }
-        void Ouch() { if (phase == Phase.Out) return; hearts--; safe = SAFE; hurtT = 0; triple = 0; Hit(); if (hearts > 0) return; phase = Phase.Out; phaseT = 0; line.Clear(); marked = null; Lost(); EndRun(); }
+        void Ouch() { if (phase == Phase.Out) return; hearts--; safe = SAFE; hurtT = 0; triple = 0; Hit(); if (hearts > 0) return; phase = Phase.Out; phaseT = 0; stick = stick2 = default; line.Clear(); marked = null; Lost(); EndRun(); }
 
         // ------------------------------------------------------------------ the thumb: drag drives and aims, letting go fires
         struct Stick { public bool on; public Vector2 from, at; } Stick stick, stick2; const float FULL = 30, SLACK = 6;
@@ -124,6 +124,9 @@ namespace Sap
             }
             if (!finger.held) stick.on = false;
         }
+        // a pause forgets the thumbs; the touch that goes on is a thumb again from its first moment
+        protected override void Halted() { stick = stick2 = default; want = false; }
+        protected override void TouchedBack() { if (finger.held) stick = new Stick { on = true, from = finger.start, at = finger.pos }; }
         void Drag(ref Stick s, Vector2 p) { if (!s.on) return; s.at = p; var d = p - s.from; if (d.magnitude > FULL * 1.5f) s.from = p - d.normalized * FULL * 1.5f; d = s.at - s.from; if (d.magnitude > SLACK) dir = d.normalized; }
         void Let(ref Stick s) { if (!s.on) return; s.on = false; Aim(); want = true; }
         Vector2 Wish() { Vector2 a = stick.on ? stick.at - stick.from : default, b = stick2.on ? stick2.at - stick2.from : default; if (b.sqrMagnitude > a.sqrMagnitude) a = b; float m = a.magnitude; return m < SLACK ? default : a / m * Mathf.Min(1, (m - SLACK) / (FULL - SLACK) + .3f); }
