@@ -1,0 +1,21 @@
+{
+  "id": "skydip",
+  "title": "Skydip",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "silly"
+  ],
+  "category": "timing",
+  "palette": [
+    "#2F9DFF",
+    "#FFC6AD",
+    "#31448C",
+    "#FFD21C",
+    "#FF4F5E",
+    "#FFFFFF"
+  ],
+  "needsVerticalInput": false,
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
+}

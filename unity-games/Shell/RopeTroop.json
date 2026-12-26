@@ -1,0 +1,1 @@
+{ "background": "#e9975c", "volume": 0.21, "accent": "#ffe14a", "manifest": { "id": "ropetroop", "title": "Rope Troop", "length": "medium", "moods": ["quick-reflex", "silly"], "category": "timing", "palette": ["#E8935A", "#8FDDB0", "#FF7FA8", "#FF4458", "#FFE14A", "#FFFFFF"], "needsVerticalInput": false, "engine": "Unity 6000.7.1f1", "sdk": "1.1.0" } }

@@ -10,8 +10,9 @@ import { CatalogFormError, POSTER_FILE, buildCatalog, buildExternal, checkCatalo
 import { MMINER_DEFINITIONS } from './mminer';
 
 const fixture = (): ExternalDefinition => structuredClone(EXTERNAL_DEFINITIONS[0]!);
-/** The four Unity games (2026-12-25, `unity-games/`). */
-const UNITY = ['glowcoil', 'slippyderby', 'chophop', 'noodlepup'];
+/** The Unity games (2026-12-25, `unity-games/`), and those of them played with taps or a hold, in the feed's normal swipe mode. */
+const UNITY = ['glowcoil', 'slippyderby', 'chophop', 'noodlepup', 'skydip', 'octogoal', 'ropetroop', 'snowplop', 'toppletrain', 'clatterline', 'snugpot', 'whooshfish', 'zestyloop', 'ticktrot'];
+const TAPPED = ['chophop', 'skydip', 'ropetroop', 'toppletrain', 'whooshfish'];
 /** Pop Parade's line under the title (2026-12-09). */
 const POP_LINE = 'Pop the balloons as they float up, before three of them get away.';
 const bytes = (content: string | Uint8Array) => (typeof content === 'string' ? Buffer.from(content) : Buffer.from(content));
@@ -126,8 +127,8 @@ describe('the external kind: third-party builds (step 21)', () => {
     // Only the games whose build declares vertical input (drag mode, the checker's handle mode) carry it: Meldrop and 42 mMiner
     // games (seven until 2026-12-22, when every game played with drags got it: the feed holds still while they play).
     const handled = built.index.games.filter((game) => 'handleMode' in game).map((game) => game.id);
-    // 2026-12-25: and the Unity games but Chop Hop, which is played with taps.
-    expect(handled).toEqual([...UNITY.filter((id) => id !== 'chophop'), 'fruitdrop', 'helixfall', 'armymerge', 'arrowhero', 'badminton', 'blockburst', 'blockdrop', 'brickblitz', 'cardclash', 'cleanshine', 'cliffdash', 'crownswap', 'doubleup', 'grainsort', 'gridiron', 'heartmaze', 'holemuncher', 'hoopflick', 'hoproad', 'kartclash', 'lastsquad', 'mergecafe', 'mergekeep', 'minigolf', 'nightswarm', 'paintgrab', 'patience', 'pinpull', 'pizzarush', 'poolbreak', 'popdefence', 'railrush', 'shelfsort', 'skysweep', 'snakearena', 'sunnyfarm', 'tankbrawl', 'trafficrush', 'tunnelglide', 'wheelrush', 'wordwheel', 'yolkbattle']);
+    // 2026-12-25: and the Unity games but those played with taps or a hold.
+    expect(handled).toEqual([...UNITY.filter((id) => !TAPPED.includes(id)), 'fruitdrop', 'helixfall', 'armymerge', 'arrowhero', 'badminton', 'blockburst', 'blockdrop', 'brickblitz', 'cardclash', 'cleanshine', 'cliffdash', 'crownswap', 'doubleup', 'grainsort', 'gridiron', 'heartmaze', 'holemuncher', 'hoopflick', 'hoproad', 'kartclash', 'lastsquad', 'mergecafe', 'mergekeep', 'minigolf', 'nightswarm', 'paintgrab', 'patience', 'pinpull', 'pizzarush', 'poolbreak', 'popdefence', 'railrush', 'shelfsort', 'skysweep', 'snakearena', 'sunnyfarm', 'tankbrawl', 'trafficrush', 'tunnelglide', 'wheelrush', 'wordwheel', 'yolkbattle']);
     for (const id of handled) expect(CATALOG_DEFINITIONS.find((d) => d.id === id)?.handleMode, id).toBe(true);
   });
 

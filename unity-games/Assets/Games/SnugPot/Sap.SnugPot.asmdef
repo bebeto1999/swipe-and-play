@@ -1,0 +1,1 @@
+{ "name": "Sap.SnugPot", "rootNamespace": "Sap", "references": ["Sap.Core"], "autoReferenced": true }

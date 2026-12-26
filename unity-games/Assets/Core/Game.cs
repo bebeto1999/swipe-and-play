@@ -15,8 +15,10 @@ namespace Sap
         /// <summary>Set by the test harness: a fixed step in seconds (0: real time).</summary>
         public static float fixedDt;
         public static int seedOverride;
-        /// <summary>Set by the test harness: 0 plays as well as the demo can, 1 hesitates and taps by mistake.</summary>
+        /// <summary>Set by the test harness: 0 plays as well as the demo can, 1 hesitates and taps by mistake, 2 plays for the first time.</summary>
         public static float clumsy;
+        /// <summary>Set by the test harness: how many times a second a held touch is taken away.</summary>
+        public static float slips;
 
         protected bool preview;
         protected bool Bot => preview || autoplay;
@@ -34,9 +36,18 @@ namespace Sap
         protected float speed = 1f, speedBack = 6f;
         float freeze;
         float overAt; bool overSent;
+        /// <summary>After a pause the run stands still until the finger is back, but not for ever: nobody has a thumb on the glass the moment Resume is pressed.</summary>
+        float waitBack; const float BACK = 2.5f;
+        /// <summary>So many seconds the touch that ends the wait only means "go on" and is no move yet: for games where a tap, a hold or a lift is one. A finger that stays longer counts from then on.</summary>
+        protected virtual float OnlyBack => 0;
+        /// <summary>The finger has just ended the wait.</summary>
+        protected virtual void TouchedBack() { }
+        bool back, heldThen;
         bool firstFrame; int idleFrames;
 
         protected virtual bool DragMode => true;
+        /// <summary>For the harness: what the hand does in this game (tap, hold, swipe or drag), so that it can play carelessly.</summary>
+        public virtual string Hand => "drag";
         protected virtual float OverDelay => 1.1f;
         protected abstract void Build();
         protected abstract void Begin();
@@ -68,24 +79,30 @@ namespace Sap
             Bridge.Idle();
         }
 
+        /// <summary>For the harness: what a simulated player tries in this run, or how the run ended, so that the results can be told apart.</summary>
+        [System.NonSerialized] public string trying;
 #if UNITY_EDITOR
         /// <summary>Editor only: makes every sound at once, before a recorded take begins.</summary>
         public void SoundsNow() { StopAllCoroutines(); var s = new Synth(); DefineSounds(s); var r = s.Render(); while (r.MoveNext()) { } }
         /// <summary>Editor only: one step of the run without a picture, so that hundreds of runs can be played in a minute.</summary>
         public void Sim(float dt) { Pump(); Real += dt; Advance(dt); }
+        /// <summary>Editor only: a player of the game's own, for the harness: it plays run number run by putting finger events in the queue. False: this game has no such player.</summary>
+        public virtual bool Plays(string who, int run, float t) => false;
+        protected static void Send(Bridge.Ev e, float x, float y) => Bridge.queue.Enqueue(new Bridge.Event { type = e, x = x, y = y });
 #endif
 
         public void Restart(bool asPreview)
         {
             preview = asPreview;
             Started = true; Paused = false; Over = false; overSent = false;
-            Score = 0; T = 0; speed = 1; freeze = 0; firstFrame = false;
+            Score = 0; T = 0; speed = 1; speedBack = 6; freeze = 0; overAt = waitBack = 0; back = heldThen = false; Hud.quiet = false; firstFrame = false;
             finger = default; botFinger = default;
             int seed = seedOverride != 0 ? seedOverride : asPreview ? 7 : (int)(System.DateTime.Now.Ticks & 0x7fffffff);
             rng = new Rng(seed);
             Fx.Clear(); Hud.Clear(); Rig.Reset(cam);
             Snd.muted = asPreview && !Snd.recorded;
             Begin();
+            Rig.Step(cam, 0); // the camera stands right before the first step asks what is where on the glass
             if (!Snd.muted) Snd.StartMusic(); else Snd.StopMusic();
         }
 
@@ -100,8 +117,8 @@ namespace Sap
                 {
                     case Bridge.Ev.ModePreview: Restart(true); break;
                     case Bridge.Ev.ModePlay: Restart(false); break;
-                    case Bridge.Ev.Pause: Paused = true; finger.held = false; break;
-                    case Bridge.Ev.Resume: Paused = false; break;
+                    case Bridge.Ev.Pause: if (!Paused && waitBack <= 0) heldThen = finger.held; Paused = true; finger.held = false; break;
+                    case Bridge.Ev.Resume: if (Paused && !preview && !Over && T > .2f) { waitBack = BACK; back = false; Hud.quiet = true; Snd.Hush(); } Paused = false; break;
                     case Bridge.Ev.Down:
                         finger.held = finger.down = true; finger.heldTime = 0; finger.pos = finger.start = new Vector2(e.x, e.y); break;
                     case Bridge.Ev.Move:
@@ -130,6 +147,7 @@ namespace Sap
             if (Started) Advance(dt);
             Gfx.Begin();
             Draw();
+            if (waitBack > 0) { Color ink = Gfx.Hex("#22143a"); Hud.Box(206, Hud.H / 2, 440, Hud.H + 40, 1, ink.A(.34f), Color.clear); Hud.Text("TOUCH TO GO ON", 206, Hud.H * .5f, 32, Color.white, ink); Hud.Box(206, Hud.H * .5f + 36, 150 * waitBack / BACK + 8, 8, 4, Color.white, ink); }
             Fx.Draw(cam);
             Hud.Draw(cam);
             Gfx.Flush();
@@ -139,18 +157,26 @@ namespace Sap
         void Advance(float dt)
         {
             if (Bot) finger = default;
+            if (waitBack > 0) { waitBack -= dt; if (!finger.down && waitBack > 0) { Snd.Step(dt); return; } waitBack = 0; Hud.quiet = false; Slow(.3f, 1.4f); if (finger.down) { back = OnlyBack > 0 && !(heldThen && Hand == "hold"); TouchedBack(); } }
             if (finger.held) finger.heldTime += dt;
             float sdt = dt;
             if (freeze > 0) { freeze -= dt; sdt = 0; }
             sdt *= speed;
             speed = Mathf.MoveTowards(speed, 1f, speedBack * dt);
             T += sdt;
-            Step(sdt);
+            var real = finger; bool hidden = back; if (back) hidden = StillBack(); Step(sdt); if (hidden) finger = real;
             Rig.Step(cam, dt);
             Fx.Step(sdt);
             Hud.Step(dt);
             Snd.Step(dt);
             if (Over && !overSent && !preview && (overAt -= dt) <= 0) { overSent = true; Bridge.Over(Score); }
+        }
+
+        /// <summary>Hides from the game what this touch must not do yet. A drag game may steer with it from the start: only its lift does not count.</summary>
+        bool StillBack()
+        {
+            if (finger.held && finger.heldTime > OnlyBack) { back = false; finger.down = Hand == "hold"; return false; } if (!finger.held) back = false;
+            finger.down = finger.up = false; if (Hand != "drag") { finger.held = false; finger.delta = Vector2.zero; } return true;
         }
 
         void DesktopFinger()
@@ -192,6 +218,8 @@ namespace Sap
         public float F() => (Next() >> 8) / 16777216f;
         public float R(float a, float b) => a + (b - a) * F();
         public int I(int n) => (int)(F() * n);
+        /// <summary>Around 0, most of it within 1 to either side: how people miss.</summary>
+        public float G() => (F() + F() + F() + F() + F() + F() - 3) * 1.414f;
         public bool Chance(float p) => F() < p;
         public T Pick<T>(T[] a) => a[I(a.Length)];
         public Vector3 Dir() { float z = R(-1, 1), a = R(0, Mathf.PI * 2), r = Mathf.Sqrt(1 - z * z); return new Vector3(r * Mathf.Cos(a), z, r * Mathf.Sin(a)); }
@@ -236,6 +264,14 @@ namespace Sap
             c.transform.SetPositionAndRotation(pos + rot * (n * a * 0.5f + kick), rot * Quaternion.Euler(n.y * a * 2.2f, n.x * a * 2.2f, n.z * a * 3f));
             float asp = Mathf.Min(c.aspect, 0.72f);
             c.fieldOfView = 2 * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(hfov * 0.5f * Mathf.Deg2Rad) / asp);
+        }
+        /// <summary>Where the camera must stand, looking along rot, so that all these points fit: shares of the half screen left and right, below and above the middle.</summary>
+        public static Vector3 Fit(Vector3[] pts, int n, Quaternion rot, float hfov, float aspect, float side, float below, float above)
+        {
+            float tw = Mathf.Tan(hfov * .5f * Mathf.Deg2Rad), th = tw / Mathf.Min(aspect, .72f), tx = tw * side, t0 = th * below, t1 = th * above; var inv = Quaternion.Inverse(rot); float a = -1e9f, b = 1e9f, c = -1e9f, e = 1e9f;
+            for (int i = 0; i < n; i++) { var p = inv * pts[i]; a = Mathf.Max(a, p.x - tx * p.z); b = Mathf.Min(b, p.x + tx * p.z); c = Mathf.Max(c, p.y - t1 * p.z); e = Mathf.Min(e, p.y + t0 * p.z); }
+            // p.x - x <= tx (p.z + d) and so on: the smallest d for which both sides can hold.
+            float d = Mathf.Max((a - b) / (2 * tx), (c - e) / (t0 + t1)); float y0 = c - t1 * d, y1 = e + t0 * d; return rot * new Vector3((a + b) / 2, (y0 + y1) / 2, -d);
         }
         public static void Look(Vector3 from, Vector3 to, Vector3 up) { pos = from; rot = Quaternion.LookRotation(to - from, up); }
     }

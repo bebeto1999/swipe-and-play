@@ -1,0 +1,1 @@
+{ "background": "#6f6fc4", "volume": 0.41, "accent": "#ffd23a", "manifest": { "id": "snowplop", "title": "Snowplop", "length": "medium", "moods": [ "chill", "silly" ], "category": "runner", "palette": [ "#7F7CCC", "#F4F7FF", "#22307E", "#FF8A2A", "#FFD23A", "#8FD8FF" ], "needsVerticalInput": true, "engine": "Unity 6000.7.1f1", "sdk": "1.1.0" } }

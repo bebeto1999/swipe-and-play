@@ -1,0 +1,26 @@
+{
+  "id": "skydip",
+  "source": "submitted",
+  "title": "Skydip",
+  "description": "Hold to spin the penguin, let go to dive clean through globes of water.",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/skydip/",
+  "preview": {
+    "poster": "/catalog/assets/skydip/poster.svg",
+    "clip": "/catalog/assets/skydip/preview.webm",
+    "clips": [
+      "/catalog/assets/skydip/preview.mp4",
+      "/catalog/assets/skydip/preview.webm"
+    ],
+    "still": "/catalog/assets/skydip/preview.webp",
+    "seconds": 7
+  },
+  "added": "2026-12-26",
+  "clipSound": true
+}

@@ -219,6 +219,366 @@
       }
     },
     {
+      "id": "skydip",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/skydip/preview.mp4",
+          "bytes": 582645,
+          "sha256": "1897fb2ffa3b4e9f57c62990e2e713f36d7f8c2cfeb44787985bd5a9e9e3c31f"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/skydip/preview.webm",
+          "bytes": 594780,
+          "sha256": "71534dc6860c6f7592dcf38c299381c7e8329e804230b4dabc6c60b782adfcb9"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/skydip/preview.webp",
+        "bytes": 19598,
+        "sha256": "ebb9521166880b107f4fea14f334a79361a9f98247ed643256015355c2117258"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 5.52,
+        "to": 12.52
+      },
+      "liveliness": 0.852,
+      "recordedAt": "2026-12-25T19:04:41.449Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "octogoal",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/octogoal/preview.mp4",
+          "bytes": 582700,
+          "sha256": "ca85b137d6349cb99d3f8b45b6a3e0fbdec10909619fac09d2947bac549fd1f9"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/octogoal/preview.webm",
+          "bytes": 584857,
+          "sha256": "4f02fdaa5b78da6ba87c5a4bb7d0421a7f6d5a435c3a1f03974bb797a5719c5f"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/octogoal/preview.webp",
+        "bytes": 46078,
+        "sha256": "252f680a50352c5fc22a3ff03aea31b69ecfa3573e27df00d70df36d36b4f1bc"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 9.4,
+        "to": 16.4
+      },
+      "liveliness": 0.899,
+      "recordedAt": "2026-12-25T20:18:36.728Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "ropetroop",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/ropetroop/preview.mp4",
+          "bytes": 567327,
+          "sha256": "fa92fcff4fa975a770eec60dcaa27c4c2d125c12d20b7aefb10bbe14d57472d3"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/ropetroop/preview.webm",
+          "bytes": 582145,
+          "sha256": "6575281d7c63de809cf1fd9bd05baf80b3e87b495b6215cdec520ed4415fe7c7"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/ropetroop/preview.webp",
+        "bytes": 59606,
+        "sha256": "6cb9da1f94eb4f064bd781bfbae276368fdd10ceb15c470e6b98f703be44d465"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 2.6,
+        "to": 9.6
+      },
+      "liveliness": 0.952,
+      "recordedAt": "2026-12-25T20:19:34.104Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "snowplop",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/snowplop/preview.mp4",
+          "bytes": 577519,
+          "sha256": "b63db2b13803891aa556ea9fdb021707b2a59f76583956bf55b57f97462dffc4"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/snowplop/preview.webm",
+          "bytes": 579019,
+          "sha256": "4ec67faa5babe66481ae94628ea7ace80e8f1c73cab326a7d1b435138167f235"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/snowplop/preview.webp",
+        "bytes": 26962,
+        "sha256": "e154e50e481a8be2c2ced50bed14537aeac3a8b572da3114b50c7cbba10e51fb"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 5.32,
+        "to": 12.32
+      },
+      "liveliness": 0.84,
+      "recordedAt": "2026-12-25T21:17:22.242Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "toppletrain",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/toppletrain/preview.mp4",
+          "bytes": 570520,
+          "sha256": "c3a53db2bcf8cf7f64f00286f3615aff1506016011cea1440df04d1ddc1a0a6e"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/toppletrain/preview.webm",
+          "bytes": 576875,
+          "sha256": "4abb9ab330c2ebdb76163d3db71fe1c449fb098ec9b998dbab5d080bf97a7bac"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/toppletrain/preview.webp",
+        "bytes": 44386,
+        "sha256": "d0d214385fb039c568bbdb0696d8e810ed0c3ac04d5bc69df751880cdef61c4d"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 8.52,
+        "to": 15.52
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-25T21:15:04.586Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "clatterline",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/clatterline/preview.mp4",
+          "bytes": 604620,
+          "sha256": "801a326598e06be13bf0afd33125f980ac1c5180fe8e4abf92cb3d02e5878e27"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/clatterline/preview.webm",
+          "bytes": 613575,
+          "sha256": "0b70728f2761703ca04bc8fe12e4b0adf0fae26ab10bc52f9e468eb6cac98a7d"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/clatterline/preview.webp",
+        "bytes": 30584,
+        "sha256": "ed8c7b76b9a0f2b62a9fbf441e5a7dbdc2183057aeba142199651e8a4fb614f9"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 10.2,
+        "to": 17.2
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-25T21:16:10.211Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "snugpot",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/snugpot/preview.mp4",
+          "bytes": 562589,
+          "sha256": "e99c492fee96b3fa7babdc7bd89f670bb6f911a5076da850197ffe399623731c"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/snugpot/preview.webm",
+          "bytes": 600269,
+          "sha256": "7c40b12b90b88796a53069f4c9101bdf13cdbda957f65997e506141f68c5994a"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/snugpot/preview.webp",
+        "bytes": 30106,
+        "sha256": "c58eab38a0c3cb9a536961bed578fc3d540e7686007b2f88fb0a3a3dd6866f21"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 2.52,
+        "to": 9.52
+      },
+      "liveliness": 0.914,
+      "recordedAt": "2026-12-26T00:32:39.020Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "whooshfish",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/whooshfish/preview.mp4",
+          "bytes": 594599,
+          "sha256": "2784204c7dc476886a71521422c08bc848280249a87224f22ed3b41ad36aaec0"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/whooshfish/preview.webm",
+          "bytes": 608258,
+          "sha256": "2df674b34b7c870d8767c93166012a0295ffbde8a6d2abd401652b7714f5b311"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/whooshfish/preview.webp",
+        "bytes": 43860,
+        "sha256": "2f9576aa9ad5ea8465a243b3c3c1fcce40bb9e101dd162f30afcccf2b8b74dfd"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 5.2,
+        "to": 12.2
+      },
+      "liveliness": 0.998,
+      "recordedAt": "2026-12-26T00:33:49.466Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "zestyloop",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/zestyloop/preview.mp4",
+          "bytes": 556588,
+          "sha256": "d2470e05ff9843bd09a47f5c6e959a09e14ef3ddfd234a2c7894f5c90f428f37"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/zestyloop/preview.webm",
+          "bytes": 598832,
+          "sha256": "54d3936d66557fea26204d7e7435b7b6cf10efe2f4778bdd6f37f1077d36cff0"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/zestyloop/preview.webp",
+        "bytes": 39922,
+        "sha256": "4f401afe7b1f94b5a521949b04e44f6898ebc757724d53e322ab94d732565717"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 7.2,
+        "to": 14.2
+      },
+      "liveliness": 0.975,
+      "recordedAt": "2026-12-25T22:53:55.600Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "ticktrot",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/ticktrot/preview.mp4",
+          "bytes": 578947,
+          "sha256": "bfb350b25e526bac4637158a1b03cb1c52a0b3b83f820e6b826374aa84506404"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/ticktrot/preview.webm",
+          "bytes": 587507,
+          "sha256": "de7a01647ac290b3586b4068598883f56d2359fc724dbce324f4f8118b8684ca"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/ticktrot/preview.webp",
+        "bytes": 53884,
+        "sha256": "bbad36649d8a20ebd45f18531a0584f321d47b4598b48ba7698eefd1ec6338d0"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 5.52,
+        "to": 12.52
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-25T22:57:59.150Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {

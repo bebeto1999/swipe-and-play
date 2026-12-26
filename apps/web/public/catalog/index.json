@@ -175,6 +175,303 @@
       "clipSound": true
     },
     {
+      "id": "skydip",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Skydip",
+      "description": "Hold to spin the penguin, let go to dive clean through globes of water.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/skydip.json",
+      "build": "/builds/skydip/",
+      "preview": {
+        "poster": "/catalog/assets/skydip/poster.svg",
+        "clip": "/catalog/assets/skydip/preview.webm",
+        "clips": [
+          "/catalog/assets/skydip/preview.mp4",
+          "/catalog/assets/skydip/preview.webm"
+        ],
+        "still": "/catalog/assets/skydip/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "octogoal",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Octogoal",
+      "description": "Swipe to bend the ball past an octopus goalkeeper with eight busy arms.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/octogoal.json",
+      "build": "/builds/octogoal/",
+      "preview": {
+        "poster": "/catalog/assets/octogoal/poster.svg",
+        "clip": "/catalog/assets/octogoal/preview.webm",
+        "clips": [
+          "/catalog/assets/octogoal/preview.mp4",
+          "/catalog/assets/octogoal/preview.webm"
+        ],
+        "still": "/catalog/assets/octogoal/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "ropetroop",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Rope Troop",
+      "description": "Tap to make the whole gang jump the rope, and watch the line grow.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "rhythm",
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/ropetroop.json",
+      "build": "/builds/ropetroop/",
+      "preview": {
+        "poster": "/catalog/assets/ropetroop/poster.svg",
+        "clip": "/catalog/assets/ropetroop/preview.webm",
+        "clips": [
+          "/catalog/assets/ropetroop/preview.mp4",
+          "/catalog/assets/ropetroop/preview.webm"
+        ],
+        "still": "/catalog/assets/ropetroop/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "snowplop",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Snowplop",
+      "description": "Drag to roll a snowball down the hill, and stack three into a silly snowman.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/snowplop.json",
+      "build": "/builds/snowplop/",
+      "preview": {
+        "poster": "/catalog/assets/snowplop/poster.svg",
+        "clip": "/catalog/assets/snowplop/preview.webm",
+        "clips": [
+          "/catalog/assets/snowplop/preview.mp4",
+          "/catalog/assets/snowplop/preview.webm"
+        ],
+        "still": "/catalog/assets/snowplop/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "toppletrain",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Topple Train",
+      "description": "Hold to speed up, ease off in the bends, and keep the wobbly tower of animals aboard.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/toppletrain.json",
+      "build": "/builds/toppletrain/",
+      "preview": {
+        "poster": "/catalog/assets/toppletrain/poster.svg",
+        "clip": "/catalog/assets/toppletrain/preview.webm",
+        "clips": [
+          "/catalog/assets/toppletrain/preview.mp4",
+          "/catalog/assets/toppletrain/preview.webm"
+        ],
+        "still": "/catalog/assets/toppletrain/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "clatterline",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Clatterline",
+      "description": "Drag to lay dominoes past books and mugs, and stay ahead of the falling wave.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "aim"
+      ],
+      "length": "medium",
+      "url": "/catalog/clatterline.json",
+      "build": "/builds/clatterline/",
+      "preview": {
+        "poster": "/catalog/assets/clatterline/poster.svg",
+        "clip": "/catalog/assets/clatterline/preview.webm",
+        "clips": [
+          "/catalog/assets/clatterline/preview.mp4",
+          "/catalog/assets/clatterline/preview.webm"
+        ],
+        "still": "/catalog/assets/clatterline/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "snugpot",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Snug Pot",
+      "description": "Drag to shape spinning clay so that each sleepy animal fits its new home.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/snugpot.json",
+      "build": "/builds/snugpot/",
+      "preview": {
+        "poster": "/catalog/assets/snugpot/poster.svg",
+        "clip": "/catalog/assets/snugpot/preview.webm",
+        "clips": [
+          "/catalog/assets/snugpot/preview.mp4",
+          "/catalog/assets/snugpot/preview.webm"
+        ],
+        "still": "/catalog/assets/snugpot/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "whooshfish",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Whooshfish",
+      "description": "Hold to puff up, let go to whoosh, and climb the reef before the pink foam does.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/whooshfish.json",
+      "build": "/builds/whooshfish/",
+      "preview": {
+        "poster": "/catalog/assets/whooshfish/poster.svg",
+        "clip": "/catalog/assets/whooshfish/preview.webm",
+        "clips": [
+          "/catalog/assets/whooshfish/preview.mp4",
+          "/catalog/assets/whooshfish/preview.webm"
+        ],
+        "still": "/catalog/assets/whooshfish/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "zestyloop",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Zesty Loop",
+      "description": "Hold to peel one long curly ribbon, and lift over every bump before it snaps.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/zestyloop.json",
+      "build": "/builds/zestyloop/",
+      "preview": {
+        "poster": "/catalog/assets/zestyloop/poster.svg",
+        "clip": "/catalog/assets/zestyloop/preview.webm",
+        "clips": [
+          "/catalog/assets/zestyloop/preview.mp4",
+          "/catalog/assets/zestyloop/preview.webm"
+        ],
+        "still": "/catalog/assets/zestyloop/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "ticktrot",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Tick Trot",
+      "description": "Steer a wind-up toy, then lift to leap to the next one before the key stops.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/ticktrot.json",
+      "build": "/builds/ticktrot/",
+      "preview": {
+        "poster": "/catalog/assets/ticktrot/poster.svg",
+        "clip": "/catalog/assets/ticktrot/preview.webm",
+        "clips": [
+          "/catalog/assets/ticktrot/preview.mp4",
+          "/catalog/assets/ticktrot/preview.webm"
+        ],
+        "still": "/catalog/assets/ticktrot/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",

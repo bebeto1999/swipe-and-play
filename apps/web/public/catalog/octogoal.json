@@ -1,0 +1,27 @@
+{
+  "id": "octogoal",
+  "source": "submitted",
+  "title": "Octogoal",
+  "description": "Swipe to bend the ball past an octopus goalkeeper with eight busy arms.",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "aim",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/octogoal/",
+  "preview": {
+    "poster": "/catalog/assets/octogoal/poster.svg",
+    "clip": "/catalog/assets/octogoal/preview.webm",
+    "clips": [
+      "/catalog/assets/octogoal/preview.mp4",
+      "/catalog/assets/octogoal/preview.webm"
+    ],
+    "still": "/catalog/assets/octogoal/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true,
+  "added": "2026-12-26",
+  "clipSound": true
+}

@@ -754,6 +754,11 @@ const FR_APP: Words = {
 
   // What's new.
   'What’s new': 'Nouveautés',
+  'Ten new games in 3D': 'Dix nouveaux jeux en 3D',
+  'Octogoal and Rope Troop: beat an octopus goalkeeper, and jump rope with a whole gang.': 'Octogoal et Rope Troop : marque contre une pieuvre gardienne, et saute à la corde avec toute une bande.',
+  'Skydip, Whooshfish and Topple Train: hold, let go, and time it right.': 'Skydip, Whooshfish et Topple Train : maintiens, relâche, et choisis le bon moment.',
+  'Snowplop, Snug Pot and Clatterline: roll a snowman, shape clay and lay dominoes.': 'Snowplop, Snug Pot et Clatterline : roule un bonhomme de neige, modèle l’argile et pose des dominos.',
+  'Zesty Loop and Tick Trot: peel one long ribbon, and ride wind-up toys.': 'Zesty Loop et Tick Trot : pèle un long ruban, et chevauche des jouets à ressort.',
   'Four new games in 3D': 'Quatre nouveaux jeux en 3D',
   'Glowcoil: steer a snake of light around a tiny planet.': 'Glowcoil : guide un serpent de lumière autour d’une petite planète.',
   'Slippy Derby: race down a giant water slide.': 'Slippy Derby : fais la course sur un toboggan géant.',

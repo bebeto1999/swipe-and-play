@@ -10,7 +10,34 @@ namespace Sap
     public static class Checks
     {
         const BindingFlags ANY = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static;
-        public static void Go(string what, Action<string> log) { if (what == "ends") Ends(log); else if (what == "quality") Watching(log); else if (what == "gaps") Gaps(log); else if (what == "lost") Lost(log); }
+        public static void Go(string what, Action<string> log) { if (Game.I.GetType().GetMethod(what) != null && char.IsUpper(what[0])) { Game.I.StopAllCoroutines(); Game.I.GetType().GetMethod(what).Invoke(Game.I, new object[] { log }); return; } if (what == "ends") Ends(log); else if (what == "quality") Watching(log); else if (what == "gaps") Gaps(log); else if (what == "lost") Lost(log); else if (what == "back") Back(log); else if (what == "touch") Touch(log); }
+
+        /// <summary>A pause in the middle of a run, the thumb lifted before it: how long does the run stand still after Resume, and does it go on at once when touched? In the preview nothing waits.</summary>
+        static void Back(Action<string> log)
+        {
+            var g = Game.I; g.StopAllCoroutines(); Game.autoplay = true; Game.seedOverride = 21; string o = ""; void E(Bridge.Ev e) => Bridge.queue.Enqueue(new Bridge.Event { type = e, x = 206, y = 200 }); void Until(float t) { for (int i = 0; i < 3000 && g.T < t && !g.Over; i++) g.Sim(1 / 60f); }
+            foreach (float touch in new[] { 9f, .8f }) { g.Restart(false); Until(6); Game.autoplay = false; float t0 = g.T; int s0 = g.Score; E(Bridge.Ev.Pause); E(Bridge.Ev.Resume); float w = 0; bool down = false; while (w < 5 && g.T <= t0) { if (w >= touch && !down) { down = true; E(Bridge.Ev.Down); } g.Sim(1 / 60f); w += 1 / 60f; } o += $" touched {(touch > 5 ? "never" : "after " + touch + " s")}: goes on after {w:0.00} s, score {s0} to {g.Score};"; Game.autoplay = true; }
+            g.Restart(true); Until(3); { float t0 = g.T; E(Bridge.Ev.Pause); E(Bridge.Ev.Resume); g.Sim(1 / 60f); o += $" preview goes on at once: {g.T > t0};"; } g.Restart(false); g.Sim(1 / 60f); { float t0 = g.T; E(Bridge.Ev.Resume); g.Sim(1 / 60f); o += $" a Resume without a pause changes nothing: {g.T > t0}"; } { g.SoundsNow(); Snd.ready = true; var vol = new Dictionary<int, float>(); var heard = Bridge.onSound; Bridge.onSound = (kind, id, v, p, x) => { if (kind != "play") vol[id] = v; }; Game.autoplay = true; Snd.muted = false; g.Restart(false); Until(9); string S() => string.Join(", ", vol.Where(l => l.Key != Snd.MUSIC).Select(l => $"{l.Key} at {l.Value:0.00}")); string a = S(); E(Bridge.Ev.Pause); E(Bridge.Ev.Resume); for (int i = 0; i < 30; i++) g.Sim(1 / 60f); string b = S(); for (int i = 0; i < 180; i++) g.Sim(1 / 60f); o += $"; loops before the pause {(a == "" ? "none" : a)}; in the wait {(b == "" ? "none" : b)}; after it {S()}"; Bridge.onSound = heard; } log($"BACK {g.GetType().Name}:{o}");
+        }
+
+        /// <summary>
+        /// The touch that TOUCH TO GO ON asks for, at many moments of a run: does it do more than going on? Each moment is played four times: nobody touches,
+        /// a tap of .12 s, a finger that stays, a finger lifted after .8 s. One second later the state of the game is compared with the run nobody touched.
+        /// </summary>
+        static void Touch(Action<string> log)
+        {
+            var g = Game.I; g.StopAllCoroutines(); const float H = 1 / 60f; void E(Bridge.Ev e) => Bridge.queue.Enqueue(new Bridge.Event { type = e, x = 206, y = 300 }); var no = new HashSet<string> { "finger", "waitBack", "Paused", "back", "heldThen", "laneT" }; int n = 0; var differ = new int[4]; var what = new[] { null, new Dictionary<string, int>(), new Dictionary<string, int>(), new Dictionary<string, int>() }; var sum = new int[4]; var over = new int[4]; var sw = System.Diagnostics.Stopwatch.StartNew();
+            for (int k = 0; k < 120 && sw.Elapsed.TotalSeconds < 45; k++)
+            {
+                Dictionary<string, string> clean = null; for (int mode = 0; mode < 4; mode++)
+                {
+                    Game.autoplay = true; Game.seedOverride = 21 + k % 9; UnityEngine.Random.InitState(k); Bridge.queue.Clear(); g.Restart(false); float stop = 3 + k * .217f; while (g.T < stop && !g.Over) g.Sim(H); if (g.Over) break; Game.autoplay = false; foreach (var f in new[] { "dragged" }) { var q = g.GetType().GetField(f, ANY); if (q != null && q.FieldType == typeof(bool)) q.SetValue(g, true); } float t0 = g.T; E(Bridge.Ev.Pause); E(Bridge.Ev.Resume); if (mode == 0) n++;
+                    float w = 0; bool down = false, up = false; for (int i = 0; i < 600 && g.T < t0 + 1; i++) { if (mode > 0 && !down && w >= .5f) { down = true; E(Bridge.Ev.Down); } if ((mode == 1 && w >= .62f || mode == 3 && w >= 1.3f) && !up) { up = true; E(Bridge.Ev.Up); } g.Sim(H); w += H; }
+                    var s = Fresh.State(g); sum[mode] += g.Score; if (g.Over) over[mode]++; if (mode == 0) { clean = s; continue; } bool d = false; foreach (var q in s.Keys.Union(clean.Keys).Where(q => { s.TryGetValue(q, out var a); clean.TryGetValue(q, out var b); return a != b; }).Select(q => q.Split('.', '[')[0]).Distinct()) { if (no.Contains(q)) continue; d = true; what[mode].TryGetValue(q, out int c); what[mode][q] = c + 1; } if (d) differ[mode]++;
+                }
+            }
+            Game.autoplay = false; string Most(int m) => string.Join(", ", what[m].OrderByDescending(x => x.Value).Take(5).Select(x => $"{x.Key} {x.Value}")); log($"TOUCH {g.GetType().Name}: {n} moments; a tap changes the run in {differ[1]} ({Most(1)}); a finger that stays in {differ[2]} ({Most(2)}); lifted after .8 s in {differ[3]} ({Most(3)}); score nobody/tap/stays/lifted {string.Join("/", sum)}, runs over {string.Join("/", over)}");
+        }
 
         /// <summary>Which way the slide points at its end, over many races: 0 degrees is straight at the numbers in the lagoon.</summary>
         static void Ends(Action<string> log)

@@ -1,0 +1,26 @@
+{
+  "id": "whooshfish",
+  "source": "submitted",
+  "title": "Whooshfish",
+  "description": "Hold to puff up, let go to whoosh, and climb the reef before the pink foam does.",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "aim",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/whooshfish/",
+  "preview": {
+    "poster": "/catalog/assets/whooshfish/poster.svg",
+    "clip": "/catalog/assets/whooshfish/preview.webm",
+    "clips": [
+      "/catalog/assets/whooshfish/preview.mp4",
+      "/catalog/assets/whooshfish/preview.webm"
+    ],
+    "still": "/catalog/assets/whooshfish/preview.webp",
+    "seconds": 7
+  },
+  "added": "2026-12-26",
+  "clipSound": true
+}

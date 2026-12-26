@@ -1,0 +1,27 @@
+{
+  "id": "ticktrot",
+  "source": "submitted",
+  "title": "Tick Trot",
+  "description": "Steer a wind-up toy, then lift to leap to the next one before the key stops.",
+  "creator": "Swipe And Play",
+  "category": "runner",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/ticktrot/",
+  "preview": {
+    "poster": "/catalog/assets/ticktrot/poster.svg",
+    "clip": "/catalog/assets/ticktrot/preview.webm",
+    "clips": [
+      "/catalog/assets/ticktrot/preview.mp4",
+      "/catalog/assets/ticktrot/preview.webm"
+    ],
+    "still": "/catalog/assets/ticktrot/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true,
+  "added": "2026-12-26",
+  "clipSound": true
+}

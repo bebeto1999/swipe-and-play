@@ -1,0 +1,27 @@
+{
+  "id": "zestyloop",
+  "source": "submitted",
+  "title": "Zesty Loop",
+  "description": "Hold to peel one long curly ribbon, and lift over every bump before it snaps.",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "chill",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/zestyloop/",
+  "preview": {
+    "poster": "/catalog/assets/zestyloop/poster.svg",
+    "clip": "/catalog/assets/zestyloop/preview.webm",
+    "clips": [
+      "/catalog/assets/zestyloop/preview.mp4",
+      "/catalog/assets/zestyloop/preview.webm"
+    ],
+    "still": "/catalog/assets/zestyloop/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true,
+  "added": "2026-12-26",
+  "clipSound": true
+}

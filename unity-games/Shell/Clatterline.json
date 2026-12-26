@@ -1,0 +1,1 @@
+{ "background": "#4a1f4e", "volume": 0.475, "accent": "#ffd23a", "manifest": { "id": "clatterline", "title": "Clatterline", "length": "medium", "moods": [ "quick-reflex", "aim" ], "category": "physics", "palette": [ "#5A2358", "#FFD23A", "#7EF0B0", "#FF6F8A", "#62C8FF", "#FFF3DE" ], "needsVerticalInput": true, "engine": "Unity 6000.7.1f1", "sdk": "1.1.0" } }

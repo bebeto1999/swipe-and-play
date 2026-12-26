@@ -1,0 +1,21 @@
+{
+  "id": "zestyloop",
+  "title": "Zesty Loop",
+  "length": "medium",
+  "moods": [
+    "chill",
+    "quick-reflex"
+  ],
+  "category": "timing",
+  "palette": [
+    "#7fcdee",
+    "#3fae7a",
+    "#ff8a12",
+    "#58b51c",
+    "#ffe14a",
+    "#173a2a"
+  ],
+  "needsVerticalInput": true,
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
+}

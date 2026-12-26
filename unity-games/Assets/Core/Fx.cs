@@ -119,6 +119,8 @@ namespace Sap
         {
             cam = k; gl.Clear(); foreach (var g in Gfx.art.glyphs) gl[g.c] = g; mesh = new Mesh { indexFormat = IndexFormat.UInt32 }; mesh.MarkDynamic(); Top = Mathf.Max(64, Bridge.SafeTop());
         }
+        /// <summary>While the run waits after a pause its messages are not shown: the words in the middle must be readable. They come back with the run.</summary>
+        public static bool quiet;
         public static void Clear() => pops.Clear();
         public static void PopWorld(string s, Vector3 at, float size, Color col, Color edge, float life = 0.9f, float rise = 1.2f) => pops.Add(new Pop { s = s, pos = at, world = true, size = size, col = col, edge = edge, life = life, rise = rise });
         public static void PopHud(string s, float x, float y, float size, Color col, Color edge, float life = 1.1f, float rise = 26) => pops.Add(new Pop { s = s, hud = new Vector2(x, y), size = size, col = col, edge = edge, life = life, rise = rise });
@@ -174,7 +176,7 @@ namespace Sap
         static readonly System.Collections.Generic.List<Vector4> e4 = new();
         public static void Draw(Camera k)
         {
-            foreach (var p in pops)
+            if (!quiet) foreach (var p in pops)
             {
                 float t = p.t / p.life, s = Ease.Elastic(Mathf.Min(1, p.t * 2.6f)) * p.size, a = Mathf.Clamp01((1 - t) * 3.5f), up = Ease.Out(t) * p.rise;
                 if (p.world)

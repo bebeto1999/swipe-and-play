@@ -1,6 +1,6 @@
-# The four Unity games
+# The Unity games
 
-`glowcoil`, `slippyderby`, `chophop` and `noodlepup` are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
+`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal`, `ropetroop`, `snowplop`, `toppletrain`, `clatterline`, `snugpot`, `whooshfish`, `zestyloop` and `ticktrot` are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
 build: `apps/games/public/builds/<id>/`. This folder holds their whole source. There are no hand-made assets: meshes, colours,
 letters, sounds, music, scenes and settings are all made by code.
 
@@ -8,7 +8,7 @@ letters, sounds, music, scenes and settings are all made by code.
 |---|---|
 | `Assets/Core` | What the games share: the run's clock and modes (`Game.cs`), the page bridge (`Bridge.cs`), drawing (`Gfx.cs`), particles and letters (`Fx.cs`), sounds and songs made on the phone (`Synth.cs`) |
 | `Assets/Games/<Game>` | One file per game: rules, demo player, picture, sounds |
-| `Assets/Shaders` | Clay, glow, letters and sky, and one shader each for three of the games |
+| `Assets/Shaders` | Clay, glow, letters and sky, and one shader each for the games that need their own ground or water |
 | `Assets/Editor` | The models as distance fields (`<Game>Art.cs`), the mesher (`Sdf.cs`), project setup, the web build, and a command loop for batch mode (`Daemon.cs`) |
 | `Assets/Harness` | Plays a game on a fixed clock and saves frames: test pictures and preview videos. Editor only |
 | `Assets/Plugins/WebGL/Sap.jslib` | The thin door between C# and the page |
@@ -34,11 +34,33 @@ node Shell/pack.mjs NoodlePup <repo>/apps/games/public/builds/noodlepup <repo>/p
 ./do.sh quit
 ```
 
+`ten-games.json` has the designs of the ten games after the first four. What playing changed in
+them is under "Changed from the designs".
+
+`go.sh` takes the same orders as `do.sh` but waits for exactly its own, so a picture is never the one from the order before.
+
 Hundreds of whole runs without pictures, to see how they end, and small measurements of single rules:
 
 ```
 ./do.sh "shot game=ChopHop sim=60 who=demo,clumsy,hop,novice,mash,steady,idle cap=200 wall=12"   # Assets/Harness/Runs.cs
 ./do.sh "shot game=ChopHop check=gaps" "shot game=ChopHop check=quality" "shot game=SlippyDerby check=ends" "shot game=Glowcoil check=lost"
+./do.sh "shot game=Skydip sim=60 who=demo,slip cap=200 wall=9"      # slip: the app takes the held touch away about every 2 seconds
+./do.sh "shot game=Octogoal sim=48 who=repeat cap=200 wall=45"       # 24 strokes, each repeated at every kick without watching the arms: none may win
+./do.sh "shot game=Octogoal check=Strokes" "shot game=Octogoal check=Strokes set.half=1"   # 315 blind strokes at 0 to 6 and at 9 to 28 goals
+./do.sh "shot game=Octogoal check=Fingers" "shot game=Octogoal check=Drift" "shot game=Octogoal check=Rates" "shot game=Octogoal check=Shapes2"
+./do.sh "shot game=Skydip check=Flops" "shot game=Skydip check=Ends" "shot game=RopeTroop check=Late" "shot game=RopeTroop check=After" "shot game=RopeTroop check=Seats"
+./do.sh "shot game=Octogoal check=BendCheck" "shot game=RopeTroop check=Depth" "shot game=RopeTroop check=Windows"
+./go.sh "shot game=Clatterline sim=100 who=demo,clumsy,slip,novice,mash,steady,idle,repeat,rest,late,early cap=250 wall=6"
+# repeat: one move for ever (the results are listed per move); rest: the finger lies still first; late, early: good moves at the wrong time.
+./go.sh "shot game=Clatterline fresh=11 fps=30 w=240 h=520"             # Fresh.cs: is a run after the preview, or after another run, the same as after loading?
+./go.sh "shot game=Clatterline check=back" "shot game=ToppleTrain check=Tipping"   # the moment after Resume, and do the sound loops fall silent?; is the tower saved by letting go?
+./go.sh "shot game=RopeTroop check=touch"             # is the touch that TOUCH TO GO ON asks for played as a move? a tap, a finger that stays, a lift after .8 s
+./go.sh "shot game=SnugPot sim=300 who=sway"          # any blind cycle of pulling up and swaying; "set.react=.2" gives the demo player a reaction time
+./go.sh "shot game=ToppleTrain sim=200 who=reacts"    # a player who never looks at the rail and only brakes once the tower tips
+./go.sh "shot game=SnugPot check=AsDrawn" "shot game=SnugPot check=OnlyOut" "shot game=Whooshfish check=Press" "shot game=Whooshfish check=Boings"
+./go.sh "shot game=ZestyLoop check=Pausing" "shot game=ZestyLoop check=Late" "shot game=TickTrot check=Circle" "shot game=TickTrot check=Jumps" "shot game=TickTrot check=After"   # in <Game>.Test.cs
+# "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.
+# A game plays these itself: `Game.Plays`. "set.from=94" starts Clatterline 94 s into a run, to look at the finale.
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
 ```
 
@@ -52,7 +74,8 @@ npm run catalog
 ```
 
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
-Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest.
+Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 9.4, Rope Troop from 2.6,
+Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2, Snug Pot from 2.5, Whooshfish from 5.2, Zesty Loop from 7.2, Tick Trot from 5.5.
 
 The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
 have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
@@ -71,13 +94,56 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
   the game origin does not compress unknown file types. It needs Safari 16.4, Chrome 91 or newer (so does Unity's WebAssembly 2023).
 - **Policy.** No inline script, no eval, no worker, no storage, no request to another site.
 - **Input.** `shell.js` listens on a layer over the canvas with passive listeners, so Unity never takes the browser's swipe. Chop Hop
-  is played with taps (swipe mode); the other three use drags (`needsVerticalInput: true`).
+  and Rope Troop are played with taps, Skydip, Topple Train and Whooshfish with a hold (swipe mode); the others use drags (`needsVerticalInput: true`). In swipe mode
+  the app may take a touch away once the thumb drifts. `shell.js` passes that on as a release that is not a tap: Skydip's penguin stops
+  turning where it is, and pressing again goes on from there.
 - **Slow connections.** The feed gives a page 10 seconds to say ready. When loading takes longer than 5, `shell.js` says it before Unity
   is there: the card keeps its clip (or the page's loading bar, after Play) and the game starts by itself once it has arrived.
 - **Holding still.** On `sap:pause`, and after loading until its turn, the frame loop is stopped, not just the game's clock.
+- **Going on.** After `sap:resume` a run waits for a touch, 2.5 s at most (`Core/Game.cs`); its sound loops are silent and its messages hidden until
+  then. A game in which a tap, a hold or a lift is a move says with `OnlyBack` for how many seconds that touch only means "go on"; a finger that
+  stays longer plays on as a hold. In Zesty Loop the blade stays up when the touch comes over a bump (`TouchedBack`).
 - **Slow phones.** `Quality` in `Gfx.cs` lowers the drawing size, then the edge smoothing, then the shadows when frames take too long. A
   step that does not make the frames at least 7% faster is taken back and no more follow; a steady 30 frames a second (a battery saver)
   does not count as slow.
+
+## Changed from the designs
+
+- **Skydip.** The spin is slower (420 degrees a second) and eases onto the line in the last 30 degrees. Swirl globes, from the third on, let the
+  penguin out at another angle, so no fixed length of hold works all the way down. The first two flops cost nothing. Scores are ten times higher.
+  After a flop the penguin leaves as fast as after a clean dive, because the next globe hangs at the distance for that.
+- **Octogoal.** The arms start slower, a nearly straight swipe flies straight, the first two kicks cost no ball, ten points a goal. The keeper
+  sits in a bucket, and the score is on the board behind the goal. Its two longest arms reach the top corners, and it holds its arms where
+  the last three kicks went (and in the four corners), so one stroke repeated does not win. A way through always stays open for half a second
+  or more. A stroke counts from when the finger moves towards
+  the goal (a thumb that drifts or pulls back first loses nothing), and one that has begun may be finished after the clock runs out. A swipe that is
+  over before the next ball is there does nothing.
+- **Rope Troop.** The camera stands much further round (62 degrees): from the front the depth of the rope could not be read. A jump lasts 42%
+  of a turn, not half; the first three trips cost nobody; who tripped comes back before a new animal does. A tap while the
+  rope lies on the ground does nothing. The camera steps back as more animals rest in front.
+
+- **Snowplop.** Things stuck to the ball are worth more the bigger they are (3 to 15 points) plus a bonus for a row, without the design's limit of
+  40: with the limit every good run ended on the same score.
+- **Topple Train.** The track winds over an endless table instead of going round. Nobody can fall off before the first station, and losing one
+  animal steadies the others for a moment. Letting go slows the clock of a tipping tower, the less the faster the bend was taken: 10 to 20 % too fast is
+  saved by a quick release, 35 % seldom, 60 % never. When every release saved it, not looking at the rail scored more than braking ahead.
+- **Clatterline.** The line only runs forward, and a domino turns at most 30 degrees from the last. Every book or mug that is bumped makes the falling
+  wave faster for good, and so does running back along the same book: without that, swaying or shaking blindly reached the finale. The first ten seconds forgive one catch, and the wave waits up to
+  seven seconds for the first touch.
+- **Snug Pot.** The clay gives way at a limited speed, so a pot is shaped and not swiped. A finished part turns green and stays. The lines
+  beside the clay are as high as the clay and grow with it up to the wanted rim, so the line next to the finger is the one that counts. The clay
+  follows the finger equally in both directions: when it went more gladly the right way, shaking without looking finished every pot. After three wide
+  turns to and fro within 4 s a part is only done once the finger rests on it for .5 s or is lifted; a rest for everybody would cost people with a
+  normal reaction time an eighth to a quarter of their score. The candle also burns
+  while an animal moves in, and faster when nobody touches the clay.
+- **Whooshfish.** The foam rises more slowly than designed and speeds up evenly, a sting costs half a second (a press during it counts when it is over), and every biscuit lid has a small hole
+  beside it for those who cannot break it.
+- **Zesty Loop.** After a bump the blade stays off until the finger has been lifted, at most .8 s, so that one mistake costs one slice.
+  It runs in drag mode although it only needs a hold: holds last many seconds, and in swipe mode the feed takes a thumb that drifts.
+  The thread holds .72 s at first and .46 s at the tenth fruit. The top of the tower stays at one height on the screen; the balcony sinks.
+  Golden skin has moving stripes, because plain gold looked like peeled flesh.
+- **Tick Trot.** The circle where a leap would come down is always shown, also before the leap. All toys ahead trot at one speed, which makes the circle
+  honest. A leap keeps the kindness the circle showed at the lift. During the first three leaps a lift counts only when there is a back under the circle. A block costs a duck or a frog part of its spring.
 
 ## Sources and licences
 
@@ -85,4 +151,4 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
 - Everything else (models, shaders, sounds, music, levels) was written for these games.
 - Unity packages: Universal RP and its dependencies, from Unity's own registry.
 
-After `pack.mjs`, always run `node unity-games/Shell/share.mjs` from the repository’s root: the four games are one Unity project, so their code and framework go once to `apps/games/public/assets/` under a hashed name, and every build gets today’s `shell.js`. Delete the older `unity-*` files there only once no live build names them.
+After `pack.mjs`, always run `node unity-games/Shell/share.mjs` from the repository’s root: the games built together are one Unity project, so their code and framework go once to `apps/games/public/assets/` under a hashed name, and every build gets today’s `shell.js`. Delete the older `unity-*` files there only once no live build names them.

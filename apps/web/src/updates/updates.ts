@@ -30,6 +30,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-ten-new-games',
+    date: '2026-12-26',
+    title: t('Ten new games in 3D'),
+    lines: [
+      t('Octogoal and Rope Troop: beat an octopus goalkeeper, and jump rope with a whole gang.'),
+      t('Skydip, Whooshfish and Topple Train: hold, let go, and time it right.'),
+      t('Snowplop, Snug Pot and Clatterline: roll a snowman, shape clay and lay dominoes.'),
+      t('Zesty Loop and Tick Trot: peel one long ribbon, and ride wind-up toys.'),
+    ],
+  },
+  {
     id: '2026-12-25-t-four-new-games',
     date: '2026-12-25',
     title: t('Four new games in 3D'),

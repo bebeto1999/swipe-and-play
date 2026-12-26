@@ -1,0 +1,1 @@
+{ "name": "Sap.ZestyLoop", "rootNamespace": "Sap", "references": ["Sap.Core"], "autoReferenced": true }

@@ -1,0 +1,21 @@
+{
+  "id": "snugpot",
+  "title": "Snug Pot",
+  "length": "medium",
+  "moods": [
+    "chill",
+    "brainy"
+  ],
+  "category": "physics",
+  "palette": [
+    "#5a3358",
+    "#3b1f3c",
+    "#e0793f",
+    "#ffcf8a",
+    "#7fc6a4",
+    "#fff3e2"
+  ],
+  "needsVerticalInput": true,
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
+}

@@ -1,0 +1,26 @@
+{
+  "id": "toppletrain",
+  "source": "submitted",
+  "title": "Topple Train",
+  "description": "Hold to speed up, ease off in the bends, and keep the wobbly tower of animals aboard.",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/toppletrain/",
+  "preview": {
+    "poster": "/catalog/assets/toppletrain/poster.svg",
+    "clip": "/catalog/assets/toppletrain/preview.webm",
+    "clips": [
+      "/catalog/assets/toppletrain/preview.mp4",
+      "/catalog/assets/toppletrain/preview.webm"
+    ],
+    "still": "/catalog/assets/toppletrain/preview.webp",
+    "seconds": 7
+  },
+  "added": "2026-12-26",
+  "clipSound": true
+}
