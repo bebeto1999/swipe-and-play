@@ -1155,6 +1155,42 @@
       }
     },
     {
+      "id": "pinpull",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/pinpull/preview.mp4",
+          "bytes": 443752,
+          "sha256": "b2f3038aaf374d6e980a38b82a3f69da87ca243d1b23e2171da38a765b268e37"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/pinpull/preview.webm",
+          "bytes": 398210,
+          "sha256": "51d411fe23e8990276e42ec1216822954056bafc821ed51dcb3cf0cd1fc71ce4"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/pinpull/preview.webp",
+        "bytes": 24670,
+        "sha256": "bfe50d600388cc87a405f3d04e983967b96fa0b1f02d4f1a70fb013dc2ca2048"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 7,
+        "to": 14
+      },
+      "liveliness": 0.491,
+      "recordedAt": "2026-12-26T16:26:42.206Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 24.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -2479,42 +2515,6 @@
       },
       "liveliness": 0.15,
       "recordedAt": "2026-12-08T05:37:37.437Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "pinpull",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/pinpull/preview.mp4",
-          "bytes": 164114,
-          "sha256": "cf0e7e7bb4df3da3496d7f37c2658cd805dbfb052b6f218d85504ffa20fc1119"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/pinpull/preview.webm",
-          "bytes": 164746,
-          "sha256": "bf912e89be442ec9f77483bf8a82fd98d6f3261b326f12eddb1866e64f42ec2c"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/pinpull/preview.webp",
-        "bytes": 13688,
-        "sha256": "704f28aa4a403eb27a260a4949fc1188821c674d077359b66eaea2366e400076"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 9.28,
-        "to": 16.28
-      },
-      "liveliness": 0.185,
-      "recordedAt": "2026-12-08T05:38:07.276Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

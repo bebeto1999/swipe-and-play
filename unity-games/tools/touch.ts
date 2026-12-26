@@ -145,6 +145,17 @@ const checks: Record<string, () => Promise<void>> = {
       await picture(`patty-${name.split(' ')[0]}`); say(got >= 10, `tapped ${name} when the patty hung over the plate (seen ${seen} times): ${got} points`);
     }
   },
+  async pinpull() {
+    // Gold is the only big warm thing that is not red; the pin that holds it is its lowest edge.
+    const gold: Colour = (r, g, b) => r > 95 && r > b * 1.7 && g > r * 0.45, red: Colour = (r, g, b) => r > 90 && g < r * 0.38 && b < r * 0.3;
+    const blobs = async (name?: string) => { const png = await picture(name), lava = patches(png, red, [5, 200], [4, 200]); return patches(png, gold, [60, 145], [32, 78]).filter((s) => s.y > h * 0.2 && s.y < h * 0.8 && !lava.some((q) => Math.abs(q.x - s.x) < 60 * u && Math.abs(q.y - s.y) < 40 * u)); };
+    let from = await run(); await wait(700); await tap({ x: w * 0.5, y: h * 0.97 }); await wait(400); say((await blobs('start')).length === 1, 'a touch beside the pins draws nothing');
+    let was = 0; for (let plate = 1; plate <= 3; plate++) {
+      const all = await blobs(`plate-${plate}`); for (const s of all) { await tap({ x: s.x + (s.h % 2 ? 9 : -9) * u, y: s.y + (s.h / 2 - 7) * u }); await wait(250); }
+      let now = was; for (const t0 = Date.now(); Date.now() - t0 < 5000 && now <= was; await wait(120)) now = (await messages()).slice(from).reduce((m, s) => (s.type === 'sap:score' ? Math.max(m, s.score ?? 0) : m), 0);
+      say(now > was, `plate ${plate}: ${all.length} pin(s) under gold touched: ${now > was ? `cast, ${now} points` : 'no casting'}`); was = now; await wait(2100);
+    }
+  },
   async brickblitz() {
     // The bar is the one long pale thing low on the screen, the ball the one white disc. The bar goes a quarter further than the thumb.
     const pale: Colour = (r, g, b) => r > 175 && g > 150 && b > 120 && r - b < 90, white: Colour = (r, g, b) => r > 235 && g > 235 && b > 215;

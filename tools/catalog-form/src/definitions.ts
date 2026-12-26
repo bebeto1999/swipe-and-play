@@ -636,6 +636,23 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     clipSound: true,
     handleMode: true,
   },
+  {
+    kind: 'external',
+    id: 'pinpull',
+    source: 'submitted',
+    title: 'Pin Pull',
+    description: 'Tap the pins in the right order: pour the gold into the mould and keep the lava out.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'physics',
+    tags: ['brainy', 'chill'],
+    length: 'medium',
+    build: '/builds/pinpull/',
+    palette: { bg: '#6d757f', bg2: '#20252e', primary: '#f0a52a', secondary: '#3fb4d8', accent: '#ff5a14', ink: '#f3f7ff' },
+    preview: CLIP_PREVIEW,
+    added: '2026-12-26',
+    clipSound: true,
+  },
 ];
 
 /**

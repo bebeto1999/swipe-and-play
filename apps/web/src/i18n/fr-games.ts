@@ -54,7 +54,7 @@ export const FR_GAMES: Words = {
   'Fill the grid so every row, column and box holds 1 to 9 once.': 'Remplis la grille pour que chaque ligne, colonne et carré contienne une fois les chiffres de 1 à 9.',
   'Leave your land, loop back and paint everything you close in. Mind your trail.': 'Sors de ton terrain, reviens et peins tout ce que tu entoures. Attention à ta trace.',
   'The classic card patience on green baize, and every deal can be won.': 'La réussite classique sur tapis vert, et chaque donne peut être gagnée.',
-  'Pull the pins in the right order so the gold tumbles into the pot.': 'Tire les tiges dans le bon ordre pour que l’or tombe dans le pot.',
+  'Tap the pins in the right order: pour the gold into the mould and keep the lava out.': 'Tape les goupilles dans le bon ordre : verse l’or dans le moule et tiens la lave à l’écart.',
   'Bake, serve and collect the cash, then grow your little pizza shop.': 'Cuis, sers et encaisse, puis agrandis ta petite pizzeria.',
   'Line up your shot and pot your balls before the computer pots its own.': 'Vise bien et rentre tes billes avant que l’ordinateur ne rentre les siennes.',
   'Tap and pour until every tube holds a single colour.': 'Touche et verse jusqu’à ce que chaque tube n’ait qu’une seule couleur.',
