@@ -980,14 +980,14 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/driveover/preview.mp4",
-          "bytes": 566967,
-          "sha256": "f745a8f1edb040115fd3650760dc9fbb5cf54f054386e8c0c890e75e37eb4283"
+          "bytes": 567870,
+          "sha256": "c8c87cf9d2da2c01ab029465bb7934fea34b43e285a5cb4f15e0738a186968ab"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/driveover/preview.webm",
-          "bytes": 581402,
-          "sha256": "be9ce81ca355af88674ebc24710ffb03217fa378e84eff15afc0bbc58d3546e5"
+          "bytes": 581301,
+          "sha256": "dde8bde8d100701d2c9dc7b9f0c830ff7161e13d9d6513fff67fc4d52f1fc1b4"
         }
       ],
       "still": {
@@ -1002,7 +1002,7 @@
         "to": 14.6
       },
       "liveliness": 0.999,
-      "recordedAt": "2026-12-26T13:03:21.192Z",
+      "recordedAt": "2026-12-26T13:17:15.246Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,

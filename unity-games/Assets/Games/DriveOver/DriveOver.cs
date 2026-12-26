@@ -19,6 +19,8 @@ namespace Sap
         readonly List<Toy> toys = new(); readonly List<Leg> legs = new(); readonly List<float> ends = new(); Phase phase; float phaseT, clock, s, v, spring, acc, lean, leanV, stopT, made; int level, lives, chain, passed, best, firstEnd; bool on1, on2, on, tapped, begun; string how = "";
         /// <summary>For the harness: `set.from=4` starts on that track.</summary>
         public static float from;
+        /// <summary>For the harness: `set.only=3` lays only stamps, and the demo drives blindly: pictures of the crashes. -1 is the game.</summary>
+        public static float only = -1;
         protected override float OverDelay => 2f; public override string Hand => "hold"; protected override bool DragMode => false;
         /// <summary>The first track is slow, the ninth is as fast as it gets.</summary>
         static float Speed(int n) => Mathf.Lerp(5.4f, 7.6f, n / 8f);
@@ -37,7 +39,7 @@ namespace Sap
         {
             float x = made + (n == firstEnd ? 9 : 6); int kinds = Mathf.Min(6, 2 + n), last = -1; float hard = Mathf.Min(1, n / 9f), fast = Speed(n); for (int i = 0; i < PER; i++)
             {
-                int k = n > 0 && i == 1 && n < 5 ? kinds - 1 : rng.I(kinds); if (k == last) k = (k + 1) % kinds; last = k; var kind = ORDER[k]; float len = kind switch { Kind.Bridge => 4.4f, Kind.Table => 5, Kind.Tiles => 6.4f, _ => 2.4f }, cross = (len + 2 * HALF) / fast + fast / GAS * .5f;
+                int k = n > 0 && i == 1 && n < 5 ? kinds - 1 : rng.I(kinds); if (k == last) k = (k + 1) % kinds; last = k; var kind = only < 0 ? ORDER[k] : (Kind)(int)only; float len = kind switch { Kind.Bridge => 4.4f, Kind.Table => 5, Kind.Tiles => 6.4f, _ => 2.4f }, cross = (len + 2 * HALF) / fast + fast / GAS * .5f;
                 var t = new Toy { kind = kind, a = x, b = x + len, track = n, open = cross + Mathf.Lerp(.95f, .42f, hard) * rng.R(.9f, 1.15f), touched = -1 }; t.beat = t.open + Mathf.Lerp(1.6f, 1.75f, hard) * rng.R(.85f, 1.1f); t.shift = rng.R(0, t.beat); if (kind == Kind.Tiles) t.open = Mathf.Lerp(2.1f, 1.6f, hard); toys.Add(t); x = t.b + rng.R(5.2f, 6.6f);
             }
             x += 1; ends.Add(x); x += 3; Pave(made, x, n); made = x;
@@ -72,7 +74,7 @@ namespace Sap
 
         protected override void Step(float dt)
         {
-            tapped = false; if (!Bot) Taps(); phaseT += dt; Lively(dt); if (phase == Phase.Out) { if (preview && phaseT > 2.4f) Restart(true); return; } if (dt <= 0) return; if (Bot) botGas = Want(0, .06f); on = Bot ? botGas : on1 || on2 || tapped; if (on) begun = true;
+            tapped = false; if (!Bot) Taps(); phaseT += dt; Lively(dt); if (phase == Phase.Out) { if (preview && phaseT > 2.4f) Restart(true); return; } if (dt <= 0) return; if (Bot) botGas = only < 0 ? Want(0, .06f) : only != 5 || !toys.Exists(q => !q.passed && q.touched >= 0); on = Bot ? botGas : on1 || on2 || tapped; if (on) begun = true;
             acc = Mathf.Min(acc + dt, .1f); while (acc >= STEP) { acc -= STEP; Small(); if (phase == Phase.Out) return; }
         }
         void Small()
