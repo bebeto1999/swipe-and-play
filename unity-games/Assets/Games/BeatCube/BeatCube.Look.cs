@@ -14,7 +14,9 @@ namespace Sap
         struct Bit { public Vector2 p, v; public float rot, spin, size, life; public int ink, shape; } readonly List<Bit> bits = new();
         float tilt, rise, slip, bump, flat, wordT, titleT, cubeKick; string word = ""; Vector2 anchor, reg; int step; Color inkA, inkB, paper, dark; float Beat => Mathf.Exp(-Mathf.Repeat(song / B, 1) * 5); float High => 10 * Hud.H / 412;
 
-        // ------------------------------------------------------------------ the band
+        // ------------------------------------------------------------------ the band, for a run without the sung song (Snd.Track)
+        /// <summary>How loud the song is played: a run is then as loud as with the band (-16.7 against -16.4 LUFS over 100 s).</summary>
+        const float SUNG = 1.4f;
         protected override void DefineSounds(Synth s)
         {
             float lp = 0, l2 = 0; s.Sfx((int)Snds.Kick, .32f, t => (Synth.Slide(t, 190, 48, 40) * Mathf.Exp(-t * 11) + Synth.Noise() * Mathf.Exp(-t * 220) * .3f) * .95f); s.Sfx((int)Snds.Clap, .25f, t => { float e = t < .03f ? Mathf.Exp(-(t % .01f) * 240) : Mathf.Exp(-(t - .03f) * 20); lp += (Synth.Noise() - lp) * .55f; l2 += (lp - l2) * .12f; return (lp - l2) * e * .9f; });
@@ -36,7 +38,7 @@ namespace Sap
         /// <summary>The band plays by the song's time, a little ahead of it, so that nothing the phone does can shake it.</summary>
         void Play()
         {
-            while (step * B / 4 < song + Snd.Ahead)
+            if (sung) return; while (step * B / 4 < song + Snd.Ahead)
             {
                 int n = step++; float t = n * B / 4; if (t < song - .05f || t > At(PARTS * BEATS) - .01f) continue; double when = origin + t; int q = Mathf.Clamp(Mathf.FloorToInt(t / At(BEATS)), 0, PARTS - 1), k = ((n % 128) + 128) % 128, inBar = k % 16, root = ROOTS[k / 16]; void Hit(Snds id, float v, float semi = 0, float pan = 0) => Snd.At((int)id, when, v, Mathf.Pow(2, semi / 12f), 0, pan);
                 if (n < 0) { if (inBar % 4 == 0) Hit(Snds.Hat, .9f); if (n >= -16 && inBar % 4 == 0) Hit(Snds.Dull, .7f, n == -4 ? 7 : 0); continue; }
@@ -59,7 +61,7 @@ namespace Sap
         void Scatter(int n, float speed, int ink = -1) { var at = P(0, y + .45f); for (int i = 0; i < n; i++) { var d = Random.insideUnitCircle; bits.Add(new Bit { p = at, v = d * speed + new Vector2(-1, speed * .45f), rot = Random.value * 6, spin = Random.Range(-14f, 14f), size = Random.Range(.10f, .26f), life = Random.Range(.5f, 1.1f), ink = ink < 0 ? Random.Range(0, 3) : ink, shape = Random.Range(0, 3) }); } }
         void Jumped(Note n, float t)
         {
-            cubeKick = 1; if (n == null || n.t < autoTo - .01f) { if (n == null) Snd.Play((int)Snds.Dull, .5f); else Snd.Play((int)Snds.LeadA + part % 3, .4f, Mathf.Pow(2, (n.midi - 62) / 12f), 0); return; }
+            cubeKick = 1; bool mine = n != null && n.t >= autoTo - .01f; if (sung) { Snd.Play((int)Snds.Dull, mine || n == null ? .5f : .3f); if (mine && Mathf.Abs(n.err) < SPOT) { Snd.Play((int)Snds.Fine, .5f, 1, 0); bump = 1; Scatter(5, 5); } return; } if (n == null || n.t < autoTo - .01f) { if (n == null) Snd.Play((int)Snds.Dull, .5f); else Snd.Play((int)Snds.LeadA + part % 3, .4f, Mathf.Pow(2, (n.midi - 62) / 12f), 0); return; }
             Snd.Play((int)Snds.LeadA + part % 3, .85f, Mathf.Pow(2, (n.midi - 62) / 12f), 0); if (Mathf.Abs(n.err) < SPOT) { Snd.Play((int)Snds.Fine, .5f, 1, 0); bump = 1; Scatter(5, 5); }
         }
         void Landed() { flat = 1; Scatter(3, 2.4f, 0); }
@@ -153,6 +155,7 @@ namespace Sap
             float wy = Mathf.Max(Hud.H * .25f, foot + 50), wx = 206, most = 372; bool down = tilt < 0, small = Hud.H < 640;
             // where neither the cube nor the track ahead is: on the right when it runs down, on the left on a short screen
             if (down) { wx = 292; most = 206; } else if (small) { wx = 103; most = 178; } if (over) { if (lone > .25f) { float k = Ease.Back(Mathf.Clamp01((lone - .25f) * 3)); Words(all ? "ENCORE!" : "TORN DOWN", 206, wy + 14, 62 * k, true); if (lone > .5f) Words("BEST ROW " + best + " SPOT ON " + spot, 206, wy + 76, 19, true); } return; }
+            if (Waits) { if (waitTo - Snd.Song < WAIT - .4f) { Words("READY", wx, wy, 34, true, .5f, 2, most); for (int i = 0; i < 3; i++) Box(wx - 24 + i * 24, wy + 38, 9 + 5 * Mathf.Max(0, Mathf.Sin(Real * 3 - i)), 9 + 5 * Mathf.Max(0, Mathf.Sin(Real * 3 - i)), 1); } return; }
             if (streak > 2) Words("ROW " + streak, down ? 292 : 206, foot + 17, 15, true); if (Bot) return;
             if (part == 0 && song < At(6)) { bool near = false; foreach (var n in notes) if (!n.passed && n.t - song is < .22f and > -.12f) near = true; Words("TAP TO THE BEAT", wx, wy, 30, true, .5f, 2, most); if (near) Words("TAP!", wx, wy + (small ? 40 : 58), small ? 34 : 50, true); } else if (part == 1 && song < At(BEATS + 7)) { Words("STAY LOW", wx, wy, 34, true, .5f, 2, most); Words("WHERE IT HANGS DOWN", wx, wy + 40, 18, true, .5f, 2, most); } else if (part == 2 && titleT > .2f) Words("RUN ON THE WORDS", wx, wy, 28, true, .5f, 2, most); else if (wordT > 0) Words(word, wx, wy, 30 * Ease.Back(Mathf.Clamp01((.55f - wordT) * 9)), true, .5f, 2, most);
         }

@@ -30,6 +30,8 @@ namespace Sap
         [DllImport("__Internal")] static extern void SapSongBus(int bus, float vol, float secs);
         [DllImport("__Internal")] static extern void SapSongCut();
         [DllImport("__Internal")] static extern float SapSongLag();
+        [DllImport("__Internal")] static extern int SapSongFile();
+        [DllImport("__Internal")] static extern void SapSongTrack(double at, float from, float vol, int bus);
         static readonly float[] buf = new float[3 * 64], old = new float[64];
         public static void Poll()
         {
@@ -51,6 +53,8 @@ namespace Sap
         public static void SongBus(int bus, float v, float s) => SapSongBus(bus, v, s);
         public static void SongCut() => SapSongCut();
         public static float SongLag() => SapSongLag();
+        public static int SongFile() => SapSongFile();
+        public static void SongTrack(double at, float from, float vol, int bus) => SapSongTrack(at, from, vol, bus);
 #else
         public static Action<int> onOver;
         public static Action<int, float[], int> onLoad;
@@ -72,7 +76,11 @@ namespace Sap
         public static double SongNow() => Snd.Time;
         public static void SongAt(int id, double when, float v, float p, int bus, float pan) => onSong?.Invoke(id, (float)(when - Snd.Time), v, p, pan);
         public static void SongBus(int bus, float v, float s) { }
-        public static void SongCut() { }
+        /// <summary>Set by the harness: is the recorded song there (see Snd.Track), and who is told when it starts (seconds until then, second of the file, volume) or is cut (a volume of 0).</summary>
+        public static int songFile; public static Action<float, float, float> onTrack;
+        public static int SongFile() => songFile;
+        public static void SongTrack(double at, float from, float vol, int bus) => onTrack?.Invoke((float)(at - Snd.Time), from, vol);
+        public static void SongCut() => onTrack?.Invoke(0, 0, 0);
         public static float SongLag() => 0;
 #endif
     }

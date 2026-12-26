@@ -1052,14 +1052,14 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/beatcube/preview.mp4",
-          "bytes": 605477,
-          "sha256": "60c92a41e3e1813498dbb4c2c952b218f0d1e03f43adfc39fbee8c95e0510b83"
+          "bytes": 610100,
+          "sha256": "0e9f389ebd8ade3e8684a539e2422fb2dbacc174e372f6f19f765daa9ee751ae"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/beatcube/preview.webm",
-          "bytes": 582669,
-          "sha256": "4021bedbe7c179fb74dd14eb6e7ff98276dbdca80c53ce345442dd96be38331f"
+          "bytes": 608151,
+          "sha256": "3accb1a8c2a0fbca4b2ff21a8293bcfcd7e759cb021e08b591d0830e14cda304"
         }
       ],
       "still": {
@@ -1073,11 +1073,11 @@
         "from": 14.4,
         "to": 21.4
       },
-      "liveliness": 0.941,
-      "recordedAt": "2026-12-26T15:07:21.629Z",
+      "liveliness": 0.942,
+      "recordedAt": "2026-12-26T23:29:37.428Z",
       "from": "real-play",
       "take": {
-        "seconds": 24.04,
+        "seconds": 22.04,
         "fps": 25,
         "firstFrame": true
       }
