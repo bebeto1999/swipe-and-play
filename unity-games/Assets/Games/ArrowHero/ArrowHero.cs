@@ -10,7 +10,7 @@ namespace Sap
     public sealed partial class ArrowHero : Game
     {
         const float STICK = 56, DEAD = .12f, TAP = .26f, TAPPX = 12;
-        ArrowRules R; Vector2 hub, knob, tapAt; bool stick, tapped, walking; double goalX, goalZ, goalT; float downT, pickT, slowT, overT; int press;
+        ArrowRules R; Vector2 hub, knob, tapAt; bool stick, tapped, walking; double goalX, goalZ, goalT; float downT, pickT, slowT, overT; int press, level; string how = "";
         /// <summary>For the harness: `set.chapter=2` shows another cloth, `set.from=5` starts in that room.</summary>
         public static float chapter = 1, from;
 
@@ -18,11 +18,14 @@ namespace Sap
 
         protected override void Begin()
         {
-            R = new ArrowRules(Mathf.Clamp((int)chapter - 1, 0, 2)) { rooms = ArrowRules.FEEDROOMS }; hub = knob = tapAt = default; stick = tapped = walking = false; goalX = goalZ = goalT = 0; downT = pickT = slowT = overT = 0; press = -1; LookBegin(); if (from > 1) R.Jump((int)from); React();
+            R = new ArrowRules(Mathf.Clamp((int)chapter - 1, 0, 2)) { rooms = ArrowRules.FEEDROOMS }; hub = knob = tapAt = default; stick = tapped = walking = false; goalX = goalZ = goalT = 0; downT = pickT = slowT = overT = 0; press = -1; level = 0; how = ""; LookBegin(); if (from > 1) R.Jump((int)from); React();
         }
 
         // ------------------------------------------------------------------ the thumb: a stick wherever it lands, a short tap walks there
         protected override void Halted() { stick = false; press = -1; }
+        /// <summary>The touch that ends a pause holds the stick from there on; it is no tap.</summary>
+        protected override void TouchedBack() { if (finger.held && R.state != ArrowRules.State.Pick) { Land(finger.start); downT = -9; Aim(finger.pos); } }
+        void Land(Vector2 p) { hub = new Vector2(Mathf.Clamp(p.x, STICK + 8, 404 - STICK), Mathf.Clamp(p.y, STICK + 8, Hud.H - STICK - 8)); stick = true; downT = Real; tapAt = p; }
         void Aim(Vector2 p) { var o = p - hub; float d = o.magnitude; if (d > STICK) { hub = p - o / d * STICK; } knob = p; }
         void Thumbs()
         {
@@ -31,7 +34,7 @@ namespace Sap
                 var p = new Vector2(e.x, e.y); if (R.state == ArrowRules.State.Pick) { int c = CardAt(new Vector2(p.x, Hud.H - p.y)); if (e.type == Bridge.Ev.Down) press = c; else if (e.type == Bridge.Ev.Move && c != press) press = -1; else if (e.type == Bridge.Ev.Up && press >= 0 && c == press) Choose(press); if (e.type is Bridge.Ev.Up or Bridge.Ev.Cancel) press = -1; continue; }
                 switch (e.type)
                 {
-                    case Bridge.Ev.Down: hub = new Vector2(Mathf.Clamp(p.x, STICK + 8, 404 - STICK), Mathf.Clamp(p.y, STICK + 8, Hud.H - STICK - 8)); stick = true; downT = Real; tapAt = p; Aim(p); break;
+                    case Bridge.Ev.Down: Land(p); Aim(p); break;
                     case Bridge.Ev.Move: if (stick) { if ((p - tapAt).magnitude > TAPPX) downT = -9; Aim(p); } break;
                     case Bridge.Ev.Up: if (stick && Real - downT < TAP && (p - tapAt).magnitude <= TAPPX) tapped = true; stick = false; break;
                     case Bridge.Ev.Cancel: stick = false; break;
@@ -59,7 +62,7 @@ namespace Sap
                 bool on = Stick(out x, out z); if (tapped) { var w = OnPlane(new Vector2(tapAt.x, Hud.H - tapAt.y)); double gx = w.x, gz = -w.y; goalX = System.Math.Clamp(gx, -ArrowRules.HW + .4, ArrowRules.HW - .4); goalZ = System.Math.Clamp(gz, ArrowRules.TOP + .4, ArrowRules.BOTTOM - .4); if (R.doorOpen && gz < ArrowRules.TOP + 1.2 && System.Math.Abs(gx) < ArrowRules.DOOR + 1.2) { goalX = 0; goalZ = ArrowRules.TOP - .6; } goalT = 4; walking = true; }
                 if (on || stick) walking = false; else if (walking) { goalT -= dt; if (goalT <= 0 || !R.Steer(goalX, goalZ, dt, out x, out z)) { walking = false; x = z = 0; } }
             }
-            R.Step(dt, x, z); React(); SetScore(R.kills); if (R.over) { overT = 0; EndRun(); }
+            R.Step(dt, x, z); React(); SetScore(R.kills); level = R.room - 1; if (R.over) { how = R.won ? "won" : "fell in room " + R.room; overT = 0; EndRun(); }
         }
     }
 }

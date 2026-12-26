@@ -96,10 +96,12 @@ Shader "Sap/ArrowHero"
                     float3 k = Woven(cell, f.y); float n = Hash21(float2(cx, row)), rw = Hash21(float2(row, 9)); float fine = saturate(1.5 - px / pit.y * 1.7); bool cloth = abs(cell.x) < 4.55 && cell.y > -4.95;
                     if (!cloth && abs(p.x) < 4.5 && p.y <= -4.86) { // the warp hangs out below the last row and is tied to the beam
                         float w = p.x / .16, e = abs(frac(w) - .5) * 2, id = Hash21(float2(floor(w), 1)); float3 th = CREAM * (.34 + .18 * id) * (1 - e * e) * step(e, .62); float beam = _AhAt.y - _AhAt.w + .62; float3 wood = lerp(float3(.16, .062, .022), float3(.27, .115, .045), N2(float2(p.x * .8, p.y * 9))) * (.55 + .75 * saturate(1 - abs(p.y - beam) / .5)); k = lerp(k, th, step(e, .62)); if (p.y < beam + .42) k = wood * (p.y > beam + .36 ? .5 : 1); return half4(Safe(k * (.75 + .25 * smoothstep(0, -.9, p.y + 5.2))), 1); }
+                    if (abs(p.x) > 4.62) { // the posts of the loom on a wide screen, and the dark room behind
+                        float e = abs(abs(p.x) - 5.12); k = e < .40 ? lerp(float3(.13, .050, .018), float3(.24, .10, .038), N2(float2(p.x * 9, p.y * .7))) * (.45 + .85 * saturate(1 - e / .42)) * (1 + .25 * sign(p.x) * (abs(p.x) - 5.12)) : float3(.020, .010, .013) * (1 + N2(p * 1.5)); return half4(Safe(k), 1); }
                     if (cloth) { k *= 1 + fine * (.36 * l.y + .10 * -l.x - .34 * smoothstep(.30, .5, abs(l.y)) - .20 * smoothstep(.36, .5, abs(l.x))) + (n - .5) * .16 + (rw - .5) * .10; k *= .94 + .10 * sin(p.x * 1.1 + p.y * .23 + sin(p.y * .5 + T * .35) * .9 + T * .3); k *= 1.10 - .20 * saturate(length(float2(p.x / 7, (p.y - 3.4) / 12))); }
                     return half4(Safe(k), 1);
                 }
-                if (m == 21) return i.t;
+                if (m == 21) { half4 t = i.t; if (f.y > 0) { float2 e = abs(i.ws - float2(0, _AhAt.y)) / _AhAt.zw; t.a *= smoothstep(.55, 1.15, max(e.x, e.y) * .7 + length(e) * .3); } return t; }
                 if (m == 12) { float2 a = float2(abs(q.x) - f.y / 2 + f.z / 2, q.y); a.x = max(a.x, 0); float d = length(a) - f.z / 2; float tw = frac((q.x + q.y * 1.2) / (f.z * 1.3)); Over(o, INK, In(d - .025) * .5); Over(o, c * (.72 + .5 * tw) * (1 + q.y / f.z * .5), In(d)); o.a *= i.t.a; return half4(Safe(o.rgb), o.a); }
                 if (m <= 7)
                 {
@@ -160,7 +162,7 @@ Shader "Sap/ArrowHero"
                 if (m == 22)
                 {
                     // the eight skills as small embroidered badges
-                    int k = (int)(f.y + .5); float R = f.z, r = length(q); float2 u = q / R; if (k == 5 && R < .35) { float2 a = float2(abs(u.x), u.y + .25); float h = a.y + a.x > 1 ? length(a - float2(.42, .72)) - .56 : max(a.x + a.y - 1.0, a.x * .72 - a.y * .72 - .16); h = min(length(float2(abs(u.x) - .42, u.y - .34)) - .50, max(abs(u.x) * .77 + -u.y * .64 - .60, u.y - .30)); Over(o, CREAM, In((h - .18) * R)); Over(o, c * (1 + dot(u, SUN) * .3), In(h * R)); return half4(Safe(o.rgb), o.a); }
+                    int k = (int)(f.y + .5); float R = f.z, r = length(q); float2 u = q / R; if (k == 5 && f.w > .5) { float2 a = float2(abs(u.x), u.y + .25); float h = a.y + a.x > 1 ? length(a - float2(.42, .72)) - .56 : max(a.x + a.y - 1.0, a.x * .72 - a.y * .72 - .16); h = min(length(float2(abs(u.x) - .42, u.y - .34)) - .50, max(abs(u.x) * .77 + -u.y * .64 - .60, u.y - .30)); Over(o, CREAM, In((h - .18) * R)); Over(o, c * (1 + dot(u, SUN) * .3), In(h * R)); return half4(Safe(o.rgb), o.a); }
                     Over(o, INK, In(r - R - .05)); float st = abs(frac(atan2(q.y, q.x) / 6.2832 * 30) - .5) * 2; Over(o, CREAM * lerp(1, .5, smoothstep(.6, .9, st)), In(r - R)); Over(o, c * .92 * (.9 + .16 * step(.5, frac(q.y / .07))), In(r - R + .08)); float d = 9;
                     if (k == 0) for (int j = -1; j < 2; j++) { float2 a = u - float2(j * .30, j == 0 ? .08 : -.06); d = min(d, min(max(abs(a.x) - .045, abs(a.y) - .40), max(abs(a.x) - .14 + (a.y - .30) * .5, max(.28 - a.y, a.y - .56)))); }
                     if (k == 1) { d = min(Sg(u, float2(-.52, .30), float2(-.05, -.34), .07), Sg(u, float2(-.05, -.34), float2(.40, .30), .07)); d = min(d, min(Sg(u, float2(.44, .36), float2(.14, .30), .07), Sg(u, float2(.44, .36), float2(.44, .04), .07))); }
