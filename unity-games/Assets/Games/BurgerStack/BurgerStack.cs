@@ -11,7 +11,7 @@ namespace Sap
     {
         enum Food { Patty, Cheese, Salad, Tomato, Onion, Egg, Pickle, Bun } enum Phase { Rise, Play, Eat, Turn }
         sealed class Hook { public float x, kick; public Food what; public bool empty; } struct Layer { public Food what; public float off, squash; } struct Loose { public Food what; public Vector2 p, v; public float rot, spin; }
-        const int PAGES = 8; const float S = 3.35f, ROOM = 1.15f, FINE = .24f, FALL = 42, STEP = 1 / 240f, SIT = -.35f;
+        const int PAGES = 8; const float S = 3.35f, ROOM = 1.15f, FINE = .24f, FALL = 42, STEP = 1 / 240f, SIT = -.35f, TRAVEL = .95f;
         static readonly int[] COUNT = { 2, 3, 4, 4, 5, 6, 6, 7 }; static readonly float[] TALLNESS = { .52f, .22f, .36f, .40f, .30f, .40f, .34f, 1.0f };
         static float Pace(int q) => Mathf.Lerp(2.25f, 5.1f, q / 7f); static float Patience(int q, int n) => 5 + n * Mathf.Lerp(4.2f, 2.3f, q / 7f);
         readonly List<Hook> hooks = new(); readonly List<Layer> stack = new(); readonly List<Loose> loose = new(); readonly List<Food> order = new();
@@ -22,7 +22,7 @@ namespace Sap
 
         protected override void Begin()
         {
-            page = level = preview ? 3 : Mathf.Clamp((int)from - 1, 0, PAGES - 1); plates = 3; streak = best = fine = served = drops = 0; over = all = false; how = ""; acc = lone = sway = 0; loose.Clear(); LookBegin(); Open(); if (preview) phaseT = .3f;
+            page = level = preview ? 3 : Mathf.Clamp((int)from - 1, 0, PAGES - 1); plates = 3; streak = best = fine = served = drops = 0; over = all = false; how = ""; acc = lone = sway = fallX = fallY = fallV = 0; fall = Food.Patty; tapped = false; loose.Clear(); LookBegin(); Open(); if (preview) phaseT = .3f;
         }
         void Open()
         {
@@ -37,7 +37,8 @@ namespace Sap
 
         // ------------------------------------------------------------------ the burger
         float Lean { get { float a = 0, x = 0; foreach (var l in stack) { x += l.off; a += x; } return stack.Count == 0 ? 0 : a / stack.Count; } }
-        float Swing => Mathf.Min(1.25f, (.035f + .017f * page) * stack.Count + .38f * Mathf.Abs(Lean)) * Mathf.Sin(sway);
+        /// <summary>Never so wide that the top moves further than TRAVEL while a layer falls: what hangs right over the burger when it is let go always lands on it.</summary>
+        float Swing { get { float fallT = Mathf.Sqrt(2 * Mathf.Max(.5f, Rail - 1.25f - Y(stack.Count)) / FALL), most = TRAVEL / (2 * Mathf.Sin(Mathf.Min(1.5f, (1.9f + .10f * page) * fallT / 2))); return Mathf.Min(most, (.035f + .017f * page) * stack.Count + .38f * Mathf.Abs(Lean)) * Mathf.Sin(sway); } }
         /// <summary>Where layer i is now; i = Count: where the next one ought to land.</summary>
         float X(int i) { float x = SIT; for (int k = 0; k < i && k < stack.Count; k++) x += stack[k].off; return x + Swing * Mathf.Pow(Mathf.Min(1, i / Mathf.Max(3f, stack.Count)), 1.4f); }
         float Y(int i) { float y = Table + .95f; for (int k = 0; k < i && k < stack.Count; k++) y += TALLNESS[(int)stack[k].what]; return y; }
@@ -54,7 +55,7 @@ namespace Sap
             if (phase == Phase.Rise) { if (phaseT > .75f) { phase = Phase.Play; phaseT = 0; } } else if (phase == Phase.Eat) { if (phaseT > 1.75f) { page++; level = page; if (page >= PAGES) { all = true; AddScore(plates * 250); End("THE END"); return; } phase = Phase.Turn; phaseT = 0; TurnPage(); } return; } else if (phase == Phase.Turn) { if (phaseT > .42f) Open(); return; }
             float pace = Pace(page); foreach (var k in hooks) k.x += dir * pace * h; if (hooks.Count > 0 && hooks[0].x * dir > 7.2f) hooks.RemoveAt(0); if (hooks.Count == 0 || hooks[^1].x * dir > -7.2f + S) Hang((hooks.Count == 0 ? -7.2f * dir : hooks[^1].x) - dir * S);
             if (phase != Phase.Play) return; if (Bot && !falling && BotNow()) LetGo();
-            time -= h; if (time < 0 && !falling) { Lose("NO PATIENCE"); if (over) return; time = timeAll * .32f; }
+            time -= h; if (time < 0 && !falling) { Lose("NO PATIENCE"); if (over) return; }
             if (falling) { fallV += FALL * h; fallY -= fallV * h; float to = Y(stack.Count); if (fallY <= to) Land(to); }
         }
         Hook Near() { Hook n = null; float d = S * .5f, at = X(stack.Count); foreach (var k in hooks) if (!k.empty && Mathf.Abs(k.x - at) < d) { d = Mathf.Abs(k.x - at); n = k; } return n; }
@@ -66,7 +67,8 @@ namespace Sap
             if (stack.Count == order.Count) { served++; int tip = 40 + 20 * order.Count + Mathf.RoundToInt(60 * Mathf.Clamp01(time / timeAll)); AddScore(tip); phase = Phase.Eat; phaseT = 0; if (served % 3 == 0) plates = Mathf.Min(3, plates + 1); Served(tip); }
         }
         void Off(float off, float y) { loose.Add(new Loose { what = fall, p = new Vector2(fallX, y), v = new Vector2(Mathf.Sign(off + .001f) * 5, 9), spin = -Mathf.Sign(off + .001f) * 260 }); }
-        void Lose(string why) { plates--; streak = 0; Broke(why); if (plates <= 0) End(why); }
+        /// <summary>One mistake, one plate: patience that ran out while the wrong thing fell is not charged as well.</summary>
+        void Lose(string why) { plates--; streak = 0; if (time < 0) time = timeAll * .32f; Broke(why); if (plates <= 0) End(why); }
         void End(string why) { how = why; over = true; lone = 0; Lost(); EndRun(); }
 
         // ------------------------------------------------------------------ the demo, and what a simulated player goes by
