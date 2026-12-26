@@ -1,0 +1,1 @@
+{ "name": "Sap.Bopalong", "rootNamespace": "Sap", "references": ["Sap.Core"], "autoReferenced": true }

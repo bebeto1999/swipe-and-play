@@ -390,6 +390,24 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'bopalong',
+    source: 'submitted',
+    title: 'Bopalong',
+    description: 'Steer a ball that hops to old tunes from drum to drum. Every fork you take changes the band.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'timing',
+    tags: ['rhythm', 'quick-reflex'],
+    length: 'medium',
+    build: '/builds/bopalong/',
+    palette: { bg: '#5fb4f4', bg2: '#2f8df0', primary: '#ffd348', secondary: '#ff3f5c', accent: '#3fd063', ink: '#ffffff' },
+    preview: CLIP_PREVIEW,
+    handleMode: true,
+    added: '2026-12-26',
+    clipSound: true,
+  },
 ];
 
 /**

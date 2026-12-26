@@ -1,0 +1,26 @@
+{
+  "background": "#5fb4f4",
+  "volume": 0.6,
+  "accent": "#ff3f5c",
+  "manifest": {
+    "id": "bopalong",
+    "title": "Bopalong",
+    "length": "medium",
+    "moods": [
+      "rhythm",
+      "quick-reflex"
+    ],
+    "category": "timing",
+    "palette": [
+      "#5fb4f4",
+      "#2f8df0",
+      "#ffd348",
+      "#ff3f5c",
+      "#3fd063",
+      "#ffffff"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}
