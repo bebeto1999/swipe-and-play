@@ -26,11 +26,11 @@ namespace Sap
         protected override void GoesOn()
         {
             // the tune goes back two beats and the cube runs them by itself
-            if (Over || over) return; float stop = Mathf.Max(song, autoTo); SetSong(stop - 2 * B); autoTo = stop; safe = stop - song + .3f; y = Ground(song, true); vy = 0; air = false; wish = -9; nextNote = 0; while (nextNote < notes.Count && notes[nextNote].t < song) nextNote++;
+            if (Over || over) return; float stop = Mathf.Max(song, autoTo); SetSong(stop - 2 * B); autoTo = stop; safe = stop - song + .3f; y = Ground(song, true); vy = 0; air = false; wish = fell = landedAt = -9; nextNote = 0; while (nextNote < notes.Count && notes[nextNote].t < song) nextNote++;
         }
         protected override void Begin()
         {
-            Snd.Cut(); notes.Clear(); segs.Clear(); things.Clear(); part = level = laid = preview ? 1 : Mathf.Clamp((int)from - 1, 0, PARTS - 1); y = vy = turn = turnTo = safe = lone = lastH = 0; wish = autoTo = landedAt = -9; layers = 3; streak = best = spot = nextNote = hits = 0; air = over = all = false; how = ""; float t0 = At(part * BEATS) - (preview ? 1.5f * B : LEAD); laidTo = t0 - 3; Flat(At(part * BEATS), 0); Lay(); LookBegin(); SetSong(t0);
+            Snd.Cut(); notes.Clear(); segs.Clear(); things.Clear(); part = level = laid = preview ? 1 : Mathf.Clamp((int)from - 1, 0, PARTS - 1); y = vy = turn = turnTo = safe = lone = lastH = 0; wish = autoTo = landedAt = -9; fell = -9; lastWhy = ""; layers = 3; streak = best = spot = nextNote = hits = 0; air = over = all = false; how = ""; float t0 = At(part * BEATS) - (preview ? 1.5f * B : LEAD); laidTo = t0 - 3; song = t0; Flat(At(part * BEATS), 0); Lay(); LookBegin(); SetSong(t0);
         }
 
         // ------------------------------------------------------------------ the poster: laid part by part, on the tune
@@ -82,25 +82,26 @@ namespace Sap
         {
             float h = -99, lastOne = 0; foreach (var s in segs) { if (s.a > t + HALF) break; lastOne = s.h; if (s.b > t - HALF) h = Mathf.Max(h, s.h); } return h > -50 ? h : soft ? lastOne : -99;
         }
-        bool tapped;
-        void Taps() { foreach (var e in touches) if (e.type is Bridge.Ev.Down or Bridge.Ev.Down2) tapped = true; }
+        /// <summary>A tap counts at the moment the finger came down, not at the start of a slow frame; it is kept also while the picture stands still after a hit. While the cube still runs by itself after a pause, only a tap for the first note that is the player's own counts.</summary>
+        void Taps() { foreach (var e in touches) if (e.type is Bridge.Ev.Down or Bridge.Ev.Down2) { float at = (float)(Snd.Song - origin) - Mathf.Min(e.age, .25f); if (at <= autoTo && !Mine(at)) continue; wish = at; } }
+        bool Mine(float at) { foreach (var n in notes) if (n.t >= autoTo - .01f && n.t - at < EARLY) return n.t > at - EARLY; return false; }
         protected override void Step(float dt)
         {
-            tapped = false; if (!Bot) Taps(); Lively(dt); if (over) { lone += dt; if (preview && lone > 2.4f) Restart(true); return; } if (dt <= 0) return;
-            before = song; song = (float)(Snd.Song - origin); if (song < before) song = before; Lay(); Play(); if (tapped && song > autoTo) wish = song; float t = before; int guard = 0; while (t < song && guard++ < 200) { float h = Mathf.Min(H, song - t); t += h; Small(t, h); if (over) return; }
+            if (!Bot && !over) Taps(); Lively(dt); if (over) { lone += dt; if (preview && lone > 2.4f) Restart(true); return; } if (dt <= 0) return;
+            before = song; song = (float)(Snd.Song - origin); if (song < before) song = before; Lay(); Play(); float t = before; int guard = 0; while (t < song && guard++ < 200) { float h = Mathf.Min(H, song - t); t += h; Small(t, h); if (over) return; }
             while (segs.Count > 0 && segs[0].b < song - 3) segs.RemoveAt(0); things.RemoveAll(q => q.t < song - 3);
         }
         void Small(float t, float h)
         {
             bool alone = Bot || t < autoTo; if (alone && nextNote < notes.Count && notes[nextNote].t <= t) { if (t - notes[nextNote].t < .1f) wish = t; nextNote++; }
-            safe -= h; float g = Ground(t, safe > 0), was = lastH; if (wish > t - EARLY && (!air || t - landedAt < 0)) { Jump(t); wish = -9; }
+            safe -= h; float g = Ground(t, safe > 0), was = lastH; bool now_ = t >= wish - .0005f; if (now_ && wish > t - EARLY && (!air || t - landedAt < 0)) { Jump(t); wish = -9; }
             if (!air) { if (g < y - .02f) { air = true; vy = 0; fell = t; } else if (g > y + .3f) { if (safe <= 0) Hurt("STEP", t); y = g; } else y = g; }
             if (air)
             {
                 vy -= G * h; y += vy * h; if (g > -50 && y <= g) { if (g - y > .45f && vy < 0 || g - y > .45f) { if (safe <= 0) Hurt("STEP", t); } y = g; vy = 0; air = false; landedAt = t; Landed(); }
                 else if (y < -2.6f) { Hurt("GAP", t); y = -1.4f; vy = 19; safe = Mathf.Max(safe, 1.1f); }
                 // just off an edge a tap still counts
-                else if (wish > t - .05f && vy <= 0 && t - fell < .05f) { Jump(t); wish = -9; }
+                else if (now_ && wish > t - .05f && vy <= 0 && t - fell < .05f) { Jump(t); wish = -9; }
             }
             if (over) return; foreach (var q in things) { if (q.hit || Mathf.Abs(q.t - t) > (q.half + .32f) / V) continue; float up = y - q.h; if (q.hang ? up > .42f : up < .60f && up > -1) { q.hit = true; if (safe <= 0) Hurt(q.hang ? "COLUMN" : "POINT", t); if (over) return; } }
             for (int i = 0; i < notes.Count; i++) { var n = notes[i]; if (n.passed) continue; if (n.t + AIR * .9f > t) break; n.passed = true; if (n.t < autoTo - .01f) continue; if (n.played && !n.hit) { streak++; best = Mathf.Max(best, streak); bool fine = Mathf.Abs(n.err) < SPOT; if (fine) spot++; int pay = (fine ? 25 : 10) + 5 * Mathf.Min(streak / 4, 8); AddScore(pay); Passed(n, fine, pay); } else streak = 0; }
@@ -114,7 +115,7 @@ namespace Sap
         void Hurt(string why, float t)
         {
             lastWhy = why;
-            safe = 1.1f; streak = 0; hits++; foreach (var n in notes) if (!n.passed && Mathf.Abs(n.t - t) < .6f) n.hit = true; bool free = part == 0 && hits <= 2 && from < 1.5f && !preview; if (!free) layers--; Hit(free); if (layers <= 0) End(why);
+            safe = 1.1f; streak = 0; hits++; foreach (var n in notes) if (!n.passed && n.t <= t && t - n.t < .6f) n.hit = true; bool free = part == 0 && hits <= 2 && from < 1.5f && !preview; if (!free) layers--; Hit(free); if (layers <= 0) End(why);
         }
         void End(string why) { how = why; over = true; lone = 0; Lost(); EndRun(); }
     }

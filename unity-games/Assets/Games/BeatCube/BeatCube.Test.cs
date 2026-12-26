@@ -18,7 +18,36 @@ namespace Sap
             // now and then one jumps where nobody should
             if (falls) foreach (var q in things) if (q.hang && !q.hit && Mathf.Abs(q.t - AIR / 2 - song) < .01f) { Tick(); falls = false; break; } return true;
         }
-        void Pick(string who) { (float s, float miss, float jump) m = who switch { "good" => (.030f, .003f, .005f), "human" => (.052f, .02f, .03f), "novice" => (.085f, .06f, .10f), _ => (.12f, .12f, .2f) }; float a = who1.F() + who1.F() + who1.F() + who1.F() - 2; off = a * 1.73f * m.s + .01f; skips = who1.F() < m.miss; falls = who1.F() < m.jump; }
+        void Pick(string who) { (float s, float miss, float jump) m = who switch { "good" => (.030f, .003f, .005f), "human" => (.052f, .02f, .03f), "novice" => (.085f, .06f, .10f), _ => (.12f, .12f, .2f) }; float a = who1.F() + who1.F() + who1.F() + who1.F() - 2; off = a * 1.73f * m.s - .02f; skips = who1.F() < m.miss; falls = who1.F() < m.jump; }
+        readonly System.Collections.Generic.List<(Vector2 a, Vector2 b, Color c)> seen = new();
+        /// <summary>`check=Sight` (run it at every size): is the cube inside the picture and clear of header and words all the time, in every part; is what comes next covered by words?</summary>
+        public void Sight(System.Action<string> log)
+        {
+            autoplay = false; for (int q = 0; q < PARTS; q++)
+            {
+                int frames = 0, away = 0, head = 0, under = 0, cover = 0, talk = 0, wasOut = 0, wasHead = 0; float left = 9, top = 99; string first = ""; for (int k = 0; k < 8; k++)
+                {
+                    from = q + 1; seedOverride = 60 + k; Restart(false); int i = 0; for (float t = 0; t < 24 && !over && part == q; t += 1 / 60f)
+                    {
+                        layers = 3; if (i < notes.Count && song + 1 / 60f >= notes[i].t) { i++; Tick(); } Sim(1 / 60f); if (over || part != q) break; frames++; HudDraw(); var c = P(0, y + .46f); float foot = Px(0, Hud.Top + 40).y; left = Mathf.Min(left, c.x + 5); top = Mathf.Min(top, foot - c.y); if (seen.Count > 1) talk++; var o = P(0, y + .46f + rise); if (Mathf.Abs(o.x) > 4.8f) wasOut++; if (o.y + .5f > foot) wasHead++; if (Mathf.Abs(c.x) > 4.8f || Mathf.Abs(c.y) > High / 2) away++; if (c.y + .5f > foot) head++;
+                        bool Over_(Vector2 p, float r) { for (int j = 1; j < seen.Count; j++) { Vector2 a = Px(seen[j].a.x, seen[j].a.y), b = Px(seen[j].b.x, seen[j].b.y); if (p.x > a.x - r && p.x < b.x + r && p.y < a.y + r && p.y > b.y - r) return true; } return false; }
+                        if (Over_(c, .5f)) { under++; if (first == "") first = $" first at beat {song / B % BEATS:0.0} ({word})"; } bool hid = false; foreach (var e in things) { float s = (e.t - song) * V; if (!e.hang && s is > .3f and < 4.3f && Over_(P(s, e.h + .5f), 0)) hid = true; } foreach (var g in segs) { float s = (g.b - song) * V; if (s is > .3f and < 4.3f && Over_(P(s, g.h), 0)) hid = true; } if (hid) cover++;
+                    }
+                }
+                log($"SIGHT {Hud.H:0} part {q + 1}: {frames} frames; cube out of the picture {away}, under the header {head}, under words {under}{first}; next {.54f:0.00} s of track covered {cover}; middle at least {left:0.0} from the left edge, {top:0.0} below the header; words up in {talk} frames; without the moving poster {wasOut} out, {wasHead} under the header");
+            }
+            from = 0; seedOverride = 0;
+        }
+        /// <summary>`check=Taps`: slow frames, a tap while the picture stands still, a tap right after a hit, a tap just after a pause, taps in the air in a second run.</summary>
+        public void Taps_(System.Action<string> log)
+        {
+            void Aged(float age) { Bridge.queue.Enqueue(new Bridge.Event { type = Bridge.Ev.Down, x = 206, y = 100, age = age }); Thumb(Bridge.Ev.Up, 206, Hud.H * .8f); } autoplay = false;
+            foreach (float slow in new[] { 1 / 30f, .1f, .2f }) { int spot_ = 0, all_ = 0; float worst = 0; for (int k = 0; k < 6; k++) { from = 5; seedOverride = 70 + k; Restart(false); int i = 0; while (!over && i < notes.Count && i < 14) { layers = 3; safe = 1; float end = song + (notes[i].t - song < .5f && notes[i].t > song ? slow : 1 / 60f), dt = end - song; int j = i; if (notes[i].t <= end) { Aged(end - notes[i].t); i++; } Sim(dt); if (j != i) { all_++; worst = Mathf.Max(worst, Mathf.Abs(notes[j].err)); if (notes[j].played && Mathf.Abs(notes[j].err) < SPOT) spot_++; } } } log($"TAPS exactly on the note, frames of {slow * 1000:0} ms: {spot_} of {all_} spot on, at most {worst * 1000:0} ms off"); }
+            { int ok = 0, n_ = 0; for (int k = 0; k < 20; k++) { from = 2; seedOverride = 80 + k; Restart(false); int h0 = hits, i = 0; while (!over && hits == h0) Sim(1 / 60f); if (over) continue; while (i < notes.Count && notes[i].t < song + .15f) i++; Sim(1 / 60f); Tick(); Sim(1 / 60f); bool kept = wish > 0; for (int m = 0; m < 5; m++) Sim(1 / 60f); int s0 = Score; if (i < notes.Count) { while (song + 1 / 60f < notes[i].t) Sim(1 / 60f); Tick(); for (int m = 0; m < 34; m++) Sim(1 / 60f); } n_++; if (kept && Score > s0) ok++; } log($"TAPS after a hit: a tap in the still picture kept and the next note paid in {ok} of {n_}"); }
+            { int ok = 0; for (int k = 0; k < 20; k++) { from = 1; seedOverride = 90 + k; Restart(false); int i = 0; while (i < 3) { if (song + 1 / 60f >= notes[i].t) { i++; Tick(); } Sim(1 / 60f); } while (song + .05f < notes[i].t) Sim(1 / 60f); Send(Bridge.Ev.Pause, 0, 0); Sim(1 / 60f); Send(Bridge.Ev.Resume, 0, 0); Sim(1 / 60f); Tick(); Sim(1 / 60f); while (song + .08f < notes[i].t) Sim(1 / 60f); int h0 = hits; Tick(); for (int m = 0; m < 40; m++) Sim(1 / 60f); if (notes[i].played && hits == h0) ok++; } log($"TAPS 80 ms early for the first note after a pause: counted in {ok} of 20"); }
+            { float high = 0; from = 1; seedOverride = 95; Restart(false); while (!over) Sim(1 / 60f); fell = 40; Restart(false); while (!over) { if (Mathf.Repeat(T, .1f) < 1 / 60f) Tick(); Sim(1 / 60f); high = Mathf.Max(high, y); } log($"TAPS hammered in the run after: highest {high:0.0} (one jump is {TALL:0.0})"); }
+            from = 0; seedOverride = 0;
+        }
         /// <summary>`check=Track`: is every note's jump possible, and how early or late may it be; frame rates; the pause.</summary>
         public void Track(System.Action<string> log)
         {

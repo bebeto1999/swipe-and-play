@@ -12,7 +12,7 @@ namespace Sap
         static Color C(string h) => Gfx.Hex(h); static Color Lin2(Color a, Color b) => (a.linear * b.linear).gamma;
         Mesh sheet, prints, strips, words; Material paperMat, stripMat, wordMat; readonly List<Vector3> vv = new(); readonly List<Color> cc = new(); readonly List<Vector2> uu = new(); readonly List<int> tri = new();
         struct Bit { public Vector2 p, v; public float rot, spin, size, life; public int ink, shape; } readonly List<Bit> bits = new();
-        float tilt, slip, bump, flat, wordT, titleT, cubeKick; string word = ""; Vector2 anchor, reg; int step; Color inkA, inkB, paper, dark; float Beat => Mathf.Exp(-Mathf.Repeat(song / B, 1) * 5); float High => 10 * Hud.H / 412;
+        float tilt, rise, slip, bump, flat, wordT, titleT, cubeKick; string word = ""; Vector2 anchor, reg; int step; Color inkA, inkB, paper, dark; float Beat => Mathf.Exp(-Mathf.Repeat(song / B, 1) * 5); float High => 10 * Hud.H / 412;
 
         // ------------------------------------------------------------------ the band
         protected override void DefineSounds(Synth s)
@@ -47,13 +47,14 @@ namespace Sap
 
         // ------------------------------------------------------------------ what happens
         protected override void Build() { sheet = new Mesh { name = "paper" }; prints = new Mesh { name = "prints", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; prints.MarkDynamic(); sheet.MarkDynamic(); strips = new Mesh { name = "strips" }; words = new Mesh { name = "words" }; strips.MarkDynamic(); words.MarkDynamic(); int q0 = art.extra.renderQueue; Material Ink(int q, bool cover) { var m = new Material(art.extra) { renderQueue = q0 + q }; if (cover) { m.SetFloat("_Src", 1); m.SetFloat("_Dst", 0); } return m; } paperMat = Ink(-1, true); stripMat = Ink(1, true); wordMat = Ink(2, false); }
-        void LookBegin() { bits.Clear(); slip = bump = flat = wordT = cubeKick = 0; titleT = 1.6f; word = ""; tilt = PRINT[part].tilt; anchor = Place(); }
+        void LookBegin() { bits.Clear(); slip = bump = flat = wordT = cubeKick = 0; titleT = 1.6f; word = ""; tilt = PRINT[part].tilt; rise = Ground(At(part * BEATS), true); anchor = Place(); }
         void Lively(float dt)
         {
-            if (dt <= 0) return; wordT -= dt; titleT -= dt; slip = Mathf.Lerp(slip, 0, Ease.K(5, dt)); bump = Mathf.Lerp(bump, 0, Ease.K(9, dt)); flat = Mathf.Lerp(flat, 0, Ease.K(14, dt)); cubeKick = Mathf.Lerp(cubeKick, 0, Ease.K(8, dt)); turn = Mathf.MoveTowards(turn, turnTo, dt * 90 / (AIR * .85f)); tilt = Mathf.Lerp(tilt, PRINT[Mathf.Min(part, PARTS - 1)].tilt, Ease.K(7, dt)); anchor = Vector2.Lerp(anchor, Place(), Ease.K(7, dt));
+            if (dt <= 0) return; wordT -= dt; titleT -= dt; slip = Mathf.Lerp(slip, 0, Ease.K(5, dt)); bump = Mathf.Lerp(bump, 0, Ease.K(9, dt)); flat = Mathf.Lerp(flat, 0, Ease.K(14, dt)); cubeKick = Mathf.Lerp(cubeKick, 0, Ease.K(8, dt)); turn = Mathf.MoveTowards(turn, turnTo, dt * 90 / (AIR * .85f)); tilt = Mathf.Lerp(tilt, PRINT[Mathf.Min(part, PARTS - 1)].tilt, Ease.K(7, dt)); anchor = Vector2.Lerp(anchor, Place(), Ease.K(7, dt)); rise = Mathf.Lerp(rise, Ground(song, true), Ease.K(4.5f, dt));
             for (int i = bits.Count - 1; i >= 0; i--) { var b = bits[i]; b.life -= dt; b.p += b.v * dt; b.v.y -= 16 * dt; b.rot += b.spin * dt; bits[i] = b; if (b.life <= 0) bits.RemoveAt(i); }
         }
-        Vector2 Place() { bool down = PRINT[Mathf.Min(part, PARTS - 1)].tilt < 0; return new Vector2(down ? -2.5f : -2.4f, down ? High * .10f : -High * .17f); }
+        /// <summary>Where the ground under the cube is in the picture. The poster goes up and down with that ground (`rise`), so a jump from a high step stays in the picture like any other.</summary>
+        Vector2 Place() { float to = PRINT[Mathf.Min(part, PARTS - 1)].tilt; return new Vector2(to < 0 ? -2.5f : to > 50 ? -2.1f : -2.4f, to < 0 ? High * .05f : -High * .17f); }
         void Say(string s) { word = s; wordT = .55f; }
         void Scatter(int n, float speed, int ink = -1) { var at = P(0, y + .45f); for (int i = 0; i < n; i++) { var d = Random.insideUnitCircle; bits.Add(new Bit { p = at, v = d * speed + new Vector2(-1, speed * .45f), rot = Random.value * 6, spin = Random.Range(-14f, 14f), size = Random.Range(.10f, .26f), life = Random.Range(.5f, 1.1f), ink = ink < 0 ? Random.Range(0, 3) : ink, shape = Random.Range(0, 3) }); } }
         void Jumped(Note n, float t)
@@ -68,7 +69,7 @@ namespace Sap
         void Lost() { if (!all) Snd.Cut(); Snd.Play((int)(all ? Snds.Encore : Snds.Out), .9f); slip = all ? .3f : 1.6f; Scatter(all ? 90 : 40, all ? 16 : 11); }
 
         // ------------------------------------------------------------------ printing
-        Vector2 P(float s, float h) { float r = tilt * Mathf.Deg2Rad, c = Mathf.Cos(r), n = Mathf.Sin(r); return anchor + new Vector2(s * c - h * n, s * n + h * c); }
+        Vector2 P(float s, float h) { h -= rise; float r = tilt * Mathf.Deg2Rad, c = Mathf.Cos(r), n = Mathf.Sin(r); return anchor + new Vector2(s * c - h * n, s * n + h * c); }
         void Vert(Vector2 p, int ink, float full) { vv.Add(ink == 1 ? p + reg : p); cc.Add(ink == 0 ? inkA : inkB); uu.Add(new Vector2(full, ink == 0 ? .78f : .26f)); }
         /// <summary>ink 0 or 1, or 2 for both over each other.</summary>
         void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, int ink, float full = 1) { if (ink == 2) { Quad(a, b, c, d, 0, full); ink = 1; } int o = vv.Count; Vert(a, ink, full); Vert(b, ink, full); Vert(c, ink, full); Vert(d, ink, full); tri.Add(o); tri.Add(o + 1); tri.Add(o + 2); tri.Add(o); tri.Add(o + 2); tri.Add(o + 3); }
@@ -132,6 +133,9 @@ namespace Sap
         Vector2 Px(float x, float y) => new((x - 206) / 41.2f, (Hud.H / 2 - y) / 41.2f);
         void PrintWords()
         {
+#if UNITY_EDITOR
+            seen.Clear(); seen.AddRange(strip);
+#endif
             foreach (var (a, b, c) in strip) { Vector2 p = Px(a.x, a.y), q = Px(b.x, b.y); inkA = c; Quad(p, new(q.x, p.y), q, new(p.x, q.y), 0); } inkA = PRINT[Mathf.Min(part, PARTS - 1)].a; Fill(strips); Gfx.One(strips, Matrix4x4.identity, stripMat, false, false); strip.Clear(); var was = reg; reg *= .5f;
             foreach (var (s, x, y, size, ink) in texts) { float c = size * .2f / 41.2f, at = 0; var o = Px(x, y + size / 2); foreach (char ch in s) { if (ch != ' ') Glyph(ch, (u, v) => new Vector2(o.x + at + u, o.y + v), c * .92f, c, ink); at += ((ch == ' ' ? 1.6f : TYPE.TryGetValue(ch, out var g) ? g.Length / 5 : 1) + .45f) * c * .92f; } }
             foreach (var (a, b, ink, full) in boxes) { Vector2 p = Px(a.x, a.y), q = Px(b.x, b.y); Quad(p, new(q.x, p.y), q, new(p.x, q.y), ink, full); } boxes.Clear(); texts.Clear(); Fill(words); Gfx.One(words, Matrix4x4.identity, wordMat, false, false); reg = was;
@@ -146,9 +150,11 @@ namespace Sap
         }
         void Talk(float foot)
         {
-            float wy = Mathf.Max(Hud.H * .25f, foot + 50); if (over) { if (lone > .25f) { float k = Ease.Back(Mathf.Clamp01((lone - .25f) * 3)); Words(all ? "ENCORE!" : "TORN DOWN", 206, wy + 14, 62 * k, true); if (lone > .5f) Words("BEST ROW " + best + " SPOT ON " + spot, 206, wy + 76, 19, true); } return; }
-            if (streak > 2) Words("ROW " + streak, 206, foot + 17, 15, true); if (Bot) return;
-            if (part == 0 && song < At(6)) { bool near = false; foreach (var n in notes) if (!n.passed && n.t - song is < .22f and > -.12f) near = true; Words("TAP TO THE BEAT", 206, wy, 30, true); if (near) Words("TAP!", 206, wy + 58, 50, true); } else if (part == 1 && song < At(BEATS + 7)) { Words("STAY LOW", 206, wy, 34, true); Words("WHERE IT HANGS DOWN", 206, wy + 40, 18, true); } else if (part == 2 && titleT > .2f) Words("RUN ON THE WORDS", 206, wy, 28, true); else if (wordT > 0) Words(word, 206, wy, 30 * Ease.Back(Mathf.Clamp01((.55f - wordT) * 9)), true);
+            float wy = Mathf.Max(Hud.H * .25f, foot + 50), wx = 206, most = 372; bool down = tilt < 0, small = Hud.H < 640;
+            // where neither the cube nor the track ahead is: on the right when it runs down, on the left on a short screen
+            if (down) { wx = 292; most = 206; } else if (small) { wx = 103; most = 178; } if (over) { if (lone > .25f) { float k = Ease.Back(Mathf.Clamp01((lone - .25f) * 3)); Words(all ? "ENCORE!" : "TORN DOWN", 206, wy + 14, 62 * k, true); if (lone > .5f) Words("BEST ROW " + best + " SPOT ON " + spot, 206, wy + 76, 19, true); } return; }
+            if (streak > 2) Words("ROW " + streak, down ? 292 : 206, foot + 17, 15, true); if (Bot) return;
+            if (part == 0 && song < At(6)) { bool near = false; foreach (var n in notes) if (!n.passed && n.t - song is < .22f and > -.12f) near = true; Words("TAP TO THE BEAT", wx, wy, 30, true, .5f, 2, most); if (near) Words("TAP!", wx, wy + (small ? 40 : 58), small ? 34 : 50, true); } else if (part == 1 && song < At(BEATS + 7)) { Words("STAY LOW", wx, wy, 34, true, .5f, 2, most); Words("WHERE IT HANGS DOWN", wx, wy + 40, 18, true, .5f, 2, most); } else if (part == 2 && titleT > .2f) Words("RUN ON THE WORDS", wx, wy, 28, true, .5f, 2, most); else if (wordT > 0) Words(word, wx, wy, 30 * Ease.Back(Mathf.Clamp01((.55f - wordT) * 9)), true, .5f, 2, most);
         }
     }
 }
