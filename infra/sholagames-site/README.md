@@ -7,14 +7,14 @@ The pages are BUILT: `infra/sholagames-site-build/` holds their words and the sc
 | File | What it is | Built from |
 | --- | --- | --- |
 | `index.html`, `about.html`, `contact.html`, `privacy.html`, `terms.html` | The homepage, the studio, the contact address (sholagames@gmail.com), the privacy policy and the terms of use, both for this site and for Swipe And Play. | `pages/*.html` |
-| `games/index.html`, `games/<id>.html` | The list of game guides, and one guide a game (37): rules, scoring, tips and a Play button to `https://play.sholagames.com/?g=<id>`. | `games.txt` |
+| `games/index.html`, `games/<id>.html` | The list of game guides, and one guide a game (39): rules, scoring, tips and a Play button to `https://play.sholagames.com/?g=<id>`. | `games.txt` |
 | `sitemap.xml`, `robots.txt` | For search engines. Cloudflare adds its own lines above `robots.txt`. | `build.ps1` |
 | `site.css` | The shared style: the app's colours, fonts and radii (`design.md`, "Tokens"). | by hand |
 | `img/<id>.webp` | Each guide's picture, a copy of `apps/web/public/catalog/assets/<id>/preview.webp`. | copied |
 | `fonts/`, `icon.svg`, `icon-192.png`, `favicon.ico` | The app's two fonts and its icon. | copied |
 | `ads.txt` | Google AdSense's line for publisher `pub-5658004124209467`. | by hand |
 
-**A guide describes the game as it plays INSIDE the feed**, which is often shorter than the full game or has other controls. Its numbers were read from the game's source on 2026-12-21, and on 2026-12-26 for the fourteen Unity games (`unity-games/Assets/Games/`). A remake in Unity needs its guide and picture made anew when it goes live, and a game that leaves the app loses its page. When one of these games changes, check its block in `games.txt`. To add a guide: add a block, copy the picture, build.
+**A guide describes the game as it plays INSIDE the feed**, which is often shorter than the full game or has other controls. Its numbers were read from the game's source on 2026-12-21, and on 2026-12-26 for the Unity games (`unity-games/Assets/Games/`). A remake in Unity needs its guide and picture made anew when it goes live, and a game that leaves the app loses its page. When one of these games changes, check its block in `games.txt`. To add a guide: add a block, copy the picture, build.
 ## Where they live
 
 On the owner's server (`ssh sholagames-server`), `~/sites/hello/html/`: the `hello-web-1` container (nginx, `127.0.0.1:8080`, the folder mounted read-only) serves it behind the Cloudflare Tunnel. A changed file is served at once; no restart. This is not Swipe And Play's own server (`docs/server.md`, port 8081).

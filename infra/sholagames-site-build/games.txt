@@ -477,7 +477,7 @@ The show opens with Ode to Joy by Beethoven. Then come Swan Lake by Tchaikovsky,
 === bopalong | reflex | Bopalong
 short: Steer a bouncing ball from drum to drum, in time with famous old tunes.
 desc: How to play Bopalong: steer a hopping ball along drums in the sky, in time with old tunes. Landings, forks in the road, stars, clouds and tips.
-alt: Bopalong: a striped ball on a drum high above the clouds, with a road of drums ahead and the words The Entertainer, Joplin
+alt: Bopalong: an orange and white ball on a purple drum high above the clouds, with drums, stars and a pink xylophone ahead
 lead: A striped ball hops along a road of drums in the sky, in time with an old tune. It jumps by itself, and you make sure there is a drum under it.
 fact: Controls | Slide left and right to steer
 fact: A run ends | When you miss a drum with no cloud to save you
