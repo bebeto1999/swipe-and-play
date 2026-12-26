@@ -17,6 +17,7 @@ letters, sounds, music, scenes and settings are all made by code.
 | `tools/mix.ts` | Mixes the sounds a recorded take triggered into one WAV, as the page would play them |
 | `tools/clip.ts` | Turns the frames and that WAV into the catalog's preview clip |
 | `tools/touch.ts` | Touches a finished build in Edge at places seen in a screenshot, and checks that the right thing happens |
+| `tools/loops.ts` | Listens in Edge whether motor, wind and crowd are heard in every run, also after the card went back to its preview |
 
 **Never put Unity's `Library` folder in this repository.** Copy this folder somewhere outside it and open the copy.
 

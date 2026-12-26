@@ -908,29 +908,29 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/hillclimber/preview.mp4",
-          "bytes": 595680,
-          "sha256": "84e606d9c7de6f99cf5a57931ce4fb70585776c6f46f4ef3826a5fcf034883af"
+          "bytes": 594157,
+          "sha256": "94e5923fb2f4ccdbbdd8db89e726a50eb1fefef4151cf9946f4bc703dd979815"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/hillclimber/preview.webm",
-          "bytes": 607065,
-          "sha256": "9db8c57fcc97dd87a1883e30edb8c17215824fea183c68a3560474be120cd4c5"
+          "bytes": 610931,
+          "sha256": "1bd0fc1d2e4ed7deac5cafd855ef5a039e35a1cbfe10f9aeeb15ee4f850da0ec"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/hillclimber/preview.webp",
-        "bytes": 25474,
-        "sha256": "539b66e97f496dd1f2e3c4e58507c7f5c29bfcbb81ebc3b3477967bfa6cf5d12"
+        "bytes": 26044,
+        "sha256": "7d2af237eed817cbab05e34d9089e26581ce2c0d954ee474ad8ec318a9b26f3e"
       },
       "seconds": 7,
       "window": {
         "from": 9.68,
         "to": 16.68
       },
-      "liveliness": 0.986,
-      "recordedAt": "2026-12-26T11:28:14.205Z",
+      "liveliness": 0.979,
+      "recordedAt": "2026-12-26T13:47:12.568Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,

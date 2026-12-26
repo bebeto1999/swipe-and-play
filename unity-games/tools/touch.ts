@@ -112,6 +112,16 @@ const checks: Record<string, () => Promise<void>> = {
       say(first > 0 && c > 4, `held ${name}: the jeep drives (score ${first}, ${c.toFixed(1)} % of the ground changes)`);
       let still = 100; for (let i = 0; i < 6 && still >= 1; i++) { await wait(400); still = await change(); } say(still < 1, `let go: the jeep comes to a stop (${still.toFixed(1)} %)`);
     }
+    // Let go until it stands, then hold again, wherever that is, also halfway up a hill: it must always get on (each new metre pays).
+    const best = async (s: number) => (await messages()).slice(s).reduce((m, q) => (q.type === 'sap:score' ? Math.max(m, q.score ?? 0) : m), 0); let places = 0, slowest = 0, stuck = 0;
+    for (let go = 0; go < 2; go++) {
+      from = await run(); await wait(900);
+      for (let k = 0; k < 12; k++) {
+        const before = await best(from), t0 = Date.now(); await down(w / 2, h * 0.7); let ms = 0; while (!ms && Date.now() - t0 < 6000 && !(await isOver(from))) { await wait(40); if ((await best(from)) > before + 5) ms = Date.now() - t0; }
+        if (await isOver(from)) { await up(); break; } if (!ms) { stuck++; await picture(`stuck-${stuck}`); } places++; slowest = Math.max(slowest, ms); await wait(350 + ((k * 7 + go * 5) % 9) * 110); await up(); await wait(900);
+      }
+    }
+    say(places > 11 && !stuck, `let go until it stands and held again at ${places} places: stuck at ${stuck}, the slowest start took ${(slowest / 1000).toFixed(1)} s`);
   },
   async driveover() {
     // The strip and the two lamps before the next contraption say it all: green, go; red, wait. The car is blue.

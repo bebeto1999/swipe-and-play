@@ -13,7 +13,7 @@ namespace Sap
         struct Knot { public float x, y; public int ease; } // how the ground comes here from the knot before: 0 soft, 1 straight, 2 steeper and steeper
         sealed class Thing { public bool star; public Vector2 p; public bool got; public float t; }
 
-        const float H = 1 / 240f, R = .42f, AXLE = .98f, LOW = -.34f, K = 95, DAMP = 9, TOP = 10.5f, PULL = 8.6f, BRAKE = 11, FLIP = 7.6f, CAN = .34f, FLAG = .45f, CRASH = .36f, SPIN = 15; const int LANDS = 5;
+        const float H = 1 / 240f, R = .42f, AXLE = .98f, LOW = -.34f, K = 95, DAMP = 9, TOP = 10.5f, PULL = 8.6f, BRAKE = 11, FLIP = 7.6f, CAN = .34f, FLAG = .45f, CRASH = .36f, SPIN = 15, LOWGEAR = .5f; const int LANDS = 5;
         static readonly float[] Weight = { 15, 15, 15, 15, 7.5f }, Grip = { 1.35f, 1.35f, .72f, 1.05f, 1.2f };
 
         readonly List<Knot> knots = new(); readonly List<Thing> things = new(); readonly List<float> flags = new(); Phase phase; float phaseT, acc, fuel, best, idleT, dryT, airT, turned, paid, flagT, roll; Vector2 p, v; float a, w; int level, flips, softs, crashes, at_; bool on1, on2, on, begun; float parkT; readonly float[] press = new float[2]; readonly bool[] down = new bool[2];
@@ -64,17 +64,18 @@ namespace Sap
         // ------------------------------------------------------------------ the jeep: a body on two springy wheels, always stepped in the same small steps
         static Vector2 Turn(Vector2 q, float a) { float c = Mathf.Cos(a), s = Mathf.Sin(a); return new Vector2(q.x * c - q.y * s, q.x * s + q.y * c); }
         static float Wrap(float r) => Mathf.Repeat(r + Mathf.PI, 2 * Mathf.PI) - Mathf.PI;
+        /// <summary>One small step. At walking pace the jeep has a low gear and bites: from rest it climbs the steepest slope there is, so nobody stays stuck on a hill.</summary>
         void Small()
         {
             float g = Weight[Here], mu = Grip[Here]; var f = new Vector2(0, -g); float tq = 0; bool dry = fuel <= 0, gas = on && !dry; int feet = 0; if (gas || dry) parkT = 0; else if (parkT > .25f) { v = Vector2.zero; w = 0; return; }
             for (int i = 0; i < 2; i++)
             {
                 var r = Turn(new Vector2(i == 0 ? -AXLE : AXLE, LOW), a); var c = p + r; float s = Slope(c.x), q = 1 / Mathf.Sqrt(1 + s * s); var n = new Vector2(-s * q, q); var t = new Vector2(q, s * q); float d = R - (c.y - Ground(c.x)) * q; down[i] = d > 0; press[i] = Mathf.Max(0, d); if (d <= 0) continue; feet++;
-                var vc = v + w * new Vector2(-r.y, r.x); float vn = Vector2.Dot(vc, n), vt = Vector2.Dot(vc, t), N = Mathf.Max(0, K * d + (d > .22f ? 420 * (d - .22f) : 0) - DAMP * vn), F = gas ? PULL * .5f * Mathf.Clamp(1.25f - vt / TOP, -.2f, 1) * (g / 15 * .5f + .5f) : dry ? -vt * .12f : Mathf.Clamp(-vt * 60, -BRAKE * .5f, BRAKE * .5f);
-                F = Mathf.Clamp(F, -mu * N, mu * N); f += n * N + t * F; tq += (r.x * n.y - r.y * n.x) * N + (r.x * t.y - r.y * t.x) * F * .55f;
+                var vc = v + w * new Vector2(-r.y, r.x); float vn = Vector2.Dot(vc, n), vt = Vector2.Dot(vc, t), N = Mathf.Max(0, K * d + (d > .22f ? 420 * (d - .22f) : 0) - DAMP * vn), slow = Mathf.Clamp01(1 - vt / 3.5f), F = gas ? PULL * .5f * (Mathf.Clamp(1.25f - vt / TOP, -.2f, 1) + LOWGEAR * slow) * (g / 15 * .5f + .5f) : dry ? -vt * .12f : Mathf.Clamp(-vt * 60, -BRAKE * .5f, BRAKE * .5f);
+                float hold = gas ? Mathf.Lerp(mu, Mathf.Max(mu, 1.5f), slow) : mu; F = Mathf.Clamp(F, -hold * N, hold * N); f += n * N + t * F; tq += (r.x * n.y - r.y * n.x) * N + (r.x * t.y - r.y * t.x) * F * .55f;
             }
-            // bumper and belly only scrape
-            for (int i = 0; i < 3; i++) { var r = Turn(new Vector2(i == 0 ? -1.35f : i == 1 ? 1.4f : 0, i == 2 ? -.38f : -.05f), a); var c = p + r; float s = Slope(c.x), q = 1 / Mathf.Sqrt(1 + s * s), d = (Ground(c.x) - c.y) * q; if (d <= 0) continue; var n = new Vector2(-s * q, q); var vc = v + w * new Vector2(-r.y, r.x); float N = Mathf.Max(0, 300 * d - 10 * Vector2.Dot(vc, n)); f += n * N; tq += (r.x * n.y - r.y * n.x) * N; }
+            // bumper and belly only scrape; hung up on a sharp lip the belly carries straight up and the gas drags the jeep off it
+            for (int i = 0; i < 3; i++) { var r = Turn(new Vector2(i == 0 ? -1.35f : i == 1 ? 1.4f : 0, i == 2 ? -.38f : -.05f), a); var c = p + r; float s = Slope(c.x), q = 1 / Mathf.Sqrt(1 + s * s), d = (Ground(c.x) - c.y) * q; if (d <= 0) continue; bool hung = i == 2 && gas && feet < 2 && v.x < 2; var n = hung ? Vector2.up : new Vector2(-s * q, q); if (hung) f.x += 7; var vc = v + w * new Vector2(-r.y, r.x); float N = Mathf.Max(0, 300 * d - 10 * Vector2.Dot(vc, n)); f += n * N; tq += (r.x * n.y - r.y * n.x) * N; }
             if (feet > 0) { if (airT > .06f) Landed(); airT = 0; turned = 0; w += tq * 1.35f * H; w *= 1 - 1.6f * H; }
             else
             {
