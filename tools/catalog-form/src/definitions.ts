@@ -532,6 +532,24 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'stuntbike',
+    source: 'submitted',
+    title: 'Stunt Bike',
+    description: 'Hold for speed, hit the green, then slide to flip. A hen, a motorbike and thirty wild jumps.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'physics',
+    tags: ['silly', 'aim'],
+    length: 'medium',
+    build: '/builds/stuntbike/',
+    palette: { bg: '#3b2a78', bg2: '#ff9a7a', primary: '#ff7a2e', secondary: '#4fdc7c', accent: '#ffd23c', ink: '#ffffff' },
+    preview: CLIP_PREVIEW,
+    handleMode: true,
+    added: '2026-12-26',
+    clipSound: true,
+  },
 ];
 
 /**

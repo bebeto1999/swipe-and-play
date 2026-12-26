@@ -111,6 +111,26 @@ const checks: Record<string, () => Promise<void>> = {
       let still = 100; for (let i = 0; i < 6 && still >= 1; i++) { await wait(400); still = await change(); } say(still < 1, `let go: the jeep comes to a stop (${still.toFixed(1)} %)`);
     }
   },
+  async stuntbike() {
+    // The bar on the screen says how fast the bike is: hold while the needle is left of the green band's middle. In the air the bar is gone.
+    const green: Colour = (r, g, b) => g > 170 && g - r > 35 && g - b > 20, needle: Colour = (r, g, b) => (r > 225 && g > 170 && b < 110) || (r > 235 && g > 235 && b > 235);
+    const best = async (from: number) => (await messages()).slice(from).reduce((m, q) => (q.type === 'sap:score' ? Math.max(m, q.score ?? 0) : m), 0);
+    let from = await run(); await wait(6000); say((await best(from)) === 0, 'without a touch the bike does not reach the other side');
+    from = await run(); let held = false; const slides = [[0, 'thumb kept still', 0], [-75, 'thumb to the left and back', 150], [75, 'thumb to the right and back', 150]] as const;
+    for (const [dx, name, more] of slides) {
+      const before = await best(from); let got = 0, tries = 0;
+      while (!got && !(await isOver(from))) {
+      tries++; let gone = 0, seen = false;
+      for (const t0 = Date.now(); Date.now() - t0 < 14000 && gone < 2; ) {
+        const png = await page.screenshot({ clip: { x: 0, y: 0, width: w, height: Math.round(200 * u) } }), band = patches(png, green, [6, 150], [10, 24]).at(0); if (!band) { gone += seen ? 1 : 0; continue; } seen = true; gone = 0;
+        const at = patches(png, needle, [5, 14], [24, 40]).find((q) => Math.abs(q.y - band.y) < 8 * u); const more_ = !at || at.x < band.x; if (more_ !== held) { if (more_) await down(w / 2, h * 0.8); else await up(); held = more_; }
+      }
+      if (!held) await down(w / 2, h * 0.8); held = true; if (dx) { await drag(w / 2, h * 0.8, dx * u, 0); await wait(420); await picture(dx < 0 ? 'left' : 'right'); await drag(w / 2 + dx * u, h * 0.8, -dx * u, 0); }
+      for (const t0 = Date.now(); Date.now() - t0 < 2600 && !got; await wait(60)) got = (await best(from)) - before; await up(); held = false; if (!got) await picture(`crash-${name.split(' ')[3] ?? 'still'}-${tries}`);
+      }
+      say(got >= 50 + more, `speed read from the bar, ${name}: ${got ? `landed for ${got} points at try ${tries}` : `crashed ${tries} times`}`); if (!got) break;
+    }
+  },
   async sneakylevel() {
     const white: Colour = (r, g, b) => r > 236 && g > 236 && b > 236; let circle: Spot | undefined;
     await run(); await wait(900); for (let i = 0; i < 5 && !circle; i++) circle = patches(await picture('circle'), white, [22, 46], [22, 46]).find((q) => Math.abs(q.w - q.h) < 5 && q.y > h * 0.7);

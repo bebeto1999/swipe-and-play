@@ -1,0 +1,16 @@
+{
+  "background": "#3b2a78",
+  "volume": 0.6,
+  "accent": "#ff7a2e",
+  "manifest": {
+    "id": "stuntbike",
+    "title": "Stunt Bike",
+    "length": "medium",
+    "moods": ["silly", "aim"],
+    "category": "physics",
+    "palette": ["#3b2a78", "#ff8f6b", "#ff4d5e", "#ffd23c", "#5fe08a", "#fff3dc"],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

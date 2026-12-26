@@ -939,6 +939,42 @@
       }
     },
     {
+      "id": "stuntbike",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/stuntbike/preview.mp4",
+          "bytes": 599108,
+          "sha256": "bab78dcc17bc03128c1efd16d80c6c53355d1062347bea425fc066bc4ee8aafc"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/stuntbike/preview.webm",
+          "bytes": 581628,
+          "sha256": "11d5107d667c129b902c90822a21fdfcd0fe62bc7307680695510fc8396346bc"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/stuntbike/preview.webp",
+        "bytes": 54030,
+        "sha256": "d96842cfe105e0cfcb13ca632abcce5c084538eb7f3bb1351bdf2f1076bf9812"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 8.6,
+        "to": 15.6
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-26T12:02:45.348Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -2875,42 +2911,6 @@
       },
       "liveliness": 0.176,
       "recordedAt": "2026-12-08T06:15:59.847Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "stuntbike",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/stuntbike/preview.mp4",
-          "bytes": 416809,
-          "sha256": "e9ee83d2e171191eac47bff1077947fddd9d63c8371ac8ff095fae741a70c486"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/stuntbike/preview.webm",
-          "bytes": 407414,
-          "sha256": "86d77bb23638cc9dc06a648470996dc4480f7ba357a27cb86a9ada85058aedb8"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/stuntbike/preview.webp",
-        "bytes": 15902,
-        "sha256": "1db4340e1d3e1102bdf9f626d746e5ee795c3127bd1d51216d3aa76814d29fb9"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 3.32,
-        "to": 10.32
-      },
-      "liveliness": 0.929,
-      "recordedAt": "2026-12-08T06:15:37.455Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

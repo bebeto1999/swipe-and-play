@@ -770,6 +770,36 @@
       "clipSound": true
     },
     {
+      "id": "stuntbike",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Stunt Bike",
+      "description": "Hold for speed, hit the green, then slide to flip. A hen, a motorbike and thirty wild jumps.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "aim"
+      ],
+      "length": "medium",
+      "url": "/catalog/stuntbike.json",
+      "build": "/builds/stuntbike/",
+      "preview": {
+        "poster": "/catalog/assets/stuntbike/poster.svg",
+        "clip": "/catalog/assets/stuntbike/preview.webm",
+        "clips": [
+          "/catalog/assets/stuntbike/preview.mp4",
+          "/catalog/assets/stuntbike/preview.webm"
+        ],
+        "still": "/catalog/assets/stuntbike/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -2249,33 +2279,6 @@
           "/catalog/assets/snowoutpost/preview.webm"
         ],
         "still": "/catalog/assets/snowoutpost/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "stuntbike",
-      "source": "submitted",
-      "template": "html5",
-      "category": "physics",
-      "title": "Stunt Bike",
-      "description": "Lean, gas and brake over ramps and loops: every landed flip saves you time.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "silly"
-      ],
-      "length": "medium",
-      "url": "/catalog/stuntbike.json",
-      "build": "/builds/stuntbike/",
-      "preview": {
-        "poster": "/catalog/assets/stuntbike/poster.svg",
-        "clip": "/catalog/assets/stuntbike/preview.webm",
-        "clips": [
-          "/catalog/assets/stuntbike/preview.mp4",
-          "/catalog/assets/stuntbike/preview.webm"
-        ],
-        "still": "/catalog/assets/stuntbike/preview.webp",
         "seconds": 7
       }
     },

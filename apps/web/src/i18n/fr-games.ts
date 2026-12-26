@@ -68,7 +68,7 @@ export const FR_GAMES: Words = {
   'Eat glowing orbs to grow, boost past rivals and cut them off.': 'Mange les orbes lumineux pour grandir, accélère et coupe la route à tes rivaux.',
   'A toy theatre full of tricks. The puppet runs by itself: tap to jump, and do not be fooled.': 'Un petit théâtre plein de pièges. La marionnette court seule : touche pour sauter !',
   'Keep the furnace burning, gather wood and coal, and stay warm through the cold.': 'Garde le fourneau allumé, ramasse bois et charbon, et reste au chaud malgré le froid.',
-  'Lean, gas and brake over ramps and loops: every landed flip saves you time.': 'Penche-toi, accélère et freine sur rampes et loopings : chaque salto réussi te fait gagner du temps.',
+  'Hold for speed, hit the green, then slide to flip. A hen, a motorbike and thirty wild jumps.': 'Appuie pour accélérer, vise le vert, puis glisse pour le salto. Une poule, une moto, trente sauts fous.',
   'Sow, grow and harvest, feed your animals and fill the orders on the board.': 'Sème, cultive et récolte, nourris tes animaux et remplis les commandes du tableau.',
   'Hold to swing from the hooks, let go to fly, and stay clear of the goo.': 'Maintiens pour te balancer aux crochets, relâche pour voler, et évite la gelée.',
   'Drag to drive your toy tank, let go to fire. Shells that bounce first pay double or triple.': 'Glisse pour conduire ton char, lâche pour tirer. Un obus qui rebondit rapporte double ou triple.',
