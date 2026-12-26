@@ -7,8 +7,8 @@ sap:check 1.0.0: C:\Dev\SwipeAndPlay-unity\Out\stage\apps\games\public\builds\sn
                         - console: Failed to load resource: the server responded with a status of 404 (Not Found)
   PASS  Portrait        fits 412×915 with no sideways scroll; its canvas is 412×915
   PASS  Touch           a tap in play mode reached the game's own listeners (4 calls)
-  PASS  Load time       1324 ms to the preview’s first frame (budget 3000 ms on this machine)
-                        - sap:ready after 1225 ms, first frame after 1324 ms
+  PASS  Load time       1300 ms to the preview’s first frame (budget 3000 ms on this machine)
+                        - sap:ready after 1211 ms, first frame after 1300 ms
   PASS  Size            5.8 MB in 8 files downloaded in the first run (budget 15 MB)
   PASS  Network         no request left the game origin (8 requests, all the build's own files)
   PASS  Audio           silent through loading and the preview
@@ -16,11 +16,11 @@ sap:check 1.0.0: C:\Dev\SwipeAndPlay-unity\Out\stage\apps\games\public\builds\sn
                         - while it plays the feed holds still and every touch is the game’s; the player moves on with the feed’s Skip tab, on the right edge a little below the middle (keep the top 64 px free of buttons: SAP.safeArea(); keep small buttons away from the tab, 52 by 60 px centred at 62% of the height)
                         - the state comparison was not possible: two identical runs ended on different pictures (time or randomness outside the fixed clock and seed)
   PASS  Preview         plays itself in preview mode, never scoring or ending
-  WARN  Messages        1 score message well formed; no game over in 12 s without input, so sap:over was not checked
+  WARN  Messages        2 score messages well formed; no game over in 12 s without input, so sap:over was not checked
   PASS  Pause           held still on sap:pause and went on at sap:resume
 
 Verdict: WARN (1 warning)
-Measured: ready 1225 ms, first frame 1324 ms, 5.8 MB transferred, a run without input did not end in 12 s
+Measured: ready 1211 ms, first frame 1300 ms, 5.8 MB transferred, a run without input did not end in 12 s
 Drag mode: the game uses up and down drags; its catalog entry gets handleMode: true.
 Suggested catalog entry fields: {"id":"snowplop","source":"submitted","build":"/builds/snowplop/","handleMode":true} (title, creator, moods, category and length are yours: npm run sap:package)
 Wrapping: No source: nothing is injected into the build. Wrapping is the checker plus drag-mode tagging; the SDK is added by the developer by hand (the guide: https://play.sholagames.com/sdk/guide.html). The AI integration agent for games with source is a later build.

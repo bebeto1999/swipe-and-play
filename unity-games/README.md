@@ -55,9 +55,10 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=Clatterline fresh=11 fps=30 w=240 h=520"             # Fresh.cs: is a run after the preview, or after another run, the same as after loading?
 ./go.sh "shot game=Clatterline check=back" "shot game=ToppleTrain check=Tipping"   # the moment after Resume, and do the sound loops fall silent?; is the tower saved by letting go?
 ./go.sh "shot game=RopeTroop check=touch"             # is the touch that TOUCH TO GO ON asks for played as a move? a tap, a finger that stays, a lift after .8 s
+./go.sh "shot game=SnugPot sim=300 who=sway"          # any blind cycle of pulling up and swaying; "set.react=.2" gives the demo player a reaction time
 ./go.sh "shot game=ToppleTrain sim=200 who=reacts"    # a player who never looks at the rail and only brakes once the tower tips
 ./go.sh "shot game=SnugPot check=AsDrawn" "shot game=SnugPot check=OnlyOut" "shot game=Whooshfish check=Press" "shot game=Whooshfish check=Boings"
-./go.sh "shot game=ZestyLoop check=Pausing" "shot game=ZestyLoop check=Late" "shot game=TickTrot check=Circle" "shot game=TickTrot check=Jumps"   # in <Game>.Test.cs
+./go.sh "shot game=ZestyLoop check=Pausing" "shot game=ZestyLoop check=Late" "shot game=TickTrot check=Circle" "shot game=TickTrot check=Jumps" "shot game=TickTrot check=After"   # in <Game>.Test.cs
 # "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.
 # A game plays these itself: `Game.Plays`. "set.from=94" starts Clatterline 94 s into a run, to look at the finale.
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
@@ -131,7 +132,9 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
   seven seconds for the first touch.
 - **Snug Pot.** The clay gives way at a limited speed, so a pot is shaped and not swiped. A finished part turns green and stays. The lines
   beside the clay are as high as the clay and grow with it up to the wanted rim, so the line next to the finger is the one that counts. The clay
-  follows the finger equally in both directions: when it went more gladly the right way, shaking without looking finished every pot. The candle also burns
+  follows the finger equally in both directions: when it went more gladly the right way, shaking without looking finished every pot. After three wide
+  turns to and fro within 4 s a part is only done once the finger rests on it for .5 s or is lifted; a rest for everybody would cost people with a
+  normal reaction time an eighth to a quarter of their score. The candle also burns
   while an animal moves in, and faster when nobody touches the clay.
 - **Whooshfish.** The foam rises more slowly than designed and speeds up evenly, a sting costs half a second (a press during it counts when it is over), and every biscuit lid has a small hole
   beside it for those who cannot break it.

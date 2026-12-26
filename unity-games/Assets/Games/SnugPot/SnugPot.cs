@@ -14,7 +14,7 @@ namespace Sap
         const int N = 41; const float CANDLE = 35, MOST = 12, TOL = .07f, NEAR = .16f, PULL = 2.1f, LIFT = 2.4f, SHOW = 1.15f, H0 = 1.45f;
 
         // the clay, the shape it should get, and which parts already fit
-        readonly float[] r = new float[N], want = new float[N], first = new float[N], bulge = new float[N]; readonly bool[] fits = new bool[N];
+        readonly float[] r = new float[N], want = new float[N], first = new float[N], bulge = new float[N]; readonly bool[] fits = new bool[N]; readonly float[] onLine = new float[N];
         float h, wantH, firstH; bool tall; float fit, shown;
         int level, kind, streak, made, snug; float time, potT, still, showT, wobble; bool ended, good, half; string why = ""; public string how => why;
         // the finger: where it touches the clay, and which way it is going
@@ -49,21 +49,32 @@ namespace Sap
             else if (level == 4) { kind = 3; f = FORMS[3]; }
             else { do kind = level < 9 ? rng.Pick(new[] { 1, 2, 3, 0 }) : rng.I(6); while (kind == was); f = FORMS[kind]; }
             float wide = level < 5 ? 1 : rng.R(.92f, 1.06f), high = level < 5 ? 1 : rng.R(.90f, 1.08f);
-            wantH = f.h * high; h = firstH = H0; tall = false; for (int i = 0; i < N; i++) { float u = i / (N - 1f); want[i] = Along(f.r, u) * wide; r[i] = first[i] = 1.10f - .10f * u * u + .04f * Mathf.Sin(u * 9 + level); fits[i] = false; bulge[i] = 0; }
-            worked = false; potT = still = showT = hintT = wobble = 0; good = half = false; Judge(0); shown = 0; matched = 0; Arrive();
+            wantH = f.h * high; h = firstH = H0; tall = false; for (int i = 0; i < N; i++) { float u = i / (N - 1f); want[i] = Along(f.r, u) * wide; r[i] = first[i] = 1.10f - .10f * u * u + .04f * Mathf.Sin(u * 9 + level); fits[i] = Mathf.Abs(r[i] - want[i]) < TOL; bulge[i] = onLine[i] = 0; }
+            worked = false; potT = still = showT = hintT = wobble = 0; good = half = false; Judge(0, true); shown = 0; matched = 0; Arrive();
         }
         int matched; bool worked;
 
         /// <summary>How much of the way from the lump to the outline is done; the lump itself is nothing.</summary>
-        void Judge(float dt)
+        /// <summary>
+        /// A part is done as soon as it is on the line. Only for a finger that sweeps widely to and fro without looking, three turns within WHILE seconds,
+        /// it must stay there for so long, or until the finger is lifted: otherwise every sweep finishes whatever it crosses.
+        /// </summary>
+        const float DWELL = .5f, WHILE = 4, SWEEP = 30; readonly Queue<float> turns = new(); float turnX, turnTo;
+        bool Sweeping { get { while (turns.Count > 0 && T - turns.Peek() > WHILE) turns.Dequeue(); return turns.Count >= 3; } }
+        void Sweeps(Finger f)
         {
-            float now = 0, all = 0; for (int i = 0; i < N; i++) { float e = Mathf.Abs(r[i] - want[i]); if (e < TOL) fits[i] = true; now += Mathf.Max(0, e - TOL * .4f); all += Mathf.Max(0, Mathf.Abs(first[i] - want[i]) - TOL * .4f); }
+            float x = f.pos.x; if (f.down || turnTo == 0) { if (f.down) { turnX = x; turnTo = 0; } if (Mathf.Abs(x - turnX) > SWEEP) { turnTo = Mathf.Sign(x - turnX); turnX = x; } return; }
+            if ((x - turnX) * turnTo > 0) turnX = x; else if ((turnX - x) * turnTo > SWEEP) { turnTo = -turnTo; turnX = x; turns.Enqueue(T); }
+        }
+        void Judge(float dt, bool held)
+        {
+            bool sweeping = Sweeping; float now = 0, all = 0; for (int i = 0; i < N; i++) { float e = Mathf.Abs(r[i] - want[i]); onLine[i] = e < TOL ? onLine[i] + dt : 0; if (e < TOL && (!held || !sweeping || onLine[i] >= DWELL)) fits[i] = true; now += Mathf.Max(0, e - TOL * .4f); all += Mathf.Max(0, Mathf.Abs(first[i] - want[i]) - TOL * .4f); }
             float eh = Mathf.Abs(h - wantH); if (eh < TOL) tall = true; now += Mathf.Max(0, eh - TOL * .4f) * N * .35f; all += Mathf.Max(0, Mathf.Abs(firstH - wantH) - TOL * .4f) * N * .35f; fit = Mathf.Clamp01(1 - now / Mathf.Max(.5f, all));
         }
 
         protected override void Begin()
         {
-            level = streak = made = snug = 0; time = CANDLE; ended = false; why = ""; words = "DRAG OUT TO WIDEN"; touching = false; kind = 0; botT = 0; bot = default; foreach (var d in shelf) spare.Push(d.m); shelf.Clear(); endT = 0; warned = 0; spin = touchU = side = wetness = botU = glad = 0; spinV = 1; inside = rung = botDown = false; going = botTo = botWas = default; botJob = 0; botSide = 1; if (preview) level = 1; NewPot(); SetCamera(1);
+            level = streak = made = snug = 0; time = CANDLE; ended = false; why = ""; words = "DRAG OUT TO WIDEN"; touching = false; kind = 0; turns.Clear(); turnTo = turnX = 0; botT = 0; bot = default; foreach (var d in shelf) spare.Push(d.m); shelf.Clear(); endT = 0; warned = 0; spin = touchU = side = wetness = botU = glad = 0; spinV = 1; inside = rung = botDown = false; going = botTo = botWas = default; botJob = 0; botSide = 1; if (preview) level = 1; NewPot(); SetCamera(1);
         }
 
         protected override void Step(float dt)
@@ -74,7 +85,7 @@ namespace Sap
             if (showT > 0) { showT += dt; if (showT > SHOW) { Store(); NewPot(); } }
             else
             {
-                potT += dt; Shape(f, dt); Judge(dt); int m = 0; foreach (var b in fits) if (b) m++; if (tall) m += 8; int st = m * 6 / (N + 8); if (st > matched) { matched = st; Snd.Play((int)Sfx.Match, .5f, Snd.Step5(st - 1)); }
+                potT += dt; Shape(f, dt); Judge(dt, f.held); int m = 0; foreach (var b in fits) if (b) m++; if (tall) m += 8; int st = m * 6 / (N + 8); if (st > matched) { matched = st; Snd.Play((int)Sfx.Match, .5f, Snd.Step5(st - 1)); }
                 if (fit >= .92f) Finish(); else if (potT > MOST) Finish();
             }
             shown = Mathf.Lerp(shown, fit, Ease.K(9, dt));
@@ -89,7 +100,7 @@ namespace Sap
         {
             wobble = Mathf.Max(0, wobble - dt); float moved = 0;
             if (!f.held) { touching = false; for (int i = 0; i < N; i++) bulge[i] *= Mathf.Exp(-9 * dt); wetness = Mathf.MoveTowards(wetness, 0, dt * 5); Settle(dt); return; }
-            var p = OnClay(f.pos); if (f.down || !touching) { touching = true; side = p.x >= 0 ? 1 : -1; going = Vector2.zero; Snd.Play((int)Sfx.Touch, .4f, rng.R(.9f, 1.1f)); }
+            Sweeps(f); var p = OnClay(f.pos); if (f.down || !touching) { touching = true; side = p.x >= 0 ? 1 : -1; going = Vector2.zero; Snd.Play((int)Sfx.Touch, .4f, rng.R(.9f, 1.1f)); }
             touchU = Mathf.Clamp01(p.y / Mathf.Max(.5f, h));
             var d = f.delta * PX; float pxs = f.delta.magnitude / Mathf.Max(dt, .004f); going = Vector2.Lerp(going, d, d.sqrMagnitude < 1e-8f ? 0 : .45f); float share = going.sqrMagnitude < 1e-10f ? 0 : Ease.S(Mathf.InverseLerp(.5f, .82f, Mathf.Abs(going.y) / going.magnitude));
             // soft clay from the sixth pot on: a very quick pull only makes it wobble
@@ -140,6 +151,8 @@ namespace Sap
         Vector2 bot, botTo, botWas; float botT, botU; bool botDown; int botJob; float botSide = 1;
         /// <summary>Set by the harness: how long this player goes on after it is right (above zero) or stops before (below).</summary>
         public static float late;
+        /// <summary>Set by the harness: this player sees the clay so many seconds late, as people do.</summary>
+        public static float react; readonly Queue<float> seen = new();
         Finger BotFinger(float dt)
         {
             Finger f = default; if (showT > 0) { botDown = false; botT = clumsy <= 0 ? .25f : .5f; bot = Vector2.Lerp(bot, new Vector2(330, Hud.H * .3f), Ease.K(3, dt)); return f; }
@@ -148,10 +161,10 @@ namespace Sap
             {
                 botT -= dt; if (botT > 0) return f; float worst = 0; int at = -1; for (int i = 1; i < N - 1; i++) { if (fits[i]) continue; float e = Mathf.Abs(r[i] - want[i]); if (e > worst) { worst = e; at = i; } } float eh = tall ? 0 : Mathf.Abs(h - wantH);
                 if (at < 0 && tall) return f; botJob = eh > worst * .8f ? 1 : 0; if (botJob == 0) { int a = at, b = at, s = (int)Mathf.Sign(want[at] - r[at]); while (a > 0 && !fits[a - 1] && (want[a - 1] - r[a - 1]) * s > worst * .5f) a--; while (b < N - 1 && !fits[b + 1] && (want[b + 1] - r[b + 1]) * s > worst * .5f) b++; botU = (a + b) * .5f / (N - 1); } else botU = .8f;
-                if (clumsy > 0) botU = Mathf.Clamp01(botU + rng.G() * .09f * clumsy); var c = ToGlass(new Vector2(botSide * (Along(r, botU) + .1f), botU * h)); if (botJob == 0 && Nearby(botU) > 0) c.x = Mathf.Max(212, Mathf.Min(c.x, 395 - Nearby(botU) / PX)); bot = c; botDown = true; f.down = true; botT = 0;
+                if (clumsy > 0) botU = Mathf.Clamp01(botU + rng.G() * .09f * clumsy); var c = ToGlass(new Vector2(botSide * (Along(r, botU) + .1f), botU * h)); if (botJob == 0 && Nearby(botU) > 0) c.x = Mathf.Max(212, Mathf.Min(c.x, 395 - Nearby(botU) / PX)); bot = c; botDown = true; f.down = true; botT = 0; seen.Clear();
             }
             // pull towards the line, slower when near it
-            botT += dt; float need = botJob == 1 ? wantH - h : Nearby(botU); Vector2 dir = botJob == 1 ? new Vector2(0, Mathf.Sign(need)) : new Vector2(botSide * Mathf.Sign(need), 0); float near = Mathf.Clamp(Mathf.Abs(need) / .5f, .35f, 1); bool right = botJob == 1 ? tall : fits[Mathf.Clamp(Mathf.RoundToInt(botU * (N - 1)), 0, N - 1)]; if (clumsy > 0) { dir = (dir + new Vector2(rng.G(), rng.G()) * .25f * clumsy).normalized; near = Mathf.Max(near, .6f); }
+            botT += dt; float need = botJob == 1 ? wantH - h : Nearby(botU); if (react > 0) { seen.Enqueue(need); while (seen.Count > react / dt + 1) seen.Dequeue(); need = botT < .03f ? need : seen.Peek(); } Vector2 dir = botJob == 1 ? new Vector2(0, Mathf.Sign(need)) : new Vector2(botSide * Mathf.Sign(need), 0); float near = Mathf.Clamp(Mathf.Abs(need) / .5f, .35f, 1); bool right = botJob == 1 ? tall : fits[Mathf.Clamp(Mathf.RoundToInt(botU * (N - 1)), 0, N - 1)]; if (clumsy > 0) { dir = (dir + new Vector2(rng.G(), rng.G()) * .25f * clumsy).normalized; near = Mathf.Max(near, .6f); }
             if (late < 0 && Mathf.Abs(need) < -late || right && botT > .1f + Mathf.Max(0, late) || botT > 1.6f || bot.x < 12 || bot.x > 400) { botDown = false; botT = clumsy <= 0 ? .22f : rng.R(.25f, .6f) * clumsy; return f; }
             if (Bot && slips > 0 && rng.Chance(slips * dt)) { botDown = false; botT = .4f; return f; }
             var d = dir * (speed * near * dt); bot += d; f.held = true; f.pos = bot; f.delta = d; f.heldTime = botT; return f;
@@ -160,13 +173,21 @@ namespace Sap
         Vector2 ToGlass(Vector2 p) { var v = cam.WorldToViewportPoint(new Vector3(p.x, p.y, 0)); return new Vector2(v.x * 412, v.y * Hud.H); }
 
 #if UNITY_EDITOR
-        Vector2 hp; bool hd; Rng hr;
+        Vector2 hp; bool hd; Rng hr; readonly float[] sw = new float[6];
         public override bool Plays(string who, int run, float t)
         {
-            late = who == "late" ? .35f : who == "early" ? -.22f : 0; if (who != "repeat" && who != "rest") return false;
+            late = who == "late" ? .35f : who == "early" ? -.22f : 0; if (who != "repeat" && who != "rest" && who != "sway") return false;
             if (t < 0) { hd = false; hr = new Rng(run + 5); return true; }
             if (who == "rest") { trying = "rests the finger"; if (t < 1 / 60f) Send(Bridge.Ev.Down, 300, 380); return true; }
-            string[] name = { "pulls up, then shakes while sliding down", "the same, shaking slower", "drags out in the middle for ever", "drags in at the top", "drags up", "scrubs in and out, middle", "strokes up along the wall going out", "strokes down going in", "zigzag slow", "out low, in high" }; int k = run % 10; trying = name[k]; if (k < 2) { float c = Mathf.Repeat(t, 3), hz = k == 0 ? 4 : 2.5f, wide = 30 + 6 * (run / 10 % 5), y0 = Hud.H * .36f; if (!hd) { hd = true; Send(Bridge.Ev.Down, 300, y0); } Send(Bridge.Ev.Move, 300 + (c < 1 ? 0 : wide * Mathf.Sin((c - 1) * hz * 6.2832f)), y0 + (c < 1 ? c * 200 : 200 - (c - 1) * 100)); return true; } k -= 2; float per = .5f + .1f * (run / 10 % 5), u = Mathf.Repeat(t, per) / per; int beat = (int)(t / per); bool down = u < .82f; float cy = Hud.H * .42f; Vector2 a, b;
+            if (who == "sway")
+            {
+                // any blind cycle of this kind: pulls up, then sways while sliding down
+                if (t < 1 / 60f) { sw[0] = hr.R(.5f, 1.3f); sw[1] = hr.R(2, 7); sw[2] = hr.R(.3f, 2.5f); sw[3] = hr.R(35, 105); sw[4] = Hud.H * hr.R(.24f, .38f); sw[5] = hr.R(160, 260); Send(Bridge.Ev.Down, 300, sw[4]); }
+                float q = Mathf.Repeat(t, sw[0] + sw[1]), n = q - sw[0]; trying = sw[2] < .6f ? "sways slower than .6 a second" : sw[2] < 1.2f ? "sways .6 to 1.2 a second" : "sways faster"; Send(Bridge.Ev.Move, 300 + (n < 0 ? 0 : sw[3] * Mathf.Sin(n * sw[2] * 6.2832f)), sw[4] + sw[5] * (n < 0 ? q / sw[0] : 1 - n / sw[1])); return true;
+            }
+            string[] name = { "pulls up, then sways wide and slow while sliding down", "the same, swaying a little faster", "pulls up, then shakes while sliding down", "the same, shaking slower", "drags out in the middle for ever", "drags in at the top", "drags up", "scrubs in and out, middle", "strokes up along the wall going out", "strokes down going in", "zigzag slow", "out low, in high" }; int k = run % 12; trying = name[k];
+            if (k < 2) { float c = Mathf.Repeat(t, 6), wide = 60 + 7.5f * (run / 12 % 5), y0 = Hud.H * .32f; if (!hd) { hd = true; Send(Bridge.Ev.Down, 300, y0); } Send(Bridge.Ev.Move, 300 + (c < 1 ? 0 : wide * Mathf.Sin((c - 1) * (k == 0 ? .8f : 1) * 6.2832f)), y0 + (c < 1 ? c * 220 : 220 - (c - 1) * 44)); return true; }
+            k -= 2; if (k < 2) { float c = Mathf.Repeat(t, 3), hz = k == 0 ? 4 : 2.5f, wide = 30 + 6 * (run / 10 % 5), y0 = Hud.H * .36f; if (!hd) { hd = true; Send(Bridge.Ev.Down, 300, y0); } Send(Bridge.Ev.Move, 300 + (c < 1 ? 0 : wide * Mathf.Sin((c - 1) * hz * 6.2832f)), y0 + (c < 1 ? c * 200 : 200 - (c - 1) * 100)); return true; } k -= 2; float per = .5f + .1f * (run / 10 % 5), u = Mathf.Repeat(t, per) / per; int beat = (int)(t / per); bool down = u < .82f; float cy = Hud.H * .42f; Vector2 a, b;
             switch (k) { case 0: a = new Vector2(270, cy); b = new Vector2(345, cy); break; case 1: a = new Vector2(330, cy + 80); b = new Vector2(250, cy + 80); break; case 2: a = new Vector2(300, cy); b = new Vector2(300, cy + 110); break; case 3: a = new Vector2(260, cy); b = new Vector2(beat % 2 == 0 ? 340 : 190, cy); break; case 4: a = new Vector2(270, cy - 90); b = new Vector2(330, cy + 100); break; case 5: a = new Vector2(330, cy + 100); b = new Vector2(270, cy - 90); break; case 6: a = new Vector2(260, cy - 90 + 45 * (beat % 5)); b = a + new Vector2(beat % 2 == 0 ? 70 : -60, 0); break; default: a = new Vector2(beat % 2 == 0 ? 270 : 330, cy + (beat % 2 == 0 ? -70 : 80)); b = a + new Vector2(beat % 2 == 0 ? 70 : -80, 0); break; }
             var p = Vector2.Lerp(a, b, Mathf.Clamp01(u / .8f)); if (down != hd) { hd = down; Send(down ? Bridge.Ev.Down : Bridge.Ev.Up, down ? a.x : hp.x, down ? a.y : hp.y); } if (down) Send(Bridge.Ev.Move, p.x, p.y); hp = p; return true;
         }

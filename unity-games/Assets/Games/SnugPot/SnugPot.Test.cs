@@ -8,7 +8,7 @@ namespace Sap
     /// <summary>Editor only: players who follow what they see or read. `shot game=SnugPot check=AsDrawn`, `check=OnlyOut`.</summary>
     public sealed partial class SnugPot
     {
-        void Force(int k, Form f) { NewPot(); level = 5; kind = k; wantH = f.h; h = firstH = H0; tall = false; for (int i = 0; i < N; i++) { float u = i / (N - 1f); want[i] = Along(f.r, u); r[i] = first[i] = 1.10f - .10f * u * u; fits[i] = false; bulge[i] = 0; } worked = false; potT = 0; showT = 0; Judge(0); }
+        void Force(int k, Form f) { NewPot(); level = 5; kind = k; wantH = f.h; h = firstH = H0; tall = false; for (int i = 0; i < N; i++) { float u = i / (N - 1f); want[i] = Along(f.r, u); r[i] = first[i] = 1.10f - .10f * u * u; fits[i] = Mathf.Abs(r[i] - want[i]) < TOL; onLine[i] = 0; bulge[i] = 0; } worked = false; potT = 0; showT = 0; Judge(0, true); }
         /// <summary>The width of the line drawn at a height above the wheel.</summary>
         float LineAt(float y) => Along(want, Mathf.Clamp01(y / LineH));
         void Tick() => Sim(1 / 60f);

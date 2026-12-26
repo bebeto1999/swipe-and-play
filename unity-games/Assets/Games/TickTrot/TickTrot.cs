@@ -54,7 +54,7 @@ namespace Sap
             }
         }
         int Pick() { float f = rng.F(), few = Mathf.Lerp(.85f, .22f, Mathf.Clamp01(runT / 55)); if (runT < 6 && !preview) return f < .8f ? 0 : 1; return f < few ? 0 : f < few + (1 - few) * .55f ? 1 : 2; }
-        float X(Toy t, float ahead = 0) => t.kind == 1 && !t.ridden && !t.off ? t.x + Mathf.Sin((T + ahead) * 2.4f + t.phase) * .45f : t.x;
+        float X(Toy t, float ahead = 0) => t.kind == 1 && !t.ridden && !t.off ? t.x + Mathf.Sin((T + ahead) * 2.4f + t.phase) * .45f * Halt : t.x;
         static float Hop(Toy t, float time) => t.kind == 2 && !t.off ? .34f * Mathf.Abs(Mathf.Sin(time * 6.5f + t.phase)) * (t.ridden ? Mathf.Clamp01(t.wind * 4) : 1) : 0;
 
         // ------------------------------------------------------------------ one step

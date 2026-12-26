@@ -27,6 +27,12 @@ namespace Sap
             }
             log($"CIRCLE leaps that began with a back under the circle and fell: {string.Join(", ", n.Select((x, i) => $"leap {i + 1}: {fell[i]} of {x}"))}; gold circle on a duck without a key {dull} of {gold}");
         }
+        /// <summary>After the end, once the rug stands still: how far do the toys still slide sideways before the card comes?</summary>
+        public void After(Action<string> log)
+        {
+            float most = 0; int ducks = 0; autoplay = true; for (int run = 0; run < 40; run++) { clumsy = 2; seedOverride = 9 + run * 5; Restart(false); for (float t = 0; t < 200 && !(ended && endT > .72f); t += 1 / 60f) Sim(1 / 60f); if (!ended) continue; var was = toys.ToDictionary(o => o, o => X(o)); ducks += toys.Count(o => o.kind == 1 && !o.off); for (int i = 0; i < 50; i++) { Sim(1 / 60f); foreach (var o in toys) if (was.TryGetValue(o, out float x)) most = Mathf.Max(most, Mathf.Abs(X(o) - x)); } }
+            clumsy = 0; autoplay = false; log($"AFTER 40 ends with {ducks} ducks ahead: the furthest a toy still slides sideways {most:0.00} m");
+        }
         /// <summary>The demo player and a careless one: the biggest step in height of the mouse and the biggest sideways step of a toy between two frames.</summary>
         public void Jumps(Action<string> log)
         {
