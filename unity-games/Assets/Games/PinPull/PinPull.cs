@@ -10,7 +10,7 @@ namespace Sap
     public sealed partial class PinPull : Game
     {
         const int GOLD = 0, LAVA = 1, WATER = 2, STONE = 3, PLATES = 12, MOST = 3; const float R = .15f, WALL = .17f, BOLT = .15f, STEP = 1 / 120f, TALL = 9.6f, G = 24;
-        struct Drop { public Vector2 p, was; public int kind; public bool gone; public float age; } struct Wall { public Vector2 a, b; } sealed class Bolt { public Vector2 a, b; public char id; public bool drawn; public float open; }
+        struct Drop { public Vector2 p, was; public int kind; public bool gone; public float age; } struct Wall { public Vector2 a, b; } sealed class Bolt { public Vector2 a, b; public Vector2 end; public char id; public bool drawn; public float open; }
         /// <summary>A plate: what hangs in the left, middle and right column (upper, lower: g gold, l lava, w water), the ramps under the outer ones (w a wall, p a bolt, - none), whether a bolt slopes under the middle one, and one way to do it.</summary>
         readonly struct Plate { public readonly string l, c, r, sol; public readonly char rl, rr; public readonly bool lid; public Plate(string l, string c, string r, char rl, char rr, bool lid, string sol) { this.l = l; this.c = c; this.r = r; this.rl = rl; this.rr = rr; this.lid = lid; this.sol = sol; } }
         static readonly Plate[][] SHOP =
@@ -21,33 +21,37 @@ namespace Sap
             new[] { new Plate("lw", "gl", "", 'w', '-', false, "acd") }, new[] { new Plate("lg", "gl", "", 'w', '-', true, "aczd") }, new[] { new Plate("gl", "gw", "", 'w', '-', false, "cabd"), new Plate("gl", "gl", "w", 'w', 'w', false, "ecabd") },
         };
         readonly List<Drop> drops = new(); readonly List<Wall> walls = new(); readonly List<Bolt> bolts = new(); readonly List<Vector4> solid = new(); Plate now; int plate, level, spare, row, best, gold0, inPot, lavaPot, need, pick; bool mirror, over, all, begun; string how = ""; public static float from; public static int variant = -1;
-        float fuse, fuseAll, acc, entering, lone, wonT, lostT, held, hot, sy = 1, baseY, quiet; string why = "";
-        public override string Hand => "tap"; protected override float OverDelay => 1.9f; float High => 10 * Hud.H / 412;
+        float fuse, fuseAll, acc, entering, lone, wonT, lostT, held, hot, sy = 1, baseY, quiet; string why = ""; const float HEAD = .37f, NEAR = .85f;
+        public override string Hand => "tap"; protected override float OverDelay => 1.9f; float High => Hud.H / PerUnit;
 
         protected override void Begin() { plate = level = preview ? 5 : Mathf.Clamp((int)from - 1, 0, PLATES - 1); spare = MOST - 1; row = best = 0; over = all = begun = false; how = ""; acc = lone = 0; cooled = 0; Layout(); LookBegin(); New(); }
         /// <summary>The plate fills the height there is, up to half as tall again.</summary>
-        void Layout() { float top = High / 2 - (Hud.Top + 58) / 41.2f, low = -High / 2 + .35f, room = top - low; sy = Mathf.Clamp(room / (TALL + .3f), .9f, 1.35f); baseY = Mathf.Max(low, top - TALL * sy - 1.9f); if (top - TALL * sy < baseY) baseY = top - TALL * sy; }
+        void Layout() { float top = High / 2 - (Hud.Top + 58) / PerUnit, low = -High / 2 + .35f, room = top - low; sy = Mathf.Clamp(room / (TALL + .3f), .9f, 1.35f); baseY = Mathf.Max(low, top - TALL * sy - 1.9f); if (top - TALL * sy < baseY) baseY = top - TALL * sy; }
         Vector2 V(float x, float y) => new(mirror ? -x : x, baseY + y * sy);
         void New() { var set = SHOP[plate]; pick = variant >= 0 ? variant % set.Length : rng.I(set.Length); mirror = rng.F() < .5f; Open(); }
         void Open()
         {
-            now = SHOP[plate][pick]; drops.Clear(); walls.Clear(); bolts.Clear(); solid.Clear(); fuse = fuseAll = plate == 0 ? 14 : Mathf.Lerp(20, 13, plate / (PLATES - 1f)); entering = 1; wonT = lostT = held = hot = quiet = 0; why = ""; inPot = lavaPot = 0; int golds = 0; foreach (char k in now.l + now.c + now.r) if (k == 'g') golds++;
-            void W(float ax, float ay, float bx, float by) => walls.Add(new Wall { a = V(ax, ay), b = V(bx, by) }); void B(char id, float ax, float ay, float bx, float by) => bolts.Add(new Bolt { id = id, a = V(ax, ay), b = V(bx, by) });
+            now = SHOP[plate][pick]; drops.Clear(); walls.Clear(); bolts.Clear(); solid.Clear(); fuse = fuseAll = plate == 0 ? 14 : Mathf.Lerp(20, 13, plate / (PLATES - 1f)); entering = 1; wonT = lostT = held = hot = quiet = late = 0; why = ""; inPot = lavaPot = 0; int golds = 0; foreach (char k in now.l + now.c + now.r) if (k == 'g') golds++;
+            void W(float ax, float ay, float bx, float by) => walls.Add(new Wall { a = V(ax, ay), b = V(bx, by) }); void B(char id, float ax, float ay, float bx, float by) => bolts.Add(new Bolt { id = id, a = V(ax, ay), b = V(bx, by), end = V(bx, by) });
             void Fill(char k, float x0, float x1, float y) { int n = k == 'g' ? golds > 1 ? 22 : 36 : k == 'l' ? 18 : 20; float y0 = V(0, y).y + BOLT + R + .02f; int per = (int)((x1 - x0 - 2 * WALL - 2 * R) / .31f) + 1; for (int i = 0; i < n; i++) { var p = new Vector2(V((x0 + x1) / 2, 0).x + (i % per - (per - 1) / 2f) * .31f + (i / per % 2 == 0 ? .05f : -.05f), y0 + i / per * .275f); drops.Add(new Drop { p = p, was = p, kind = k == 'g' ? GOLD : k == 'l' ? LAVA : WATER }); } }
             const float X = 4.55f, C = 1.5f, LOW = 5.35f, MID = 7.5f, HEM = 4.55f; W(-X, -2, -X, TALL); W(X, -2, X, TALL); W(-X, TALL, X, TALL); W(-C, HEM, -C, TALL); W(C, HEM, C, TALL); W(-C, .1f, C, .1f); W(-C, .1f, -C, 2); W(C, .1f, C, 2);
             void Column(string s, float x0, float x1, char low, char up) { if (s == "") { var a = V(x0, HEM); var b = V(x1, TALL); solid.Add(new Vector4(Mathf.Min(a.x, b.x), a.y, Mathf.Max(a.x, b.x), b.y)); return; } bool two = s.Length == 2; B(low, x0, LOW, x1, LOW); Fill(two ? s[1] : s[0], x0, x1, LOW); if (two) { B(up, x0, MID, x1, MID); Fill(s[0], x0, x1, MID); } }
-            Column(now.l, -X, -C, 'a', 'b'); Column(now.c, -C, C, 'c', 'd'); Column(now.r, C, X, 'e', 'f'); void Ramp(char k, float side, char id) { if (k == '-') return; if (k == 'w') W(side * X, 4.0f, side * 1.75f, 2.45f); else B(id, side * X, 4.0f, side * 1.75f, 2.45f); } Ramp(now.rl, -1, 'x'); Ramp(now.rr, 1, 'y'); if (now.lid) B('z', -C, HEM + .05f, 2.05f, 3.0f);
+            Column(now.l, -X, -C, 'a', 'b'); Column(now.c, -C, C, 'c', 'd'); Column(now.r, C, X, 'e', 'f'); void Ramp(char k, float side, char id) { if (k == '-') return; if (k == 'w') W(side * X, 4.0f, side * 1.75f, 2.45f); else B(id, side * X, 4.0f, side * 1.75f, 2.45f); } Ramp(now.rl, -1, 'x'); Ramp(now.rr, 1, 'y'); if (now.lid) B('z', -C, HEM - .20f, 2.05f, 3.0f);
+            // where a pin ends at the head of the next one it is drawn shorter, so that nobody takes one for the other; the metal is still held by the whole of it
+            foreach (var p in bolts) foreach (var q in bolts) if (q != p && (q.a - p.b).sqrMagnitude < .36f) p.end = p.b + (p.a - p.b).normalized * .60f;
             gold0 = 0; foreach (var d in drops) if (d.kind == GOLD) gold0++; need = Mathf.RoundToInt(gold0 * .7f); for (int i = 0; i < 90; i++) Flow(); NewPlate();
         }
 
         // ------------------------------------------------------------------ a tap draws the nearest bolt
         static float ToLine(Vector2 p, Vector2 a, Vector2 b, out float t) { var d = b - a; t = Mathf.Clamp01(Vector2.Dot(p - a, d) / Mathf.Max(1e-6f, d.sqrMagnitude)); return (p - a - d * t).magnitude; }
-        Vector2 At(float x, float y) => new((x - 206) / 41.2f, -(y - Hud.H / 2) / 41.2f);
-        void Touch(Vector2 p) { if (entering > .15f || wonT > 0 || lostT > 0 || over) return; Bolt near = null; float d = 1.0f; foreach (var b in bolts) { if (b.drawn) continue; float k = ToLine(p, b.a, b.b, out _); if (k < d) { d = k; near = b; } } if (near != null) Pull(near); else Missed(p); }
+        /// <summary>How far a tap is from what is drawn of a pin: below 0 on it. On a round head no other pin can be nearer.</summary>
+        static float Off(Bolt b, Vector2 p) => Mathf.Min((p - b.a).magnitude - HEAD, ToLine(p, b.a, b.end, out _) - BOLT);
+        /// <summary>The nearest pin is drawn. One that is out already still takes the taps on its place: a second tap is never a tap on its neighbour. Once the time is up nothing more is drawn.</summary>
+        void Touch(Vector2 p) { if (entering > .05f || wonT > 0 || lostT > 0 || over || fuse <= 0) return; Bolt near = null; float d = NEAR; foreach (var b in bolts) { float k = Off(b, p); if (k < d) { d = k; near = b; } } if (near == null) Missed(p); else if (!near.drawn) Pull(near); }
         void Pull(Bolt b) { b.drawn = begun = true; quiet = 0; Pulled(b); }
         protected override void Step(float dt)
         {
-            if (!Bot) foreach (var e in touches) if (e.type is Bridge.Ev.Down or Bridge.Ev.Down2) Touch(At(e.x, Hud.H - e.y)); Lively(dt); if (over) { lone += dt; if (preview && lone > 2.6f) Restart(true); }
+            if (!Bot) foreach (var e in touches) if (e.type is Bridge.Ev.Down or Bridge.Ev.Down2) Touch(OnPlane(new Vector2(e.x, Hud.H - e.y))); Lively(dt); if (over) { lone += dt; if (preview && lone > 2.6f) Restart(true); }
             if (dt <= 0) return; acc = Mathf.Min(acc + dt, .1f); while (acc >= STEP) { acc -= STEP; Small(); }
         }
         void Small()
@@ -55,7 +59,18 @@ namespace Sap
             const float h = STEP; foreach (var b in bolts) if (b.drawn) b.open = Mathf.Min(1, b.open + h * 5); Flow(); if (over) return; if (entering > 0) { entering -= h * 2.4f; return; } if (Bot) BotMove(h);
             if (wonT > 0) { wonT += h; if (wonT > 1.5f) Next(); return; } if (lostT > 0) { lostT += h; if (lostT > 1.35f) { if (spare <= 0 || !begun && !Bot) { End(why); return; } spare--; Open(); } return; }
             if (lavaPot > 1) { hot += h; if (hot > .9f) { Ruin("LAVA IN THE MOULD"); return; } } else hot = Mathf.Max(0, hot - h); int left = 0; foreach (var d in drops) if (!d.gone && d.kind == GOLD) left++; if (left < need) { Ruin("NOT ENOUGH GOLD LEFT"); return; }
-            if (inPot >= need && lavaPot == 0) { held += h; if (held > .75f) { Cast(); return; } } else held = 0; if (held <= 0) fuse -= h; if (fuse <= 0) Ruin("TOO SLOW");
+            if (inPot >= need && lavaPot == 0) { held += h; if (held > .75f) { Cast(); return; } } else held = 0; if (held > 0) return; fuse = Mathf.Max(0, fuse - h);
+            // the time is up, or nothing moves any more: what is still pouring may finish first
+            quiet = Pouring() ? 0 : quiet + h; if (fuse <= 0) { late += h; if (quiet > .3f || late > 4) Ruin("TOO SLOW"); } else if (quiet > .7f) { if (Dry_()) Ruin("NO WATER LEFT"); else if (bolts.TrueForAll(b => b.drawn)) Ruin("THE GOLD MISSED THE MOULD"); }
+        }
+        float late;
+        /// <summary>Gold outside the mould that still moves, or a pin that has only just been drawn.</summary>
+        bool Pouring() { foreach (var b in bolts) if (b.drawn && b.open < 1) return true; float top = V(0, 2.1f).y; const float still = .8f * STEP; foreach (var d in drops) if (d.kind == GOLD && !d.gone && (Mathf.Abs(d.p.x) > 1.5f || d.p.y > top) && (d.p - d.was).sqrMagnitude > still * still) return true; return false; }
+        /// <summary>The water is gone, but gold still rests on lava that only water could have cooled, and without that gold the mould cannot be filled.</summary>
+        bool Dry_()
+        {
+            if (now.lid || !(now.l + now.c + now.r).Contains('w')) return false; foreach (var d in drops) if (d.kind == WATER) return false; int free = 0; foreach (var d in drops) if (d.kind == GOLD) free++; string[] col = { now.l, now.c, now.r }; bool shut = false;
+            for (int i = 0; i < 3; i++) { if (col[i] != "gl") continue; float mid = mirror ? 1 - i : i - 1; int lava = 0, gold = 0; foreach (var d in drops) if (Mathf.Abs(d.p.x - mid * 3) < 1.5f && d.p.y > V(0, 5.35f).y) { if (d.kind == LAVA) lava++; else if (d.kind == GOLD) gold++; } if (lava > 1) { shut = true; free -= gold; } } return shut && free < need;
         }
         void Cast() { wonT = .001f; row++; best = Mathf.Max(best, row); bool pure = inPot >= gold0 - 1; int pay = 40 + 10 * plate + Mathf.CeilToInt(Mathf.Max(0, fuse)) * 8 + (pure ? 30 : 0); AddScore(pay); Done(pay, pure); }
         void Ruin(string s) { why = s; lostT = .001f; row = 0; Ruined(); }

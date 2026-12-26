@@ -1160,32 +1160,32 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/pinpull/preview.mp4",
-          "bytes": 443752,
-          "sha256": "b2f3038aaf374d6e980a38b82a3f69da87ca243d1b23e2171da38a765b268e37"
+          "bytes": 448959,
+          "sha256": "5a05f5b27b8e2b5f5320a3854675d74248fbd63e8b705a994a9ed064dbceff34"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/pinpull/preview.webm",
-          "bytes": 398210,
-          "sha256": "51d411fe23e8990276e42ec1216822954056bafc821ed51dcb3cf0cd1fc71ce4"
+          "bytes": 397973,
+          "sha256": "91e8edb7ac5986cdcbca4a7539babd7210094ba7404b949ae4639ef9c2b23393"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/pinpull/preview.webp",
-        "bytes": 24670,
-        "sha256": "bfe50d600388cc87a405f3d04e983967b96fa0b1f02d4f1a70fb013dc2ca2048"
+        "bytes": 24680,
+        "sha256": "04d94e50d5ebe6831df84535bb1cc6a8d8c326d220b0d72b06ceb10a4a313f12"
       },
       "seconds": 7,
       "window": {
         "from": 7,
         "to": 14
       },
-      "liveliness": 0.491,
-      "recordedAt": "2026-12-26T16:26:42.206Z",
+      "liveliness": 0.493,
+      "recordedAt": "2026-12-26T18:52:21.599Z",
       "from": "real-play",
       "take": {
-        "seconds": 24.04,
+        "seconds": 20.04,
         "fps": 25,
         "firstFrame": true
       }
@@ -1196,21 +1196,21 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/idlemine/preview.mp4",
-          "bytes": 612145,
-          "sha256": "8edc2a1229464e335ec30043d14db0e08e5746c0f3af7a7072a7de0fa2a082b9"
+          "bytes": 604741,
+          "sha256": "885d69423f59087f9ec22e6166287d27d88631df444b1acb2f6563d95d4ed305"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/idlemine/preview.webm",
-          "bytes": 584314,
-          "sha256": "240c3404969de4182cbc4907454bc9005022b19bad36999b31c6902798e92f1a"
+          "bytes": 601203,
+          "sha256": "91cf637d2112a8e4ba33d36592b846bf94496aa6e5b37921d262c909c4834ddd"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/idlemine/preview.webp",
-        "bytes": 95336,
-        "sha256": "cf2e00229e9688b753342cd9e8c799ce1ea8f5d8ef71cdbbdafcc144f5a47c22"
+        "bytes": 93336,
+        "sha256": "065f4d67e8af73e84996154d43672deb15d7367f741d9ca24e026be55759275d"
       },
       "seconds": 7,
       "window": {
@@ -1218,10 +1218,10 @@
         "to": 19
       },
       "liveliness": 1,
-      "recordedAt": "2026-12-26T16:51:49.203Z",
+      "recordedAt": "2026-12-26T18:53:21.327Z",
       "from": "real-play",
       "take": {
-        "seconds": 24.04,
+        "seconds": 20.04,
         "fps": 25,
         "firstFrame": true
       }
