@@ -1,0 +1,26 @@
+{
+  "background": "#1a0f2e",
+  "volume": 0.6,
+  "accent": "#ffd348",
+  "manifest": {
+    "id": "quartetto",
+    "title": "Quartetto",
+    "length": "medium",
+    "moods": [
+      "rhythm",
+      "quick-reflex"
+    ],
+    "category": "timing",
+    "palette": [
+      "#1a0f2e",
+      "#5a49e0",
+      "#ffd348",
+      "#ff5cab",
+      "#37d65c",
+      "#ffffff"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

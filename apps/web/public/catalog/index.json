@@ -472,6 +472,96 @@
       "clipSound": true
     },
     {
+      "id": "crownswap",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Crown Swap",
+      "description": "Swap royal sweets, match three, make striped jellies and sugar bombs, and please the pudding king.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/crownswap.json",
+      "build": "/builds/crownswap/",
+      "preview": {
+        "poster": "/catalog/assets/crownswap/poster.svg",
+        "clip": "/catalog/assets/crownswap/preview.webm",
+        "clips": [
+          "/catalog/assets/crownswap/preview.mp4",
+          "/catalog/assets/crownswap/preview.webm"
+        ],
+        "still": "/catalog/assets/crownswap/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "quartetto",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Quartetto",
+      "description": "Tap, hold and glide old tunes down four lanes while a walrus, frog, cat and bird sing your notes.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "rhythm",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/quartetto.json",
+      "build": "/builds/quartetto/",
+      "preview": {
+        "poster": "/catalog/assets/quartetto/poster.svg",
+        "clip": "/catalog/assets/quartetto/preview.webm",
+        "clips": [
+          "/catalog/assets/quartetto/preview.mp4",
+          "/catalog/assets/quartetto/preview.webm"
+        ],
+        "still": "/catalog/assets/quartetto/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "bopalong",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Bopalong",
+      "description": "Steer a ball that hops to old tunes from drum to drum. Every fork you take changes the band.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "rhythm",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/bopalong.json",
+      "build": "/builds/bopalong/",
+      "preview": {
+        "poster": "/catalog/assets/bopalong/poster.svg",
+        "clip": "/catalog/assets/bopalong/preview.webm",
+        "clips": [
+          "/catalog/assets/bopalong/preview.mp4",
+          "/catalog/assets/bopalong/preview.webm"
+        ],
+        "still": "/catalog/assets/bopalong/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1015,34 +1105,6 @@
           "/catalog/assets/cliffdash/preview.webm"
         ],
         "still": "/catalog/assets/cliffdash/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "crownswap",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Crown Swap",
-      "description": "Swap royal gems to match three, make rockets and bombs, and smash through the ice.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/crownswap.json",
-      "build": "/builds/crownswap/",
-      "preview": {
-        "poster": "/catalog/assets/crownswap/poster.svg",
-        "clip": "/catalog/assets/crownswap/preview.webm",
-        "clips": [
-          "/catalog/assets/crownswap/preview.mp4",
-          "/catalog/assets/crownswap/preview.webm"
-        ],
-        "still": "/catalog/assets/crownswap/preview.webp",
         "seconds": 7
       },
       "handleMode": true

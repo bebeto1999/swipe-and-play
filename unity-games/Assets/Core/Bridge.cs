@@ -8,8 +8,8 @@ namespace Sap
     /// <summary>The page's side of the platform: modes, pause, sound and the finger come in as events, score and game over go out.</summary>
     public static class Bridge
     {
-        public enum Ev { ModePreview = 1, ModePlay = 2, Pause = 3, Resume = 4, SoundOn = 5, SoundOff = 6, Down = 10, Move = 11, Up = 12, Cancel = 13 }
-        public struct Event { public Ev type; public float x, y; }
+        public enum Ev { ModePreview = 1, ModePlay = 2, Pause = 3, Resume = 4, SoundOn = 5, SoundOff = 6, Down = 10, Move = 11, Up = 12, Cancel = 13, Down2 = 20, Move2 = 21, Up2 = 22, Cancel2 = 23 }
+        public struct Event { public Ev type; public float x, y; /** <summary>How many seconds ago it happened.</summary> */ public float age; }
         public static readonly Queue<Event> queue = new Queue<Event>();
 
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -24,11 +24,17 @@ namespace Sap
         [DllImport("__Internal")] static extern void SapSndPlay(int id, float vol, float pitch, float pan);
         [DllImport("__Internal")] static extern void SapSndLoop(int id, float vol, float pitch);
         [DllImport("__Internal")] static extern void SapSndFade(int id, float vol, float pitch, float secs);
-        static readonly float[] buf = new float[3 * 64];
+        [DllImport("__Internal")] static extern void SapAges(float[] buf, int max);
+        [DllImport("__Internal")] static extern double SapSongNow();
+        [DllImport("__Internal")] static extern void SapSongAt(int id, double when, float vol, float pitch, int bus, float pan);
+        [DllImport("__Internal")] static extern void SapSongBus(int bus, float vol, float secs);
+        [DllImport("__Internal")] static extern void SapSongCut();
+        [DllImport("__Internal")] static extern float SapSongLag();
+        static readonly float[] buf = new float[3 * 64], old = new float[64];
         public static void Poll()
         {
-            int n = SapPoll(buf, 64);
-            for (int i = 0; i < n; i++) queue.Enqueue(new Event { type = (Ev)(int)buf[i * 3], x = buf[i * 3 + 1], y = buf[i * 3 + 2] });
+            int n = SapPoll(buf, 64); if (n > 0) SapAges(old, 64);
+            for (int i = 0; i < n; i++) queue.Enqueue(new Event { type = (Ev)(int)buf[i * 3], x = buf[i * 3 + 1], y = buf[i * 3 + 2], age = old[i] });
         }
         public static void Ready(bool drag) => SapReady(drag ? 1 : 0);
         public static void Idle() => SapIdle();
@@ -40,6 +46,11 @@ namespace Sap
         public static void SndPlay(int id, float v, float p, float pan) => SapSndPlay(id, v, p, pan);
         public static void SndLoop(int id, float v, float p) => SapSndLoop(id, v, p);
         public static void SndFade(int id, float v, float p, float s) => SapSndFade(id, v, p, s);
+        public static double SongNow() => SapSongNow();
+        public static void SongAt(int id, double when, float v, float p, int bus, float pan) => SapSongAt(id, when, v, p, bus, pan);
+        public static void SongBus(int bus, float v, float s) => SapSongBus(bus, v, s);
+        public static void SongCut() => SapSongCut();
+        public static float SongLag() => SapSongLag();
 #else
         public static Action<int> onOver;
         public static Action<int, float[], int> onLoad;
@@ -56,6 +67,13 @@ namespace Sap
         public static void SndPlay(int id, float v, float p, float pan) => onSound?.Invoke("play", id, v, p, pan);
         public static void SndLoop(int id, float v, float p) => onSound?.Invoke("loop", id, v, p, 0);
         public static void SndFade(int id, float v, float p, float s) => onSound?.Invoke("fade", id, v, p, s);
+        /// <summary>In the editor the song's time is the steps' own; a note goes to the recording with the seconds until it sounds.</summary>
+        public static Action<int, float, float, float, float> onSong;
+        public static double SongNow() => Snd.Time;
+        public static void SongAt(int id, double when, float v, float p, int bus, float pan) => onSong?.Invoke(id, (float)(when - Snd.Time), v, p, pan);
+        public static void SongBus(int bus, float v, float s) { }
+        public static void SongCut() { }
+        public static float SongLag() => 0;
 #endif
     }
 

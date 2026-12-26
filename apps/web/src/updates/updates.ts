@@ -30,6 +30,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-zz-crown-swap-quartetto-bopalong',
+    date: '2026-12-26',
+    title: t('Sweets, songs and a hopping ball'),
+    lines: [
+      t('Crown Swap is remade: royal sweets, big chain reactions and a hungry pudding king. Your best score stays.'),
+      t('Quartetto: tap falling tiles and four animals sing famous old tunes.'),
+      t('Bopalong: guide a ball that hops from drum to drum with the music.'),
+    ],
+  },
+  {
     id: '2026-12-26-z-eight-games-leave',
     date: '2026-12-26',
     title: t('Eight games leave'),

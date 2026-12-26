@@ -10,6 +10,8 @@ import type { ExternalDefinition } from './definitions';
  *
  * Taken out on the owner's word (2026-12-26), not to come back with an import: collection, colourcards, bigheadsoccer, beatsteps,
  * dropshot, kartclash, popdefence, yolkbattle. Their builds and the studio's examples stay.
+ *
+ * Remade in Unity under the same id (`definitions.ts`), so an import must leave them out here: crownswap.
  */
 export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
   {
@@ -320,22 +322,6 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     length: 'short',
     build: '/builds/cliffdash/',
     palette: { bg: '#9ccfcb', bg2: '#f4ddb0', primary: '#e8833a', secondary: '#6e9a4a', accent: '#ffd34a', ink: '#28201a' },
-    preview: CLIP_PREVIEW,
-    handleMode: true,
-  },
-  {
-    kind: 'external',
-    id: 'crownswap',
-    source: 'submitted',
-    title: "Crown Swap",
-    description: 'Swap royal gems to match three, make rockets and bombs, and smash through the ice.',
-    creator: HOUSE_NAME,
-    creatorHandle: HOUSE_HANDLE,
-    category: 'quiz',
-    tags: ['brainy', 'chill'],
-    length: 'medium',
-    build: '/builds/crownswap/',
-    palette: { bg: '#1a1446', bg2: '#2e2678', primary: '#f5b82e', secondary: '#ff4d5e', accent: '#4da6ff', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
     handleMode: true,
   },

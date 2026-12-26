@@ -1,0 +1,27 @@
+{
+  "id": "bopalong",
+  "source": "submitted",
+  "title": "Bopalong",
+  "description": "Steer a ball that hops to old tunes from drum to drum. Every fork you take changes the band.",
+  "creator": "Swipe And Play",
+  "category": "timing",
+  "tags": [
+    "rhythm",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/bopalong/",
+  "preview": {
+    "poster": "/catalog/assets/bopalong/poster.svg",
+    "clip": "/catalog/assets/bopalong/preview.webm",
+    "clips": [
+      "/catalog/assets/bopalong/preview.mp4",
+      "/catalog/assets/bopalong/preview.webm"
+    ],
+    "still": "/catalog/assets/bopalong/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true,
+  "added": "2026-12-26",
+  "clipSound": true
+}

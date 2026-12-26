@@ -7,7 +7,7 @@
   'use strict';
   var SAP = window.SAP, canvas = document.getElementById('game'), touch = document.getElementById('touch'), load = document.getElementById('load'), bar = document.getElementById('bar');
   var EV = { preview: 1, play: 2, pause: 3, resume: 4, soundOn: 5, soundOff: 6, down: 10, move: 11, up: 12, cancel: 13 };
-  var queue = [], engine = null, held = false, idle = false, t0 = performance.now();
+  var queue = [], ages = [], engine = null, held = false, idle = false, t0 = performance.now();
 
   // ---- files: code and data are gzip files of the build, unpacked here (the host packs neither of them for us)
   var realFetch = window.fetch.bind(window), came = 0, all = Number(load.dataset.bytes) || 7e6;
@@ -29,18 +29,18 @@
     if (on && engine.sapStopped) { engine.sapStopped = false; engine.resumeMainLoop && engine.resumeMainLoop(); }
     else if (!on && !engine.sapStopped) { engine.sapStopped = true; engine.pauseMainLoop && engine.pauseMainLoop(); }
   }
-  function push(type, x, y) {
+  function push(type, x, y, when) {
     if (!engine && type >= EV.down) return;
-    if (type === EV.move && queue.length && queue[queue.length - 1][0] === EV.move) { queue[queue.length - 1] = [type, x, y]; return; }
-    if (queue.length < 256) queue.push([type, x || 0, y || 0]);
+    if (type === EV.move && queue.length && queue[queue.length - 1][0] === EV.move) { queue[queue.length - 1] = [type, x, y, when]; return; }
+    if (queue.length < 256) queue.push([type, x || 0, y || 0, when || performance.now()]);
   }
 
   // ---- the feed
   SAP.onMode(function (mode) {
-    clock.start(mode === 'play'); queue.length = 0; held = false; idle = false; finger = null;
+    clock.start(mode === 'play'); queue.length = 0; held = false; idle = false; finger = second = null; song.cut();
     push(mode === 'play' ? EV.play : EV.preview); if (mode === 'play') sound.wake(); else sound.hush(); run(true);
   });
-  SAP.onPause(function () { held = true; clock.hold(true); finger = null; push(EV.pause); sound.hold(true); setTimeout(function () { if (held) run(false); }, 40); });
+  SAP.onPause(function () { held = true; clock.hold(true); finger = second = null; song.cut(); push(EV.pause); sound.hold(true); setTimeout(function () { if (held) run(false); }, 40); });
   SAP.onResume(function () { held = false; clock.hold(false); push(EV.resume); sound.hold(false); run(true); });
   SAP.onSound(function (on) { sound.on(on); });
 
@@ -53,13 +53,14 @@
   })();
 
   // ---- one finger; positions as on a screen 412 wide, y up from the bottom. Listeners are passive: the browser keeps its swipe.
-  var finger = null;
-  function at(e, type) { var b = touch.getBoundingClientRect(), k = 412 / (b.width || 1); push(type, (e.clientX - b.left) * k, (b.bottom - e.clientY) * k); }
+  // A second finger comes as the same events, 10 higher (20 to 23): only games that ask for it look at them.
+  var finger = null, second = null;
+  function at(e, type) { var b = touch.getBoundingClientRect(), k = 412 / (b.width || 1); push(type, (e.clientX - b.left) * k, (b.bottom - e.clientY) * k, Math.min(performance.now(), e.timeStamp || 1e15)); }
   var passive = { passive: true };
-  touch.addEventListener('pointerdown', function (e) { if (e.button > 0) return; finger = e.pointerId; try { touch.setPointerCapture(e.pointerId); } catch (_) {} at(e, EV.down); if (SAP.mode === 'play') sound.wake(); }, passive);
-  touch.addEventListener('pointermove', function (e) { if (e.pointerId === finger) at(e, EV.move); }, passive);
-  touch.addEventListener('pointerup', function (e) { if (e.pointerId === finger) { finger = null; at(e, EV.up); } if (SAP.mode === 'play') sound.wake(); }, passive);
-  touch.addEventListener('pointercancel', function (e) { if (e.pointerId === finger) { finger = null; at(e, EV.cancel); } }, passive);
+  touch.addEventListener('pointerdown', function (e) { if (e.button > 0) return; var two = finger !== null && finger !== e.pointerId; if (two && second !== null) return; if (two) second = e.pointerId; else finger = e.pointerId; try { touch.setPointerCapture(e.pointerId); } catch (_) {} at(e, EV.down + (two ? 10 : 0)); if (SAP.mode === 'play') sound.wake(); }, passive);
+  touch.addEventListener('pointermove', function (e) { if (e.pointerId === finger) at(e, EV.move); else if (e.pointerId === second) at(e, EV.move + 10); }, passive);
+  touch.addEventListener('pointerup', function (e) { if (e.pointerId === finger) { finger = null; at(e, EV.up); } else if (e.pointerId === second) { second = null; at(e, EV.up + 10); } if (SAP.mode === 'play') sound.wake(); }, passive);
+  touch.addEventListener('pointercancel', function (e) { if (e.pointerId === finger) { finger = null; at(e, EV.cancel); } else if (e.pointerId === second) { second = null; at(e, EV.cancel + 10); } }, passive);
 
   // ---- sound: the game computes its samples, the page plays them; nothing starts before the player pressed Play
   var sound = (function () {
@@ -75,6 +76,7 @@
     return {
       wake: function () { make(); if (ctx && ctx.state !== 'running' && !held && !document.hidden) ctx.resume().catch(function () {}); },
       hold: function (still) { if (!ctx) return; if (still) ctx.suspend().catch(function () {}); else if (SAP.mode === 'play' && !document.hidden) ctx.resume().catch(function () {}); },
+      get: function (id) { return bufs[id] && bufs[id].b; },
       graph: function () { return { ctx: ctx, master: master }; },
       hush: function () { for (var id in loops) { try { loops[id].src.stop(); } catch (_) {} } loops = {}; wanted = {}; if (ctx) ctx.suspend().catch(function () {}); },
       on: function (v) { on = v; if (ctx) master.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, .03); },
@@ -87,6 +89,35 @@
       },
       loop: function (id, vol, pitch) { if (SAP.mode !== 'play') return; make(); wanted[id] = { vol: vol, pitch: pitch }; start(id, wanted[id]); },
       fade: function (id, vol, pitch, secs) { var l = loops[id]; if (wanted[id]) wanted[id] = { vol: vol, pitch: pitch }; if (!l) return; var t = ctx.currentTime; [[l.g.gain, vol], [l.src.playbackRate, pitch]].forEach(function (a) { a[0].cancelScheduledValues(t); a[0].setTargetAtTime(a[1], t, Math.max(.01, secs / 3)); }); }
+    };
+  })();
+
+  // ---- a song on the audio clock, for games that are played to the beat. now() is the time of the song that is HEARD at this moment (the
+  // context's time less the way to the loudspeaker), smoothed, because a context counts in jumps; a note given to at() for the time t is heard when
+  // now() says t. While no sound runs (blocked, or still starting) the time simply goes on, and the sound joins it without a jump.
+  var song = (function () {
+    var s = 0, off = 0, last = 0, seen = -1, seenAt = 0, moving = false, buses = {}, played = [];
+    function now() {
+      var ctx = sound.graph().ctx, t = performance.now(), dt = Math.min(1, (t - last) / 1000); last = t; if (held) return s;
+      var c = ctx && ctx.state === 'running' ? ctx.currentTime : -1; if (c !== seen) { if (c > 0 && seen > 0 && c > seen) { if (!moving) { moving = true; s += Math.min(dt, .1); off = c - way(ctx) - s; seen = c; seenAt = t; return s; } } seen = c; seenAt = t; }
+      if (c <= 0 || t - seenAt > 200) moving = false;
+      if (!moving) { s += Math.min(dt, .1); return s; }
+      var to = c - way(ctx) - off + (t - seenAt) / 1000, guess = s + dt, miss = to - guess;
+      s = Math.abs(miss) > .3 ? to : Math.max(s + dt * .5, guess + miss * (1 - Math.exp(-dt * 4))); return s;
+    }
+    function way(ctx) { var l = ctx.outputLatency; return l > 0 && l < 1 ? l : (ctx.baseLatency || 0) + .02; }
+    function bus(n) { var g = sound.graph(); if (!n) return g.master; if (!buses[n]) { buses[n] = g.ctx.createGain(); buses[n].connect(g.master); } return buses[n]; }
+    return {
+      now: now,
+      lag: function () { var ctx = sound.graph().ctx; return ctx ? way(ctx) : 0; },
+      at: function (id, t, vol, pitch, n, pan) {
+        var ctx = sound.graph().ctx, b = sound.get(id); if (!moving || !b || SAP.mode !== 'play' || held || played.length > 120) return; var c = t + off; if (c < ctx.currentTime - .06) return;
+        var src = ctx.createBufferSource(), g = ctx.createGain(), me = { src: src, g: g }; src.buffer = b; src.playbackRate.value = pitch; g.gain.value = vol; src.connect(g);
+        if (pan && ctx.createStereoPanner) { var p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(bus(n)); } else g.connect(bus(n));
+        played.push(me); src.onended = function () { played = played.filter(function (x) { return x !== me; }); }; src.start(Math.max(c, ctx.currentTime));
+      },
+      bus: function (n, vol, secs) { var ctx = sound.graph().ctx; if (ctx) bus(n).gain.setTargetAtTime(vol, ctx.currentTime, Math.max(.005, secs / 3)); },
+      cut: function () { var ctx = sound.graph().ctx; played.forEach(function (x) { try { x.g.gain.setTargetAtTime(0, ctx.currentTime, .012); x.src.stop(ctx.currentTime + .06); } catch (_) {} }); played = []; moving = false; seen = -1; }
     };
   })();
 
@@ -108,14 +139,16 @@
   var waiting = setTimeout(tell, 5000);
 
   window.SapShell = {
-    poll: function (heap, o, max) { var n = Math.min(max, queue.length); for (var i = 0; i < n; i++) { var e = queue[i]; heap[o + i * 3] = e[0]; heap[o + i * 3 + 1] = e[1]; heap[o + i * 3 + 2] = e[2]; } queue.splice(0, n); return n; },
+    poll: function (heap, o, max) { var n = Math.min(max, queue.length), t = performance.now(); ages.length = n; for (var i = 0; i < n; i++) { var e = queue[i]; ages[i] = Math.max(0, (t - e[3]) / 1000); heap[o + i * 3] = e[0]; heap[o + i * 3 + 1] = e[1]; heap[o + i * 3 + 2] = e[2]; } queue.splice(0, n); return n; },
+    ages: function (heap, o, max) { for (var i = 0; i < Math.min(max, ages.length); i++) heap[o + i] = ages[i]; }, // how long ago, in seconds, each of the events just taken happened
     ready: function (drag, module) { engine = module; window.SapShell.readyMs = Math.round(performance.now() - t0); load.className = 'done'; clock.go(); if (failed) { failed = told = false; } tell(); }, // after a broken download Unity tries once more by itself: when that works, the feed's error goes
     idle: function () { if (SAP.mode === null || held) run(false); },
     score: function (n) { SAP.score(n); },
     over: function (n) { SAP.over(n, { seconds: clock.end() }); },
     firstFrame: function () { requestAnimationFrame(function () { SAP.firstFrame(); }); },
     safeTop: function () { return SAP.safeArea().top * 412 / (touch.clientWidth || 412); },
-    sndLoad: sound.load, sndPlay: sound.play, sndLoop: sound.loop, sndFade: sound.fade
+    sndLoad: sound.load, sndPlay: sound.play, sndLoop: sound.loop, sndFade: sound.fade,
+    songNow: song.now, songAt: song.at, songBus: song.bus, songCut: song.cut, songLag: song.lag
   };
 
   // ---- start

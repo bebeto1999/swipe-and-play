@@ -27,7 +27,7 @@ export const FR_GAMES: Words = {
   'Play chess against five club rivals, from a total beginner to a master.': 'Joue aux échecs contre cinq rivaux du club, du grand débutant au maître.',
   'Pick the right tool and rub away mud, grease and rust until it all shines.': 'Choisis le bon outil et frotte la boue, la graisse et la rouille jusqu’à ce que tout brille.',
   'Swipe to turn, jump and slide along a cliff path high above the mist.': 'Glisse pour tourner, sauter et te baisser sur un chemin de falaise au-dessus de la brume.',
-  'Swap royal gems to match three, make rockets and bombs, and smash through the ice.': 'Échange les gemmes royales pour en aligner trois, crée fusées et bombes, et brise la glace.',
+  'Swap royal sweets, match three, make striped jellies and sugar bombs, and please the pudding king.': 'Échange les bonbons royaux, alignes-en trois, crée gelées rayées et bombes en sucre, et régale le roi pudding.',
   'Swipe the board to merge equal tiles and keep doubling up to the biggest number.': 'Glisse pour fusionner les tuiles égales et double sans fin jusqu’au plus grand nombre.',
   'Two pedals, one little buggy: cross seesaws, lifts and crumbling bridges without flipping.': 'Deux pédales, un petit buggy : traverse bascules, ascenseurs et ponts fragiles sans te retourner.',
   'Move the basket to catch every egg rolling down the four chutes.': 'Déplace le panier pour attraper tous les œufs qui roulent des quatre rampes.',
@@ -92,4 +92,6 @@ export const FR_GAMES: Words = {
   'Hold to puff up, let go to whoosh, and climb the reef before the pink foam does.': 'Appuie pour gonfler, lâche pour filer, et grimpe le récif plus vite que la mousse rose.',
   'Hold to peel one long curly ribbon, and lift over every bump before it snaps.': 'Appuie pour peler un long ruban bouclé, et lève la lame à chaque bosse avant qu’il casse.',
   'Steer a wind-up toy, then lift to leap to the next one before the key stops.': 'Dirige un jouet à ressort, puis lâche pour sauter sur le suivant avant que la clé s’arrête.',
+  'Tap, hold and glide old tunes down four lanes while a walrus, frog, cat and bird sing your notes.': 'Touche, tiens et glisse de vieux airs sur quatre voies : morse, grenouille, chat et oiseau chantent tes notes.',
+  'Steer a ball that hops to old tunes from drum to drum. Every fork you take changes the band.': 'Guide une balle qui saute de tambour en tambour sur de vieux airs. À chaque fourche, ton choix change l’orchestre.',
 };

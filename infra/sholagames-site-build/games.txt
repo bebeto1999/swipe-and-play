@@ -24,26 +24,32 @@ One line is worth 10 points. Clearing several lines with the same piece adds a b
 - Hold back a line that needs one more block until the next piece can finish a second line with it.
 
 === crownswap | puzzle | Crown Swap
-short: Match royal jewels in lines of three before the moves run out.
-desc: How to play Crown Swap, a match-three jewel puzzle: goals of the first three levels, how to make rockets, bombs and prisms, and tips to save moves.
-alt: Crown Swap: rows of red, green, purple and gold jewels in a gold frame, with 17 moves left
-lead: A match-three puzzle about spending your moves well. Each level asks for certain jewels, and a wasted swap is one you will miss at the end.
-fact: Controls | Tap a gem, then its neighbour
-fact: A run | Three levels, and the scores add up
-fact: You lose | When the moves run out first
-more: blockburst, mergecafe, meldrop
+short: Swap sweets, clear ice and cream, and bring cakes down for the pudding king.
+desc: How to play Crown Swap: match sweets, break ice, clear cream and bring down cakes before your moves run out. Stages, special sweets, points and tips.
+alt: Crown Swap: a small pudding king with a crown above a board of hearts, stars, doughnuts and whipped cream, with the word Sweet
+lead: A pudding king watches while you sort his sweets. Every stage has one clear goal and only a few moves, so make each swap count.
+fact: Controls | Swipe a sweet, or tap two neighbours
+fact: A run ends | When your moves run out before the goal
+fact: Score | 10 a sweet, up to 4 times in a chain
+more: blockburst, mergecafe, quartetto
 ## How to play Crown Swap
-Swap two neighbouring gems to make a line of three or more of the same colour. They clear, the gems above fall, and new ones pour in. If a swap makes no line, the gems go back and it costs you nothing, so you can't lose a move by accident.
-## The three levels of a run
-- **Royal Welcome:** clear 30 rubies in 20 moves, with only four colours on the board.
-- **Market Day:** clear 25 emeralds and 25 topazes in 22 moves. A fifth colour makes lines harder to find.
-- **Sparks Fly:** clear 30 amethysts and 30 sapphires in 22 moves.
-## Rockets, bombs and prisms
-Four gems in a line leave a rocket. An L or T shape leaves a bomb. Five in a line leave a prism. Fire one by tapping it twice or by swapping it with a neighbour, and swap two of them together for a much bigger blast.
+Swap two neighbouring sweets to bring three or more of a kind into a line. Four in a square count too. They pop, the sweets above fall and new ones drop in. A swap that matches nothing goes back and costs no move.
+There is no clock. If you wait a few seconds, two sweets nod to show you a good move.
+## Four kinds of stage
+- **Collect:** the first stage asks for 18 sweets of one kind in 12 moves.
+- **Break the ice:** clear the sweets that lie on it. The first time you get 13 moves.
+- **Clear the cream:** make matches right beside it. Cream can't be swapped.
+- **Bring the cakes down:** clear what is under them until they reach the bottom row.
+Then the four goals come round again, harder each time. From stage five there are six kinds of sweets instead of five.
+## Special sweets
+Four in a line make a sweet that clears a whole row or column. A square makes one with wings, which flies to something you need. An L or T shape makes a bomb, and five in a line make a crown. Swap the crown with a sweet to clear every sweet of that kind. You can also swap two specials together for a bigger effect.
+## How the score works
+Each sweet in a match is worth 10 points. When falling sweets make more matches, the points grow to as much as four times. A cake that gets down is worth 150. Every move left at the end of a stage gives 100 points and usually turns a sweet into a special one, which then goes off.
 ## Tips
-- Play low on the board. Everything above has to fall, and falling gems often make new lines for free.
-- Save a rocket or a bomb for a moment when it can reach the colour you still need.
-- Finishing with at least 30% of your moves left earns three stars, so stop hunting for big combos once the goal is close.
+- Match low on the board when you can. More sweets fall, and some make matches by themselves.
+- On a cake stage, work in the columns under the cakes. A special that clears a column helps most there.
+- Keep two specials side by side for a hard moment.
+- Once the goal is close, take the plain move. Moves you save are worth points.
 
 === chessclub | puzzle | Chess Club
 short: A quick game of real chess: twenty moves, four minutes, one rival.
@@ -439,6 +445,60 @@ Elephants are big and easy to hit, but slow to steer. They knock toy blocks away
 - Line up sideways first, then wait for the circle to reach the key.
 - A plain landing is better than a stopped toy. Leap before the spring is empty.
 - Aim for where a duck is going, not where it is now.
+
+=== quartetto | reflex | Quartetto
+short: Tap the falling notes and let four small animals sing famous old tunes.
+desc: How to play Quartetto: tap, hold and glide tiles in four lanes so four small singers can perform old tunes. Timing, points, hearts, gold tiles and tips.
+alt: Quartetto: four small animals in bow ties sing on a stage above four lanes of coloured tiles, with the words Can-Can, Offenbach
+lead: Four small singers stand on a stage, and each one has a lane. Touch the tiles in time and they sing the tune for you.
+fact: Controls | Tap, hold or glide in four lanes
+fact: Lives | Three hearts
+fact: Score | Up to 100 a note, times 4 at most
+more: beatcube, bopalong, ticktrot
+## How to play Quartetto
+Tiles run towards you in four lanes. Touch each one when it reaches the line near the bottom. Every tile is a note of the melody, and higher notes usually lie further to the right.
+A missed tile or a tap in the wrong lane costs a heart, and the show is over when all three are gone. The first ten tiles are for practice and cost nothing.
+## Four kinds of tile
+- **Short:** tap it once.
+- **Long:** hold it until the end. These start with the second tune.
+- **Bent:** keep your finger down and glide to the next lane. These start with the fourth tune.
+- **Gold:** a bonus worth 150 points, often beside a long tile. You can leave it without losing anything.
+## Points and hearts
+A perfect touch is worth 100 points, a great one 60 and an OK one 25. A long tile keeps paying while you hold it. Every twelve good notes raise the multiplier by one, up to four times, and more instruments join in. A mistake takes it down a step.
+Hit enough notes in a row without a mistake and you win back a lost heart. In the first tunes, twelve are enough.
+## The tunes
+The show opens with Ode to Joy by Beethoven. Then come Swan Lake by Tchaikovsky, A Little Night Music by Mozart, the Canon by Pachelbel, the Can-Can by Offenbach, The Mountain King by Grieg and the Turkish March by Mozart. After that they return as an encore. Each new tune is played a little faster than its normal pace.
+## Tips
+- Listen as well as look. The tiles follow the melody, so a tune you know tells you when to tap.
+- Don't tap in empty lanes. It breaks your row and slows the multiplier.
+- Use a second thumb for gold tiles while the first one holds.
+- Leave the gold if it puts your next note at risk.
+
+=== bopalong | reflex | Bopalong
+short: Steer a bouncing ball from drum to drum, in time with famous old tunes.
+desc: How to play Bopalong: steer a hopping ball along drums in the sky, in time with old tunes. Landings, forks in the road, stars, clouds and tips.
+alt: Bopalong: a striped ball on a drum high above the clouds, with a road of drums ahead and the words The Entertainer, Joplin
+lead: A striped ball hops along a road of drums in the sky, in time with an old tune. It jumps by itself, and you make sure there is a drum under it.
+fact: Controls | Slide left and right to steer
+fact: A run ends | When you miss a drum with no cloud to save you
+fact: Score | 10 or more for a perfect landing, up to 4 times
+more: hoproad, quartetto, beatcube
+## How to play Bopalong
+Slide your thumb anywhere to move the ball left or right. It lands on the beat, so you only have to be in the right place. The road often goes right when the tune goes up and left when it goes down.
+Long drums slide sideways, and you have to stay on them. Springs throw the ball high, with three stars in the air. Later you meet smaller drums and drums that move, but a moving drum always stops just as the ball arrives.
+## Forks in the road
+When the road splits, each side has its own instrument, such as a trumpet, a harp or a music box. The side you land on plays the melody from then on. One side has wider drums. The other is narrow but has more stars.
+## Stars and clouds
+A star is worth 15 points. Collect 20 and you get a cloud, which catches the ball once and carries it over the next drum. Each new cloud costs ten more stars than the last, and you can only keep one. In the first 20 seconds, one miss is forgiven anyway.
+## How the score works
+A perfect landing is worth 10 points, plus up to 20 more for a row of them. A good one gives 10 and one on the edge 5. Perfect landings also fill the multiplier, up to four times, while the others lower it a little.
+## The tunes
+You start with Twinkle, Twinkle, an old French tune. Then come the Minuet in G by Petzold, Morning Mood by Grieg, The Entertainer by Joplin, For Elise by Beethoven, Symphony 40 by Mozart and William Tell by Rossini. After that they come round again, faster.
+## Tips
+- Look at the next drum, not at the ball.
+- Aim for the middle. Only perfect landings raise the multiplier.
+- Without a cloud, take the wide side of a fork.
+- Leave a star that pulls you too far from the next drum.
 
 === meldrop | physics | Meldrop
 short: Drop soft blobs, merge the twins and climb to Mega Meld.

@@ -754,6 +754,10 @@ const FR_APP: Words = {
 
   // What's new.
   'What’s new': 'Nouveautés',
+  'Sweets, songs and a hopping ball': 'Des bonbons, des airs et une balle qui saute',
+  'Crown Swap is remade: royal sweets, big chain reactions and a hungry pudding king. Your best score stays.': 'Crown Swap est refait : bonbons royaux, grandes réactions en chaîne et un roi pudding affamé. Ton record reste.',
+  'Quartetto: tap falling tiles and four animals sing famous old tunes.': 'Quartetto : touche les tuiles qui tombent, et quatre animaux chantent de grands airs classiques.',
+  'Bopalong: guide a ball that hops from drum to drum with the music.': 'Bopalong : guide une balle qui saute de tambour en tambour avec la musique.',
   'Eight games leave': 'Huit jeux s’en vont',
   'Midnight Parcel, Colour Cards, Big Head Soccer, Beat Steps, Drop Shot, Kart Clash, Pop Defence and Yolk Battle have left the app.': 'Midnight Parcel, Colour Cards, Big Head Soccer, Beat Steps, Drop Shot, Kart Clash, Pop Defence et Yolk Battle ont quitté l’appli.',
   'We are remaking some of the older games, with a new look and better play.': 'On refait certains anciens jeux, avec un nouveau look et un meilleur gameplay.',

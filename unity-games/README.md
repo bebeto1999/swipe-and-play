@@ -1,6 +1,6 @@
 # The Unity games
 
-`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal`, `ropetroop`, `snowplop`, `toppletrain`, `clatterline`, `snugpot`, `whooshfish`, `zestyloop` and `ticktrot` are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
+`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal`, `ropetroop`, `snowplop`, `toppletrain`, `clatterline`, `snugpot`, `whooshfish`, `zestyloop`, `ticktrot`, `crownswap` (a remake: same id as the old studio game) `quartetto` and `bopalong` are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
 build: `apps/games/public/builds/<id>/`. This folder holds their whole source. There are no hand-made assets: meshes, colours,
 letters, sounds, music, scenes and settings are all made by code.
 
@@ -59,6 +59,10 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=ToppleTrain sim=200 who=reacts"    # a player who never looks at the rail and only brakes once the tower tips
 ./go.sh "shot game=SnugPot check=AsDrawn" "shot game=SnugPot check=OnlyOut" "shot game=Whooshfish check=Press" "shot game=Whooshfish check=Boings"
 ./go.sh "shot game=ZestyLoop check=Pausing" "shot game=ZestyLoop check=Late" "shot game=TickTrot check=Circle" "shot game=TickTrot check=Jumps" "shot game=TickTrot check=After"   # in <Game>.Test.cs
+./go.sh "shot game=CrownSwap check=Flicks" "shot game=CrownSwap check=Rush" "shot game=Quartetto check=Quick"   # quick touches that come within one frame; swaps while everything falls
+./go.sh "shot game=CrownSwap check=Stagewise" "shot game=CrownSwap check=Sound"   # how often each stage is won; does the board always settle with a move left? "set.from=4" starts at stage 4
+./go.sh "shot game=Quartetto check=Tunes" "shot game=Quartetto sim=40 who=human,novice,poor,late,mash,cycle"   # the tiles of every tune; players with their own spread and habit
+./go.sh "shot game=Bopalong check=Road" "shot game=Bopalong check=Quick" "shot game=Bopalong sim=40 who=good,human,novice,poor,idle,sweep"   # is every drum in reach of a thumb; quick slides and pauses; players
 # "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.
 # A game plays these itself: `Game.Plays`. "set.from=94" starts Clatterline 94 s into a run, to look at the finale.
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
@@ -144,6 +148,30 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
   Golden skin has moving stripes, because plain gold looked like peeled flesh.
 - **Tick Trot.** The circle where a leap would come down is always shown, also before the leap. All toys ahead trot at one speed, which makes the circle
   honest. A leap keeps the kindness the circle showed at the lift. During the first three leaps a lift counts only when there is a back under the circle. A block costs a duck or a frog part of its spring.
+
+## The remakes
+
+- **Crown Swap.** The board stands a little left, so that the Skip tab covers no sweet, and runs in real time: whatever lies still can be swapped while
+  the rest falls, and a swipe on something that falls waits for it. Everything on the board falls, the cream too, so there are never holes. Nothing
+  moves by itself, so there is no wait after a pause (`WaitsBack`). A run without moves never ends. Points count like in the old game (10 for a sweet,
+  20 for ice and cream, 100 for a move left over), times the chain up to 4: the old game's best simulated player made 14,000 to 19,300 in a run; here a
+  beginner makes about 14,500 and a good player 26,500.
+
+## A song on the audio clock
+
+Games played to the beat (Quartetto, Bopalong) place everything on `Snd.Song`, the time of the song that is heard at this moment. `shell.js` works it out from the
+AudioContext's own time less `outputLatency`, smoothed, and lets it run on without sound. `Snd.At` plans a note ahead; it is heard when `Snd.Song` shows its
+time. Every touch comes with its age (`Bridge.Event.age`), so a frame that is late does not make the player late. A second finger comes as the events 20 to 23.
+A pause cuts what is planned (`Halted`), and `GoesOn` starts the tune 1.6 s earlier. Measured in Edge on 2026-12-26, before and after a pause: a note leaves
+the page 11 ms after its time (middle value; mostly 5 to 15), and the tile is on the line where it should be, mostly within 10 ms. Builds made before this keep their own `shell.js`. Hand notes over `Snd.Ahead` before their time, never a fixed third of a second: on slow headphones or a television the way to the ear is longer than that, and late notes are dropped.
+
+- **Quartetto.** The tunes are old (Beethoven, Tchaikovsky, Mozart, Pachelbel, Offenbach, Grieg), written down note by note in `Quartetto.Music.cs` and played by our own synth.
+  Every tile is a note of the melody. Difficulty comes as more tiles first, then more speed. The first tune cannot be lost by somebody who plays along. How
+  late a touch may come starts at 220 ms and shrinks to 130; the player's own habit is learnt (at most 90 ms).
+
+- **Bopalong.** The tunes are old too (an old French tune, Petzold, Grieg, Joplin, Beethoven, Mozart, Rossini), written down in `Bopalong.Music.cs`. A drum stands on every note that
+  leaves the thumb enough time; the notes between them play by themselves. The road goes right when the tune goes up. The ball is judged where it is seen at the
+  moment it lands, and three landings ahead are always on the glass (at most 2.9 of 3.1 s). A fork's two sides carry two instruments; one side is narrow and full of stars.
 
 ## Sources and licences
 
