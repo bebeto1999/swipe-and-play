@@ -1,0 +1,16 @@
+{
+  "background": "#ffdc96",
+  "volume": 0.6,
+  "accent": "#e0432f",
+  "manifest": {
+    "id": "burgerstack",
+    "title": "Burger Stack",
+    "length": "medium",
+    "moods": ["silly", "quick-reflex"],
+    "category": "timing",
+    "palette": ["#ffdc96", "#e0432f", "#3f8f88", "#eba74e", "#86cc4a", "#3a2932"],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

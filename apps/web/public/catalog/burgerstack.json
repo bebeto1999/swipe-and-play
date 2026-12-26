@@ -2,12 +2,12 @@
   "id": "burgerstack",
   "source": "submitted",
   "title": "Burger Stack",
-  "description": "Stack each order, grill the patties just right and serve before the customer leaves.",
+  "description": "Tap to drop the right layer and build a wobbly burger for every animal in the pop-up book.",
   "creator": "Swipe And Play",
   "category": "timing",
   "tags": [
-    "quick-reflex",
-    "silly"
+    "silly",
+    "quick-reflex"
   ],
   "length": "medium",
   "build": "/builds/burgerstack/",
@@ -20,5 +20,7 @@
     ],
     "still": "/catalog/assets/burgerstack/preview.webp",
     "seconds": 7
-  }
+  },
+  "added": "2026-12-26",
+  "clipSound": true
 }

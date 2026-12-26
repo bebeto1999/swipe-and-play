@@ -2,7 +2,7 @@
   "id": "neonwave",
   "source": "submitted",
   "title": "Neon Wave",
-  "description": "Hold and let go to zig-zag a glowing dart past the spikes and saws.",
+  "description": "Hold to slant right, let go to slant left. Fly a spark up a canyon of light without touching it.",
   "creator": "Swipe And Play",
   "category": "runner",
   "tags": [
@@ -20,5 +20,7 @@
     ],
     "still": "/catalog/assets/neonwave/preview.webp",
     "seconds": 7
-  }
+  },
+  "added": "2026-12-26",
+  "clipSound": true
 }

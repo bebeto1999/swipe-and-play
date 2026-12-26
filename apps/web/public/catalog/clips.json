@@ -1011,6 +1011,114 @@
       }
     },
     {
+      "id": "neonwave",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/neonwave/preview.mp4",
+          "bytes": 585289,
+          "sha256": "04bb334e6287af57cc05b17d3641c79ad1d4f96b35a9100bdc472fdcc5710846"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/neonwave/preview.webm",
+          "bytes": 599845,
+          "sha256": "4d6b887c1a385366654d9a65c0577935aeb16638276e867c0625497972a0542a"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/neonwave/preview.webp",
+        "bytes": 27178,
+        "sha256": "5e3a01b0a27de2465284f079d9f49a25882bdaf6b328935e8638b9648e5a8f72"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 10.6,
+        "to": 17.6
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-26T14:46:52.810Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 22.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "beatcube",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/beatcube/preview.mp4",
+          "bytes": 605477,
+          "sha256": "60c92a41e3e1813498dbb4c2c952b218f0d1e03f43adfc39fbee8c95e0510b83"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/beatcube/preview.webm",
+          "bytes": 582669,
+          "sha256": "4021bedbe7c179fb74dd14eb6e7ff98276dbdca80c53ce345442dd96be38331f"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/beatcube/preview.webp",
+        "bytes": 79402,
+        "sha256": "8b8bc27b3cbba1a482556c3c655c6cba1d1b8e67f5bdf1202bcc9f0cfbe1ae32"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 14.4,
+        "to": 21.4
+      },
+      "liveliness": 0.941,
+      "recordedAt": "2026-12-26T15:07:21.629Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 24.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "burgerstack",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/burgerstack/preview.mp4",
+          "bytes": 595611,
+          "sha256": "ab02788326b15640c9f7fee135edbf09bed819992ec11394de67a96f8a25f318"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/burgerstack/preview.webm",
+          "bytes": 602511,
+          "sha256": "88bca92906b9bb14ef8ac553e9a1686b11eac4f57fe030525f552a3752abf86d"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/burgerstack/preview.webp",
+        "bytes": 58994,
+        "sha256": "d8ec07245587ed2ddd469e1522701e56b112884fd4d13148f68bde4472d21977"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 6.4,
+        "to": 13.4
+      },
+      "liveliness": 0.86,
+      "recordedAt": "2026-12-26T15:28:36.436Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 26.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -1111,42 +1219,6 @@
       },
       "liveliness": 0.751,
       "recordedAt": "2026-12-08T02:59:15.849Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "neonwave",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/neonwave/preview.mp4",
-          "bytes": 151355,
-          "sha256": "0f02fd9c27744f1c0b7f1298a9da576e002a3370eed2311b33ca17e56a979142"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/neonwave/preview.webm",
-          "bytes": 155325,
-          "sha256": "6683dcf1903ec4df65cd96ca6ff0dad5f47104d5b23b1644cb3ed172c768d263"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/neonwave/preview.webp",
-        "bytes": 7504,
-        "sha256": "cf81ffb1feb60975d7b02b44029fe5cba1f2180d252130d71426b65b92c483f8"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 7.6,
-        "to": 14.6
-      },
-      "liveliness": 0.841,
-      "recordedAt": "2026-12-08T03:00:12.405Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
@@ -1291,42 +1363,6 @@
       },
       "liveliness": 0.341,
       "recordedAt": "2026-12-08T03:21:05.055Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "beatcube",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/beatcube/preview.mp4",
-          "bytes": 249076,
-          "sha256": "a5638c4140e39fd03db6976800f5bef08ad2ef54591bcc163350731e01fe2256"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/beatcube/preview.webm",
-          "bytes": 245388,
-          "sha256": "623bca7652d49878c8d7d8360c671364d825add6b3d1f66fb3854fe182625aeb"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/beatcube/preview.webp",
-        "bytes": 6892,
-        "sha256": "e2dc20842f5796c6ca6781685e70b612b5a2cd498a84815b4433ed002f97f037"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 11.2,
-        "to": 18.2
-      },
-      "liveliness": 0.882,
-      "recordedAt": "2026-12-08T03:21:09.897Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
@@ -1507,42 +1543,6 @@
       },
       "liveliness": 0.604,
       "recordedAt": "2026-12-08T03:34:37.629Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "burgerstack",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/burgerstack/preview.mp4",
-          "bytes": 80410,
-          "sha256": "1d61cef7bfdcf8a3caf341d37abd0044773e8366b186ef483884d367254178be"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/burgerstack/preview.webm",
-          "bytes": 106417,
-          "sha256": "aa445a35a243b93ed06a26fac360d04ca0b698c16278aaa9370f89c2cfc4606d"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/burgerstack/preview.webp",
-        "bytes": 18342,
-        "sha256": "0a1685f93238b64303dbba9fc4d89d8b63fb02a72ccbf25733081d67f7448edd"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 7.76,
-        "to": 14.76
-      },
-      "liveliness": 0.156,
-      "recordedAt": "2026-12-08T03:43:06.546Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

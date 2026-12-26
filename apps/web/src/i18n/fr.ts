@@ -754,6 +754,10 @@ const FR_APP: Words = {
 
   // What's new.
   'What’s new': 'Nouveautés',
+  'Three more games, each a new world': 'Trois autres jeux, chacun son univers',
+  'Neon Wave: hold and let go to fly a spark up a canyon of light.': 'Neon Wave : maintiens et relâche pour guider une étincelle dans un canyon de lumière.',
+  'Beat Cube: tap to the beat and run across a printed music poster.': 'Beat Cube : touche en rythme et cours à travers une affiche de musique imprimée.',
+  'Burger Stack: drop the right layers to feed the paper animals of a pop-up book.': 'Burger Stack : lâche les bonnes couches pour nourrir les animaux en papier d’un livre animé.',
   'Three driving games, made new': 'Trois jeux de conduite, refaits à neuf',
   'Hill Climber: bounce a jeep over the hills and flip it in the air to win fuel.': 'Hill Climber : fais bondir une jeep sur les collines et des saltos pour gagner du carburant.',
   'Stunt Bike: a hen, a motorbike and thirty jumps. Slide your thumb to flip.': 'Stunt Bike : une poule, une moto et trente sauts. Glisse le pouce pour faire un salto.',

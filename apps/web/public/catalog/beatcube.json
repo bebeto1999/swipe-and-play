@@ -2,7 +2,7 @@
   "id": "beatcube",
   "source": "submitted",
   "title": "Beat Cube",
-  "description": "Tap to jump your cube to the beat over spikes, pads and gravity portals.",
+  "description": "Tap to the beat and your cube jumps through a printed poster. Every good tap plays the tune.",
   "creator": "Swipe And Play",
   "category": "timing",
   "tags": [
@@ -20,5 +20,7 @@
     ],
     "still": "/catalog/assets/beatcube/preview.webp",
     "seconds": 7
-  }
+  },
+  "added": "2026-12-26",
+  "clipSound": true
 }

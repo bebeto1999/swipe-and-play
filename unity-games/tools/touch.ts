@@ -16,7 +16,7 @@ if (!folder || !id || !w || !h) throw new Error('touch.ts -- <public folder> <ga
 const ffmpeg = createRequire(import.meta.url)('ffmpeg-static') as string;
 /** The games are 412 wide whatever the phone: sizes below are given on that scale. */
 const u = w / 412;
-type Spot = { x: number; y: number; w: number; h: number };
+type Spot = { x: number; y: number; w: number; h: number; top?: { x: number; y: number } };
 type Colour = (r: number, g: number, b: number) => boolean;
 type Message = { type: string; score?: number };
 type Host = { __sapCheck: { log: { messages: { data: Message }[] }; send(m: unknown): void } };
@@ -49,12 +49,12 @@ function patches(png: Buffer, is: Colour, wide: [number, number], high: [number,
   const seen = new Uint8Array(w * h), out: Spot[] = [], hit = (i: number) => is(raw[i * 3]!, raw[i * 3 + 1]!, raw[i * 3 + 2]!);
   for (let s = 0; s < w * h; s++) {
     if (seen[s] || !hit(s)) continue;
-    const todo = [s]; seen[s] = 1; let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    const todo = [s], top = { x: s % w, y: (s / w) | 0 }; seen[s] = 1; let x0 = w, x1 = 0, y0 = h, y1 = 0;
     while (todo.length) {
       const i = todo.pop()!, x = i % w, y = (i / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
       for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !seen[j] && hit(j)) { seen[j] = 1; todo.push(j); }
     }
-    const pw = (x1 - x0 + 1) / u, ph = (y1 - y0 + 1) / u; if (pw >= wide[0] && pw <= wide[1] && ph >= high[0] && ph <= high[1]) out.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: pw, h: ph });
+    const pw = (x1 - x0 + 1) / u, ph = (y1 - y0 + 1) / u; if (pw >= wide[0] && pw <= wide[1] && ph >= high[0] && ph <= high[1]) out.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: pw, h: ph, top });
   }
   return out;
 }
@@ -122,6 +122,44 @@ const checks: Record<string, () => Promise<void>> = {
       }
     }
     say(places > 11 && !stuck, `let go until it stands and held again at ${places} places: stuck at ${stuck}, the slowest start took ${(slowest / 1000).toFixed(1)} s`);
+  },
+  async burgerstack() {
+    // The first animal always begins with the patty: the one brown thing on the strip. Let go when it hangs over the plate.
+    const brown: Colour = (r, g, b) => r > 105 && r < 185 && g > 50 && g < 105 && b < 75 && r - g > 40;
+    for (const [name, x, y] of [['low on the right', 0.8, 0.85], ['high on the left', 0.2, 0.4]] as const) {
+      let got = 0, seen = 0; for (let go = 0; go < 3 && !got; go++) {
+        const from = await run(); await wait(900); for (const t0 = Date.now(); Date.now() - t0 < 14000 && !got; ) {
+          const p = patches(await picture(), brown, [70, 140], [10, 34]).filter((s) => s.y > h * 0.15 && s.y < h * 0.55)[0]; if (!p) continue; const at = p.x / u + (206 - w / u / 2); seen++; if (at < 150 || at > 215) continue;
+          await tap({ x: w * x, y: h * y }); await wait(1100); got = (await messages()).slice(from).reduce((m, s) => (s.type === 'sap:score' ? Math.max(m, s.score ?? 0) : m), 0); break;
+        }
+      }
+      await picture(`patty-${name.split(' ')[0]}`); say(got >= 10, `tapped ${name} when the patty hung over the plate (seen ${seen} times): ${got} points`);
+    }
+  },
+  async beatcube() {
+    // The cube is the only blue thing of its size over the ground. A tap lifts it, wherever the thumb is; the first eight notes come every two beats.
+    const blue: Colour = (r, g, b) => b > 140 && r < 90 && g < 130, cube = async (name?: string) => patches(await picture(name), blue, [26, 70], [26, 70]).filter((s) => s.x < w * 0.45 && s.y > h * 0.3)[0];
+    for (const [name, x, y] of [['low on the right', 0.8, 0.85], ['high in the middle', 0.5, 0.35]] as const) {
+      await run(); await wait(900); const a = await cube(); await tap({ x: w * x, y: h * y }); await wait(60); const b = await cube(); await wait(600); const c = await cube(); say(!!a && !!b && !!c && b.y < a.y - 12 * u && Math.abs(c.y - a.y) < 14 * u, `tap ${name}: up from ${a?.y.toFixed(0)} to ${b?.y.toFixed(0)} and back to ${c?.y.toFixed(0)}`);
+    }
+    let from = 0, top = 0, late = 0; for (const off of [0, -120, 120, -240, 240]) {
+      from = await run(); const t0 = Date.now(); for (let n = 0; n < 8; n++) { await wait(Math.max(0, t0 + off + 2600 + n * 1071 - Date.now())); await tap({ x: w / 2, y: h * 0.8 }); } await wait(700);
+      const got = (await messages()).slice(from).reduce((m, q) => (q.type === 'sap:score' ? Math.max(m, q.score ?? 0) : m), 0); if (got > top) { top = got; late = off; } if (top >= 100) break;
+    }
+    await picture('played'); say(top >= 100, `eight taps on the beat (${late} ms): ${top} points`);
+  },
+  async neonwave() {
+    // The spark is the upper end of its white trail, in the lower half. Held it slants to the right, let go to the left; steered from the picture it gets on.
+    const white: Colour = (r, g, b) => r > 225 && g > 225 && b > 225, look = async () => patches(await picture(), white, [8, 400], [14, 500]).map((q) => q.top!).filter((q) => q.y > h * 0.6 && q.y < h * 0.85).sort((a, b) => a.y - b.y)[0];
+    // after it touched a wall it blinks: look again
+    const spark = async () => (await look()) ?? (await look()) ?? (await look());
+    let from = await run(); await wait(2500); say((await scoreAfter(from, 300)) === 0 && !(await isOver(from)), 'without a touch the spark flies by itself and earns nothing');
+    for (const [name, x, y] of [['low on the right', 0.8, 0.85], ['in the middle', 0.5, 0.5]] as const) {
+      from = await run(); await wait(700); const a = await spark(); await down(w * x, h * y); await wait(330); const b = await spark(); await up(); await wait(420); const c = await spark(); say(!!a && !!b && !!c && b.x > a.x + 8 * u && c.x < b.x - 8 * u, `held ${name}: from ${a?.x.toFixed(0)} to ${b?.x.toFixed(0)}, let go: back to ${c?.x.toFixed(0)}`);
+    }
+    // steers for the middle between the walls, seen a little ahead of the spark
+    let top = 0; for (let go = 0; go < 3 && top < 60; go++) { from = await run(); await wait(500); let held = false; const t0 = Date.now(); while (Date.now() - t0 < 14000 && !(await isOver(from))) { const s = await spark(); if (s) { const want = s.x < w / 2 - (held ? -14 : 14) * u; if (want !== held) { if (want) await down(w / 2, h * 0.8); else await up(); held = want; } } } if (held) await up(); top = Math.max(top, (await messages()).slice(from).reduce((m, q) => (q.type === 'sap:score' ? Math.max(m, q.score ?? 0) : m), 0)); }
+    await picture('played'); say(top >= 60, `steered from the picture, five looks a second: ${top} points`);
   },
   async driveover() {
     // The gauge and the two tags before the next machine say it all: green, go; red or orange, wait. The bottle on the truck is yellow.

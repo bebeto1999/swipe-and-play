@@ -210,24 +210,31 @@ Your multiplier goes up by one every 300 metres, until it reaches 8. A coin is w
 - Don't change tracks into the side of a wagon. You bounce back and lose the moment you needed.
 
 === neonwave | reflex | Neon Wave
-short: Hold and let go to steer a glowing dart up a neon lane.
-desc: How to play Neon Wave: hold to go right, let go to go left, and reach 100% of the level. Why short taps work, and how to learn the course.
-alt: Neon Wave: a glowing blue dart leaving a zig-zag trail between pink and yellow spikes
-lead: One finger, two directions, and a lane full of spikes. Neon Wave takes ten seconds to understand and a good while longer to finish.
+short: Hold and let go to steer a spark up a canyon of light.
+desc: How to play Neon Wave: hold to slant right, let go to slant left, and keep your light through six zones. Walls, shutters, forks, scoring and tips.
+alt: Neon Wave: a white spark with a slanting trail between glowing orange walls, two rays of light ahead, and the words Row x3 and Zone 2
+lead: A small spark flies up a dark canyon with walls of light. One finger steers it, and every touch costs some of the spark's own light.
 fact: Controls | Hold to go right, let go to go left
-fact: A run ends | When you touch anything, or at the finish
-fact: Score | How much of the level you covered, in percent
+fact: A run ends | When your light is gone, or after zone six
+fact: Score | Distance, rays passed, dots and zones
 more: beatcube, stacktower, railrush
 ## How to play Neon Wave
-The dart always climbs. While your finger is on the screen it also moves right, and when you lift it, it moves left, always at the same angle. That is all there is to steer with. You go straight up by switching between the two very quickly.
-Spikes, saws and walls all end the run. The score is the part of the level you covered, and crossing the line gives you 100%.
-## The course never changes
-Unlike many of our games, Neon Wave has one fixed level. The spike that stopped you last time will be in the same place next time. That makes it a game of memory as much as reflexes: each run teaches you a little more of the way up.
+The spark always flies up. Hold your finger down and it slants to the right. Let go and it slants to the left. To go more or less straight, switch between the two in a steady rhythm.
+Don't touch the walls or the rays. The bar under your score is the light you have left. A touch takes about a third of a full bar, or a quarter in the first zone. The first few seconds are for practice, so a touch there only throws you back.
+There are six zones, each faster than the one before. Reaching the end of a zone gives back about a third of the bar.
+## What is in the way
+- **Teeth:** rays that stick out from one wall, then from the other.
+- **Shutters:** rays right across the canyon, with a gap that moves from side to side. They start in zone three.
+- **Forks:** an island of light splits the way into a wide side and a narrow one.
+## How the score works
+You get a point for each bit of distance, and three times as much on the narrow side of a fork. The glowing dots there are worth 15 each and give back a tiny bit of light.
+A tooth is worth 10 points and a shutter 20. Each one you pass in a row adds 5 more, up to 40 extra. Any touch that costs light ends the row.
+The first zone pays 200 points at its end, the second 400, and so on up to 1,200. Finish all six and the light you have left is worth up to 1,000 more.
 ## Tips
-- Use short, even taps to stay in the middle. Long holds build up a slide that is hard to stop.
-- Watch the space in front of the dart, and let your thumb follow. Looking at the dart itself makes you react late.
-- Turn early. The dart changes direction at once, but it needs room to get across.
-- Turn the sound on. A steady beat helps you keep your taps even.
+- Use short, even taps to stay in the middle. A long hold takes you straight to the wall.
+- Look at the next gap and not at the spark. It needs room to get across.
+- At a shutter, watch which way the gap is moving and aim for where it will be.
+- Take the narrow side when your bar is full. When the bar blinks red, choose the wide one.
 
 === hoproad | reflex | Hop Road
 short: Help Mochi the cat across roads, rivers and railways.
@@ -293,28 +300,32 @@ Drop a slab almost exactly on the one below and it snaps into place with a rippl
 - After a bad cut, aim for three clean drops in a row before you think about height.
 
 === beatcube | reflex | Beat Cube
-short: Jump a neon cube over spikes, in time with the music.
-desc: How to play Beat Cube: jump to the beat through six neon levels from 96 to 132 BPM. Pads, rings, gravity portals, scoring and tips.
-alt: Beat Cube: a glowing blue cube about to jump over two pink spikes, with 43% of the level done
-lead: The cube runs by itself, and every obstacle is placed on the beat. Once you hear the music as part of the level, your thumb starts to know what to do.
-fact: Controls | Tap to jump, hold to keep jumping
-fact: A run ends | At the first crash
-fact: Score | The part of the level you covered, plus 100 for each level cleared
-more: neonwave, stacktower, swinghook
+short: Tap to the beat and run a cube across a printed poster.
+desc: How to play Beat Cube: tap on the dots, jump gaps and points, and stay low under hanging bars. Six parts, three layers of ink, scoring and tips.
+alt: Beat Cube: a small green cube running up a red slope on a yellow poster, with a black point ahead, dark bars hanging from above and the words Row 16
+lead: A cube runs across a poster while a tune plays, and your taps play the melody. Every jump belongs to a note, so your ears help as much as your eyes.
+fact: Controls | Tap to jump
+fact: A run | Six parts, a little under two minutes
+fact: Lives | Three layers of ink, one lost per hit
+more: neonwave, hoproad, quartetto
 ## How to play Beat Cube
-Tap to jump. Keep your finger down and the cube jumps again each time it lands. You can land on top of blocks, but running into the side of one, or into a spike, ends the run.
-## What you will find in the levels
-- **Yellow pads** throw you high into the air by themselves.
-- **Rings** let you jump again in mid-air, if you tap while you are inside one.
-- **Portals** turn gravity over, so you run along the ceiling until the next one.
-- **Three coins** are hidden in each level, for players who want to finish it properly.
-## The six levels
-First Pulse (96 beats a minute), Step Up (104), Ring Garden (112), Flip Side (120), Neon Stairs (126) and Overdrive (132). They follow one another in the same run. Clear one and it is worth 100, and the next begins.
+The cube runs by itself. Tap anywhere and it jumps. Dots in the ground show where the notes are, so tap when the cube reaches a dot. Each jump lasts about half a second and plays the note.
+The cube is printed in three layers of ink. Touch a point, fall into a gap or run into the side of a step and one layer is gone. The third lost layer ends the run. In the first part, your first two mistakes are free. You get a lost layer back when you finish each of the first four parts.
+## What the poster puts in your way
+- **Points and gaps:** jump over them on the note.
+- **Hanging bars:** they start in the second part. Stay low and don't tap.
+- **Words:** in the third and sixth parts the ground turns into words of four letters, a few times in each part. Jump from letter to letter, one on each beat.
+- **Steps:** from the fourth part, some jumps take you up to higher ground.
+- **Double points:** two side by side, from the fifth part.
+## How the score works
+A jump on its note is worth 10 points, or 25 if it is spot on. Every four good jumps in a row add 5 more points to each jump, up to 40 extra. A hit or a missed note ends the row.
+The first part you finish pays 150 points, the second 300, and so on up to 900 for the sixth. Reach the end of the song and each layer you still have is worth 300.
 ## Tips
-- Play with sound. The jumps are on the beat, and most crashes are taps that come early.
-- Tap once for one spike. Hold only when there are several blocks in a row.
-- In the upside-down parts nothing changes for your thumb. A tap still takes you away from the surface you are on.
-- Leave the coins alone until you can finish the level without them.
+- Play with sound. The beat stays the same speed from start to finish.
+- Watch for the words Early and Late after a jump. They tell you which way to move your next tap.
+- No dot means no jump. If a bar hangs down, just let the cube run.
+- When two notes are close together, you can tap a moment before the cube lands. It still jumps.
+- After a hit you are safe for about a second. Use it to find the beat again.
 
 === glowcoil | reflex | Glowcoil
 short: Steer a glowing serpent round a tiny planet and loop its sparks.
@@ -638,6 +649,32 @@ Finishing a sheet pays 100 points times its number, plus up to 100 for the penci
 - If you just missed a green light, wait for the next one. It comes round quickly.
 - Slow down early instead of stopping. If you hold again before the truck stands still, your chain stays alive.
 - Keep your bottles for the end. Each one is worth 1,000 points, but only if you finish all ten sheets.
+
+=== burgerstack | reflex | Burger Stack
+short: Drop the right fillings on a swaying burger and feed a book of hungry animals.
+desc: How to play Burger Stack: tap to drop the right filling on a swaying burger and feed a hungry animal on every page. Scoring, plates and tips.
+alt: Burger Stack: a green paper crocodile with its mouth open beside a tall burger, with an order card on the left and a bun and tomato hanging above
+lead: A pop-up book has eight pages, and on every page a hungry animal waits for a burger. Build it in the right order, and build it straight.
+fact: Controls | Tap to drop what hangs above the burger
+fact: A run | Eight pages, one burger on each
+fact: Lives | Three plates, one broken per mistake
+more: stacktower, chophop, mergecafe
+## How to play Burger Stack
+The card shows the burger the animal wants. Read it from the bottom up. The red arrow points to the piece that comes next. Food moves past above the burger, and a tap drops the piece that hangs nearest to it.
+The first burger needs two fillings and a top bun. The last one needs seven fillings and the bun. The food moves faster on each new page, and it comes from the other side each time.
+## How you lose a plate
+- **Wrong piece:** you drop something that is not next on the card.
+- **Too far:** the piece lands too far from the middle and falls off.
+- **No patience:** the red bar under your score runs out. It then fills up again by about a third.
+The burger you are building stays as it is, so you can go on with it. When the third plate breaks, the run is over. Every third burger you serve gives one plate back, up to three.
+## How the score works
+A piece that lands is worth 10 points, or 15 if it is fairly close to the middle. A perfect drop is worth 25. Each further perfect drop in a row adds 5 more, up to 70 points a drop.
+A finished burger pays 40 points, plus 20 for each piece on the card and up to 60 for the patience that is left. Finish all eight pages and every plate you still have is worth 250.
+## Tips
+- Watch the top of the burger, not the plate. It sways, and a tall or crooked burger sways more.
+- Food falls straight down. Tap when it hangs over the place where the top is about to be.
+- Aim for perfect drops. Each one also pulls a crooked burger a little straighter.
+- Let a wrong piece pass. Waiting costs a little patience, but a mistake costs a plate.
 
 === meldrop | physics | Meldrop
 short: Drop soft blobs, merge the twins and climb to Mega Meld.

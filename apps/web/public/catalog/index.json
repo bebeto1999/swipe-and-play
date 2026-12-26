@@ -829,6 +829,93 @@
       "clipSound": true
     },
     {
+      "id": "neonwave",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Neon Wave",
+      "description": "Hold to slant right, let go to slant left. Fly a spark up a canyon of light without touching it.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "rhythm"
+      ],
+      "length": "short",
+      "url": "/catalog/neonwave.json",
+      "build": "/builds/neonwave/",
+      "preview": {
+        "poster": "/catalog/assets/neonwave/poster.svg",
+        "clip": "/catalog/assets/neonwave/preview.webm",
+        "clips": [
+          "/catalog/assets/neonwave/preview.mp4",
+          "/catalog/assets/neonwave/preview.webm"
+        ],
+        "still": "/catalog/assets/neonwave/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "beatcube",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Beat Cube",
+      "description": "Tap to the beat and your cube jumps through a printed poster. Every good tap plays the tune.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "rhythm",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/beatcube.json",
+      "build": "/builds/beatcube/",
+      "preview": {
+        "poster": "/catalog/assets/beatcube/poster.svg",
+        "clip": "/catalog/assets/beatcube/preview.webm",
+        "clips": [
+          "/catalog/assets/beatcube/preview.mp4",
+          "/catalog/assets/beatcube/preview.webm"
+        ],
+        "still": "/catalog/assets/beatcube/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "burgerstack",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Burger Stack",
+      "description": "Tap to drop the right layer and build a wobbly burger for every animal in the pop-up book.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/burgerstack.json",
+      "build": "/builds/burgerstack/",
+      "preview": {
+        "poster": "/catalog/assets/burgerstack/poster.svg",
+        "clip": "/catalog/assets/burgerstack/preview.webm",
+        "clips": [
+          "/catalog/assets/burgerstack/preview.mp4",
+          "/catalog/assets/burgerstack/preview.webm"
+        ],
+        "still": "/catalog/assets/burgerstack/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -910,33 +997,6 @@
         "seconds": 7
       },
       "handleMode": true
-    },
-    {
-      "id": "neonwave",
-      "source": "submitted",
-      "template": "html5",
-      "category": "runner",
-      "title": "Neon Wave",
-      "description": "Hold and let go to zig-zag a glowing dart past the spikes and saws.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "rhythm"
-      ],
-      "length": "short",
-      "url": "/catalog/neonwave.json",
-      "build": "/builds/neonwave/",
-      "preview": {
-        "poster": "/catalog/assets/neonwave/poster.svg",
-        "clip": "/catalog/assets/neonwave/preview.webm",
-        "clips": [
-          "/catalog/assets/neonwave/preview.mp4",
-          "/catalog/assets/neonwave/preview.webm"
-        ],
-        "still": "/catalog/assets/neonwave/preview.webp",
-        "seconds": 7
-      }
     },
     {
       "id": "stacktower",
@@ -1048,33 +1108,6 @@
         "seconds": 7
       },
       "handleMode": true
-    },
-    {
-      "id": "beatcube",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Beat Cube",
-      "description": "Tap to jump your cube to the beat over spikes, pads and gravity portals.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "rhythm",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/beatcube.json",
-      "build": "/builds/beatcube/",
-      "preview": {
-        "poster": "/catalog/assets/beatcube/poster.svg",
-        "clip": "/catalog/assets/beatcube/preview.webm",
-        "clips": [
-          "/catalog/assets/beatcube/preview.mp4",
-          "/catalog/assets/beatcube/preview.webm"
-        ],
-        "still": "/catalog/assets/beatcube/preview.webp",
-        "seconds": 7
-      }
     },
     {
       "id": "blockburst",
@@ -1211,33 +1244,6 @@
           "/catalog/assets/bullrun/preview.webm"
         ],
         "still": "/catalog/assets/bullrun/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "burgerstack",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Burger Stack",
-      "description": "Stack each order, grill the patties just right and serve before the customer leaves.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "silly"
-      ],
-      "length": "medium",
-      "url": "/catalog/burgerstack.json",
-      "build": "/builds/burgerstack/",
-      "preview": {
-        "poster": "/catalog/assets/burgerstack/poster.svg",
-        "clip": "/catalog/assets/burgerstack/preview.webm",
-        "clips": [
-          "/catalog/assets/burgerstack/preview.mp4",
-          "/catalog/assets/burgerstack/preview.webm"
-        ],
-        "still": "/catalog/assets/burgerstack/preview.webp",
         "seconds": 7
       }
     },

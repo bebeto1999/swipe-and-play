@@ -30,6 +30,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-zzzzzz-light-ink-paper',
+    date: '2026-12-26',
+    title: t('Three more games, each a new world'),
+    lines: [
+      t('Neon Wave: hold and let go to fly a spark up a canyon of light.'),
+      t('Beat Cube: tap to the beat and run across a printed music poster.'),
+      t('Burger Stack: drop the right layers to feed the paper animals of a pop-up book.'),
+    ],
+  },
+  {
     id: '2026-12-26-zzzzz-driving-remakes',
     date: '2026-12-26',
     title: t('Three driving games, made new'),

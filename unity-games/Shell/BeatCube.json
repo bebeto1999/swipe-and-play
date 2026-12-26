@@ -1,0 +1,16 @@
+{
+  "background": "#f8ecd2",
+  "volume": 0.6,
+  "accent": "#f6503a",
+  "manifest": {
+    "id": "beatcube",
+    "title": "Beat Cube",
+    "length": "medium",
+    "moods": ["rhythm", "quick-reflex"],
+    "category": "timing",
+    "palette": ["#f8ecd2", "#f6503a", "#2a58d8", "#ffd53d", "#f7c9d9", "#1c7d68"],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}
