@@ -656,29 +656,29 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/bopalong/preview.mp4",
-          "bytes": 591091,
-          "sha256": "2e6e35d846a602edf937f94c1208dfafff5597c9f61fba78aff42f97ee9644f0"
+          "bytes": 582230,
+          "sha256": "eac2a1c3a80c4c943eb5b4192adfa60a7cf01cd92961813fe0bc4938931725b9"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/bopalong/preview.webm",
-          "bytes": 603769,
-          "sha256": "41496f1c2207642c78ce31ed1a19f649f5e7695ed869a535469dffbb7ef19336"
+          "bytes": 590168,
+          "sha256": "d71519a09fdb662ab26431e9bd63b5b91e0d233f30d36fcd088737d0c6c28a93"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/bopalong/preview.webp",
-        "bytes": 33550,
-        "sha256": "27c47bb5a12f1b01d1343c89ffbfede837aca9f4cb6b9ec345b22a2afb87a66e"
+        "bytes": 27338,
+        "sha256": "22c0d83a230050c54de33892bb2cf18014b0832a403a610854646cb099bb152e"
       },
       "seconds": 7,
       "window": {
-        "from": 0,
-        "to": 7
+        "from": 8.44,
+        "to": 15.44
       },
       "liveliness": 1,
-      "recordedAt": "2026-12-26T04:42:54.799Z",
+      "recordedAt": "2026-12-26T05:10:33.611Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,

@@ -53,7 +53,7 @@ namespace Sap
         const int MARIMBA = 0, BOX = 1, TRUMPET = 2, WHISTLE = 3, HARP = 4, ACCORDION = 5, VOICES = 6;
         static readonly string[] VOICE_NAME = { "MARIMBA", "MUSIC BOX", "TRUMPET", "WHISTLE", "HARP", "ACCORDION" };
         static readonly float[] VOICE_VOL = { .62f, .50f, .34f, .42f, .62f, .34f };
-        const int BASS = 1, PLUCK = 2, PAD = 3, KICK = 4, SNARE = 5, HAT = 6, BOP = 7, STAR = 8, FINE = 9, SHORT = 10, LONG = 20, FALL = 30, CLOUD = 31, TURN = 32, SPRING = 33, NEWSKY = 34, WOBBLE = 35;
+        const int BASS = 1, PLUCK = 2, PAD = 3, KICK = 4, SNARE = 5, HAT = 6, BOP = 7, STAR = 8, FINE = 9, SHORT = 10, LONG = 20, FALL = 30, CLOUD = 31, TURN = 32, SPRING = 33, NEWSKY = 34, WOBBLE = 35, PAD1 = 36, PAD2 = 37;
         const int MELODY = 1;
         struct Note { public float t, vol, pitch, pan, len; public int id, bus, layer; }
         readonly List<Note> notes = new(); int nextNote;
@@ -65,11 +65,11 @@ namespace Sap
         {
             for (int i = 0; i * u.per < u.beats; i++)
             {
-                var (root, minor) = u.harmony[Mathf.Min(i, u.harmony.Count - 1)]; float t = t0 + i * u.per * spb; int low = 36 + (root + 4) % 12 - 4, third = minor ? 3 : 4, mid = 60 + (root + 5) % 12 - 5;
+                var (root, minor) = u.harmony[Mathf.Min(i, u.harmony.Count - 1)]; float t = t0 + i * u.per * spb, chord = u.per * spb; int low = 36 + (root + 4) % 12 - 4, third = minor ? 3 : 4, mid = 60 + (root + 5) % 12 - 5;
                 Play(t, BASS, .50f, Up(low - 40)); Play(t, KICK, .50f, 1);
                 for (int b = 1; b < u.per; b++) { if (b == u.per - 1) Play(t + b * spb, BASS, .30f, Up(low + (i % 2 == 0 ? 7 : 12) - 40)); foreach (int s in new[] { 0, third, 7 }) Play(t + b * spb, PLUCK, .15f, Up(mid + s - 60), 0, 0, -.25f); Play(t + b * spb, SNARE, .26f, 1, 2); }
                 for (int k = 0; k < u.per * 2; k++) { Play(t + k * spb / 2, HAT, k % 2 == 1 ? .22f : .12f, 1, 1, 0, .25f); if (k % 2 == 1) Play(t + k * spb / 2, PLUCK, .12f, Up(mid + 12 + (k == 1 ? 0 : k == 3 ? third : 7) - 60), 1, 0, .35f); }
-                Play(t, PAD, .13f, Up(mid - 60), 2, 0, -.2f); Play(t, PAD, .11f, Up(mid + third - 60), 2, 0, .2f); Play(t, PAD, .10f, Up(mid + 7 - 60), 2);
+                void Pad(int midi, float vol, float pan) { float p = Up(midi - 60); Play(t, 1.7f / p <= chord + .15f ? PAD : 1.1f / p <= chord + .15f ? PAD2 : PAD1, vol, p, 2, 0, pan); } Pad(mid, .13f, -.2f); Pad(mid + third, .11f, .2f); Pad(mid + 7, .10f, 0); // never longer than its chord
                 Play(t + spb * .5f, PLUCK, .11f, Up(mid + 12 + third - 60), 3, 0, .4f); Play(t + spb * 1.5f, PLUCK, .11f, Up(mid + 19 - 60), 3, 0, -.4f);
             }
         }
@@ -80,7 +80,7 @@ namespace Sap
         protected override void DefineSounds(Synth s)
         {
             float C5 = Synth.Hz(72);
-            s.Sfx(BASS, .9f, t => Song.Bass(t, Synth.Hz(40), 1) * .8f); s.Sfx(PLUCK, .5f, t => Song.Pluck(t, Synth.Hz(60), 1) * .8f); s.Sfx(PAD, 1.7f, t => Song.Pad(t, Synth.Hz(60), 1) * Mathf.Clamp01((1.7f - t) * 2) * .8f);
+            s.Sfx(BASS, .9f, t => Song.Bass(t, Synth.Hz(40), 1) * .8f); s.Sfx(PLUCK, .5f, t => Song.Pluck(t, Synth.Hz(60), 1) * .8f); s.Sfx(PAD, 1.7f, t => Song.Pad(t, Synth.Hz(60), 1) * Mathf.Clamp01((1.7f - t) * 2) * .8f); s.Sfx(PAD2, 1.1f, t => Song.Pad(t, Synth.Hz(60), 1) * Mathf.Clamp01((1.1f - t) * 3) * .8f); s.Sfx(PAD1, .6f, t => Song.Pad(t + .46f, Synth.Hz(60), 1) * Mathf.Min(1, t * 7) * Mathf.Clamp01((.6f - t) * 5) * .8f);
             s.Sfx(KICK, .3f, t => Song.Kick(t, 0, 0) * .9f); s.Sfx(SNARE, .22f, t => Song.Snare(t, 0, 0) * .7f); s.Sfx(HAT, .08f, t => Song.Hat(t, 0, 0));
             s.Sfx(SHORT + MARIMBA, .7f, t => Song.Marimba(t, C5, 1) * .8f); s.Sfx(SHORT + BOX, 1.4f, t => (Synth.Bell(t, C5 * 2, 4.02f, .9f, .6f) + .35f * Synth.Bell(t, C5 * 4, 3, .5f, .25f)) * .55f); s.Sfx(SHORT + HARP, 1.5f, t => (Synth.Sin(t, C5) + .5f * Synth.Sin(t, C5 * 2) * Mathf.Exp(-t * 5) + .3f * Synth.Sin(t, C5 * 3) * Mathf.Exp(-t * 9)) * Mathf.Exp(-t * 3) * Mathf.Min(1, t * 400) * .6f);
             for (int i = 0; i < 2; i++) { float len = i == 0 ? .42f : 1.7f, fall = i == 0 ? 5f : .9f; int at = i == 0 ? SHORT : LONG; System.Func<float, float> e = t => Mathf.Exp(-t * fall) * Mathf.Clamp01((len - t) * 9); s.Sfx(at + TRUMPET, len, t => Horn(t, C5) * e(t)); s.Sfx(at + WHISTLE, len, t => Whistle(t, C5) * e(t)); s.Sfx(at + ACCORDION, len, t => Squeeze(t, C5) * e(t)); }
