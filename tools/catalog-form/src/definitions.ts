@@ -426,6 +426,24 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'nightswarm',
+    source: 'submitted',
+    title: 'Night Swarm',
+    description: 'Carry the lantern through the garden, gather dew, pick a flower’s gift and hold out until dawn.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'timing',
+    tags: ['chill', 'aim'],
+    length: 'medium',
+    build: '/builds/nightswarm/',
+    palette: { bg: '#0d2b3a', bg2: '#48a862', primary: '#ff7ac0', secondary: '#4fd8ff', accent: '#ffd98a', ink: '#ffffff' },
+    preview: CLIP_PREVIEW,
+    handleMode: true,
+    added: '2026-12-26',
+    clipSound: true,
+  },
 ];
 
 /**

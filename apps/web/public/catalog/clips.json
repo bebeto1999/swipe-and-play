@@ -723,6 +723,42 @@
       }
     },
     {
+      "id": "nightswarm",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/nightswarm/preview.mp4",
+          "bytes": 567524,
+          "sha256": "c1dddd048cd52808027090fece9bfe88349aa89fcfcccfee62e7f6f2827e1a45"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/nightswarm/preview.webm",
+          "bytes": 576374,
+          "sha256": "bb334bd539151a7dcf640701a03061a1629cf089591fe09c7145ca843681d1d2"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/nightswarm/preview.webp",
+        "bytes": 34424,
+        "sha256": "468d9ecc8e207c955820017aea66fc32594e0710dc80131a0f9440a68523670f"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 0,
+        "to": 7
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-26T06:25:11.723Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -2227,42 +2263,6 @@
       },
       "liveliness": 0.23,
       "recordedAt": "2026-12-08T05:31:20.696Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "nightswarm",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/nightswarm/preview.mp4",
-          "bytes": 312515,
-          "sha256": "9d0a589965c871fb6ed9da3b1bfae4fd8bd9632a791f9feef721596501713273"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/nightswarm/preview.webm",
-          "bytes": 279127,
-          "sha256": "76a4e8ed99bf13997fd55374119af2a254f8555811aeb5aaa2133affd0eb0b7e"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/nightswarm/preview.webp",
-        "bytes": 9152,
-        "sha256": "dd2735b923082e7c2136bb2449a6c6abe29be9ff5c67c7b4bfc67356bb571751"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 11.36,
-        "to": 18.36
-      },
-      "liveliness": 0.55,
-      "recordedAt": "2026-12-08T05:28:24.556Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

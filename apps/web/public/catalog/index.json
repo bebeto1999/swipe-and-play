@@ -592,6 +592,36 @@
       "clipSound": true
     },
     {
+      "id": "nightswarm",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Night Swarm",
+      "description": "Carry the lantern through the garden, gather dew, pick a flower’s gift and hold out until dawn.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "aim"
+      ],
+      "length": "medium",
+      "url": "/catalog/nightswarm.json",
+      "build": "/builds/nightswarm/",
+      "preview": {
+        "poster": "/catalog/assets/nightswarm/poster.svg",
+        "clip": "/catalog/assets/nightswarm/preview.webm",
+        "clips": [
+          "/catalog/assets/nightswarm/preview.mp4",
+          "/catalog/assets/nightswarm/preview.webm"
+        ],
+        "still": "/catalog/assets/nightswarm/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1739,34 +1769,6 @@
           "/catalog/assets/minigolf/preview.webm"
         ],
         "still": "/catalog/assets/minigolf/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "nightswarm",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Night Swarm",
-      "description": "Your weapons fire on their own: grab the gems, level up and last until dawn.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill",
-        "aim"
-      ],
-      "length": "medium",
-      "url": "/catalog/nightswarm.json",
-      "build": "/builds/nightswarm/",
-      "preview": {
-        "poster": "/catalog/assets/nightswarm/poster.svg",
-        "clip": "/catalog/assets/nightswarm/preview.webm",
-        "clips": [
-          "/catalog/assets/nightswarm/preview.mp4",
-          "/catalog/assets/nightswarm/preview.webm"
-        ],
-        "still": "/catalog/assets/nightswarm/preview.webp",
         "seconds": 7
       },
       "handleMode": true

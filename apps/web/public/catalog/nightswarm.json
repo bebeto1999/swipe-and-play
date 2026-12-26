@@ -2,7 +2,7 @@
   "id": "nightswarm",
   "source": "submitted",
   "title": "Night Swarm",
-  "description": "Your weapons fire on their own: grab the gems, level up and last until dawn.",
+  "description": "Carry the lantern through the garden, gather dew, pick a flower’s gift and hold out until dawn.",
   "creator": "Swipe And Play",
   "category": "timing",
   "tags": [
@@ -21,5 +21,7 @@
     "still": "/catalog/assets/nightswarm/preview.webp",
     "seconds": 7
   },
-  "handleMode": true
+  "handleMode": true,
+  "added": "2026-12-26",
+  "clipSound": true
 }

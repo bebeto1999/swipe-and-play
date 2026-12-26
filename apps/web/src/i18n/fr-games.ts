@@ -50,7 +50,7 @@ export const FR_GAMES: Words = {
   'Merge café goods up their chains and serve your animal customers.': 'Fusionne les produits du café et sers tes clients animaux.',
   'Summon element towers, merge twins and hold the winding path.': 'Invoque des tours élémentaires, fusionne les jumelles et tiens le chemin.',
   'Putt your way round 18 holes on floating islands in the sky.': 'Putte sur 18 trous, d’île flottante en île flottante, en plein ciel.',
-  'Your weapons fire on their own: grab the gems, level up and last until dawn.': 'Tes armes tirent toutes seules : ramasse les gemmes, monte de niveau et tiens jusqu’à l’aube.',
+  'Carry the lantern through the garden, gather dew, pick a flower’s gift and hold out until dawn.': 'Porte la lanterne dans le jardin, ramasse la rosée, choisis le don d’une fleur et tiens jusqu’à l’aube.',
   'Fill the grid so every row, column and box holds 1 to 9 once.': 'Remplis la grille pour que chaque ligne, colonne et carré contienne une fois les chiffres de 1 à 9.',
   'Leave your land, loop back and paint everything you close in. Mind your trail.': 'Sors de ton terrain, reviens et peins tout ce que tu entoures. Attention à ta trace.',
   'The classic card patience on green baize, and every deal can be won.': 'La réussite classique sur tapis vert, et chaque donne peut être gagnée.',
