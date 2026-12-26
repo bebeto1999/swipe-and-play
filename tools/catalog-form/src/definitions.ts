@@ -671,6 +671,24 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     clipSound: true,
     handleMode: true,
   },
+  {
+    kind: 'external',
+    id: 'arrowhero',
+    source: 'submitted',
+    title: 'Arrow Hero',
+    description: 'Drag to dodge, let go to shoot, and clear room after room of slimes and mages.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'timing',
+    tags: ['aim', 'quick-reflex'],
+    length: 'medium',
+    build: '/builds/arrowhero/',
+    palette: { bg: '#3f6b3c', bg2: '#2b2146', primary: '#e8362c', secondary: '#8a63ee', accent: '#ffc53a', ink: '#f6e9c8' },
+    preview: CLIP_PREVIEW,
+    added: '2026-12-26',
+    clipSound: true,
+    handleMode: true,
+  },
 ];
 
 /**

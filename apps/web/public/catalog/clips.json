@@ -1227,6 +1227,42 @@
       }
     },
     {
+      "id": "arrowhero",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/arrowhero/preview.mp4",
+          "bytes": 583360,
+          "sha256": "d27d336970690964fd847703c66fb1fbcd362584f532945f10464a658926a1c1"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/arrowhero/preview.webm",
+          "bytes": 587905,
+          "sha256": "91bc9e004b5f2e68abc863596e8942f63f13e31e8361cfce176112536d8b532d"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/arrowhero/preview.webp",
+        "bytes": 80996,
+        "sha256": "a19614db0de27b767256d922c7b1277262dcdd819bf470124b9fd5bdb13fa04c"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 26.6,
+        "to": 33.6
+      },
+      "liveliness": 0.489,
+      "recordedAt": "2026-12-26T21:15:21.040Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 38.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -1399,42 +1435,6 @@
       },
       "liveliness": 0.266,
       "recordedAt": "2026-12-08T03:17:13.218Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "arrowhero",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/arrowhero/preview.mp4",
-          "bytes": 191906,
-          "sha256": "cf46fb0c55d2497fb0c58e1327f8eacfee8635d4c3a15beaa83f90aedd6dd393"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/arrowhero/preview.webm",
-          "bytes": 241880,
-          "sha256": "a7dfc782e8dd2b284e8a8be78a265da427eca090cf9d6a6534c75c57c9fc29df"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/arrowhero/preview.webp",
-        "bytes": 12442,
-        "sha256": "d955f29ba6bb6c32b940892d9ed9c78c8af070e4feb0fc5c29ffdf3018224963"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 12.68,
-        "to": 19.68
-      },
-      "liveliness": 0.165,
-      "recordedAt": "2026-12-08T03:16:20.734Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

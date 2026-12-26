@@ -1005,6 +1005,36 @@
       "clipSound": true
     },
     {
+      "id": "arrowhero",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Arrow Hero",
+      "description": "Drag to dodge, let go to shoot, and clear room after room of slimes and mages.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/arrowhero.json",
+      "build": "/builds/arrowhero/",
+      "preview": {
+        "poster": "/catalog/assets/arrowhero/poster.svg",
+        "clip": "/catalog/assets/arrowhero/preview.webm",
+        "clips": [
+          "/catalog/assets/arrowhero/preview.mp4",
+          "/catalog/assets/arrowhero/preview.webm"
+        ],
+        "still": "/catalog/assets/arrowhero/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1138,34 +1168,6 @@
           "/catalog/assets/armymerge/preview.webm"
         ],
         "still": "/catalog/assets/armymerge/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "arrowhero",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Arrow Hero",
-      "description": "Drag to dodge, let go to shoot, and clear room after room of slimes and mages.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "aim",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/arrowhero.json",
-      "build": "/builds/arrowhero/",
-      "preview": {
-        "poster": "/catalog/assets/arrowhero/poster.svg",
-        "clip": "/catalog/assets/arrowhero/preview.webm",
-        "clips": [
-          "/catalog/assets/arrowhero/preview.mp4",
-          "/catalog/assets/arrowhero/preview.webm"
-        ],
-        "still": "/catalog/assets/arrowhero/preview.webp",
         "seconds": 7
       },
       "handleMode": true

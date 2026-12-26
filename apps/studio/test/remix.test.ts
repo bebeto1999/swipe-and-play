@@ -45,15 +45,15 @@ function fakeDb(rows: Record<string, Record<string, Record<string, unknown>>>, m
 
 /**
  * The game origin as files of this repo (the house builds). The house builds' pictures come from the studio's library;
- * /u/studiogame/ is Arrow Hero as a Studio game would ship it: its picture imported, a file of the build.
+ * /u/studiogame/ is Block Drop as a Studio game would ship it: its picture imported, a file of the build.
  */
 const fetchBuilds = (got: string[]) => async (url: string): Promise<Response> => {
   got.push(url);
   if (url === `${ORIGIN}/u/studiogame/game.js`) {
-    const js = readFileSync(join(BUILDS, 'arrowhero', 'game.js'), 'utf8').replace('"source":"library"', '"source":"import","blobKey":"p_orig/a_a4ox0ia"');
+    const js = readFileSync(join(BUILDS, 'blockdrop', 'game.js'), 'utf8').replace('"source":"library"', '"source":"import","blobKey":"p_orig/a_9nbtwl9"');
     return new Response(js);
   }
-  const rel = url.startsWith(`${ORIGIN}/builds/`) ? url.slice(`${ORIGIN}/builds/`.length) : url.startsWith(`${ORIGIN}/u/studiogame/`) ? `arrowhero/${url.slice(`${ORIGIN}/u/studiogame/`.length)}` : '';
+  const rel = url.startsWith(`${ORIGIN}/builds/`) ? url.slice(`${ORIGIN}/builds/`.length) : url.startsWith(`${ORIGIN}/u/studiogame/`) ? `blockdrop/${url.slice(`${ORIGIN}/u/studiogame/`.length)}` : '';
   const path = rel ? join(BUILDS, rel) : '';
   if (!path || !existsSync(path)) return new Response('missing', { status: 404 });
   return new Response(readFileSync(path));
@@ -98,16 +98,16 @@ describe('where a remix comes from', () => {
   });
 
   it('the copy: the build\'s project as a new remix named for the player, every own file kept under the copy\'s keys', async () => {
-    const studioGame = { ...followMe, id: 'u-a0a0a0a0a0a0', title: 'Arrow Hero', creator_handle: 'ana', build_url: '/u/studiogame/' };
+    const studioGame = { ...followMe, id: 'u-a0a0a0a0a0a0', title: 'Block Drop', creator_handle: 'ana', build_url: '/u/studiogame/' };
     const src = (await readRemixSource(fakeDb({ games: { 'u-a0a0a0a0a0a0': studioGame } }), 'u-a0a0a0a0a0a0')) as RemixSource;
     const got: string[] = [];
     const kept = new Map<string, Blob>();
     const p = await loadRemixProject(src, 'awa', { origin: ORIGIN, fetch: fetchBuilds(got), put: async (key, blob) => { kept.set(key, blob); } });
     if (p === 'unreadable') throw new Error('the build did not read');
-    expect(p.name).toBe('Arrow Hero with @awa');
+    expect(p.name).toBe('Block Drop with @awa');
     expect(p.remix).toEqual({ of: 'u-a0a0a0a0a0a0' });
     expect(got[0]).toBe(`${ORIGIN}/u/studiogame/game.js`);
-    expect(got[1]).toBe(`${ORIGIN}/u/studiogame/assets/a_a4ox0ia.webp`);
+    expect(got[1]).toBe(`${ORIGIN}/u/studiogame/assets/a_9nbtwl9.webp`);
     const files = buildFiles(p);
     expect(files.length).toBeGreaterThan(0);
     for (const { asset } of files) {
@@ -118,7 +118,7 @@ describe('where a remix comes from', () => {
     expect(p.settings.feed?.category).toBeTruthy();
     // Without a handle: "<Title> remix".
     const anon = await loadRemixProject(src, null, { origin: ORIGIN, fetch: fetchBuilds([]), put: async () => undefined });
-    expect(anon !== 'unreadable' && anon.name).toBe('Arrow Hero remix');
+    expect(anon !== 'unreadable' && anon.name).toBe('Block Drop remix');
   });
 
   it('a remix of a remix is named for the original, never "with @x with @y"', async () => {
