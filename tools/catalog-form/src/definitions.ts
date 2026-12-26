@@ -444,6 +444,24 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'tankbrawl',
+    source: 'submitted',
+    title: 'Tank Brawl',
+    description: 'Drag to drive your toy tank, let go to fire. Shells that bounce first pay double or triple.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'timing',
+    tags: ['aim', 'quick-reflex'],
+    length: 'medium',
+    build: '/builds/tankbrawl/',
+    palette: { bg: '#e8c39a', bg2: '#5fc48a', primary: '#2f9bff', secondary: '#ff5148', accent: '#ffd93b', ink: '#ffffff' },
+    preview: CLIP_PREVIEW,
+    handleMode: true,
+    added: '2026-12-26',
+    clipSound: true,
+  },
 ];
 
 /**

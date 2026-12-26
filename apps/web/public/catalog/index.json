@@ -622,6 +622,36 @@
       "clipSound": true
     },
     {
+      "id": "tankbrawl",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Tank Brawl",
+      "description": "Drag to drive your toy tank, let go to fire. Shells that bounce first pay double or triple.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/tankbrawl.json",
+      "build": "/builds/tankbrawl/",
+      "preview": {
+        "poster": "/catalog/assets/tankbrawl/poster.svg",
+        "clip": "/catalog/assets/tankbrawl/preview.webm",
+        "clips": [
+          "/catalog/assets/tankbrawl/preview.mp4",
+          "/catalog/assets/tankbrawl/preview.webm"
+        ],
+        "still": "/catalog/assets/tankbrawl/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -2293,34 +2323,6 @@
         "still": "/catalog/assets/swinghook/preview.webp",
         "seconds": 7
       }
-    },
-    {
-      "id": "tankbrawl",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Tank Brawl",
-      "description": "Drive, aim and fire in maze arenas where every shell bounces off the walls.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "aim",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/tankbrawl.json",
-      "build": "/builds/tankbrawl/",
-      "preview": {
-        "poster": "/catalog/assets/tankbrawl/poster.svg",
-        "clip": "/catalog/assets/tankbrawl/preview.webm",
-        "clips": [
-          "/catalog/assets/tankbrawl/preview.mp4",
-          "/catalog/assets/tankbrawl/preview.webm"
-        ],
-        "still": "/catalog/assets/tankbrawl/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
     },
     {
       "id": "tiletrio",

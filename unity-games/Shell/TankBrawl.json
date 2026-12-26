@@ -1,0 +1,26 @@
+{
+  "background": "#e8c39a",
+  "volume": 0.6,
+  "accent": "#2f9bff",
+  "manifest": {
+    "id": "tankbrawl",
+    "title": "Tank Brawl",
+    "length": "medium",
+    "moods": [
+      "aim",
+      "quick-reflex"
+    ],
+    "category": "timing",
+    "palette": [
+      "#e8c39a",
+      "#2f9bff",
+      "#ff5148",
+      "#5fc48a",
+      "#ffd93b",
+      "#ffffff"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

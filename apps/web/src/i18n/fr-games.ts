@@ -71,7 +71,7 @@ export const FR_GAMES: Words = {
   'Lean, gas and brake over ramps and loops: every landed flip saves you time.': 'Penche-toi, accélère et freine sur rampes et loopings : chaque salto réussi te fait gagner du temps.',
   'Sow, grow and harvest, feed your animals and fill the orders on the board.': 'Sème, cultive et récolte, nourris tes animaux et remplis les commandes du tableau.',
   'Hold to swing from the hooks, let go to fly, and stay clear of the goo.': 'Maintiens pour te balancer aux crochets, relâche pour voler, et évite la gelée.',
-  'Drive, aim and fire in maze arenas where every shell bounces off the walls.': 'Roule, vise et tire dans des arènes-labyrinthes où chaque obus rebondit sur les murs.',
+  'Drag to drive your toy tank, let go to fire. Shells that bounce first pay double or triple.': 'Glisse pour conduire ton char, lâche pour tirer. Un obus qui rebondit rapporte double ou triple.',
   'Tap tiles into the tray and match three to clear the picnic piles.': 'Envoie les tuiles dans le bac et réunis-en trois pour vider les piles du pique-nique.',
   'Weave through highway traffic that keeps getting faster. Pass close for combos.': 'Faufile-toi dans un trafic de plus en plus rapide. Frôle les voitures pour des combos.',
   'Steer your glider down twisting neon tunnels and thread the gold gates.': 'Pilote ton planeur dans des tunnels de néon et passe par les portes dorées.',

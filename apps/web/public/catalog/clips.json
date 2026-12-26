@@ -759,6 +759,42 @@
       }
     },
     {
+      "id": "tankbrawl",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/tankbrawl/preview.mp4",
+          "bytes": 564239,
+          "sha256": "74c29e9af5dffa3cca8a7fecb3be09310bf5a76b77ffe9dada50aa0b054b8656"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/tankbrawl/preview.webm",
+          "bytes": 596377,
+          "sha256": "962c62fdcd887bbffea52e0eada08568d6f731a3fddf6a236bc990db4bbde36f"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/tankbrawl/preview.webp",
+        "bytes": 47586,
+        "sha256": "a9e4c3bb0c65a59b8527d2f26ef3924d73aceb554ee72c48d7540d0d169f79fd"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 11.44,
+        "to": 18.44
+      },
+      "liveliness": 0.641,
+      "recordedAt": "2026-12-26T06:45:13.764Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -2947,42 +2983,6 @@
       },
       "liveliness": 0.635,
       "recordedAt": "2026-12-08T06:23:22.132Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "tankbrawl",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/tankbrawl/preview.mp4",
-          "bytes": 371006,
-          "sha256": "b22f96857842db28521eded1e12b57f038302900ee5ff43a9f0095439281a793"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/tankbrawl/preview.webm",
-          "bytes": 321157,
-          "sha256": "a09987ead69a1c216cabc828e55072612f1b2e39fc3da7cf66ea6fbbb8ba1516"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/tankbrawl/preview.webp",
-        "bytes": 26852,
-        "sha256": "aed8b3cddce4db268bbc4b40278ce3e2458e1368e221ec67dc926b8be18ca326"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 0.88,
-        "to": 7.88
-      },
-      "liveliness": 0.435,
-      "recordedAt": "2026-12-08T06:29:00.521Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
