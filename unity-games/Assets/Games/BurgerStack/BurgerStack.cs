@@ -68,7 +68,8 @@ namespace Sap
         }
         void Off(float off, float y) { loose.Add(new Loose { what = fall, p = new Vector2(fallX, y), v = new Vector2(Mathf.Sign(off + .001f) * 5, 9), spin = -Mathf.Sign(off + .001f) * 260 }); }
         /// <summary>One mistake, one plate: patience that ran out while the wrong thing fell is not charged as well.</summary>
-        void Lose(string why) { plates--; streak = 0; if (time < 0) time = timeAll * .32f; Broke(why); if (plates <= 0) End(why); }
+        /// <summary>One mistake costs one plate: whatever it was, enough patience is left for the wanted layer to come round and land.</summary>
+        void Lose(string why) { plates--; streak = 0; time = Mathf.Max(time, Mathf.Max(timeAll * .32f, 6.5f)); Broke(why); if (plates <= 0) End(why); }
         void End(string why) { how = why; over = true; lone = 0; Lost(); EndRun(); }
 
         // ------------------------------------------------------------------ the demo, and what a simulated player goes by
