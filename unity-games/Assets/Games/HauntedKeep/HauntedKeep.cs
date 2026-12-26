@@ -61,7 +61,7 @@ namespace Sap
                 }
             }
         }
-        void Shift(Vector2 px) { if (phase is not (Phase.Night or Phase.Dusk)) return; aim += new Vector2(px.x, -px.y) * GAIN; aim.x = Mathf.Clamp(aim.x, -W, W); aim.y = Mathf.Clamp(aim.y, -H2, H2); moved += px.magnitude; }
+        void Shift(Vector2 px) { if (phase is not (Phase.Night or Phase.Dusk)) return; aim += px * GAIN; aim.x = Mathf.Clamp(aim.x, -W, W); aim.y = Mathf.Clamp(aim.y, -H2, H2); moved += px.magnitude; }
 
         protected override void Step(float dt)
         {
@@ -99,8 +99,9 @@ namespace Sap
             phase = Phase.Gift; phaseT = giftT = 0; taken = -1; tapped = 0; var pool = new List<int>(); for (int i = 0; i < 6; i++) if (gifts[i] < (Gift_)i switch { Gift_.Wide => 4, Gift_.Hot => 6, Gift_.Candle => 4, Gift_.Fog => 5, Gift_.Heart => hearts < HEARTS ? 99 : 0, _ => 3 }) pool.Add(i);
             if (pool.Count < 2) { pool.Clear(); pool.Add(0); pool.Add(1); } int a = rng.I(pool.Count), b = rng.I(pool.Count - 1); if (b >= a) b++; offer[0] = pool[a]; offer[1] = pool[b]; if (hearts == 1 && offer[0] != 4 && offer[1] != 4) offer[1] = 4; Offered();
         }
+        /// <summary>Where the cards are drawn, y from above; a touch comes with y from below.</summary>
         static float CardY => Hud.H * .43f; static float CardX(int i) => i == 0 ? 108 : 276;
-        int CardAt(Vector2 p) { for (int i = 0; i < 2; i++) if (Mathf.Abs(p.x - CardX(i)) < 78 && Mathf.Abs(p.y - CardY) < 100) return i; return -1; }
+        int CardAt(Vector2 p) { for (int i = 0; i < 2; i++) if (Mathf.Abs(p.x - CardX(i)) < 78 && Mathf.Abs(Hud.H - p.y - CardY) < 100) return i; return -1; }
         void Take(int c) { taken = c; phaseT = 0; int k = offer[c]; if (k == 4) hearts = Mathf.Min(HEARTS, hearts + 1); else gifts[k]++; Took(k); }
 
         // ------------------------------------------------------------------ the demo, and what a simulated player goes by
