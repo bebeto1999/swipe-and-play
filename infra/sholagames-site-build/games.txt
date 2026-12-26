@@ -134,6 +134,26 @@ That makes 40 cars for a perfect run.
 - You don't have to wait for a car to leave before you tap the next one.
 - Three stars means no bumps at all. Two stars still allow you two.
 
+=== noodlepup | puzzle | Noodle Pup
+short: Stretch a very long dog over every tile of the garden.
+desc: How to play Noodle Pup: swipe to stretch a very long dog through the garden, cover every tile and never get stuck. Rules, scoring and useful tips.
+alt: Noodle Pup: a long grey dog winding through a garden of yellow tiles, with one biscuit left in front of its nose
+lead: A quiet puzzle about a dog that gets longer with every step. There is no clock, so you can look at the whole garden before you move.
+fact: Controls | Swipe up, down, left or right
+fact: Lives | Three hearts for the whole run
+fact: Score | 5 a biscuit, plus a bonus a garden
+more: glowcoil, snugpot, zestyloop
+## How to play Noodle Pup
+Swipe, and the pup stretches in that direction until something stops it: a raised patch of grass, the edge of the garden or its own back. It cannot stop halfway. There is a biscuit on every free tile, and the garden is done when all of them are eaten.
+If tiles are left and the pup cannot move any more, it is stuck. That costs a heart, and it snaps back to the start of the same garden. After the third time the run is over. Every garden has a way through.
+## How the score works
+Each biscuit is worth 5 points. A finished garden gives 50 points plus 10 for each tile. Do it on your first try and you get at least 50 more, and that extra grows with every garden. The gardens grow too, from 4 by 4 squares up to 7 by 9.
+## Tips
+- Follow the whole path with your eyes before the first swipe. Hearts do not come back.
+- Look for tiles with only one way in. The path often has to end there.
+- Use your own back as a wall. It can stop the pup exactly where you need to turn.
+- After getting stuck, change an early swipe. The last one is rarely the real mistake.
+
 === railrush | reflex | Rail Rush
 short: Dash through a sunny rail yard, over barriers and past the trains.
 desc: How to play Rail Rush: switch tracks, jump and roll past trains. What each power-up does, how the multiplier grows, and tips for a longer run.
@@ -266,6 +286,160 @@ First Pulse (96 beats a minute), Step Up (104), Ring Garden (112), Flip Side (12
 - In the upside-down parts nothing changes for your thumb. A tap still takes you away from the surface you are on.
 - Leave the coins alone until you can finish the level without them.
 
+=== glowcoil | reflex | Glowcoil
+short: Steer a glowing serpent round a tiny planet and loop its sparks.
+desc: How to play Glowcoil: steer a glowing serpent round a small night planet, close loops around sparks and dark hunters, and wake the whole world.
+alt: Glowcoil: a teal and violet serpent curling round yellow sparks on a dark blue planet, with flowers opening behind it
+lead: A snake game where crossing your own body is the whole idea. Every closed loop gathers what is inside it and brings light to the ground.
+fact: Controls | Drag to steer
+fact: Lives | Three hearts
+fact: A world in bloom | 500 points and a heart back
+more: noodlepup, whooshfish, zestyloop
+## How to play Glowcoil
+The serpent moves by itself. Drag in any direction and it turns that way. Sparks you touch are worth 10 points each, and golden ones 50. Everything you gather makes the serpent longer.
+Your own body never hurts you. Cross it and you close a loop: all the sparks inside are gathered at once, and the ground inside lights up.
+## Bigger loops, better points
+The more you catch in one loop, the more each thing is worth. A single spark in a loop gives 10 points, but five sparks give 30 each. Light up a bit more than half of the planet and it bursts into bloom. That is worth 500 points and gives back a lost heart, and then a new dark world begins.
+## The dark hunters
+Dark creatures come after your head. A touch costs a heart and some of your length. Later on, some of them stop for a moment and then dash. You can catch them too: close a loop around one and it is worth at least 60 points.
+## Tips
+- Draw your ring round a whole swarm instead of eating it spark by spark.
+- When a hunter follows you, turn in a wide circle and close it behind the hunter.
+- Loop over dark ground. Ground that is already lit brings the bloom no closer.
+- If a hunter stops and backs off a little, turn aside. The dash comes next.
+
+=== slippyderby | reflex | Slippy Derby
+short: Race nine rivals down a water slide and fly over the bends.
+desc: How to play Slippy Derby: race nine animals down a giant water slide, use the boosters, jump over bends for shortcuts and finish in the top three.
+alt: Slippy Derby: animals in striped swim rings racing down a red and cream water slide high above a blue sea
+lead: Ten animals, ten swim rings and one very long water slide. The safe way down is inside the slide, but the quick way is sometimes over the edge.
+fact: Controls | Drag left or right
+fact: To reach the next race | Finish in the top three
+fact: First place | 500 points, plus the final jump
+more: skydip, hoproad, clatterline
+## How to play Slippy Derby
+Your ring slides by itself, and you drag left or right to steer. Yellow arrows give you a burst of speed. Beach balls bounce you aside and slow you down. Every place you gain on the way is worth 10 points.
+Finish first, second or third and you go on to the next race. The slides get longer at first, and the rivals get quicker. Fourth or lower ends the run.
+## Over the edge
+Steer hard up the side and you fly off the slide. Keep dragging to turn in the air. Land on a lower part and you have cut the corner, with extra points for a good shortcut. Miss the slide and you splash into the sea, which ends the run at once.
+## Bumps and the last jump
+Knock a rival away with a strong bump for 50 points. At the end, everybody leaps into the lagoon. The further you fly, the bigger the number you land on. A slow jump still reaches x4, and a very fast one x10. Each step is worth 50 points.
+## Tips
+- Two boosters wait just before the end, one on each side. Hit one, because speed decides how far you fly.
+- Only jump when you can see a lower bend to land on.
+- Hit rivals while you are boosted. That bump always counts.
+- If you are already in the top three near the end, stay in the slide.
+
+=== chophop | reflex | Chop Hop
+short: Flip a kitchen knife along the counters and slice the food.
+desc: How to play Chop Hop: tap to flip a knife through piles of food, avoid the pink spikes and the gaps, and hit a high number at the end of each counter.
+alt: Chop Hop: a red-handled knife spinning over kitchen counters with a baguette, a watermelon, an egg and pink spikes
+lead: One tap, one flip. The knife slices all the food its blade meets, and your job is to bring it down in a safe place.
+fact: Controls | Tap to flip the knife
+fact: A run ends | On spikes, in a gap or over the wall
+fact: Score | 10 for a slice, 5 more for each next one
+more: snugpot, stacktower, swinghook
+## How to play Chop Hop
+Each tap throws the knife up and forward with a spin. You can tap again while it is still in the air. If the blade comes down on a counter, it sticks, and you can take your time before the next tap. If the handle hits first, the knife bounces backwards.
+Pink spikes end the run, and so does falling into a gap between two counters.
+## How the score works
+The first slice is worth 10 points. Each further slice in the same flip is worth 5 more than the one before: 10, 15, 20 and so on. A new tap starts again at 10.
+At the end stands a wall of numbers. The one your blade hits multiplies the points you made by slicing since the last wall. The best number is x10 on the first two walls. Later walls have a x25, and then a x50. Then the next counter begins.
+## Tips
+- Let the knife fall through a tall pile without tapping. That is where the long combos are.
+- Stop on a counter before spikes or a wide gap, and start the next flip from there.
+- Slice as much as you can before the wall, since the wall multiplies it.
+- Do not climb too high at the end. Fly over the wall and the run is over.
+
+=== skydip | reflex | Skydip
+short: Spin a falling penguin and dive head first into globes of water.
+desc: How to play Skydip: hold to spin a falling penguin, let go to dive head first into globes of water. Scoring, coloured globes, rubber rings and tips.
+alt: Skydip: a penguin inside a green globe of water among peach clouds, with the words Perfect x2
+lead: A round penguin falls from one globe of water to the next, all the way down to the sea. Your only job is to make sure its head goes in first.
+fact: Controls | Hold to spin, let go to dive
+fact: A run | 24 globes of water, then the sea
+fact: Lives | Three rubber rings, one lost per flop
+more: whooshfish, helixfall, hoproad
+## How to play Skydip
+Hold your finger down and the penguin tucks in and spins. Let go and it stretches out for the dive. It has to be stretched out, with its head pointing down, when it reaches the water. If it lands on its belly, or you are still holding, it flops and loses a rubber ring.
+The third lost ring ends the run. The first two globes are for practice, so a flop there costs no ring. After that, the angle you need gets stricter for a while.
+## How the score works
+A clean dive is worth 10 points and a perfect one 30. Every extra full turn before the dive adds 20. Perfect dives in a row build a multiplier of up to five. A dive that is only clean keeps it, but a flop resets it. The dive into the sea counts three times.
+## The coloured globes
+- **Blue:** the penguin comes out feet first, so it needs half a turn.
+- **Green:** a swirl sends it out at a different angle each time.
+- **Orange:** it drifts through slowly and falls out slowly.
+- **Pink:** the fizz throws it back up, which gives you more time to spin.
+## Tips
+- Look at the distance to the next globe before you add a turn. A long fall has room for one, a short fall may not.
+- Let go a little early. When the head is nearly straight down, the penguin finishes the last bit by itself.
+- After a green globe, check the new angle before you hold.
+- With one ring left, take the simple dive and forget the extra turn.
+
+=== ropetroop | reflex | Rope Troop
+short: One tap makes the whole row of animals jump the rope.
+desc: How to play Rope Troop: tap once to make a whole row of animals jump the rope. How perfect jumps, new jumpers and the x2 party work, with useful tips.
+alt: Rope Troop: a row of round animals jumping a red and white rope turned by two flamingos, with the words Party x2
+lead: Two flamingos turn a long rope, and a row of animals waits for your signal. One tap and they all jump together.
+fact: Controls | Tap to jump
+fact: A run | Up to 90 seconds
+fact: Score | 1 point a jumper, more when perfect
+more: ticktrot, hoproad, toppletrain
+## How to play Rope Troop
+Tap just before the rope reaches the feet. You start with two jumpers. After every four clean turns another one joins, up to nine.
+The first three mistakes of a run only stop the rope for a moment. After that, whoever trips has to sit out. If the whole row trips at once, only about half of it does. The rope hangs higher near its ends, so the animals on the outside often trip first. Those who sit out are the first to come back when you jump well again. If nobody is left in the row, the run is over. Last the full 90 seconds and you get a bravo.
+## How the score works
+Every clean turn gives one point for each animal in the row. A perfectly timed jump counts double. Ten clean turns without a mistake start a party, and everything counts double again until somebody trips.
+## Tips
+- Watch the rope, not the animals. It speeds up and slows down after the first few turns.
+- When you read WAIT, the rope pauses at the top. Hold your tap until it comes down.
+- Do not tap twice. An extra tap leaves the row out of breath, and they may miss the next jump.
+- Look after a long row. Nine jumpers score far more than two in the same turn.
+
+=== zestyloop | reflex | Zesty Loop
+short: Peel fruit in one long ribbon and lift the blade over the bumps.
+desc: How to play Zesty Loop: hold to peel, lift over leaves, knots and a sleepy caterpillar, and keep the ribbon in one piece. Rules, scoring and tips.
+alt: Zesty Loop: an orange on a stand being peeled in one curly ribbon that falls into a bowl with a hedgehog
+lead: Peeling an orange in one go is oddly satisfying. Here you try it with ten fruits, and most of them have something in the way of the blade.
+fact: Controls | Hold to peel, lift over bumps
+fact: A run | Ten fruits, from orange to pumpkin
+fact: Mistakes | The first is free, then you have 3 slices
+more: ticktrot, noodlepup, helixfall
+## How to play Zesty Loop
+The fruit turns and the peeler moves down it by itself. Hold your finger down and the skin comes off as one long curl. The orange has nothing in the way. From the lime on there are bumps on the skin, and you must lift your finger to pass over them.
+Do not stay up too long. The ribbon hangs by a thread that snaps after less than a second, and later fruits give you even less time.
+## Mistakes and slices
+Hit a bump, let the ribbon snap or wait more than about two seconds to start peeling, and you make a mistake. The first one in a run is free. After that each one costs a slice, and the run is over when all three are gone. It also ends, happily, when you have peeled all ten fruits.
+## How the score works
+You get 1 point for every centimetre of peel, times your multiplier. Finish a fruit without a mistake and the multiplier goes up by one, as far as times five, with a bonus on top. Any mistake puts it back to one.
+Some bumps have a golden patch right behind them. Press again at once and it pays 15 points, times your multiplier.
+## Tips
+- Watch the skin just ahead of the blade, not the ribbon.
+- Lift late and press early. Short lifts keep the thread safe.
+- From the apple on, expect more bumps and less room between them.
+- After a mistake, lift your finger and start calmly. One slip should not become two.
+
+=== ticktrot | reflex | Tick Trot
+short: Ride wind-up toys and leap to the next before the spring runs down.
+desc: How to play Tick Trot: steer a felt mouse on wind-up toys, lift to leap and land on the keys before the spring stops. Rules, scoring and tips.
+alt: Tick Trot: a grey felt mouse in a red scarf leaping between red wind-up elephants on a patchwork road
+lead: A small felt mouse rides a parade of wind-up toys. Every toy is running down, so you can never stay on one for long.
+fact: Controls | Drag to steer, lift to leap
+fact: A run ends | When you fall or your toy stops
+fact: Key landings | 35 points, up to 135 in a row
+more: hoproad, slippyderby, zestyloop
+## How to play Tick Trot
+Drag left and right to steer the toy you are riding. A circle on the road ahead shows where a leap would come down. When it lies on another toy, lift your finger and the mouse jumps.
+Each toy has a spring that runs down. A full spring lasts about five seconds at first, and less later in the run. After a plain landing it is only about three quarters full. When the spring is empty the toy stops, and a moment later the mouse falls off. Your first fall is free if it comes in the first minute: a paper plane carries you to a fresh elephant.
+## Land on the key
+The key on a toy's back is the best place to land. It winds the spring up fully, gives you a short burst of speed and pays 35 points. Hit key after key and it pays 25 more each time, up to 135. Any other landing gives 10 points and starts the row again. You also score for the distance you ride.
+## Elephants, ducks and frogs
+Elephants are big and easy to hit, but slow to steer. They knock toy blocks away for 5 points. Ducks sway from side to side. Frogs are small and leap further. On a duck or a frog, a block costs you some of your spring.
+## Tips
+- Line up sideways first, then wait for the circle to reach the key.
+- A plain landing is better than a stopped toy. Leap before the spring is empty.
+- Aim for where a duck is going, not where it is now.
+
 === meldrop | physics | Meldrop
 short: Drop soft blobs, merge the twins and climb to Mega Meld.
 desc: How to play Meldrop: drop blobs into the jar and merge twins through ten sizes, from Droplet to Mega Meld. Chains, Shake, scoring and tips.
@@ -352,6 +526,116 @@ You get three stars for bouncing very little: no more than about a third as many
 - Drops in a row are worth more and more points, so a long fall is better than several short ones.
 - When you are not sure, wait. There is no clock.
 
+=== snowplop | physics | Snowplop
+short: Roll three snowballs downhill and build the tallest snowman you can.
+desc: How to play Snowplop: roll three snowballs down a snowy hill, pick up hats and penguins, and build a tall snowman. Scoring, golden sizes and tips.
+alt: Snowplop: a big snowball rolls down a hill at dusk with a penguin, a hat, scarves and carrots stuck to it
+lead: Three snowballs, three hills and one snowman at the bottom. The bigger you roll each ball, the taller the snowman stands when it wakes up.
+fact: Controls | Drag left and right to steer
+fact: A run | Three hills: legs, belly and head
+fact: Best snowman | All three balls at golden size
+more: slippyderby, stacktower, snugpot
+## How to play Snowplop
+The ball rolls by itself and you drag to steer it. Soft white powder makes it grow quickly. Packed snow adds only a little, and ice adds nothing while making the ball fast and hard to turn. At the bottom it flies off the hill and lands as the next part of your snowman.
+You can't lose a run. Rocks, trees and runaway sledges knock snow off the ball, and campfires melt even more. They can also shake loose things you have collected.
+## Things to pick up
+Anything smaller than your ball sticks to it. Twigs and carrots are worth 3 points, hats and scarves 5, sledges 10 and penguins 15. Pick things up quickly one after another and each is worth a little more. If something is still too big, the ball bumps into it and loses some snow.
+## Height and golden sizes
+Each ball adds its height in centimetres to your score. If it grows large enough, it reaches golden size. Make all three golden and you get a quarter of your score again as a bonus.
+## Tips
+- Go from one patch of powder to the next. Size matters more than a single carrot.
+- Steer early. A big ball takes longer to turn than a small one.
+- The hill pulls you gently towards the ice, so keep correcting.
+- Leave penguins and sledges alone until your ball is clearly bigger than they are.
+
+=== toppletrain | physics | Topple Train
+short: Drive a toy train round the bends without toppling the animals.
+desc: How to play Topple Train: hold to speed up, let go to brake, and keep a tower of animals standing through the bends. Stations, the candle and tips.
+alt: Topple Train: a toy train carries a tall tower of animals past cakes and presents, with the words Close x2 +10
+lead: A toy train, a birthday table and a wobbly tower of animals. Drive fast enough to beat the candle, but slowly enough to keep everyone on board.
+fact: Controls | Hold to go faster, let go to brake
+fact: A run ends | Candle out, or no animals left
+fact: Station | 10 points for each animal aboard
+more: stacktower, clatterline, snowplop
+## How to play Topple Train
+Hold to speed up and let go to brake. The train follows the rails, so speed is all you control. Take a bend too fast and the tower leans outwards. If it leans too far for too long, the top animal floats away. Brake as soon as it tips and you can often save it.
+You start with two animals, and each station adds one more, up to nine. A taller tower tips more easily, and the bends get tighter as you go. Later there are small humps in the track that also need a gentle speed.
+## The candle
+The candle at the top of the screen is your clock. It starts with 20 seconds, and every station gives some time back. The first gives eight seconds, and later ones give less and less, down to two.
+## How the score works
+A station pays 10 points for every animal on the train, before the new one climbs on. Get through a bend with the tower leaning hard but nobody lost, and you earn a Close bonus of 5 points. More of them raise it to 10, 15 and then 20. Losing an animal starts it again at 5.
+## Tips
+- Brake before the bend, then hold again as the track straightens.
+- Use the first stretch to get a feel for the brake. No animal can float off before the first station.
+- Look past the tower at the next bend, not at the animals.
+- Drive more gently with each new passenger. The speed that worked for three is too fast for eight.
+
+=== clatterline | physics | Clatterline
+short: Draw a line of dominoes and keep it ahead of the falling wave.
+desc: How to play Clatterline: draw a domino line, stay ahead of the falling wave, set off the toys and earn triple points. Rules, scoring and tips.
+alt: Clatterline: pink and orange dominoes falling between books on a purple cloth, with a golden bell ahead
+lead: You set up dominoes while the ones behind you are already falling. Stay far ahead and you are safe. Stay close and every point counts three times.
+fact: Controls | Drag to draw, keep your finger down
+fact: A run ends | When the wave reaches the last domino
+fact: Grand finale | After 100 seconds
+more: toppletrain, snowplop, stacktower
+## How to play Clatterline
+Put your finger down and drag. Dominoes stand up behind the glowing tip of your line, and a wave of falling ones chases it. Lift your finger and the line stops growing, but the wave does not. If it catches you in the first ten seconds, you get one more chance.
+The wave gets faster as you go. Last 100 seconds and your line draws a great spiral by itself for the grand finale.
+## How the score works
+Each falling domino is worth 1 point. Lead your line through the ring round a toy and the wave sets it off for 25 points, or 75 for a golden one.
+All of this is multiplied by how close the wave is. With fewer than 8 dominoes left standing you get times three. From 8 to 16 it is times two, and further ahead it is times one.
+## Books and mugs
+Books and mugs block the way. Run into one and the wave becomes faster for the rest of the run, so a careless bump early on hurts for a long time.
+## Tips
+- Look at the top of the screen, not at your finger. You need time to see which side of a book is open.
+- Build a longer lead before a narrow gap, then let the wave come closer on open cloth.
+- The points count when the wave arrives, not when you draw. Be close at the moment a toy goes off.
+
+=== snugpot | physics | Snug Pot
+short: Shape soft clay into a cosy home before the candle burns down.
+desc: How to play Snug Pot: pull and squeeze clay on the wheel to fit the outline, tuck in animals and win back candle time. Rules, scoring and tips.
+alt: Snug Pot: a pink octopus waiting beside flat clay on a potter's wheel, with a glowing outline and a candle
+lead: An animal is waiting for a home, and all you have is a lump of clay. Shape it to the glowing outline while the candle burns.
+fact: Controls | Drag sideways, up or down on the clay
+fact: Time | A 35 second candle, and good pots add more
+fact: A snug pot | 150 points, up to 2.5 times in a row
+more: meldrop, stacktower, zestyloop
+## How to play Snug Pot
+The clay turns on the wheel by itself. Drag outwards to make it wider where your finger is, and inwards to make it narrower. Drag up to stretch the whole pot and down to lower it. Any part that reaches the outline stays there, so you can move on to the next.
+You have up to 12 seconds for each pot. After that the animal tries it as it is. The run ends when the candle goes out.
+## Six animals, six shapes
+The cat wants a wide bowl, the giraffe a tall neck and the octopus a big belly. Later you also meet the rabbit, the duck and the bear. From the sixth pot on the clay is softer, and a very quick pull only makes it wobble.
+## Points and time
+A snug pot is worth 150 points. Make several in a row and the points grow to 1.5 times, then 2 times, then 2.5 times. If your very first pot is snug, it also gives back 8 seconds of candle, and each later pot gives a little less. A pot that is almost right gives half the time, and it ends your row.
+## Tips
+- Start with the part that is furthest from the outline.
+- Get the height right early. The outline is easier to follow once the pot is tall enough.
+- Pull steadily. Fast pulls overshoot the line, and later they only shake the clay.
+- Keep working. If you leave the clay alone for more than four seconds, the candle burns twice as fast.
+
+=== whooshfish | physics | Whooshfish
+short: Puff up a little fish, let go and whoosh up the glowing reef.
+desc: How to play Whooshfish: hold to puff up, let go to shoot up the reef, collect pearls and stay above the rising foam. Rules, scoring and tips.
+alt: Whooshfish: a round yellow fish puffed up in a dark blue reef, with a dotted line, pearls and a purple urchin
+lead: This little fish swims like a balloon that nobody tied. Hold to fill it up, let go, and hope you picked the right moment.
+fact: Controls | Hold to puff up, let go to whoosh
+fact: A run ends | When the pink foam catches the fish
+fact: Score | 1 point a metre, plus pearls and tricks
+more: skydip, glowcoil, swinghook
+## How to play Whooshfish
+The fish's nose swings from side to side by itself. Press and it stops, so that is the way you will go. Keep holding to puff up, then let go to shoot off. A full puff takes a little under a second and goes furthest. Hold for more than about two seconds and the fish gets hiccups and loses all its air.
+Pink foam rises from below and keeps getting faster. There are no lives to count: the run goes on until the foam reaches you.
+## What you meet in the reef
+Urchins sting a thin fish and knock it down, but a fat fish just bounces off them. Jellyfish throw you upwards. Biscuit lids break when you hit them with a big puff.
+## How the score works
+Every new metre is worth 1 point. The first pearl in a whoosh gives 1 point, the next 2, then 3 and so on, until your next whoosh starts the count again. Shooting closely past the edge of a shelf gives 10 points, and breaking a biscuit lid gives 15.
+## Tips
+- Press when the nose points at the gap, not when it has already passed it.
+- Use full puffs for height. Many tiny ones in a row get weaker.
+- If an urchin drifts close, puff up and let it bump into you.
+- Aim along a row of pearls so that one whoosh takes them all.
+
 === minigolf | sport | Mini Golf
 short: Nine quick holes on islands in the sky.
 desc: How to play Mini Golf: drag back, aim and putt your way round nine holes in the sky. Pars, stars, and tips for sand, slopes and bumpers.
@@ -407,7 +691,7 @@ lead: Forty seconds, one hoop, and as many balls as you can throw. A calm start 
 fact: Controls | Swipe up to shoot
 fact: A run | Up to six stages, one after another
 fact: Score | 2 for a basket, 3 for a swish, double when on fire
-more: minigolf, bigheadsoccer, poolbreak
+more: minigolf, octogoal, poolbreak
 ## How to play Hoop Flick
 Swipe up from the ball. The direction of your swipe aims the shot, and its speed at the end decides how far the ball flies. You don't have to wait for it to land: up to three balls can be in the air at once.
 A basket is worth 2 points. A swish, where the ball touches nothing but the net, is worth 3. Make three in a row and the ball catches fire, and every basket counts double until you miss.
@@ -425,27 +709,26 @@ Reach the target before the buzzer and you go on to the next one.
 - When the hoop moves, aim where it will be, not where it is. Shoot just as it turns back.
 - Keep your thumb close to the ball. Short, straight swipes are more exact than long ones.
 
-=== bigheadsoccer | sport | Big Head Soccer
-short: One against one, with giant heads and a very bouncy ball.
-desc: How to play Big Head Soccer: run, jump and kick through three 90-second games. How to fill the power bar and win with headers.
-alt: Big Head Soccer: two players with giant heads fighting for the ball in a full stadium
-lead: Two players, two goals, and heads as big as the rest of them put together. Matches last ninety seconds, and something silly happens in most of them.
-fact: Controls | Arrows to run, plus Jump and Kick
-fact: A run | Up to three games of 90 seconds
-fact: Score | The goals you score
-more: hoopflick, poolbreak, hillclimber
-## How to play Big Head Soccer
-You are Rico, on the left. Hold the arrows to run, press Jump to head the ball and press Kick to swing your boot. You can use two thumbs at the same time. A kick from the ground sends the ball up in an arc, and a kick in the air keeps it low and fast.
-If the score is level after 90 seconds, the next goal wins.
-## The three games
-Your group has three rivals: **Pip Puddle**, then **Bruno Boulder**, then **Kiki Swift**. Each one reads the ball a little better than the last. Win to move on to the next.
-## The power shot
-A bar fills up with time and with every touch of the ball. Even if you do nothing it is full after about twelve seconds. Your next kick is then a flaming shot that flies almost straight and pushes back anyone in its way. Wait until you face the goal, because you only get one.
+=== octogoal | sport | Octogoal
+short: Swipe penalties past an octopus who grows more arms as you score.
+desc: How to play Octogoal: swipe penalties past an octopus who grows new arms as you score. Bent shots, golden rings, lives and tips for all 30 kicks.
+alt: Octogoal: a red octopus with waving arms guards a beach goal, with a golden ring beside it and a beach ball in front
+lead: A penalty shoot-out on the beach against a very friendly keeper. It starts with two arms, and every second goal you score gives it another one.
+fact: Controls | Swipe up to kick, curve it to bend
+fact: A run | Up to 30 kicks, with three balls to lose
+fact: Score | 10 a goal, 20 if bent, x3 in the ring
+more: hoopflick, minigolf, poolbreak
+## How to play Octogoal
+Swipe up from the ball. The direction is your aim, the length sets the height, and a curved swipe bends the ball the same way. The arms keep waving, so wait for a gap and send the ball through it.
+You have six seconds for the first kick, and later kicks give you less, down to three. A save, a miss or running out of time costs one of your three balls. Only the first two kicks are forgiving: there, a save costs nothing, but being too late still does. The run ends when the balls are gone or after kick 30, when the keeper uses all eight arms.
+## Bent shots and golden rings
+A plain goal is worth 10 points, and a clearly bent one 20. From the third kick a golden ring hangs in the goal. Score through it and the goal counts three times. The keeper also sneezes, and one of its arms hangs limp for the next two kicks.
+Goals in a row raise a multiplier too. It goes up after every four, to five times at most.
 ## Tips
-- Stay between the ball and your own goal. Most goals go in behind a player who ran too far forward.
-- Use your head. It is the biggest thing on the pitch, and a jump at the right time is both a save and a pass.
-- Kick just before the ball reaches you. The boot has to be moving when they meet.
-- When you are ahead, play long balls into the far corner. Every second they spend there is yours.
+- Watch the arms move for a moment before you swipe. The gap comes round again.
+- Change your shot often. The keeper guards the places you have used lately.
+- Keep the swipe a comfortable length. A very long one goes over the bar.
+- Early on, five goals in a row win back a lost ball, so play safe when you are one short.
 
 === kingdomguard | plan | Kingdom Guard
 short: Build towers along the road and keep the raiders out.
