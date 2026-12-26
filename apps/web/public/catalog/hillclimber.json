@@ -2,12 +2,12 @@
   "id": "hillclimber",
   "source": "submitted",
   "title": "Hill Climber",
-  "description": "Drive your jeep over endless hills, mind the fuel and flip for coins.",
+  "description": "Hold to drive, let go to land. Jump for stars, flip for fuel, and reach the next flag.",
   "creator": "Swipe And Play",
   "category": "physics",
   "tags": [
     "silly",
-    "chill"
+    "quick-reflex"
   ],
   "length": "medium",
   "build": "/builds/hillclimber/",
@@ -20,5 +20,7 @@
     ],
     "still": "/catalog/assets/hillclimber/preview.webp",
     "seconds": 7
-  }
+  },
+  "added": "2026-12-26",
+  "clipSound": true
 }

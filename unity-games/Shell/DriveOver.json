@@ -1,0 +1,16 @@
+{
+  "background": "#123f8f",
+  "volume": 0.6,
+  "accent": "#ff5f57",
+  "manifest": {
+    "id": "driveover",
+    "title": "Drive Over",
+    "length": "medium",
+    "moods": ["silly", "quick-reflex"],
+    "category": "timing",
+    "palette": ["#123f8f", "#f0f7ff", "#ffd84a", "#ff5f57", "#4fe39a", "#7fb0f0"],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

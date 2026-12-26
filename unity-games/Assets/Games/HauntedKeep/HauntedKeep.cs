@@ -100,7 +100,7 @@ namespace Sap
             if (pool.Count < 2) { pool.Clear(); pool.Add(0); pool.Add(1); } int a = rng.I(pool.Count), b = rng.I(pool.Count - 1); if (b >= a) b++; offer[0] = pool[a]; offer[1] = pool[b]; if (hearts == 1 && offer[0] != 4 && offer[1] != 4) offer[1] = 4; Offered();
         }
         /// <summary>Where the cards are drawn, y from above; a touch comes with y from below.</summary>
-        static float CardY => Hud.H * .43f; static float CardX(int i) => i == 0 ? 108 : 276;
+        static float CardY => Mathf.Max(Hud.H * .43f, Hud.Top + 190); static float CardX(int i) => i == 0 ? 108 : 276;
         int CardAt(Vector2 p) { for (int i = 0; i < 2; i++) if (Mathf.Abs(p.x - CardX(i)) < 78 && Mathf.Abs(Hud.H - p.y - CardY) < 100) return i; return -1; }
         void Take(int c) { taken = c; phaseT = 0; int k = offer[c]; if (k == 4) hearts = Mathf.Min(HEARTS, hearts + 1); else gifts[k]++; Took(k); }
 

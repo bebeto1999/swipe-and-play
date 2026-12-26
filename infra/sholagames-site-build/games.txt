@@ -611,6 +611,34 @@ Getting past a trick is worth 10 points in the first room and 5 more in each new
 - When the real door runs off, the puppet turns round at the wall. Be ready to pass the trick on that board a second time.
 - Leave a ticket if the jump for it would land you on a trick. A clean room is worth more.
 
+=== driveover | reflex | Drive Over
+short: Drive a tiny ink truck over a blueprint full of moving machines.
+desc: How to play Drive Over: hold to drive a small truck across a blueprint, let go to stop at the moving machines. Rules, scoring, lights and tips.
+alt: Drive Over: a small truck under a stamp on a winding road drawn on blue paper, with green, red and orange lights, a pencil drawing the way ahead and the words Sheet 3
+lead: A small truck carries ink over a drawing that is still being made. The road is full of machines that open and close, and your thumb decides when to go.
+fact: Controls | Hold to drive, let go to stop
+fact: A run | Ten sheets with four machines each
+fact: Lives | Three bottles of ink, one lost per crash
+more: hoproad, trafficrush, railrush
+## How to play Drive Over
+Hold your finger down and the truck drives. Let go and it brakes. It follows the road by itself, so you never steer. Each machine opens and closes in its own beat, and you must be off it before it closes.
+A crash costs one bottle. The truck then goes back in front of the machine, which stays open until you touch the screen again. When the third bottle is gone, the run is over.
+The pencil at the top is your clock. It gets shorter as you play, and an empty pencil also ends the run. Every finished sheet gives you a new one. On later sheets it lasts less long. The truck gets faster from sheet to sheet.
+## What the lights mean
+- **Green:** there is time to get across if you go now.
+- **Orange, with a triangle:** the machine is still open, but it's too late to start.
+- **Red:** it is closed.
+## The machines
+You start with drawbridges and rulers. Protractors, stamps, dashed roads and erasers join them on later sheets. A dashed road has no beat. It falls away less than two seconds after you touch it, so never stop there.
+## How the score works
+A machine is worth 40 points on the first sheet and 10 more on each sheet after that. Pass several without stopping and each one adds 15 more than the last, up to 120 extra. A stop or a crash ends that chain.
+Finishing a sheet pays 100 points times its number, plus up to 100 for the pencil you have left. Finish all ten and every bottle you still have is worth 1,000.
+## Tips
+- Stop close to the machine, but not on it. A short way in leaves more time to cross.
+- If you just missed a green light, wait for the next one. It comes round quickly.
+- Slow down early instead of stopping. If you hold again before the truck stands still, your chain stays alive.
+- Keep your bottles for the end. Each one is worth 1,000 points, but only if you finish all ten sheets.
+
 === meldrop | physics | Meldrop
 short: Drop soft blobs, merge the twins and climb to Mega Meld.
 desc: How to play Meldrop: drop blobs into the jar and merge twins through ten sizes, from Droplet to Mega Meld. Chains, Shake, scoring and tips.
@@ -635,24 +663,59 @@ Use **Shake**. It lifts the whole pile and often brings twins together. It takes
 - Drop at the side of a blob to make it roll. Round shapes move, and you can use that.
 
 === hillclimber | physics | Hill Climber
-short: Drive a jeep over endless hills without tipping over.
-desc: How to play Hill Climber: gas on the right, brake on the left, and mind the fuel. How to land jumps, save petrol, and reach 250, 600 and 1,200 m.
-alt: Hill Climber: a green jeep driving over a grassy hill towards a row of coins, 129 metres in
-lead: Two pedals, one bouncy jeep, and hills that get taller the further you go. The hard part is not driving fast. It is landing on your wheels.
-fact: Controls | Right side for gas, left side to brake
-fact: A run ends | If you land on your head or run out of fuel
-fact: Medals | 250, 600 and 1,200 metres
-more: swinghook, trafficrush, meldrop
+short: Drive a clay jeep over the hills, flip it in the air and keep the tank full.
+desc: How to play Hill Climber: hold to drive, let go to brake, and flip in the air to win fuel. Flags, five lands, scoring and tips for a longer drive.
+alt: Hill Climber: a bear in a red jeep on orange autumn hills under a pink sky, with a fuel bar, a score of 400 and 35 metres to flag 4
+lead: One jeep, one finger and a tank that never stops emptying. Every jump asks the same question: land it softly, or risk a flip for more fuel?
+fact: Controls | Hold to drive, let go to brake
+fact: A run ends | When the tank is empty and the jeep stops
+fact: Score | 5 a metre, plus stars, flips and flags
+more: swinghook, trafficrush, toppletrain
 ## How to play Hill Climber
-Hold the right side of the screen for gas and the left side to brake. In the air the pedals do something else: gas lifts the nose and brake brings it down. Use them to land with both wheels on the slope.
-The tank empties as you go. The first fuel can is a little over 100 metres from the start, and after that the gaps get longer and longer.
-## Fuel, coins and flips
-The tank empties all the time, but much faster while you hold the gas, so let the jeep roll down the hills by itself. Coins line the road, a full flip is worth 25 extra, and long jumps pay a little too. Your score in the feed is the distance, though, so a flip is never worth a broken neck.
+Hold your finger anywhere on the screen and the jeep drives. Let go and it brakes. In the air the same finger does something else: holding turns the jeep over backwards, and letting go levels it for the landing.
+If you land on your head, the jeep is put back on its wheels and you drive on, but the crash costs 36 percent of a full tank. With less than that left, the tank is empty.
+## Fuel
+The tank empties with time, even when you stand still. A full one lasts 25 seconds at the start and a little less after every flag. These things fill it again:
+- **A flag:** 45 percent of a tank.
+- **A fuel can:** 34 percent. There is one in every land.
+- **A flip:** 16 percent for each full turn.
+- **A soft landing:** 9 percent. Stay up for more than half a second and come down level with the slope.
+## Five lands
+Behind each flag lies another land. The second has rows of small bumps, the third is slippery, and in the fifth the jeep weighs only half as much, so it stays up longer. After the fifth land the first one comes back, with rougher hills.
+## How the score works
+Every new metre is worth 5 points, a star 20 and a soft landing 40. One flip pays 100, two in the same jump pay 400 and three pay 900. The first flag gives 100 points, the second 200, and so on.
 ## Tips
-- Let go of the gas just before the top of a hill. You take off lower and land more softly.
-- On a steep climb, if the front wheels lift, ease off for a moment. Full gas tips you over backwards.
-- Land on a downhill slope with the nose pointing down. You keep your speed and the springs take the shock.
-- When the fuel is low, don't brake. Speed you already have is distance you don't have to pay for.
+- Keep holding on the ground. Braking saves no fuel, because the tank empties anyway.
+- Start a flip as soon as you leave a ramp. If you start late, there is no time to finish it.
+- Let go just before the turn is complete. The jeep levels itself for the last bit.
+- On a small jump, let go and take the soft landing. A crash costs more fuel than two flips give.
+- When the tank is empty, the jeep still rolls for up to six seconds. If it reaches a can or a flag in that time, you drive on.
+
+=== stuntbike | physics | Stunt Bike
+short: Jump a hen on a motorbike over wide gaps, and flip for the crowd.
+desc: How to play Stunt Bike: hold for speed, leave the ramp in the green and slide to flip over the gap. Rules, crowd wishes, scoring and tips.
+alt: Stunt Bike: a white hen in a blue helmet and red cape rides an orange motorbike past a full stadium, with a speed bar and the words Crowd wants backflip x2
+lead: A hen on a motorbike is the star of tonight's show. Get the speed right, turn over in the air and come down on your wheels.
+fact: Controls | Hold for speed, slide in the air to flip
+fact: A run | 30 jumps, then the grand finale
+fact: Lives | Three, one lost per crash
+more: hillclimber, skydip, trafficrush
+## How to play Stunt Bike
+Hold your finger down to speed up. Let go and the bike slowly loses speed. The bar at the top shows how fast you are, and its green part is the speed you need when you leave the ramp. Too slow and you fall short. Too fast and you fly past the landing slope.
+In the air, slide your thumb to the left for a backflip or to the right for a front flip. Bring your thumb back, or lift it, to level out. You have to land on the slope with your wheels down.
+A crash costs a life, and you try the same jump again. The third crash ends the show. The gaps get wider and the landing slopes get shorter as you go.
+## What the crowd wants
+The first jump is a plain one. From the second jump on, the crowd asks for a trick: a backflip, a front flip or a double flip. Do it and the points for your flips count twice. You don't have to do it, a safe landing is enough to go on.
+## How the score works
+- **Landing:** 100 points on the first jump, and 20 more on each new jump.
+- **Flips:** one flip is worth 100 points, two in one jump 400 and three 900.
+- **Perfect landing:** 25 points extra when the bike lies almost level with the slope. Perfect landings in a row pay 50, 75 and then 100.
+- **Grand finale:** 1000 points for every life you have left after jump 30.
+## Tips
+- Let go when the marker is in the green, then tap to keep it there. The bike speeds up much faster than it slows down.
+- Start your flip as soon as you leave the ramp. You need the last moment to level out.
+- For a double flip, two backflips or two front flips are both fine.
+- With one life left, skip the trick and just land.
 
 === swinghook | physics | Swing Hook
 short: Swing from hook to hook and fly over the green goo.

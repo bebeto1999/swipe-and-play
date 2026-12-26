@@ -1,0 +1,179 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, resolve } from 'node:path';
+import { chromium, devices } from '@playwright/test';
+import { startServers } from '../../tools/sap-check/src/server';
+
+// `npx --no-install vite-node unity-games/tools/touch.ts -- <public folder> <game id> [412x892] [folder for pictures]`
+// Does a finished build do what a thumb on the glass means? Real touches in Microsoft Edge, at places found in a screenshot and
+// never at numbers taken from the game's code: the simulated players of two games once shared an upside-down rule with the game
+// and saw nothing wrong. Every game that aims at something on the screen, or moves something up and down, gets a check here.
+// The public folder is one with `builds/<id>` and `assets`, such as `apps/games/public`. Ends with 1 if a check fails.
+const [folder, id, size = '412x892', keep] = process.argv.slice(2).filter((a) => a !== '--');
+const [w, h] = size.split('x').map(Number) as [number, number];
+if (!folder || !id || !w || !h) throw new Error('touch.ts -- <public folder> <game id> [412x892] [folder for pictures]');
+const ffmpeg = createRequire(import.meta.url)('ffmpeg-static') as string;
+/** The games are 412 wide whatever the phone: sizes below are given on that scale. */
+const u = w / 412;
+type Spot = { x: number; y: number; w: number; h: number };
+type Colour = (r: number, g: number, b: number) => boolean;
+type Message = { type: string; score?: number };
+type Host = { __sapCheck: { log: { messages: { data: Message }[] }; send(m: unknown): void } };
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+const browser = await chromium.launch({ channel: 'msedge', args: ['--mute-audio', '--disable-site-isolation-trials', '--disable-features=IsolateSandboxedIframes,IsolateOrigins,site-per-process'] });
+const servers = await startServers(resolve(folder, 'builds', id), id, resolve(folder, 'assets'));
+const context = await browser.newContext({ ...devices['Pixel 7'], viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+const page = await context.newPage();
+await page.goto(servers.hostUrl());
+const cdp = await context.newCDPSession(page);
+const messages = () => page.evaluate(() => (window as never as Host).__sapCheck.log.messages.map((m) => m.data));
+const send = (m: unknown) => page.evaluate((x) => (window as never as Host).__sapCheck.send(x), m);
+const down = (x: number, y: number) => cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+const move = (x: number, y: number) => cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y, id: 1 }] });
+const up = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+const tap = async (s: { x: number; y: number }) => { await down(s.x, s.y); await up(); };
+const drag = async (x: number, y: number, dx: number, dy: number) => { for (let i = 1; i <= 8; i++) { await move(x + (dx * i) / 8, y + (dy * i) / 8); await wait(16); } };
+let started = false;
+const run = async () => { const from = (await messages()).length; await send(started ? { type: 'sap:restart' } : { type: 'sap:mode', mode: 'play' }); started = true; return from; };
+const scoreAfter = async (from: number, ms: number) => { for (const t0 = Date.now(); Date.now() - t0 < ms; await wait(40)) { const m = (await messages()).slice(from).find((q) => q.type === 'sap:score' && (q.score ?? 0) > 0); if (m) return m.score!; } return 0; };
+const isOver = async (from: number) => (await messages()).slice(from).some((m) => m.type === 'sap:over');
+const picture = async (name?: string) => { const png = await page.screenshot(); if (name && keep) { mkdirSync(keep, { recursive: true }); writeFileSync(join(keep, `${id}-${size}-${name}.png`), png); } return png; };
+
+/** Patches of one colour in a picture, by their width and height on the 412 scale. */
+let lastPng: Buffer | null = null, lastRaw: Buffer = Buffer.alloc(0);
+function patches(png: Buffer, is: Colour, wide: [number, number], high: [number, number]): Spot[] {
+  // a check asks for several colours of one picture: decode it once
+  const raw = png === lastPng ? lastRaw : (lastRaw = spawnSync(ffmpeg, ['-loglevel', 'error', '-i', '-', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { input: png, maxBuffer: 1 << 26 }).stdout); lastPng = png;
+  const seen = new Uint8Array(w * h), out: Spot[] = [], hit = (i: number) => is(raw[i * 3]!, raw[i * 3 + 1]!, raw[i * 3 + 2]!);
+  for (let s = 0; s < w * h; s++) {
+    if (seen[s] || !hit(s)) continue;
+    const todo = [s]; seen[s] = 1; let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    while (todo.length) {
+      const i = todo.pop()!, x = i % w, y = (i / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !seen[j] && hit(j)) { seen[j] = 1; todo.push(j); }
+    }
+    const pw = (x1 - x0 + 1) / u, ph = (y1 - y0 + 1) / u; if (pw >= wide[0] && pw <= wide[1] && ph >= high[0] && ph <= high[1]) out.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: pw, h: ph });
+  }
+  return out;
+}
+let bad = 0;
+const say = (ok: boolean, text: string) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${id} ${size}: ${text}`); };
+
+const checks: Record<string, () => Promise<void>> = {
+  /** Green badges near, in the middle and far up the field: the ball must be caught about as far away as that badge was. */
+  async gridiron() {
+    // how many yards away a badge is, from its height in the picture (the camera stands 12.2 high, 18.5 behind the line; a badge floats at 3.1)
+    const tall = Math.tan((20.5 * Math.PI) / 180) / Math.min(w / h, 0.72), yards = (y: number) => 9.1 / Math.tan(Math.atan2(12.2, 32.5) - Math.atan((1 - (2 * y) / h) * tall)) - 18.5;
+    const green: Colour = (r, g, b) => Math.abs(r - 5) < 26 && Math.abs(g - 174) < 26 && Math.abs(b - 66) < 26;
+    for (const [name, lo, hi] of [['near', 2, 9], ['middle', 10, 16], ['far', 18, 40]] as const) for (let k = 0, tries = 0; k < 3; tries++) {
+      if (tries > 20) { say(false, `no ${name} badge seen in 20 plays`); break; }
+      await run(); await wait(700);
+      for (const t0 = Date.now(); Date.now() - t0 < 8000; await wait(60)) {
+        const b = patches(await picture(`${name}-badge`), green, [30, 56], [30, 56]).find((q) => yards(q.y) >= lo && yards(q.y) <= hi); if (!b) continue;
+        const from = (await messages()).length; await tap(b); const far = (await scoreAfter(from, 3000)) / 10, was = yards(b.y); await picture(`${name}-catch`);
+        say(far >= was - 1 && far <= was + 16, `${name} badge touched at ${Math.round(b.x)},${Math.round(b.y)}, ${was.toFixed(0)} yards away: ${far ? `caught ${far} yards away` : 'nothing was caught'}`); k++; break;
+      }
+    }
+  },
+  /** The ring of light must go where the thumb goes, and the gift card that is touched must be the one that is taken. */
+  async hauntedkeep() {
+    const ring: Colour = (r, g, b) => r > 225 && g > 165 && b < 175 && r - b > 70, light = async (name: string) => patches(await picture(name), ring, [84, 150], [84, 150])[0];
+    await run(); await wait(1700); let was = await light('light-start');
+    if (!was) say(false, 'the ring of light was not found'); else {
+      let x = 200 * u, y = h * 0.7; await down(x, y);
+      for (const [name, dx, dy] of [['up', 0, -90], ['down', 0, 90], ['right', 40, 0], ['left', -40, 0]] as const) {
+        await drag(x, y, dx * u, dy * u); x += dx * u; y += dy * u; await wait(220); const now = await light(`light-${name}`); if (!now) { say(false, `the ring was not found after the thumb went ${name}`); break; }
+        const mx = (now.x - was.x) / u, my = (now.y - was.y) / u; say(Math.abs(mx - dx) < 14 && Math.abs(my - dy) < 14, `thumb ${name} ${Math.abs(dx + dy)} px: the light moved ${Math.abs(mx).toFixed(0)} ${mx < 0 ? 'left' : 'right'} and ${Math.abs(my).toFixed(0)} ${my < 0 ? 'up' : 'down'}`); was = now;
+      }
+      await up();
+    }
+    const cream: Colour = (r, g, b) => r > 235 && g > 225 && b > 170 && b < 252, cards = async (name?: string) => patches(await picture(name), cream, [90, 190], [120, 230]).sort((a, b) => a.x - b.x);
+    let done = 0; for (let go = 0; go < 20 && done < 4; go++) {
+      // guard the king's left side and hope to see a morning
+      const from = await run(); await wait(900); const x = 200 * u, y = h * 0.6; await down(x, y); await drag(x, y, 0, -120 * u);
+      for (let n = 0, t0 = Date.now(); Date.now() - t0 < 40000; n++) {
+        await move(x + 8 * Math.sin(n), y - 120 * u - 25 * Math.sin(n / 3)); await wait(600); if (await isOver(from)) break; if (Date.now() - t0 < 11000 || (await cards()).length !== 2) continue;
+        await up(); await wait(350); const two = await cards('cards'); if (two.length !== 2) break; const side = done % 2, part = done < 2 ? 0 : -0.3, c = two[side]!; await tap({ x: c.x, y: c.y + part * c.h * u }); await wait(140);
+        const left = await cards(`card-${done}`); say(left.length === 1 && Math.abs(left[0]!.x - c.x) < 40 * u, `${side ? 'right' : 'left'} card touched ${part ? 'near its top' : 'in its middle'}: ${left.length === 1 ? `the ${left[0]!.x < w * 0.46 ? 'left' : 'right'} one was taken` : 'none was taken'}`); done++; break;
+      }
+      await up().catch(() => undefined);
+    }
+    if (done < 4) say(false, `only ${done} mornings seen in 20 runs`);
+  },
+  /** The first ticket hangs too high for a walking puppet: only a jump gets it. The touch goes to the drawn white circle under TAP TO JUMP. */
+  async hillclimber() {
+    // The ground below the jeep tells whether it drives: how much of the picture's lower part changes in half a second.
+    const change = async () => { const crop = async () => spawnSync(ffmpeg, ['-loglevel', 'error', '-i', '-', '-vf', 'crop=iw:ih*0.3:0:ih*0.68', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { input: await picture(), maxBuffer: 1 << 26 }).stdout; const a = await crop(); await wait(500); const b = await crop(); let n = 0; for (let i = 0; i < a.length; i++) if (Math.abs(a[i]! - b[i]!) > 6) n++; return (100 * n) / a.length; };
+    let from = await run(); await wait(1500); let c = await change(); say(c < 1 && (await scoreAfter(from, 600)) === 0, `without a touch the jeep stands (${c.toFixed(1)} % of the ground changes)`);
+    for (const [name, x, y] of [['low on the right', 0.8, 0.85], ['in the middle', 0.5, 0.55], ['high on the left', 0.15, 0.25]] as const) {
+      from = await run(); await wait(900); await down(w * x, h * y); const first = await scoreAfter(from, 2500); await wait(500); c = await change(); if (name === 'in the middle') await picture('driving'); await up();
+      say(first > 0 && c > 4, `held ${name}: the jeep drives (score ${first}, ${c.toFixed(1)} % of the ground changes)`);
+      let still = 100; for (let i = 0; i < 6 && still >= 1; i++) { await wait(400); still = await change(); } say(still < 1, `let go: the jeep comes to a stop (${still.toFixed(1)} %)`);
+    }
+    // Let go until it stands, then hold again, wherever that is, also halfway up a hill: it must always get on (each new metre pays).
+    const best = async (s: number) => (await messages()).slice(s).reduce((m, q) => (q.type === 'sap:score' ? Math.max(m, q.score ?? 0) : m), 0); let places = 0, slowest = 0, stuck = 0;
+    for (let go = 0; go < 2; go++) {
+      from = await run(); await wait(900);
+      for (let k = 0; k < 12; k++) {
+        const before = await best(from), t0 = Date.now(); await down(w / 2, h * 0.7); let ms = 0; while (!ms && Date.now() - t0 < 6000 && !(await isOver(from))) { await wait(40); if ((await best(from)) > before + 5) ms = Date.now() - t0; }
+        if (await isOver(from)) { await up(); break; } if (!ms) { stuck++; await picture(`stuck-${stuck}`); } places++; slowest = Math.max(slowest, ms); await wait(350 + ((k * 7 + go * 5) % 9) * 110); await up(); await wait(900);
+      }
+    }
+    say(places > 11 && !stuck, `let go until it stands and held again at ${places} places: stuck at ${stuck}, the slowest start took ${(slowest / 1000).toFixed(1)} s`);
+  },
+  async driveover() {
+    // The gauge and the two tags before the next machine say it all: green, go; red or orange, wait. The bottle on the truck is yellow.
+    const yellow: Colour = (r, g, b) => r > 190 && g > 150 && b < 110 && r - g < 60, red: Colour = (r, g, b) => (r > 180 && g < 120 && b < 120) || (r > 190 && b < 80 && r - g > 62), green: Colour = (r, g, b) => g > 140 && g - r > 80 && g - b > 35;
+    const best = async (from: number) => (await messages()).slice(from).reduce((m, q) => (q.type === 'sap:score' ? Math.max(m, q.score ?? 0) : m), 0);
+    let from = await run(); const still = await picture('start'); await wait(1500); const car = (png: Awaited<ReturnType<typeof picture>>) => patches(png, yellow, [14, 60], [14, 60]).filter((q) => q.y > h * 0.3).sort((a, b) => b.w * b.h - a.w * a.h)[0];
+    const c0 = car(still), c1 = car(await picture()); say(!!c0 && !!c1 && Math.hypot(c1.x - c0.x, c1.y - c0.y) < 3 * u, 'without a touch the truck stands still');
+    await down(w / 2, h * 0.8); await wait(2300); await picture('held'); await wait(300); const blind = await best(from); await up(); say(blind === 0, `held without looking, the first machine stops it: ${blind} points`);
+    // as a beginner plays: let go before the strip, wait until red turns green, then cross in one go
+    let got = 0, runs = 0; for (; runs < 3 && got < 80; runs++) { // the script looks five times a second, slower than an eye: it may lose a run
+    from = await run(); got = 0; let held = false, waits = false, sawRed = false, blindUntil = 0; const t0 = Date.now();
+    while (Date.now() - t0 < 40000 && got < 80 && !(await isOver(from))) {
+      const png = await picture(), c = car(png); got = await best(from); if (!c) continue;
+      const near = (is: Colour) => patches(png, is, [6, 70], [5, 60]).filter((q) => q.y < c.y + 4 * u && q.y > h * 0.2).map((q) => Math.hypot(q.x - c.x, q.y - c.y)).filter((d) => d > 27 * u).sort((a, b) => a - b)[0] ?? 999; // nearer than that is the truck itself
+      const r = near(red), g = near(green); if (!waits && Date.now() > blindUntil && Math.min(r, g) < 80 * u) { waits = true; sawRed = false; }
+      if (waits && r < 95 * u && r < g) sawRed = true; else if (waits && sawRed && g < 95 * u) { waits = false; blindUntil = Date.now() + 1400; } // no looking until it is across: the front of a ruler is as red as a tag
+      if (held === waits) { if (waits) await up(); else await down(w / 2, h * 0.8); held = !waits; }
+    }
+    if (held) await up();
+    }
+    await picture('played'); say(got >= 80, `strips read from the picture, red waits and green goes: ${got} points in run ${runs}`);
+  },
+  async stuntbike() {
+    // The bar on the screen says how fast the bike is: hold while the needle is left of the green band's middle. In the air the bar is gone.
+    const green: Colour = (r, g, b) => g > 170 && g - r > 35 && g - b > 20, needle: Colour = (r, g, b) => (r > 225 && g > 170 && b < 110) || (r > 235 && g > 235 && b > 235);
+    const best = async (from: number) => (await messages()).slice(from).reduce((m, q) => (q.type === 'sap:score' ? Math.max(m, q.score ?? 0) : m), 0);
+    let from = await run(); await wait(6000); say((await best(from)) === 0, 'without a touch the bike does not reach the other side');
+    from = await run(); let held = false; const slides = [[0, 'thumb kept still', 0], [-75, 'thumb to the left and back', 150], [75, 'thumb to the right and back', 150]] as const;
+    for (const [dx, name, more] of slides) {
+      const before = await best(from); let got = 0, tries = 0;
+      while (!got && !(await isOver(from))) {
+      tries++; let gone = 0, seen = false;
+      for (const t0 = Date.now(); Date.now() - t0 < 14000 && gone < 2; ) {
+        const png = await page.screenshot({ clip: { x: 0, y: 0, width: w, height: Math.round(200 * u) } }), band = patches(png, green, [6, 150], [10, 24]).at(0); if (!band) { gone += seen ? 1 : 0; continue; } seen = true; gone = 0;
+        const at = patches(png, needle, [5, 14], [24, 40]).find((q) => Math.abs(q.y - band.y) < 8 * u); const more_ = !at || at.x < band.x; if (more_ !== held) { if (more_) await down(w / 2, h * 0.8); else await up(); held = more_; }
+      }
+      if (!held) await down(w / 2, h * 0.8); held = true; if (dx) { await drag(w / 2, h * 0.8, dx * u, 0); await wait(420); await picture(dx < 0 ? 'left' : 'right'); await drag(w / 2 + dx * u, h * 0.8, -dx * u, 0); }
+      for (const t0 = Date.now(); Date.now() - t0 < 2600 && !got; await wait(60)) got = (await best(from)) - before; await up(); held = false; if (!got) await picture(`crash-${name.split(' ')[3] ?? 'still'}-${tries}`);
+      }
+      say(got >= 50 + more, `speed read from the bar, ${name}: ${got ? `landed for ${got} points at try ${tries}` : `crashed ${tries} times`}`); if (!got) break;
+    }
+  },
+  async sneakylevel() {
+    const white: Colour = (r, g, b) => r > 236 && g > 236 && b > 236; let circle: Spot | undefined;
+    await run(); await wait(900); for (let i = 0; i < 5 && !circle; i++) circle = patches(await picture('circle'), white, [22, 46], [22, 46]).find((q) => Math.abs(q.w - q.h) < 5 && q.y > h * 0.7);
+    if (!circle) return say(false, 'the white circle of the hint was not found');
+    let from = await run(); say((await scoreAfter(from, 2600)) === 0, 'without a touch the puppet walks under the ticket');
+    let at = 0; for (let ms = 700; ms <= 1700 && !at; ms += 100) { from = await run(); await wait(ms); await tap(circle); if ((await scoreAfter(from, 900)) === 50) at = ms; } await picture('jump');
+    say(at > 0, `the circle touched at ${Math.round(circle.x)},${Math.round(circle.y)}: ${at ? `the puppet jumps and gets the ticket (${at} ms into the run)` : 'no jump reached the ticket'}`);
+  },
+};
+
+const check = checks[id]; if (!check) throw new Error(`no check for ${id} yet: ${Object.keys(checks).join(', ')}`);
+for (let i = 0; i < 300 && !(await messages()).some((m) => m.type === 'sap:ready'); i++) await wait(50);
+await check(); await browser.close(); await servers.close(); process.exit(bad ? 1 : 0);

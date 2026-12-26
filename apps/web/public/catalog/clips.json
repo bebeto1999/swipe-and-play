@@ -903,6 +903,114 @@
       }
     },
     {
+      "id": "hillclimber",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/hillclimber/preview.mp4",
+          "bytes": 594157,
+          "sha256": "94e5923fb2f4ccdbbdd8db89e726a50eb1fefef4151cf9946f4bc703dd979815"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/hillclimber/preview.webm",
+          "bytes": 610931,
+          "sha256": "1bd0fc1d2e4ed7deac5cafd855ef5a039e35a1cbfe10f9aeeb15ee4f850da0ec"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/hillclimber/preview.webp",
+        "bytes": 26044,
+        "sha256": "7d2af237eed817cbab05e34d9089e26581ce2c0d954ee474ad8ec318a9b26f3e"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 9.68,
+        "to": 16.68
+      },
+      "liveliness": 0.979,
+      "recordedAt": "2026-12-26T13:47:12.568Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "stuntbike",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/stuntbike/preview.mp4",
+          "bytes": 595247,
+          "sha256": "071dee47968ed57dffcd29157e3a08172bd73a41529c9b4e319209d8ebba8d2e"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/stuntbike/preview.webm",
+          "bytes": 613223,
+          "sha256": "8b538e62c9e9b0067fedaf99b753f0372cdae2a356db14f59a74541b3a3e5b77"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/stuntbike/preview.webp",
+        "bytes": 53806,
+        "sha256": "d9643702b8b4e96c2540a1e45bc852f2f89fe05fbbc58dbe4bdbdd93c987c017"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 8.6,
+        "to": 15.6
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-26T13:59:19.221Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "driveover",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/driveover/preview.mp4",
+          "bytes": 599500,
+          "sha256": "cc65d2f8aba33b33f78d2284cddfaed3491c177dcb0e9e2dd83738083f17bd44"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/driveover/preview.webm",
+          "bytes": 612162,
+          "sha256": "2a6e00d24b7b701c8f6a87cd9c93a8fc03dba400ad00a93c32f477578e1903ee"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/driveover/preview.webp",
+        "bytes": 57322,
+        "sha256": "12a6176387836b517a9ccf55f3e2eaf36b64838bea8ba574c1797c949defef28"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 11.6,
+        "to": 18.6
+      },
+      "liveliness": 0.941,
+      "recordedAt": "2026-12-26T17:08:36.041Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 24.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -1659,42 +1767,6 @@
       }
     },
     {
-      "id": "driveover",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/driveover/preview.mp4",
-          "bytes": 449793,
-          "sha256": "4a17cc72548822d41c7d5a48de9590e15b4210a5173a7885def29361fedf7b6b"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/driveover/preview.webm",
-          "bytes": 475695,
-          "sha256": "e882c27725d9722525bc608329a64c19c4d706dac3c4d746d67fb30816160abe"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/driveover/preview.webp",
-        "bytes": 12404,
-        "sha256": "9749cb3be200f08f74abb2eafafdb27be9ed3407cd523928bbdedc3f641290b4"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 4.76,
-        "to": 11.76
-      },
-      "liveliness": 0.85,
-      "recordedAt": "2026-12-08T04:14:04.373Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
       "id": "eggbasket",
       "files": [
         {
@@ -1903,42 +1975,6 @@
       },
       "liveliness": 0.442,
       "recordedAt": "2026-12-08T04:32:20.763Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "hillclimber",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/hillclimber/preview.mp4",
-          "bytes": 378606,
-          "sha256": "1abb048af139aed0ea4a107ae0ad1639955f208c0050fd305beba11cad3c022b"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/hillclimber/preview.webm",
-          "bytes": 425765,
-          "sha256": "386a38d08db0cce54a603456c61d75a1c66d669aff6c32cb2ccf5ba6acdc6e67"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/hillclimber/preview.webp",
-        "bytes": 15642,
-        "sha256": "b61f4f08eee0d1dd17c9cd19eba3ad48413149bebb87ba8fbac27f091121f421"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 12.32,
-        "to": 19.32
-      },
-      "liveliness": 0.562,
-      "recordedAt": "2026-12-08T04:37:49.189Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
@@ -2875,42 +2911,6 @@
       },
       "liveliness": 0.176,
       "recordedAt": "2026-12-08T06:15:59.847Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "stuntbike",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/stuntbike/preview.mp4",
-          "bytes": 416809,
-          "sha256": "e9ee83d2e171191eac47bff1077947fddd9d63c8371ac8ff095fae741a70c486"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/stuntbike/preview.webm",
-          "bytes": 407414,
-          "sha256": "86d77bb23638cc9dc06a648470996dc4480f7ba357a27cb86a9ada85058aedb8"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/stuntbike/preview.webp",
-        "bytes": 15902,
-        "sha256": "1db4340e1d3e1102bdf9f626d746e5ee795c3127bd1d51216d3aa76814d29fb9"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 3.32,
-        "to": 10.32
-      },
-      "liveliness": 0.929,
-      "recordedAt": "2026-12-08T06:15:37.455Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

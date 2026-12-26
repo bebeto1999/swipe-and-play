@@ -86,7 +86,11 @@
         voices++; src.onended = function () { voices--; }; src.start();
       },
       loop: function (id, vol, pitch) { if (SAP.mode !== 'play') return; make(); wanted[id] = { vol: vol, pitch: pitch }; start(id, wanted[id]); },
-      fade: function (id, vol, pitch, secs) { var l = loops[id]; if (wanted[id]) wanted[id] = { vol: vol, pitch: pitch }; if (!l) return; var t = ctx.currentTime; [[l.g.gain, vol], [l.src.playbackRate, pitch]].forEach(function (a) { a[0].cancelScheduledValues(t); a[0].setTargetAtTime(a[1], t, Math.max(.01, secs / 3)); }); }
+      fade: function (id, vol, pitch, secs) { var l = loops[id]; if (wanted[id]) wanted[id] = { vol: vol, pitch: pitch };
+        // hush() forgets the loops when the card goes back to its preview, and a game starts its own only once: the first word about one in the next run
+        // brings it back. Not the music (id 0), which the game starts with every run, and not while it is held, muted or a preview.
+        if (!l) { if (id && vol > 0 && ctx && on && !held && bufs[id] && SAP.mode === 'play') { wanted[id] = { vol: vol, pitch: pitch }; start(id, wanted[id]); } return; }
+        var t = ctx.currentTime; [[l.g.gain, vol], [l.src.playbackRate, pitch]].forEach(function (a) { a[0].cancelScheduledValues(t); a[0].setTargetAtTime(a[1], t, Math.max(.01, secs / 3)); }); }
     };
   })();
 

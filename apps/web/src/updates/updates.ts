@@ -30,6 +30,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-zzzzz-driving-remakes',
+    date: '2026-12-26',
+    title: t('Three driving games, made new'),
+    lines: [
+      t('Hill Climber: bounce a jeep over the hills and flip it in the air to win fuel.'),
+      t('Stunt Bike: a hen, a motorbike and thirty jumps. Slide your thumb to flip.'),
+      t('Drive Over: hold to drive a tiny truck across a living blueprint, let go to stop.'),
+    ],
+  },
+  {
     id: '2026-12-26-zzzz-three-more-remakes',
     date: '2026-12-26',
     title: t('Three more old games, made new'),

@@ -741,6 +741,94 @@
       "clipSound": true
     },
     {
+      "id": "hillclimber",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Hill Climber",
+      "description": "Hold to drive, let go to land. Jump for stars, flip for fuel, and reach the next flag.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/hillclimber.json",
+      "build": "/builds/hillclimber/",
+      "preview": {
+        "poster": "/catalog/assets/hillclimber/poster.svg",
+        "clip": "/catalog/assets/hillclimber/preview.webm",
+        "clips": [
+          "/catalog/assets/hillclimber/preview.mp4",
+          "/catalog/assets/hillclimber/preview.webm"
+        ],
+        "still": "/catalog/assets/hillclimber/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "stuntbike",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Stunt Bike",
+      "description": "Hold for speed, hit the green, then slide to flip. A hen, a motorbike and thirty wild jumps.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "aim"
+      ],
+      "length": "medium",
+      "url": "/catalog/stuntbike.json",
+      "build": "/builds/stuntbike/",
+      "preview": {
+        "poster": "/catalog/assets/stuntbike/poster.svg",
+        "clip": "/catalog/assets/stuntbike/preview.webm",
+        "clips": [
+          "/catalog/assets/stuntbike/preview.mp4",
+          "/catalog/assets/stuntbike/preview.webm"
+        ],
+        "still": "/catalog/assets/stuntbike/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "driveover",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Drive Over",
+      "description": "Hold to drive, let go to stop. Bring the ink across a living blueprint, past rulers and stamps.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/driveover.json",
+      "build": "/builds/driveover/",
+      "preview": {
+        "poster": "/catalog/assets/driveover/poster.svg",
+        "clip": "/catalog/assets/driveover/preview.webm",
+        "clips": [
+          "/catalog/assets/driveover/preview.mp4",
+          "/catalog/assets/driveover/preview.webm"
+        ],
+        "still": "/catalog/assets/driveover/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1317,33 +1405,6 @@
       "handleMode": true
     },
     {
-      "id": "driveover",
-      "source": "submitted",
-      "template": "html5",
-      "category": "physics",
-      "title": "Drive Over",
-      "description": "Two pedals, one little buggy: cross seesaws, lifts and crumbling bridges without flipping.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "silly",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/driveover.json",
-      "build": "/builds/driveover/",
-      "preview": {
-        "poster": "/catalog/assets/driveover/poster.svg",
-        "clip": "/catalog/assets/driveover/preview.webm",
-        "clips": [
-          "/catalog/assets/driveover/preview.mp4",
-          "/catalog/assets/driveover/preview.webm"
-        ],
-        "still": "/catalog/assets/driveover/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
       "id": "eggbasket",
       "source": "submitted",
       "template": "html5",
@@ -1506,33 +1567,6 @@
         "seconds": 7
       },
       "handleMode": true
-    },
-    {
-      "id": "hillclimber",
-      "source": "submitted",
-      "template": "html5",
-      "category": "physics",
-      "title": "Hill Climber",
-      "description": "Drive your jeep over endless hills, mind the fuel and flip for coins.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "silly",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/hillclimber.json",
-      "build": "/builds/hillclimber/",
-      "preview": {
-        "poster": "/catalog/assets/hillclimber/poster.svg",
-        "clip": "/catalog/assets/hillclimber/preview.webm",
-        "clips": [
-          "/catalog/assets/hillclimber/preview.mp4",
-          "/catalog/assets/hillclimber/preview.webm"
-        ],
-        "still": "/catalog/assets/hillclimber/preview.webp",
-        "seconds": 7
-      }
     },
     {
       "id": "holemuncher",
@@ -2247,33 +2281,6 @@
           "/catalog/assets/snowoutpost/preview.webm"
         ],
         "still": "/catalog/assets/snowoutpost/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "stuntbike",
-      "source": "submitted",
-      "template": "html5",
-      "category": "physics",
-      "title": "Stunt Bike",
-      "description": "Lean, gas and brake over ramps and loops: every landed flip saves you time.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "silly"
-      ],
-      "length": "medium",
-      "url": "/catalog/stuntbike.json",
-      "build": "/builds/stuntbike/",
-      "preview": {
-        "poster": "/catalog/assets/stuntbike/poster.svg",
-        "clip": "/catalog/assets/stuntbike/preview.webm",
-        "clips": [
-          "/catalog/assets/stuntbike/preview.mp4",
-          "/catalog/assets/stuntbike/preview.webm"
-        ],
-        "still": "/catalog/assets/stuntbike/preview.webp",
         "seconds": 7
       }
     },

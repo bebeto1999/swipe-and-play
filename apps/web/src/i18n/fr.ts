@@ -754,6 +754,10 @@ const FR_APP: Words = {
 
   // What's new.
   'What’s new': 'Nouveautés',
+  'Three driving games, made new': 'Trois jeux de conduite, refaits à neuf',
+  'Hill Climber: bounce a jeep over the hills and flip it in the air to win fuel.': 'Hill Climber : fais bondir une jeep sur les collines et des saltos pour gagner du carburant.',
+  'Stunt Bike: a hen, a motorbike and thirty jumps. Slide your thumb to flip.': 'Stunt Bike : une poule, une moto et trente sauts. Glisse le pouce pour faire un salto.',
+  'Drive Over: hold to drive a tiny truck across a living blueprint, let go to stop.': 'Drive Over : maintiens pour conduire un petit camion sur un plan vivant, relâche pour t’arrêter.',
   'Three more old games, made new': 'Trois autres anciens jeux, refaits à neuf',
   'Sneaky Level: a puppet walks through a toy theatre full of tricks. One tap jumps.': 'Sneaky Level : une marionnette traverse un petit théâtre plein de pièges. Touche pour sauter.',
   'Gridiron Drive: throw to a free catcher, then dodge your way to a touchdown.': 'Gridiron Drive : lance à un joueur libre, puis esquive la défense jusqu’au touchdown.',

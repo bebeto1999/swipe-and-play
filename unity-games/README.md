@@ -16,6 +16,8 @@ letters, sounds, music, scenes and settings are all made by code.
 | `reports` | What `npm run sap:check` said about each build (run with Microsoft Edge) |
 | `tools/mix.ts` | Mixes the sounds a recorded take triggered into one WAV, as the page would play them |
 | `tools/clip.ts` | Turns the frames and that WAV into the catalog's preview clip |
+| `tools/touch.ts` | Touches a finished build in Edge at places seen in a screenshot, and checks that the right thing happens |
+| `tools/loops.ts` | Listens in Edge whether motor, wind and crowd are heard in every run, also after the card went back to its preview |
 
 **Never put Unity's `Library` folder in this repository.** Copy this folder somewhere outside it and open the copy.
 
@@ -69,6 +71,9 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=SneakyLevel check=Rooms" "shot game=SneakyLevel sim=20 who=good,human,novice,poor,random,mash,beat,idle"   # can every room be done, how wide is the window of each trick, touches, the pause; players
 ./go.sh "shot game=Gridiron check=PlaysCheck" "shot game=Gridiron sim=20 who=good,human,novice,poor,random,tap,wiggle,idle"   # is somebody always free, does the badge keep its word, how fast must a thumb be, touches, the pause; players
 ./go.sh "shot game=HauntedKeep check=Keep" "shot game=HauntedKeep sim=20 who=good,human,novice,poor,random,circle,bed,idle"   # do the drawn circles tell the truth, how long each ghost takes to melt, touches, the pause; players
+./go.sh "shot game=HillClimber check=Hills" "shot game=HillClimber sim=20 who=good,human,novice,poor,hold,pulse,random,idle"   # can every land be crossed, jumps, frame rates, touches, the pause; players
+./go.sh "shot game=StuntBike check=Show" "shot game=StuntBike sim=20 who=good,human,novice,poor,hold,pulse,spin,random,idle"   # is the green band true, frame rates, turns, the pause; players
+./go.sh "shot game=DriveOver check=Room" "shot game=DriveOver sim=20 who=good,human,novice,poor,tips,hold,pulse,random,idle"   # time to cross, frame rates, touches, the pause; players
 # "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.
 # A game plays these itself: `Game.Plays`. "set.from=94" starts Clatterline 94 s into a run, to look at the finale.
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
@@ -85,7 +90,8 @@ npm run catalog
 
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
 Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 9.4, Rope Troop from 2.6,
-Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2, Snug Pot from 2.5, Whooshfish from 5.2, Zesty Loop from 7.2, Tick Trot from 5.5.
+Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2, Snug Pot from 2.5, Whooshfish from 5.2, Zesty Loop from 7.2, Tick Trot from 5.5,
+Hill Climber from 9.7, Stunt Bike from 8.6, Drive Over from 7.6.
 
 The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
 have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
@@ -97,6 +103,22 @@ every clip to -16 LUFS with true peaks under -1 dB, and searches for the best pi
 `npm run sap:check` needs Playwright's Chromium. Microsoft Edge works too: start it with `channel: 'msedge'` and the flags
 `--disable-site-isolation-trials --disable-features=IsolateSandboxedIframes,IsolateOrigins,site-per-process`; without the flags Edge
 gives the game's frame the wrong size (157 px wide instead of 412) and every game looks broken.
+
+## Touches: up is up
+
+The page sends y counted up from the bottom of the screen (`shell.js`), the Hud and most drawing code count it down from the top.
+Gridiron Drive and Haunted Keep once mixed the two, and no simulated run noticed, because their tests handed the drawn numbers straight
+to the rules. So:
+
+- A simulated thumb touches with `Thumb(...)` or `Tap(...)` in `Game.cs`, at a place of the picture; `Seen(world)` gives the place of a
+  thing the camera shows. `Send` is only for pause and resume.
+- A game that aims at something on the screen, or moves something up and down, gets a check in `tools/touch.ts`, run on the finished build:
+
+```
+npx --no-install vite-node unity-games/tools/touch.ts -- apps/games/public hauntedkeep 375x553
+```
+
+Haunted Keep can take six minutes: its cards only come after a night that was survived. The older games' tests still use `Send`.
 
 ## How a build fits the platform
 
@@ -190,6 +212,10 @@ the page 11 ms after its time (middle value; mostly 5 to 15), and the tile is on
 - **Gridiron Drive.** Routes and guards are worked out before each play (Routes), so the badge, the throw and the catch all ask the same sum (Free). A defender dives at where the runner is heading and cannot change his mind; running across costs speed, so weaving is caught from behind. A play costs a try, the yellow line and a touchdown give one back. Later drives only run faster (Pace), so every run ends.
 
 - **Haunted Keep.** The light and the king each have a circle: where the two touch he wakes within a second, so the light cannot be left on guard. Out of the light a ghost grows whole again. The red pumpkin only comes if it is lit. A morning offers two gifts of six (none if nobody chooses); nights get faster and tougher without end, gifts have a limit, so every run ends.
+- **Hill Climber.** The jeep is a body on two springy wheels, stepped 240 times a second whatever the frame rate. Time empties the tank, never the thumb: smooth landings, flips, cans and flags fill it, a crash costs a third. Holding in the air turns the jeep over backwards, letting go levels it for the ground ahead, so holding blindly crashes at nearly every ramp. The ground is a line of knots; the steepest hill of each land can be climbed from a standstill, and `check=Hills` crosses every land to prove it. The drawn wheels ride up by as much as the springs give.
+- **Stunt Bike.** The green band is worked out, not written down: `Make` tries every speed and keeps those that come down on the slope. Turns are counted against the flight path, not against the ground: the bike dips its nose by itself, and counting that made front flips too easy and backflips too hard. Hitting the front wall of the slope is a crash even though the place is right. The middle of a slide is where the thumb rested before it, not where it is at the lip: people begin the slide early. Levelling fades out with the size of the slide instead of stopping at the first pixel. The show ends after three crashes or thirty jumps.
+- **Drive Over.** Every machine is open for as long as a truck needs from a standstill plus a spare that shrinks with the sheet; `check=Room` says how much is left. The gauge before it is green only while there is still time to cross from where the truck is, orange when it is open but too late, red until the next opening. The words on the screen follow the same sum, and LET GO TO STOP stays until the truck stands: the player `tips` does just what they say and must lose nothing on the first sheet (`check=Room` plays 40). After a crash the machine waits, open, for a new touch. The pencil lasts as long as a good driver needs for just these machines (`Drive`) and a spare. The look is lines, not models: `Draft` collects them, the shader keeps them equally wide on every screen and draws them up to where the pencil is.
+- **Letters.** A game with `public static Pen Letters()` in its art class gets its own lettering from `Editor/Strokes.cs`: our own letter paths, drawn with that game's pen (weight, thin strokes, width, slant, serifs, shaky hand). No font file and no licence. Without it a game has Bowlby One SC.
 
 ## Sources and licences
 

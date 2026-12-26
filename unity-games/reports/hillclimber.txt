@@ -1,0 +1,24 @@
+sap:check 1.0.0: C:\Dev\SwipeAndPlay-unity\Out\stage\apps\games\public\builds\hillclimber
+  an HTML5 build (folder, 7 files, 2 MB) as /builds/hillclimber/; engine: not recognised; SDK: sap-sdk.js 1.1.0
+  run on the Pixel 7 (Playwright profile, touch, mobile user agent), 412x915, sandbox="allow-scripts", the game origin's Content-Security-Policy
+
+  PASS  Sandbox         loads in sandbox="allow-scripts" (an opaque origin, no allow-same-origin) without errors
+                        - console: Failed to load resource: the server responded with a status of 404 (Not Found)
+                        - console: Failed to load resource: the server responded with a status of 404 (Not Found)
+  PASS  Portrait        fits 412×915 with no sideways scroll; its canvas is 412×915
+  PASS  Touch           a tap in play mode reached the game's own listeners (4 calls)
+  PASS  Load time       2457 ms to the preview’s first frame (budget 3000 ms on this machine)
+                        - sap:ready after 2295 ms, first frame after 2457 ms
+  PASS  Size            6.2 MB in 8 files downloaded in the first run (budget 15 MB)
+  PASS  Network         no request left the game origin (8 requests, all the build's own files)
+  PASS  Audio           silent through loading and the preview
+  PASS  Vertical swipe  a vertical swipe over the game scrolled the feed (351 px) and was not claimed
+                        - the state comparison was not possible: two identical runs ended on different pictures (time or randomness outside the fixed clock and seed)
+  PASS  Preview         plays itself in preview mode, never scoring or ending
+  WARN  Messages        0 score messages well formed; no game over in 12 s without input, so sap:over was not checked
+  PASS  Pause           held still on sap:pause and went on at sap:resume
+
+Verdict: WARN (1 warning)
+Measured: ready 2295 ms, first frame 2457 ms, 6.2 MB transferred, a run without input did not end in 12 s
+Suggested catalog entry fields: {"id":"hillclimber","source":"submitted","build":"/builds/hillclimber/"} (title, creator, moods, category and length are yours: npm run sap:package)
+Wrapping: No source: nothing is injected into the build. Wrapping is the checker plus drag-mode tagging; the SDK is added by the developer by hand (the guide: https://play.sholagames.com/sdk/guide.html). The AI integration agent for games with source is a later build.

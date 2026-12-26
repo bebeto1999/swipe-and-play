@@ -6,17 +6,16 @@
     "silly",
     "quick-reflex"
   ],
-  "category": "physics",
+  "category": "timing",
   "palette": [
-    "#6EC6FF",
-    "#DDF4FF",
-    "#E8423A",
-    "#4FBF4A",
-    "#FFD23C",
-    "#14161B"
+    "#123f8f",
+    "#f0f7ff",
+    "#ffd84a",
+    "#ff5f57",
+    "#4fe39a",
+    "#7fb0f0"
   ],
   "needsVerticalInput": false,
-  "engine": "mMiner 0.1.0",
-  "sdk": "1.1.0",
-  "runtime": "/assets/mminer-runtime-a3465215.js"
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
 }
