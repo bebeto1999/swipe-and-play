@@ -1,0 +1,1 @@
+{ "name": "Sap.SpiceSpill", "rootNamespace": "Sap", "references": ["Sap.Core"], "autoReferenced": true }
