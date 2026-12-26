@@ -24,6 +24,8 @@ namespace Sap
             int tail = Mathf.Min(400, d.Length); for (int i = 0; i < tail; i++) d[d.Length - 1 - i] *= i / (float)tail;
             yield return d;
         }
+        /// <summary>A sound that goes on without an end (a fire, voices), made in parts so that no frame waits for it.</summary>
+        public void Loop(int id, IEnumerable<float[]> parts) => jobs.Add(new Job { id = id, loop = true, make = () => parts });
         public void Music(int id, Song s) => jobs.Add(new Job { id = id, loop = true, make = s.Render });
 
         public IEnumerator Render()
