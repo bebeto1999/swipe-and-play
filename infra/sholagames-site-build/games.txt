@@ -51,6 +51,33 @@ Each sweet in a match is worth 10 points. When falling sweets make more matches,
 - Keep two specials side by side for a hard moment.
 - Once the goal is close, take the plain move. Moves you save are worth points.
 
+=== pinpull | puzzle | Pin Pull
+short: Pull brass pins in the right order and pour the gold into the mould.
+desc: How to play Pin Pull: tap brass pins to pour gold into the mould, keep lava out and cool it with water. Rules, timer, scoring and tips for all 12 plates.
+alt: Pin Pull: a steel plate with gold above lava in one channel and water in the next, held by brass pins over an empty mould, with the words Water cools lava
+lead: Gold waits behind brass pins in a steel plate, and the mould stands below. Pull the pins in the right order and the gold runs home. Pull the wrong one and lava gets there first.
+fact: Controls | Tap a pin to pull it out
+fact: A run | 12 plates, each with its own timer
+fact: Lives | Three moulds, one lost per ruined casting
+more: carjam, snugpot, meldrop
+## How to play Pin Pull
+Tap a pin and it slides out for good. Whatever rested on it falls or flows down. You need at least 70 percent of the gold in the mould, with no lava in it, and it has to stay that way for a moment.
+A casting is ruined if lava settles in the mould, if too little gold is left, if the time runs out and no gold is still pouring, or if the water is gone while lava still blocks gold you need. You then lose a mould and the same plate comes again. The third ruined casting ends the run.
+The first plate gives you 14 seconds. The second gives you a little over 19, and from there the time shrinks to 13 on the last plate.
+## Gold, lava and water
+- **Gold:** it has to reach the mould. Gold that falls past it is lost.
+- **Lava:** it burns away the gold it touches and ruins the mould.
+- **Water:** it turns lava into stone, which does no harm. You first meet it on plate seven.
+## Sloping pins
+Some pins lie at an angle below the channels. While such a pin is in place, it works like a slide. Some slides lead into the mould, so leave them in for the gold. Others lead past it: they can carry lava safely away, but your gold too. Decide what should run over it before you pull it.
+## How the score works
+The first plate is worth 40 points, and each later plate 10 more than the one before. Every second left on the timer adds 8. Get every drop of gold into the mould for 30 extra. Finish all 12 plates and each mould you still have is worth 150.
+## Tips
+- Find the lava first. Then ask where it will go when its pin comes out.
+- You don't have to pull every pin. Sometimes the lava can stay where it is.
+- When water and lava are both there, let them meet before you release the gold.
+- After a ruined casting the plate is exactly the same, so change the order of your pins.
+
 === puzzle | puzzle | Colour Match
 short: Slide paint from patch to patch until the whole monster is one colour.
 desc: How to play Colour Match: slide paint from patch to patch until the monster is one colour. Splashes, the clock, wishes, scoring and tips.
@@ -675,6 +702,60 @@ A finished burger pays 40 points, plus 20 for each piece on the card and up to 6
 - Food falls straight down. Tap when it hangs over the place where the top is about to be.
 - Aim for perfect drops. Each one also pulls a crooked burger a little straighter.
 - Let a wrong piece pass. Waiting costs a little patience, but a mistake costs a plate.
+
+=== brickblitz | reflex | Brick Blitz
+short: Bounce a ball of light and bring down six windows of coloured glass.
+desc: How to play Brick Blitz: bounce a ball of light, break panes of glass and let the ones above fall. Six windows, prisms, scoring and tips.
+alt: Brick Blitz: a white ball of light beside cracked red, green, blue and orange panes of glass in a dark room, with a pale bar below
+lead: Six windows of heavy glass hang in a dark room. Keep a ball of light in the air, break a pane low down, and the glass above it comes down too.
+fact: Controls | Slide your thumb to move the bar
+fact: A run | Six windows of glass
+fact: Balls | Three, and one more after window three
+more: clatterline, stacktower, neonwave
+## How to play Brick Blitz
+Touch the screen to send the ball up, then slide to move the bar under it. Your thumb can be anywhere on the screen. The middle of the bar sends the ball straight up, and the ends send it off to the side.
+Most panes break with one hit. Some need two and only crack the first time. When a pane breaks, the ones stacked on it shake, fall and hit whatever is below.
+You lose a ball when no light is left in the air. Glass that is already falling lands first, and if it empties the window, the ball is not lost. Lose the last one and the run is over. With each new window the ball gets faster and the bar a little shorter.
+## Prisms and falling glass
+- **Clear prism:** hit it with the ball and the light splits into three. There can be up to four balls at once.
+- **Glass on the bar:** a falling pane that lands on your bar makes it shorter for about three seconds.
+- **The last panes:** when four or fewer are left, they start to let go by themselves.
+## How the score works
+A pane broken by the ball is worth 10 points, and one broken by a fall is worth 15. Each pane you break before a ball comes back to the bar raises the multiplier, up to ten times. When a ball touches the bar, the count starts again.
+The first window pays 100 points when it is empty, the second 200, and so on up to 600. Clear all six and every ball you have left, with the one in play, adds 300.
+## Tips
+- Aim for the bottom of a tall stack. One broken pane there can bring down all the glass above it.
+- Move out of the way of falling glass if the ball gives you time. It still breaks and still scores when it misses the bar.
+- Hit a prism with the ball. If falling glass breaks it, the light does not split.
+- With several balls in the air, follow the lowest one. You only lose a ball when all of them are gone.
+
+=== idlemine | reflex | Idle Mine
+short: Steer a drill through the earth, follow the veins and keep your lamp lit.
+desc: How to play Idle Mine: slide to steer a drill down to 1000 metres, follow whole veins, dodge rocks and worms, and keep the lamp lit. Rules, scoring and tips.
+alt: Idle Mine: a red drilling machine with three miners behind it in sandy ground, above two signs for Strong Magnet and Better Prices
+lead: Your machine digs down by itself, and your crew picks up what you leave behind. You steer, and you make sure the lamp keeps burning.
+fact: Controls | Slide left or right to steer
+fact: A run ends | When the lamp goes out, or at 1000 metres
+fact: Score | Finds, whole veins and a bonus at the bottom
+more: railrush, driveover, hillclimber
+## How to play Idle Mine
+Slide your finger and the drill moves with it. Run over nuggets, gems and treasures to collect them. The deeper you get, the faster the machine digs and the faster the lamp burns.
+An oil can fills about a third of the lamp. Hitting a rock costs 13 percent of a full lamp and a worm costs 18, and both slow you down for a moment. When the light is gone, the run is over.
+## The five forks
+On the way down you pass five pairs of signs. The side you are on when you reach them decides what you get.
+- **One more miner:** another pair of hands for the crew.
+- **Wider drill:** you reach more finds, but rocks are harder to miss.
+- **Full lamp:** the light goes back to the top.
+- **Strong magnet:** nuggets, gems and oil cans near you come to the drill.
+- **Better prices:** all later finds pay one and a half times as much.
+## How the score works
+In the first layer a nugget is worth 5 points, a gem 20 and a treasure 80. In the sixth and last layer they are worth 15, 60 and 280. Your crew gets half price for what it digs up.
+Collect every piece of a vein yourself for a bonus of 30 points at the top and up to 80 at the bottom. A whole vein also gives back a little light. Reaching 1000 metres pays 500 points, plus up to 500 more for the light you have left.
+## Tips
+- Stay on a vein until the gem at its end. Leave the loose nuggets at the side to your crew.
+- Fetch treasures and oil cans yourself. The crew only brings nuggets and gems.
+- Keep moving. If you don't steer for a few seconds, a rock turns up right in your path.
+- Save the full lamp for when the light is low. With plenty of light, the other sign is usually the better choice.
 
 === meldrop | physics | Meldrop
 short: Drop soft blobs, merge the twins and climb to Mega Meld.

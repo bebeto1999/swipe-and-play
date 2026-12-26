@@ -4,19 +4,18 @@
   "length": "medium",
   "moods": [
     "brainy",
-    "silly"
+    "chill"
   ],
   "category": "physics",
   "palette": [
-    "#152038",
-    "#22314F",
-    "#FFD23F",
-    "#A9DCFF",
-    "#FF4A12",
-    "#FFFFFF"
+    "#6d757f",
+    "#20252e",
+    "#f0a52a",
+    "#ff5a14",
+    "#3fb4d8",
+    "#f3f7ff"
   ],
-  "needsVerticalInput": true,
-  "engine": "mMiner 0.1.0",
-  "sdk": "1.1.0",
-  "runtime": "/assets/mminer-runtime-a3465215.js"
+  "needsVerticalInput": false,
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
 }

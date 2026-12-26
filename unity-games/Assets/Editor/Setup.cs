@@ -14,7 +14,7 @@ namespace Sap
     /// <summary>Makes everything the project needs from code: pipeline, materials, letters, meshes, one scene per game.</summary>
     public static class Setup
     {
-        public static readonly string[] Games = { "Glowcoil", "SlippyDerby", "ChopHop", "NoodlePup", "Skydip", "Octogoal", "RopeTroop", "Snowplop", "ToppleTrain", "Clatterline", "SnugPot", "Whooshfish", "ZestyLoop", "TickTrot", "CrownSwap", "Quartetto", "Bopalong", "ColourMatch", "NightSwarm", "TankBrawl", "SneakyLevel", "Gridiron", "HauntedKeep", "HillClimber", "StuntBike", "DriveOver", "NeonWave", "BeatCube", "BurgerStack" };
+        public static readonly string[] Games = { "Glowcoil", "SlippyDerby", "ChopHop", "NoodlePup", "Skydip", "Octogoal", "RopeTroop", "Snowplop", "ToppleTrain", "Clatterline", "SnugPot", "Whooshfish", "ZestyLoop", "TickTrot", "CrownSwap", "Quartetto", "Bopalong", "ColourMatch", "NightSwarm", "TankBrawl", "SneakyLevel", "Gridiron", "HauntedKeep", "HillClimber", "StuntBike", "DriveOver", "NeonWave", "BeatCube", "BurgerStack", "BrickBlitz", "PinPull", "IdleMine" };
         const string RP = "Assets/Art/Pipeline.asset", RD = "Assets/Art/Renderer.asset";
 
         static void Set(UnityEngine.Object o, params (string, object)[] kv)

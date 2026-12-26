@@ -754,6 +754,10 @@ const FR_APP: Words = {
 
   // What's new.
   'What’s new': 'Nouveautés',
+  'Glass, gold and a deep mine': 'Du verre, de l’or et une mine profonde',
+  'Brick Blitz: keep a ball of light in the air and bring down windows of glass.': 'Brick Blitz : garde une boule de lumière en l’air et fais tomber des vitres de verre.',
+  'Pin Pull: tap the pins in the right order to pour the gold, not the lava.': 'Pin Pull : touche les goupilles dans le bon ordre pour verser l’or, pas la lave.',
+  'Idle Mine: steer the drill, follow the veins and keep your lamp lit.': 'Idle Mine : dirige la foreuse, suis les filons et garde ta lampe allumée.',
   'Three more games, each a new world': 'Trois autres jeux, chacun son univers',
   'Neon Wave: hold and let go to fly a spark up a canyon of light.': 'Neon Wave : maintiens et relâche pour guider une étincelle dans un canyon de lumière.',
   'Beat Cube: tap to the beat and run across a printed music poster.': 'Beat Cube : touche en rythme et cours à travers une affiche de musique imprimée.',

@@ -2,7 +2,7 @@
   "id": "brickblitz",
   "source": "submitted",
   "title": "Brick Blitz",
-  "description": "Slide the paddle, break every brick and catch the power-ups that fall.",
+  "description": "Slide the bar, keep the light in the air and bring six windows of heavy glass crashing down.",
   "creator": "Swipe And Play",
   "category": "physics",
   "tags": [
@@ -21,5 +21,7 @@
     "still": "/catalog/assets/brickblitz/preview.webp",
     "seconds": 7
   },
-  "handleMode": true
+  "handleMode": true,
+  "added": "2026-12-26",
+  "clipSound": true
 }

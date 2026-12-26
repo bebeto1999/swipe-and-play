@@ -916,6 +916,95 @@
       "clipSound": true
     },
     {
+      "id": "brickblitz",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Brick Blitz",
+      "description": "Slide the bar, keep the light in the air and bring six windows of heavy glass crashing down.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/brickblitz.json",
+      "build": "/builds/brickblitz/",
+      "preview": {
+        "poster": "/catalog/assets/brickblitz/poster.svg",
+        "clip": "/catalog/assets/brickblitz/preview.webm",
+        "clips": [
+          "/catalog/assets/brickblitz/preview.mp4",
+          "/catalog/assets/brickblitz/preview.webm"
+        ],
+        "still": "/catalog/assets/brickblitz/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "pinpull",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Pin Pull",
+      "description": "Tap the pins in the right order: pour the gold into the mould and keep the lava out.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/pinpull.json",
+      "build": "/builds/pinpull/",
+      "preview": {
+        "poster": "/catalog/assets/pinpull/poster.svg",
+        "clip": "/catalog/assets/pinpull/preview.webm",
+        "clips": [
+          "/catalog/assets/pinpull/preview.mp4",
+          "/catalog/assets/pinpull/preview.webm"
+        ],
+        "still": "/catalog/assets/pinpull/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "idlemine",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Idle Mine",
+      "description": "Steer the drill down an old map: follow the veins while your crew digs out what you leave.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/idlemine.json",
+      "build": "/builds/idlemine/",
+      "preview": {
+        "poster": "/catalog/assets/idlemine/poster.svg",
+        "clip": "/catalog/assets/idlemine/preview.webm",
+        "clips": [
+          "/catalog/assets/idlemine/preview.mp4",
+          "/catalog/assets/idlemine/preview.webm"
+        ],
+        "still": "/catalog/assets/idlemine/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1191,34 +1280,6 @@
         "still": "/catalog/assets/brainbits/preview.webp",
         "seconds": 7
       }
-    },
-    {
-      "id": "brickblitz",
-      "source": "submitted",
-      "template": "html5",
-      "category": "physics",
-      "title": "Brick Blitz",
-      "description": "Slide the paddle, break every brick and catch the power-ups that fall.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "aim",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/brickblitz.json",
-      "build": "/builds/brickblitz/",
-      "preview": {
-        "poster": "/catalog/assets/brickblitz/poster.svg",
-        "clip": "/catalog/assets/brickblitz/preview.webm",
-        "clips": [
-          "/catalog/assets/brickblitz/preview.mp4",
-          "/catalog/assets/brickblitz/preview.webm"
-        ],
-        "still": "/catalog/assets/brickblitz/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
     },
     {
       "id": "bullrun",
@@ -1659,32 +1720,6 @@
       "handleMode": true
     },
     {
-      "id": "idlemine",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Idle Mine",
-      "description": "Dig for ore, hire managers and open deeper shafts as your mine grows.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/idlemine.json",
-      "build": "/builds/idlemine/",
-      "preview": {
-        "poster": "/catalog/assets/idlemine/poster.svg",
-        "clip": "/catalog/assets/idlemine/preview.webm",
-        "clips": [
-          "/catalog/assets/idlemine/preview.mp4",
-          "/catalog/assets/idlemine/preview.webm"
-        ],
-        "still": "/catalog/assets/idlemine/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
       "id": "kingdomguard",
       "source": "submitted",
       "template": "html5",
@@ -1956,34 +1991,6 @@
           "/catalog/assets/patience/preview.webm"
         ],
         "still": "/catalog/assets/patience/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "pinpull",
-      "source": "submitted",
-      "template": "html5",
-      "category": "physics",
-      "title": "Pin Pull",
-      "description": "Pull the pins in the right order so the gold tumbles into the pot.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "silly"
-      ],
-      "length": "medium",
-      "url": "/catalog/pinpull.json",
-      "build": "/builds/pinpull/",
-      "preview": {
-        "poster": "/catalog/assets/pinpull/poster.svg",
-        "clip": "/catalog/assets/pinpull/preview.webm",
-        "clips": [
-          "/catalog/assets/pinpull/preview.mp4",
-          "/catalog/assets/pinpull/preview.webm"
-        ],
-        "still": "/catalog/assets/pinpull/preview.webp",
         "seconds": 7
       },
       "handleMode": true

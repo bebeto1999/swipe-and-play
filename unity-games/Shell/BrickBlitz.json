@@ -1,0 +1,16 @@
+{
+  "background": "#0b0c12",
+  "volume": 0.6,
+  "accent": "#ffb02e",
+  "manifest": {
+    "id": "brickblitz",
+    "title": "Brick Blitz",
+    "length": "medium",
+    "moods": ["aim", "chill"],
+    "category": "physics",
+    "palette": ["#0b0c12", "#ff2f2a", "#ffae1a", "#1f9bff", "#28d070", "#f2e9d8"],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

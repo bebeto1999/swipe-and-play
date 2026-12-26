@@ -30,6 +30,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-zzzzzzz-glass-gold-mine',
+    date: '2026-12-26',
+    title: t('Glass, gold and a deep mine'),
+    lines: [
+      t('Brick Blitz: keep a ball of light in the air and bring down windows of glass.'),
+      t('Pin Pull: tap the pins in the right order to pour the gold, not the lava.'),
+      t('Idle Mine: steer the drill, follow the veins and keep your lamp lit.'),
+    ],
+  },
+  {
     id: '2026-12-26-zzzzzz-light-ink-paper',
     date: '2026-12-26',
     title: t('Three more games, each a new world'),

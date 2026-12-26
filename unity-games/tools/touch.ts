@@ -33,6 +33,11 @@ const send = (m: unknown) => page.evaluate((x) => (window as never as Host).__sa
 const down = (x: number, y: number) => cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
 const move = (x: number, y: number) => cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y, id: 1 }] });
 const up = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+/** The right thumb lies still, the left one lands, the right one is lifted, the left one slides by dx: a change of thumbs without a gap. */
+const changeThumbs = async (y: number, dx: number) => {
+  const a = { x: w * 0.75, y, id: 1 }, b = { x: w * 0.4, y: y + 6, id: 2 }; const at = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number; id: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await at('touchStart', [a]); await wait(80); await at('touchStart', [a, b]); await wait(80); await at('touchEnd', [b]); await wait(80); for (let i = 1; i <= 8; i++) { await at('touchMove', [{ ...b, x: b.x + (dx * i) / 8 }]); await wait(16); }
+};
 const tap = async (s: { x: number; y: number }) => { await down(s.x, s.y); await up(); };
 const drag = async (x: number, y: number, dx: number, dy: number) => { for (let i = 1; i <= 8; i++) { await move(x + (dx * i) / 8, y + (dy * i) / 8); await wait(16); } };
 let started = false;
@@ -46,7 +51,10 @@ let lastPng: Buffer | null = null, lastRaw: Buffer = Buffer.alloc(0);
 function patches(png: Buffer, is: Colour, wide: [number, number], high: [number, number]): Spot[] {
   // a check asks for several colours of one picture: decode it once
   const raw = png === lastPng ? lastRaw : (lastRaw = spawnSync(ffmpeg, ['-loglevel', 'error', '-i', '-', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { input: png, maxBuffer: 1 << 26 }).stdout); lastPng = png;
-  const seen = new Uint8Array(w * h), out: Spot[] = [], hit = (i: number) => is(raw[i * 3]!, raw[i * 3 + 1]!, raw[i * 3 + 2]!);
+  return flood((i) => is(raw[i * 3]!, raw[i * 3 + 1]!, raw[i * 3 + 2]!), wide, high);
+}
+function flood(hit: (i: number) => boolean, wide: [number, number], high: [number, number]): Spot[] {
+  const seen = new Uint8Array(w * h), out: Spot[] = [];
   for (let s = 0; s < w * h; s++) {
     if (seen[s] || !hit(s)) continue;
     const todo = [s], top = { x: s % w, y: (s / w) | 0 }; seen[s] = 1; let x0 = w, x1 = 0, y0 = h, y1 = 0;
@@ -57,6 +65,15 @@ function patches(png: Buffer, is: Colour, wide: [number, number], high: [number,
     const pw = (x1 - x0 + 1) / u, ph = (y1 - y0 + 1) / u; if (pw >= wide[0] && pw <= wide[1] && ph >= high[0] && ph <= high[1]) out.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: pw, h: ph, top });
   }
   return out;
+}
+/** The middle of the first long level stretch of a colour below `from`, that is as wide for `rows` rows running: finds a bar even when something bright touches it. */
+function stretch(png: Buffer, is: Colour, wide: [number, number], rows: number, from: number): { x: number; y: number } | undefined {
+  patches(png, is, [1e9, 1e9], [1e9, 1e9]); const raw = lastRaw; let n = 0, was = -99;
+  for (let y = Math.ceil(from); y < h; y++) {
+    let best = 0, mid = -1; for (let x = 0, run = 0; x <= w; x++) { const i = (y * w + x) * 3; if (x < w && is(raw[i]!, raw[i + 1]!, raw[i + 2]!)) run++; else { if (run > best) { best = run; mid = x - run / 2; } run = 0; } }
+    const ok = best / u >= wide[0] && best / u <= wide[1]; n = ok && Math.abs(mid - was) < 4 * u ? n + 1 : ok ? 1 : 0; was = ok ? mid : -99; if (n >= rows * u) return { x: mid, y };
+  }
+  return undefined;
 }
 let bad = 0;
 const say = (ok: boolean, text: string) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${id} ${size}: ${text}`); };
@@ -135,6 +152,67 @@ const checks: Record<string, () => Promise<void>> = {
       }
       await picture(`patty-${name.split(' ')[0]}`); say(got >= 10, `tapped ${name} when the patty hung over the plate (seen ${seen} times): ${got} points`);
     }
+  },
+  async idlemine() {
+    // The machine is the big red thing near the top third; it goes 1.3 times as far as the thumb.
+    const red: Colour = (r, g, b) => r > 120 && g < 75 && b < 65, find: Colour = (r, g, b) => Math.max(r, g, b) - Math.min(r, g, b) > 110;
+    const machine = (png: Buffer) => patches(png, red, [26, 60], [14, 50]).filter((s) => s.y > h * 0.12 && s.y < h * 0.6).sort((a, b) => b.w * b.h - a.w * a.h)[0];
+    // a number that pops up in front of it hides it for a moment
+    const seen = async (name?: string) => { for (let i = 0; i < 3; i++) { const m = machine(await picture(name)); if (m) return m; } return undefined; };
+    for (const [name, x, y, dx] of [['low, to the right', 0.4, 0.93, 55], ['in the middle, to the left', 0.6, 0.55, -55]] as const) {
+      await run(); await wait(500); const a = await seen(); await down(w * x, h * y); await drag(w * x, h * y, dx * u, 0); await wait(320); const b = await seen(name.split(',')[0]!.replace(/ /g, '-')); await up(); say(!!a && !!b && Math.abs((b.x - a.x) / u - dx * 1.3) < 16, `thumb ${name}: the machine went ${a && b ? ((b.x - a.x) / u).toFixed(0) : '?'} px for ${dx}`);
+    }
+    { await run(); await wait(500); const a = await seen(); await changeThumbs(h * 0.86, 50 * u); await wait(320); const b = await seen('thumbs'); await up(); say(!!a && !!b && Math.abs((b.x - a.x) / u - 65) < 16, `thumbs changed without a gap, the second slides 50 px: the machine went ${a && b ? ((b.x - a.x) / u).toFixed(0) : '?'} px`); }
+    let top = 0; for (let go = 0; go < 2 && top < 150; go++) {
+      const from = await run(); await wait(400); let x = w / 2; const y = h * 0.86; await down(x, y);
+      for (const t0 = Date.now(); Date.now() - t0 < 13000 && !(await isOver(from)); ) { const png = await picture(), m = machine(png); if (!m) continue; const next = patches(png, find, [12, 40], [12, 40]).filter((s) => s.y > m.y + 34 * u && s.y < m.y + 260 * u && Math.abs(s.x - m.x) < (s.y - m.y) * 1.3).sort((a, b) => a.y - b.y)[0]; if (!next) continue; const d = (next.x - m.x) / 1.3; if (Math.abs(d) > 4) { x += d; await move(x, y); } }
+      await up(); top = Math.max(top, (await messages()).slice(from).reduce((n, s) => (s.type === 'sap:score' ? Math.max(n, s.score ?? 0) : n), 0));
+    }
+    await picture('played'); say(top >= 150, `steered by the picture from find to find for 13 s: ${top} points`);
+  },
+  async pinpull() {
+    // A heap of gold is warm metal that is thick from top to bottom, its white highlights too; pins and slopes are thin, lava has red in it. The pin that holds it is its lower edge.
+    const gold: Colour = (r, g, b) => r > 95 && r > b * 1.7 && g > r * 0.45, red: Colour = (r, g, b) => r > 90 && g < r * 0.42 && b < r * 0.3, shine: Colour = (r, g, b) => r > 190 && g > 165 && r > b * 1.12;
+    const is = (i: number, c: Colour) => c(lastRaw[i * 3]!, lastRaw[i * 3 + 1]!, lastRaw[i * 3 + 2]!);
+    const blobs = async (name?: string) => {
+      const png = await picture(name); patches(png, () => false, [1, 1], [1, 1]); const thick = new Uint8Array(w * h);
+      for (let x = 0; x < w; x++) for (let y = 0, run = 0; y <= h; y++) { const on = y < h && (is(y * w + x, gold) || is(y * w + x, shine)); if (on) run++; else { if (run > 21 * u) for (let k = y - run; k < y; k++) thick[k * w + x] = 1; run = 0; } }
+      return flood((i) => thick[i] === 1, [70, 190], [24, 90]).filter((s) => { if (s.y < h * 0.2 || s.y > h * 0.8) return false; let n = 0, all = 0; for (let y = s.y - (s.h / 2) * u; y < s.y + (s.h / 2) * u; y++) for (let x = s.x - (s.w / 2) * u; x < s.x + (s.w / 2) * u; x++) { all++; if (is((y | 0) * w + (x | 0), red)) n++; } return n < all * 0.04; });
+    };
+    /** The middle of the pin under a heap. */
+    const pinY = (s: Spot) => { let low = s.y + (s.h / 2) * u + 3; while (low > s.y && !is((low | 0) * w + (s.x | 0), gold)) low--; return low - 6 * u; };
+    const heaps = async (name?: string) => { let best = await blobs(name); for (let i = 0; i < 6 && !best.length; i++) { await wait(200); best = await blobs(name); } return best; };
+    let from = await run(); await wait(700); await tap({ x: w * 0.5, y: h * 0.97 }); await wait(400); say((await blobs('start')).length === 1, 'a touch beside the pins draws nothing');
+    let was = 0; for (let plate = 1; plate <= 3; plate++) {
+      const all = await heaps(`plate-${plate}`); for (const s of all) { await tap({ x: s.x + (s.h % 2 ? 9 : -9) * u, y: pinY(s) }); await wait(250); }
+      let now = was; for (const t0 = Date.now(); Date.now() - t0 < 5000 && now <= was; await wait(120)) now = (await messages()).slice(from).reduce((m, s) => (s.type === 'sap:score' ? Math.max(m, s.score ?? 0) : m), 0);
+      if (now <= was) await picture(`after-${plate}`); say(now > was, `plate ${plate}: ${all.length} pin(s) under gold touched: ${now > was ? `cast, ${now} points` : 'no casting'}`); was = now; await wait(2100);
+    }
+    // once more by the round heads, each tapped twice: the head is the end of the pin that is thick below the pin's middle and, at the side of the plate, reaches out past it
+    const thick = (x: number, y: number, x0 = -15, x1 = 15) => { let n = 0; for (let j = 0; j < 17 * u; j++) for (let i = x0 * u; i < x1 * u; i++) { const k = (((y + j) | 0) * w + ((x + i) | 0)) * 3; if (x + i >= 0 && x + i < w && gold(lastRaw[k]!, lastRaw[k + 1]!, lastRaw[k + 2]!)) n++; } return n / u / u; };
+    const unit = 41.2 * Math.min(1, (0.72 * h) / w); from = await run(); await wait(700); was = 0; for (let plate = 1; plate <= 3; plate++) {
+      const all = await heaps(`heads-${plate}`); let where = ''; for (const s of all) {
+        const y = pinY(s), col = Math.round((s.x - w / 2) / u / unit / 3), half = 1.52 * unit * u, mid = w / 2 + col * 3 * unit * u;
+        const ends = [mid + (col || 1) * half, mid - (col || 1) * half].map((x) => ({ x, y, n: thick(x, y) })); if (Math.min(ends[0]!.n, ends[1]!.n) < 60) continue; /* no pin under it: bright lava */ const out = col ? thick(ends[0]!.x, y, col > 0 ? 9 : -14, col > 0 ? 14 : -9) : 0; const head = col ? (out > 15 ? ends[0]! : ends[1]!) : ends[0]!.n > ends[1]!.n ? ends[0]! : ends[1]!; where += ` ${(head.x / u).toFixed(0)},${(head.y / u).toFixed(0)} (${ends.map((e) => e.n.toFixed(0)).join('/')}/${out.toFixed(0)})`; await tap(head); await wait(130); await tap(head); await wait(250);
+      }
+      let now = was; for (const t0 = Date.now(); Date.now() - t0 < 5000 && now <= was; await wait(120)) now = (await messages()).slice(from).reduce((m, s) => (s.type === 'sap:score' ? Math.max(m, s.score ?? 0) : m), 0);
+      if (now <= was) await picture(`heads-after-${plate}`); say(now > was, `plate ${plate}: head(s) tapped twice at${where}: ${now > was ? `cast, ${now} points` : 'no casting'}`); was = now; await wait(2100);
+    }
+  },
+  async brickblitz() {
+    // The bar is the one long pale thing low on the screen, the ball the one white disc. The bar goes a quarter further than the thumb.
+    const pale: Colour = (r, g, b) => r > 175 && g > 150 && b > 120 && r - b < 90, white: Colour = (r, g, b) => r > 235 && g > 235 && b > 215;
+    const bar = async (name?: string) => stretch(await picture(name), pale, [60, 130], 6, h * 0.6), ball = (png: Buffer) => patches(png, white, [10, 30], [10, 30]).filter((s) => s.y > h * 0.16)[0];
+    for (const [name, x, y, dx] of [['low, to the right', 0.4, 0.93, 60], ['in the middle, to the left', 0.6, 0.5, -60]] as const) {
+      await run(); await wait(200); await down(w * x, h * y); const a = await bar(); await drag(w * x, h * y, dx * u, 0); await wait(80); const b = await bar(name.split(',')[0]!.replace(/ /g, '-')); await up(); say(!!a && !!b && Math.abs((b.x - a.x) / u - dx * 1.25) < 14, `thumb ${name}: the bar went ${a && b ? ((b.x - a.x) / u).toFixed(0) : '?'} px for ${dx}`);
+    }
+    { await run(); await wait(200); const a = await bar(); await changeThumbs(h * 0.86, 50 * u); await wait(80); const b = await bar('thumbs'); await up(); say(!!a && !!b && Math.abs((b.x - a.x) / u - 62) < 14, `thumbs changed without a gap, the second slides 50 px: the bar went ${a && b ? ((b.x - a.x) / u).toFixed(0) : '?'} px`); }
+    let top = 0; for (let go = 0; go < 2 && top < 100; go++) {
+      const from = await run(); let x = w / 2, at = w / 2; const y = h * 0.85, t0 = Date.now(); await down(x, y); let was: { x: number; y: number } | undefined;
+      while (Date.now() - t0 < 15000 && !(await isOver(from))) { const s = ball(await picture()); if (!s) continue; const ahead = was && s.y > was.y ? (s.x - was.x) * Math.min(3, (h * 0.85 - s.y) / Math.max(1, s.y - was.y)) : 0; was = { x: s.x, y: s.y }; let to = s.x + ahead; if (to < 0) to = -to; if (to > w) to = 2 * w - to; const d = (to - at) / 1.25; if (Math.abs(d) > 4) { x += d; at = Math.max(w * 0.13, Math.min(w * 0.87, to)); await move(x, y); } }
+      await up(); top = Math.max(top, (await messages()).slice(from).reduce((m, s) => (s.type === 'sap:score' ? Math.max(m, s.score ?? 0) : m), 0));
+    }
+    await picture('played'); say(top >= 100, `the bar led by the picture for 15 s: ${top} points`);
   },
   async beatcube() {
     // The cube is the only blue thing of its size over the ground. A tap lifts it, wherever the thumb is; the first eight notes come every two beats.

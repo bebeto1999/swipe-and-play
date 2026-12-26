@@ -54,6 +54,7 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./do.sh "shot game=Octogoal check=BendCheck" "shot game=RopeTroop check=Depth" "shot game=RopeTroop check=Windows"
 ./go.sh "shot game=Clatterline sim=100 who=demo,clumsy,slip,novice,mash,steady,idle,repeat,rest,late,early cap=250 wall=6"
 # repeat: one move for ever (the results are listed per move); rest: the finger lies still first; late, early: good moves at the wrong time.
+./go.sh "shot game=BeatCube twice=4 who=good,human,random wall=40"       # every game must pass this and fresh= below. Twice.cs: the same seed and the same player must score the same after itself, after a preview, after somebody else's run and after a run left half way
 ./go.sh "shot game=Clatterline fresh=11 fps=30 w=240 h=520"             # Fresh.cs: is a run after the preview, or after another run, the same as after loading?
 ./go.sh "shot game=Clatterline check=back" "shot game=ToppleTrain check=Tipping"   # the moment after Resume, and do the sound loops fall silent?; is the tower saved by letting go?
 ./go.sh "shot game=RopeTroop check=touch"             # is the touch that TOUCH TO GO ON asks for played as a move? a tap, a finger that stays, a lift after .8 s
@@ -73,10 +74,13 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=HauntedKeep check=Keep" "shot game=HauntedKeep sim=20 who=good,human,novice,poor,random,circle,bed,idle"   # do the drawn circles tell the truth, how long each ghost takes to melt, touches, the pause; players
 ./go.sh "shot game=HillClimber check=Hills" "shot game=HillClimber sim=20 who=good,human,novice,poor,hold,pulse,random,idle"   # can every land be crossed, jumps, frame rates, touches, the pause; players
 ./go.sh "shot game=StuntBike check=Show" "shot game=StuntBike sim=20 who=good,human,novice,poor,hold,pulse,spin,random,idle"   # is the green band true, frame rates, turns, the pause; players
-./go.sh "shot game=DriveOver check=Room" "shot game=DriveOver sim=20 who=good,human,novice,poor,tips,hold,pulse,random,idle"   # time to cross, frame rates, touches, the pause; players
-./go.sh "shot game=NeonWave check=Ways" "shot game=NeonWave sim=20 who=good,human,novice,poor,hold,pulse,random,idle"   # is there always a way, frame rates, touches, the pause; players
-./go.sh "shot game=BeatCube check=Track" "shot game=BeatCube sim=20 who=good,human,novice,poor,beat,pulse,half,random,idle"   # how early or late a tap may be, frame rates, the pause; players
-./go.sh "shot game=BurgerStack check=Kitchen" "shot game=BurgerStack sim=20 who=good,human,novice,poor,aim,pulse,random,idle"   # time and room on every page, frame rates, the pause; players
+./go.sh "shot game=DriveOver check=Room" "shot game=DriveOver check=Sheets" "shot game=DriveOver sim=20 who=good,human,novice,poor,tips,hold,pulse,random,idle"   # time to cross, 300 layouts of every sheet (pencil and green), frame rates, touches, the pause; players
+./go.sh "shot game=NeonWave check=Ways" "shot game=NeonWave check=Trail" "shot game=NeonWave sim=20 who=good,human,novice,poor,hold,pulse,random,idle"   # is there always a way, frame rates, touches, the pause; players
+./go.sh "shot game=BeatCube check=Track" "shot game=BeatCube check=Taps_" "shot game=BeatCube w=375 h=553 check=Sight" "shot game=BeatCube sim=20 who=good,human,novice,poor,beat,pulse,half,random,idle"   # how early or late a tap may be, frame rates, the pause; players
+./go.sh "shot game=BurgerStack check=Kitchen" "shot game=BurgerStack check=Plates" "shot game=BurgerStack sim=20 who=good,human,novice,poor,aim,pulse,random,idle"   # time and room on every page, one mistake costs one plate, frame rates, the pause; players
+./go.sh "shot game=BrickBlitz check=Glass" "shot game=BrickBlitz check=Thumbs" "shot game=BrickBlitz w=640 h=800 check=Last" "shot game=BrickBlitz sim=16 who=good,human,novice,poor,still,sweep,random,idle"   # time for each window, a change of thumbs, time under the lowest row, glass still falling when the last ball is lost, frame rates, the pause; players
+./go.sh "shot game=PinPull w=412 h=892 check=Foundry" "shot game=PinPull w=640 h=800 check=Foundry" "shot game=PinPull check=Heads" "shot game=PinPull check=Late" "shot game=PinPull check=Same" "shot game=PinPull sim=16 who=good,human,novice,poor,random,spray,pulse,idle"   # every plate at both heights, taps all over every head and shank, a pour that ends after the clock, frame rates, players
+./go.sh "shot game=IdleMine check=Shaft" "shot game=IdleMine check=Thumbs" "shot game=IdleMine w=640 h=800 check=Fair" "shot game=IdleMine sim=16 who=good,human,novice,poor,still,sweep,random,idle"   # demo runs, room beside the rocks, a change of thumbs, what a still thumb brings, frame rates, the pause; players
 # "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.
 # A game plays these itself: `Game.Plays`. "set.from=94" starts Clatterline 94 s into a run, to look at the finale.
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
@@ -94,7 +98,7 @@ npm run catalog
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
 Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 9.4, Rope Troop from 2.6,
 Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2, Snug Pot from 2.5, Whooshfish from 5.2, Zesty Loop from 7.2, Tick Trot from 5.5,
-Hill Climber from 9.7, Stunt Bike from 8.6, Drive Over from 7.6, Neon Wave from 10.6, Beat Cube from 14.4, Burger Stack from 6.4.
+Hill Climber from 9.7, Stunt Bike from 8.6, Drive Over from 7.6, Neon Wave from 10.6, Beat Cube from 14.4, Burger Stack from 6.4, Brick Blitz from 9, Pin Pull from 7, Idle Mine from 12.
 
 The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
 have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
@@ -122,6 +126,12 @@ npx --no-install vite-node unity-games/tools/touch.ts -- apps/games/public haunt
 ```
 
 Haunted Keep can take six minutes: its cards only come after a night that was survived. The older games' tests still use `Send`.
+
+Three things every game gets from `Game.cs`, so that nobody works them out again:
+
+- **From the world to the glass and back.** `Seen(world)` gives the place of the picture, `OnPlane(seen)` the place in the world, `PerUnit` the pixels of one unit in a game that is 10 units wide. Never write 41.2: on a screen wider than .72 the camera shows more than the 10 units.
+- **A change of thumbs.** The page numbers the fingers, and a second one stays the second after the first is lifted. A slide game says `AnyThumb => true` and then sees one thumb, whichever it is.
+- **`TouchedYet`.** Also true when the first touch was the one that ended a pause; a flag of the game's own that is set on `Down` misses that one.
 
 ## How a build fits the platform
 
@@ -221,6 +231,9 @@ the page 11 ms after its time (middle value; mostly 5 to 15), and the tile is on
 - **Neon Wave.** The way is laid piece by piece from the seed and there is no model at all, only ribbons and curtains that add light. `check=Ways` follows every zigzag there could be through sixty zones of each kind and says how much choice the tightest place leaves; it must never be nothing. The hole of a shutter goes by the game's own clock, so a pause stops it too.
 - **Beat Cube.** The cube's place is the song's own time (`Snd.Song`) and nothing else; every obstacle is laid from the notes, so a new rhythm in `RHYTHM` is a new track. `check=Track` taps every note of six songs early and late: a jump forgives 130 ms, a twin point 90 ms. Two bars never put notes closer than one beat, for a jump lasts almost that long.
 - **Burger Stack.** Everything on the page is card that `Paper` cuts at the start: an outline, a colour, a print, one sheet glued on the next. An animal is three meshes (body, head, jaw) round one pin. `check=Kitchen` says how long each page takes at best, how long one waits for the wanted layer and how many milliseconds a tap may be off.
+- **Brick Blitz.** The only lamp is the ball. The shader works out the wall behind each pane, moves it by the cut edges and tints it, so the glass bends the brass lines without a second camera; each ball throws the colour of a pane on the wall on the far side. The bar glows by itself: clear glass vanished in front of a bright wall. `check=Glass` says how long each window takes.
+- **Pin Pull.** Up to 90 round drops push each other apart 120 times a second. They are painted as soft dots on a small texture, one channel each for gold, lava, water and stone; the shader draws an edge where a channel is dense enough and lights it by its slope, so the drops look like one liquid. The steel, the pins and the cast pieces are distances in the same shader. A plate is one line in `SHOP` with one way to solve it; `check=Foundry` tries that way at three speeds and 24 orders by luck.
+- **Idle Mine.** The whole earth is one shader: six layers, each with its own strokes (waves, dots, bricks, slate, columns, cross strokes), whose width makes the shade. What has been dug is a strip of 112 x 256 bytes that is used round and round; the shaft and the crew's galleries are painted into it with soft circles, so they join by themselves. Low light draws the strokes together from the edges. `check=Shaft` plays six demo runs, looks for the narrowest place beside the rocks in 20 mines, and compares frame rates.
 - **Letters.** A game with `public static Pen Letters()` in its art class gets its own lettering from `Editor/Strokes.cs`: our own letter paths, drawn with that game's pen (weight, thin strokes, width, slant, serifs, shaky hand). No font file and no licence. Without it a game has Bowlby One SC.
 
 ## Sources and licences

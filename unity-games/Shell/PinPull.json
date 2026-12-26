@@ -1,0 +1,16 @@
+{
+  "background": "#6d757f",
+  "volume": 0.6,
+  "accent": "#ffb52e",
+  "manifest": {
+    "id": "pinpull",
+    "title": "Pin Pull",
+    "length": "medium",
+    "moods": ["brainy", "chill"],
+    "category": "physics",
+    "palette": ["#6d757f", "#20252e", "#f0a52a", "#ff5a14", "#3fb4d8", "#f3f7ff"],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}
