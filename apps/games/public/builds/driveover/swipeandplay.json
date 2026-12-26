@@ -8,12 +8,12 @@
   ],
   "category": "timing",
   "palette": [
-    "#7fd0c8",
-    "#ffcf7a",
+    "#123f8f",
+    "#f0f7ff",
+    "#ffd84a",
     "#ff5f57",
-    "#4f7fe8",
-    "#ffd23c",
-    "#fff6e4"
+    "#4fe39a",
+    "#7fb0f0"
   ],
   "needsVerticalInput": false,
   "engine": "Unity 6000.7.1f1",

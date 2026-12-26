@@ -70,7 +70,7 @@ namespace Sap
             if (!File.Exists(fontPath) || !File.Exists(glyphPath)) { var f = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/BowlbyOneSC.ttf"); var tex = FontSheet.Make(f, out glyphs); AssetDatabase.CreateAsset(tex, fontPath); File.WriteAllText(glyphPath, JsonUtility.ToJson(new Box { g = glyphs })); }
             glyphs = JsonUtility.FromJson<Box>(File.ReadAllText(glyphPath)).g;
             var artPath = $"Assets/Art/{game}/art.asset"; var art = AssetDatabase.LoadAssetAtPath<Art>(artPath); if (!art) { art = ScriptableObject.CreateInstance<Art>(); AssetDatabase.CreateAsset(art, artPath); }
-            var type = Type.GetType("Sap." + game + "Art"); var models = (IEnumerable<Model>)type.GetMethod("Models").Invoke(null, null); var items = new List<Art.Named>(); int verts = 0;
+            var type = Type.GetType("Sap." + game + "Art"); if (type.GetMethod("Letters") is { } own) { fontPath = $"Assets/Art/{game}/letters.asset"; var sheet = ((Pen)own.Invoke(null, null)).Sheet(out glyphs); var was = AssetDatabase.LoadAssetAtPath<Texture2D>(fontPath); if (was) { EditorUtility.CopySerialized(sheet, was); EditorUtility.SetDirty(was); } else AssetDatabase.CreateAsset(sheet, fontPath); } var models = (IEnumerable<Model>)type.GetMethod("Models").Invoke(null, null); var items = new List<Art.Named>(); int verts = 0;
             foreach (var m in models)
             {
                 var path = $"Assets/Art/{game}/{m.name}.mesh"; var old = AssetDatabase.LoadAssetAtPath<Mesh>(path); Mesh mesh = old;

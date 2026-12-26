@@ -980,32 +980,32 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/driveover/preview.mp4",
-          "bytes": 567870,
-          "sha256": "c8c87cf9d2da2c01ab029465bb7934fea34b43e285a5cb4f15e0738a186968ab"
+          "bytes": 558791,
+          "sha256": "d5a580098ea2477955a6521f90ccb79e7f25948c816dd08bda43669b6e41de90"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/driveover/preview.webm",
-          "bytes": 581301,
-          "sha256": "dde8bde8d100701d2c9dc7b9f0c830ff7161e13d9d6513fff67fc4d52f1fc1b4"
+          "bytes": 614008,
+          "sha256": "6e22506413d7c1f9cada72565da76b7a7839ce9b3622ac8d69e0870d7581a903"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/driveover/preview.webp",
-        "bytes": 58000,
-        "sha256": "48bf06eb516eb0fda60dca2e8e8fd86ea39d4ef0717a81c40031db904de2a8c3"
+        "bytes": 54036,
+        "sha256": "784d5b2156450915fd349464206226160f7323d661823ee996a34b384ab6f618"
       },
       "seconds": 7,
       "window": {
         "from": 7.6,
         "to": 14.6
       },
-      "liveliness": 0.999,
-      "recordedAt": "2026-12-26T13:17:15.246Z",
+      "liveliness": 1,
+      "recordedAt": "2026-12-26T14:20:41.107Z",
       "from": "real-play",
       "take": {
-        "seconds": 20.04,
+        "seconds": 22.04,
         "fps": 25,
         "firstFrame": true
       }

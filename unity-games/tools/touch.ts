@@ -124,20 +124,20 @@ const checks: Record<string, () => Promise<void>> = {
     say(places > 11 && !stuck, `let go until it stands and held again at ${places} places: stuck at ${stuck}, the slowest start took ${(slowest / 1000).toFixed(1)} s`);
   },
   async driveover() {
-    // The strip and the two lamps before the next contraption say it all: green, go; red, wait. The car is blue.
-    const blue: Colour = (r, g, b) => b > 170 && b - r > 70 && b - g > 50, red: Colour = (r, g, b) => r > 200 && g < 110 && b < 120, green: Colour = (r, g, b) => g > 150 && g - r > 90 && g - b > 50;
+    // The gauge and the two tags before the next machine say it all: green, go; red or orange, wait. The bottle on the truck is yellow.
+    const yellow: Colour = (r, g, b) => r > 190 && g > 150 && b < 110 && r - g < 60, red: Colour = (r, g, b) => (r > 180 && g < 120 && b < 120) || (r > 190 && b < 80 && r - g > 62), green: Colour = (r, g, b) => g > 140 && g - r > 80 && g - b > 35;
     const best = async (from: number) => (await messages()).slice(from).reduce((m, q) => (q.type === 'sap:score' ? Math.max(m, q.score ?? 0) : m), 0);
-    let from = await run(); const still = await picture('start'); await wait(1500); const car = (png: Awaited<ReturnType<typeof picture>>) => patches(png, blue, [12, 80], [10, 70]).filter((q) => q.y > h * 0.3).sort((a, b) => b.w * b.h - a.w * a.h)[0];
-    const c0 = car(still), c1 = car(await picture()); say(!!c0 && !!c1 && Math.hypot(c1.x - c0.x, c1.y - c0.y) < 3 * u, 'without a touch the car stands still');
-    await down(w / 2, h * 0.8); await wait(2300); await picture('held'); await wait(300); const blind = await best(from); await up(); say(blind === 0, `held without looking, the first bridge stops it: ${blind} points`);
+    let from = await run(); const still = await picture('start'); await wait(1500); const car = (png: Awaited<ReturnType<typeof picture>>) => patches(png, yellow, [14, 60], [14, 60]).filter((q) => q.y > h * 0.3).sort((a, b) => b.w * b.h - a.w * a.h)[0];
+    const c0 = car(still), c1 = car(await picture()); say(!!c0 && !!c1 && Math.hypot(c1.x - c0.x, c1.y - c0.y) < 3 * u, 'without a touch the truck stands still');
+    await down(w / 2, h * 0.8); await wait(2300); await picture('held'); await wait(300); const blind = await best(from); await up(); say(blind === 0, `held without looking, the first machine stops it: ${blind} points`);
     // as a beginner plays: let go before the strip, wait until red turns green, then cross in one go
     let got = 0, runs = 0; for (; runs < 3 && got < 80; runs++) { // the script looks five times a second, slower than an eye: it may lose a run
     from = await run(); got = 0; let held = false, waits = false, sawRed = false, blindUntil = 0; const t0 = Date.now();
     while (Date.now() - t0 < 40000 && got < 80 && !(await isOver(from))) {
       const png = await picture(), c = car(png); got = await best(from); if (!c) continue;
-      const near = (is: Colour) => patches(png, is, [6, 60], [6, 60]).filter((q) => q.y < c.y + 4 * u && q.y > h * 0.2).map((q) => Math.hypot(q.x - c.x, q.y - c.y)).filter((d) => d > 27 * u).sort((a, b) => a - b)[0] ?? 999; // nearer than that is the cherry on the pudding
+      const near = (is: Colour) => patches(png, is, [6, 70], [5, 60]).filter((q) => q.y < c.y + 4 * u && q.y > h * 0.2).map((q) => Math.hypot(q.x - c.x, q.y - c.y)).filter((d) => d > 27 * u).sort((a, b) => a - b)[0] ?? 999; // nearer than that is the truck itself
       const r = near(red), g = near(green); if (!waits && Date.now() > blindUntil && Math.min(r, g) < 80 * u) { waits = true; sawRed = false; }
-      if (waits && r < 95 * u && r < g) sawRed = true; else if (waits && sawRed && g < 95 * u) { waits = false; blindUntil = Date.now() + 1400; } // no looking until it is across: a boxing glove is as red as a strip
+      if (waits && r < 95 * u && r < g) sawRed = true; else if (waits && sawRed && g < 95 * u) { waits = false; blindUntil = Date.now() + 1400; } // no looking until it is across: the front of a ruler is as red as a tag
       if (held === waits) { if (waits) await up(); else await down(w / 2, h * 0.8); held = !waits; }
     }
     if (held) await up();
