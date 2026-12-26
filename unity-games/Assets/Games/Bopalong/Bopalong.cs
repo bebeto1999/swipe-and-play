@@ -25,7 +25,7 @@ namespace Sap
 
         const float FIRST = 2.6f, SEE_T = 3.1f, SKIN = .15f, ROAD = 1.7f, FREE = 20; const int CLOUD_AT = 20; int price;
         readonly List<Tile> tiles = new(); readonly List<Star> stars = new(); readonly List<Verse> verses = new(); readonly List<Fork> forks = new();
-        double origin; float song, before, bx, bxWas, tx, by, nextFrom, autoTo, savedAt, fallT; Vector2 last; bool thumb, stopped, freeCloud; int cloud, starCount, starSum, streak, bestStreak, landed, perfects, voice, level; float energy;
+        double origin; float song, before, bx, bxWas, tx, by, nextFrom, autoTo, savedAt, fallT; Vector2 last, last2; bool thumb, thumb2, stopped, freeCloud; int cloud, starCount, starSum, streak, bestStreak, landed, perfects, voice, level; float energy;
         Tile cur, next;
 
         protected override float OverDelay => 1.7f;
@@ -35,7 +35,7 @@ namespace Sap
 
         // ---- the song's time
         void SetSong(float to) { origin = Snd.Song - to; song = before = to; nextNote = 0; while (nextNote < notes.Count && notes[nextNote].t < to) nextNote++; }
-        protected override void Halted() { Snd.Cut(); thumb = false; }
+        protected override void Halted() { Snd.Cut(); thumb = thumb2 = false; }
         /// <summary>After a pause the tune begins a little earlier than it stopped. Until then the ball repeats the hops it had made; from the last drum on it is the thumb's again.</summary>
         protected override void GoesOn()
         {
@@ -45,7 +45,7 @@ namespace Sap
 
         protected override void Begin()
         {
-            Snd.Cut(); tiles.Clear(); stars.Clear(); verses.Clear(); notes.Clear(); forks.Clear(); bx = bxWas = tx = by = nextFrom = fallT = 0; autoTo = savedAt = -9; last = default; thumb = stopped = false; freeCloud = true; price = CLOUD_AT; cloud = starCount = starSum = streak = bestStreak = landed = perfects = 0; voice = preview ? TRUMPET : MARIMBA; energy = preview ? 26 : 0; level = (int)(energy / 12); cur = next = null; aim = default; merge = false; lastVoice = voice;
+            Snd.Cut(); tiles.Clear(); stars.Clear(); verses.Clear(); notes.Clear(); forks.Clear(); bx = bxWas = tx = by = nextFrom = fallT = 0; autoTo = savedAt = -9; last = last2 = default; thumb = thumb2 = stopped = false; freeCloud = true; price = CLOUD_AT; cloud = starCount = starSum = streak = bestStreak = landed = perfects = 0; voice = preview ? TRUMPET : MARIMBA; energy = preview ? 26 : 0; level = (int)(energy / 12); cur = next = null; aim = default; merge = false; lastVoice = voice;
             for (int i = 0; i < 5; i++) { float t = -FIRST + .1f + i * .5f; tiles.Add(new Tile { t = t, half = .8f, intro = true, midi = 72 }); if (i > 0) Play(t, HAT, .5f, 1); } if (preview) tiles.RemoveRange(0, 2);
             AddVerse(); SetSong(preview ? -1.5f : -FIRST); Snd.Bus(MELODY, 1, .01f); Find(); Dress();
         }
@@ -64,28 +64,30 @@ namespace Sap
             }
             float first = u.notes[pick[0]].at * spb, prevEnd = verses.Count == 0 ? -.5f : tiles[^1].End, t0 = verses.Count == 0 ? -first + .02f : prevEnd + 1.5f - first; verses.Add(new Verse { u = u, from = t0, to = t0 + u.beats * spb, spb = spb, n = n });
             Backing(u, t0, spb); foreach (var (at, len, midi) in u.notes) notes.Add(new Note { t = t0 + at * spb, len = len * spb, id = -1, vol = 1, pitch = Up(midi - 72), bus = MELODY });
-            float x = 0; int was = u.notes[pick[0]].midi, same = 0, from1 = Mathf.RoundToInt(pick.Count * (n < 2 ? .42f : .24f)), from2 = n < 2 ? 9999 : Mathf.RoundToInt(pick.Count * .64f), long_ = pick.Count > 26 ? 8 : 6, left = 0; Fork fork = null; float half = Half(n), side1 = Sideways(n);
+            float x = 0; int was = u.notes[pick[0]].midi, same = 0, from1 = Mathf.RoundToInt(pick.Count * (n < 2 ? .42f : .24f)), from2 = n < 2 ? 9999 : Mathf.RoundToInt(pick.Count * .64f), long_ = pick.Count > 26 ? 8 : 6, left = 0; int ForkAt(int j) { for (j = Mathf.Max(j, 1); j < pick.Count - long_; j++) { float d = (u.notes[pick[j]].at - u.notes[pick[j - 1]].at) * spb; if (d >= (n < 5 ? .4f : .299f) && d < 1.3f) return j; } return 9999; }
+            from1 = ForkAt(from1); from2 = from2 == 9999 ? from2 : ForkAt(Mathf.Max(from2, from1 + long_ + 1)); float xl = 0, xr = 0; Fork fork = null; float half = Half(n), side1 = Sideways(n);
             for (int j = 0; j < pick.Count; j++)
             {
                 var note = u.notes[pick[j]]; float t = t0 + note.at * spb, hop = t - prevEnd, until = j + 1 < pick.Count ? (u.notes[pick[j + 1]].at - note.at) * spb : 0; bool lastOne = j == pick.Count - 1;
-                if (left == 0 && fork != null) fork = null; if (left == 0 && (j >= from1 && from1 >= 0 || j >= from2) && hop >= (n < 5 ? .4f : .34f) && hop < 1.3f && !lastOne && pick.Count - j > long_)
+                if (left == 0 && fork != null) fork = null; if (left == 0 && (j == from1 || j == from2))
                 {
-                    fork = new Fork { t = t, starry = mix.Chance(.5f) ? 1 : -1 }; if (j >= from2) from2 = 9999; from1 = -1; left = long_; int a = mix.I(VOICES - 1); fork.voice[0] = a >= lastVoice ? a + 1 : a; do fork.voice[1] = mix.I(VOICES); while (fork.voice[1] == fork.voice[0] || fork.voice[1] == lastVoice); lastVoice = fork.voice[0]; forks.Add(fork);
+                    fork = new Fork { t = t, starry = mix.Chance(.5f) ? 1 : -1 }; left = long_; xl = xr = 0; int a = mix.I(VOICES - 1); fork.voice[0] = a >= lastVoice ? a + 1 : a; do fork.voice[1] = mix.I(VOICES); while (fork.voice[1] == fork.voice[0] || fork.voice[1] == lastVoice); lastVoice = fork.voice[0]; forks.Add(fork);
                 }
                 if (left > 0)
                 {
-                    left--; float wave = Mathf.Sin(j * 2.1f) * Mathf.Min(.36f, side1 * hop * .5f); for (int s = -1; s <= 1; s += 2)
+                    left--; float wave = Mathf.Sin(j * 2.1f) * Mathf.Min(.62f, side1 * hop * .6f); for (int s = -1; s <= 1; s += 2)
                     {
                         bool rich = s == fork.starry; var k = new Tile { t = t, side = s, fork = fork, x = s * (fork.t == t ? 1.05f : 1.22f) + (fork.t == t ? 0 : wave), half = rich ? Mathf.Max(.36f, half * .72f) : Mathf.Min(.62f, half + .04f), midi = note.midi, starry = rich }; if (until > .85f) { k.kind = Kind.Glide; k.len = until - .42f; k.x1 = k.x - s * .15f; }
-                        tiles.Add(k); if (rich && fork.t < t) stars.Add(new Star { t = (prevEnd + t) / 2, x = s * 1.22f + wave * .6f, y = Arc(hop, .5f), side = s, fork = fork }); if (rich && k.len > 0) for (int q = 1; q <= 2; q++) stars.Add(new Star { t = t + k.len * q / 2.4f, x = k.X(t + k.len * q / 2.4f), y = .34f, side = s, fork = fork });
+                        tiles.Add(k); if (rich && fork.t < t) stars.Add(new Star { t = (prevEnd + t) / 2, x = (k.x + (s < 0 ? xl : xr)) / 2, y = Arc(hop, .5f), side = s, fork = fork }); if (rich && k.len > 0) for (int q = 1; q <= 2; q++) stars.Add(new Star { t = t + k.len * q / 2.4f, x = k.X(t + k.len * q / 2.4f), y = .34f, side = s, fork = fork }); if (s < 0) xl = k.kind == Kind.Glide ? k.x1 : k.x; else xr = k.kind == Kind.Glide ? k.x1 : k.x;
                     }
                     prevEnd = tiles[^1].End; x = 0; was = note.midi; if (left == 0) merge = true; continue;
                 }
                 // the road goes right when the tune goes up and left when it goes down, never further than a thumb can follow
                 int step = note.midi - was; was = note.midi; float far = side1 * Mathf.Min(hop, 1), go = 0; if (step != 0) { go = Mathf.Sign(step) * Mathf.Min(far, .50f + .13f * Mathf.Abs(step)); same = 0; } else if (++same >= 2) { go = (x > 0 ? -1 : 1) * Mathf.Min(far, .9f); same = 0; }
-                float to = x + go; if (Mathf.Abs(to) > ROAD) to = x - go; if (n == 0 && j < 8) to = Mathf.Clamp(to, x - .5f, x + .5f); bool soon = j >= from1 - 1 && from1 >= 0 || j >= from2 - 1; if (soon) to = Mathf.Clamp(to, -.3f, .3f); if (merge || j == 0) to = 0; var z = new Tile { t = t, x = to, half = merge ? Mathf.Clamp(1.5f - side1 * hop * .7f, .8f, 1.2f) : j == 0 ? .8f : half, midi = note.midi }; bool eased = !merge && j > 2;
+                float to = x + go; if (Mathf.Abs(to) > ROAD) to = x - go; if (n == 0 && j < 8) to = Mathf.Clamp(to, x - .5f, x + .5f); int fk = j < from1 ? from1 : j < from2 ? from2 : 9999; float Room(float at) => fk == 9999 ? ROAD : Mathf.Min(ROAD, .2f + side1 * .7f * Mathf.Max(0, t0 + u.notes[pick[fk - 1]].at * spb - at)); to = Mathf.Clamp(to, -Room(t), Room(t)); // back to the middle in time for a fork
+                if (merge || j == 0) to = 0; var z = new Tile { t = t, x = to, half = merge ? Mathf.Clamp(1.5f - side1 * hop * .7f, .8f, 1.2f) : j == 0 ? .8f : half, midi = note.midi }; bool eased = !merge && j > 2;
                 if (lastOne) { z.kind = Kind.Pad; z.half = Mathf.Max(z.half, .62f); }
-                else if (until > .85f && (n > 0 || j > 12)) { if (mix.Chance(n == 0 ? .75f : .6f)) { z.kind = Kind.Glide; z.len = until - Mathf.Max(.40f, gap); z.x1 = Mathf.Clamp(to + (to > 0 ? -1 : 1) * mix.R(.4f, 1.1f) * Mathf.Min(1, z.len * 1.6f), soon ? -.3f : -ROAD, soon ? .3f : ROAD); } else z.kind = Kind.Pad; }
+                else if (until > .85f && (n > 0 || j > 12)) { if (mix.Chance(n == 0 ? .75f : .6f)) { z.kind = Kind.Glide; z.len = until - Mathf.Max(.40f, gap); z.x1 = Mathf.Clamp(to + (to > 0 ? -1 : 1) * mix.R(.4f, 1.1f) * Mathf.Min(1, z.len * 1.6f), -Room(t + z.len), Room(t + z.len)); } else z.kind = Kind.Pad; }
                 else if (eased && n >= 2 && hop > .4f && mix.Chance(Mathf.Min(.45f, .10f + .03f * n))) { z.kind = Kind.Moving; z.amp = (to > 0 ? -1 : 1) * mix.R(.7f, 1.2f); }
                 else if (eased && n >= 1 && mix.Chance(Mathf.Min(.4f, .08f + .03f * n))) z.half *= .68f;
                 tiles.Add(z); merge = false;
@@ -107,8 +109,8 @@ namespace Sap
         void Find() { cur = next = null; foreach (var k in tiles) { if (k.state == GONE) continue; if (k.t <= song) { if (cur == null || k.t > cur.t || k.state == LANDED) cur = k; } else { next = k; break; } } if (next != null && next.side != 0 && next.fork.chosen == 0 && bx > 0) foreach (var k in tiles) if (k.t == next.t && k.side > 0) next = k; }
         float AutoX(float at)
         {
-            Tile a = null, b = null; foreach (var k in tiles) { if (k.state == GONE) continue; if (k.t <= at) a = k; else { b = k; break; } } if (a == null) return b?.x ?? 0; float ax = a.kind == Kind.Glide ? a.X(at) : a.hitX; if (at < a.End || b == null) return ax;
-            return Mathf.Lerp(a.kind == Kind.Glide ? a.x1 : a.hitX, b.state == LANDED ? b.hitX : b.x, Ease.S((at - a.End) / (b.t - a.End)));
+            Tile a = null, b = null; foreach (var k in tiles) { if (k.state == GONE) continue; if (k.side != 0 && k.fork.chosen == 0 && k.side > 0 != bx > 0) continue; if (k.t <= at) a = k; else { b = k; break; } } if (a == null) return b?.x ?? 0; float ax = a.kind == Kind.Glide ? a.X(at) : a.state == LANDED ? a.hitX : a.x; if (at < a.End || b == null) return ax;
+            return Mathf.Lerp(a.kind == Kind.Glide ? a.x1 : ax, b.state == LANDED ? b.hitX : b.x, Ease.S((at - a.End) / (b.t - a.End)));
         }
         /// <summary>Which instrument plays the melody at that time: at a fork that is not decided yet, the one of the side the ball is over.</summary>
         int VoiceAt(float t) { foreach (var f in forks) if (f.chosen == 0 && t >= f.t - .01f) return f.voice[bx < 0 ? 0 : 1]; return voice; }
@@ -116,13 +118,15 @@ namespace Sap
         // ---- the run
         protected override void Step(float dt)
         {
-            Place(); if (stopped) { fallT += dt; Dance(dt); return; }
+            Place(); if (stopped) { fallT += dt; Dance(dt); if (preview && fallT > 1.4f) Restart(true); return; }
             before = song; song = (float)(Snd.Song - origin); if (song < before - .2f) before = song; if (song > nextFrom - 5) AddVerse();
             while (nextNote < notes.Count && notes[nextNote].t < song + Snd.Ahead) { var x = notes[nextNote++]; if (x.layer > level || x.t < song - .05f) continue; if (x.id >= 0) { Snd.At(x.id, origin + x.t, x.vol, x.pitch, x.bus, x.pan); continue; } int v = VoiceAt(x.t); bool held = x.len > .5f && (v == TRUMPET || v == WHISTLE || v == ACCORDION); Snd.At((held ? LONG : SHORT) + v, origin + x.t, VOICE_VOL[v], x.pitch, MELODY); }
-            // every touch in its order: what a quick flick moves within one frame counts in full
+            // every touch in its order: what a quick flick moves within one frame counts in full. Each finger steers by what it moves itself, so one thumb can
+            // take over from the other while both are on the glass, and a palm that rests there changes nothing
             float reach = 1 / (Hud.H < 600 ? 62f : 72f); foreach (var e in touches)
             {
                 var p = new Vector2(e.x, e.y); if (e.type == Bridge.Ev.Down) { thumb = true; last = p; } else if (e.type == Bridge.Ev.Move && thumb) { Drag((p.x - last.x) * reach); last = p; } else if (e.type == Bridge.Ev.Up || e.type == Bridge.Ev.Cancel) { if (thumb && e.type == Bridge.Ev.Up) Drag((p.x - last.x) * reach); thumb = false; }
+                else if (e.type == Bridge.Ev.Down2) { thumb2 = true; last2 = p; } else if (e.type == Bridge.Ev.Move2 && thumb2) { Drag((p.x - last2.x) * reach); last2 = p; } else if (e.type == Bridge.Ev.Up2 || e.type == Bridge.Ev.Cancel2) { if (thumb2 && e.type == Bridge.Ev.Up2) Drag((p.x - last2.x) * reach); thumb2 = false; }
             }
             if (Bot) Autoplay(dt);
             bxWas = bx; if (song < autoTo) bx = tx = AutoX(song); else bx = Mathf.Lerp(bx, tx, Ease.K(45, dt));
