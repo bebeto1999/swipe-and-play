@@ -19,7 +19,7 @@ export const FR_GAMES: Words = {
   'Drag the pieces onto the board, burst full lines and chain big combos.': 'Pose les pièces sur la grille, fais éclater les lignes pleines et enchaîne les combos.',
   'Fit three pieces at a time on the board and clear rows and columns until nothing fits.': 'Place trois pièces à la fois et vide lignes et colonnes jusqu’à ce que plus rien ne rentre.',
   'Five quick brain games for focus, maths, memory and speed. Watch your score grow.': 'Cinq petits jeux pour la concentration, le calcul, la mémoire et la vitesse. Regarde ton score monter.',
-  'Slide the paddle, break every brick and catch the power-ups that fall.': 'Glisse la raquette, casse toutes les briques et attrape les bonus qui tombent.',
+  'Slide the bar, keep the light in the air and bring six windows of heavy glass crashing down.': 'Glisse la barre, garde la lumière en l’air et fais s’écrouler six vitraux de verre épais.',
   'Tap the charging bulls to scare them off before they reach the fence.': 'Touche les taureaux qui chargent pour les faire fuir avant la barrière.',
   'Tap to drop the right layer and build a wobbly burger for every animal in the pop-up book.': 'Tape pour lâcher la bonne couche et empile un burger bancal pour chaque animal du livre animé.',
   'Drop troops and spells, push down both lanes and take the enemy towers in three minutes.': 'Pose troupes et sorts, avance sur les deux voies et prends les tours ennemies en trois minutes.',

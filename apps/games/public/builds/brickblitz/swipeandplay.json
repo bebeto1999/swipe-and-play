@@ -8,15 +8,14 @@
   ],
   "category": "physics",
   "palette": [
-    "#5B2A86",
-    "#0E0B1A",
-    "#FF4D6D",
-    "#3AA0FF",
-    "#FFE14A",
-    "#FFFFFF"
+    "#0b0c12",
+    "#ff2f2a",
+    "#ffae1a",
+    "#1f9bff",
+    "#28d070",
+    "#f2e9d8"
   ],
   "needsVerticalInput": true,
-  "engine": "mMiner 0.1.0",
-  "sdk": "1.1.0",
-  "runtime": "/assets/mminer-runtime-a3465215.js"
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
 }

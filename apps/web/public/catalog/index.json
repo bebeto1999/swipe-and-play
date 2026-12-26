@@ -916,6 +916,36 @@
       "clipSound": true
     },
     {
+      "id": "brickblitz",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Brick Blitz",
+      "description": "Slide the bar, keep the light in the air and bring six windows of heavy glass crashing down.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/brickblitz.json",
+      "build": "/builds/brickblitz/",
+      "preview": {
+        "poster": "/catalog/assets/brickblitz/poster.svg",
+        "clip": "/catalog/assets/brickblitz/preview.webm",
+        "clips": [
+          "/catalog/assets/brickblitz/preview.mp4",
+          "/catalog/assets/brickblitz/preview.webm"
+        ],
+        "still": "/catalog/assets/brickblitz/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1191,34 +1221,6 @@
         "still": "/catalog/assets/brainbits/preview.webp",
         "seconds": 7
       }
-    },
-    {
-      "id": "brickblitz",
-      "source": "submitted",
-      "template": "html5",
-      "category": "physics",
-      "title": "Brick Blitz",
-      "description": "Slide the paddle, break every brick and catch the power-ups that fall.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "aim",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/brickblitz.json",
-      "build": "/builds/brickblitz/",
-      "preview": {
-        "poster": "/catalog/assets/brickblitz/poster.svg",
-        "clip": "/catalog/assets/brickblitz/preview.webm",
-        "clips": [
-          "/catalog/assets/brickblitz/preview.mp4",
-          "/catalog/assets/brickblitz/preview.webm"
-        ],
-        "still": "/catalog/assets/brickblitz/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
     },
     {
       "id": "bullrun",

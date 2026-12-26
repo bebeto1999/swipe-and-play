@@ -58,6 +58,15 @@ function patches(png: Buffer, is: Colour, wide: [number, number], high: [number,
   }
   return out;
 }
+/** The middle of the first long level stretch of a colour below `from`, that is as wide for `rows` rows running: finds a bar even when something bright touches it. */
+function stretch(png: Buffer, is: Colour, wide: [number, number], rows: number, from: number): { x: number; y: number } | undefined {
+  patches(png, is, [1e9, 1e9], [1e9, 1e9]); const raw = lastRaw; let n = 0, was = -99;
+  for (let y = Math.ceil(from); y < h; y++) {
+    let best = 0, mid = -1; for (let x = 0, run = 0; x <= w; x++) { const i = (y * w + x) * 3; if (x < w && is(raw[i]!, raw[i + 1]!, raw[i + 2]!)) run++; else { if (run > best) { best = run; mid = x - run / 2; } run = 0; } }
+    const ok = best / u >= wide[0] && best / u <= wide[1]; n = ok && Math.abs(mid - was) < 4 * u ? n + 1 : ok ? 1 : 0; was = ok ? mid : -99; if (n >= rows * u) return { x: mid, y };
+  }
+  return undefined;
+}
 let bad = 0;
 const say = (ok: boolean, text: string) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${id} ${size}: ${text}`); };
 
@@ -135,6 +144,20 @@ const checks: Record<string, () => Promise<void>> = {
       }
       await picture(`patty-${name.split(' ')[0]}`); say(got >= 10, `tapped ${name} when the patty hung over the plate (seen ${seen} times): ${got} points`);
     }
+  },
+  async brickblitz() {
+    // The bar is the one long pale thing low on the screen, the ball the one white disc. The bar goes a quarter further than the thumb.
+    const pale: Colour = (r, g, b) => r > 175 && g > 150 && b > 120 && r - b < 90, white: Colour = (r, g, b) => r > 235 && g > 235 && b > 215;
+    const bar = async (name?: string) => stretch(await picture(name), pale, [60, 130], 6, h * 0.6), ball = (png: Buffer) => patches(png, white, [10, 30], [10, 30]).filter((s) => s.y > h * 0.16)[0];
+    for (const [name, x, y, dx] of [['low, to the right', 0.4, 0.93, 60], ['in the middle, to the left', 0.6, 0.5, -60]] as const) {
+      await run(); await wait(200); await down(w * x, h * y); const a = await bar(); await drag(w * x, h * y, dx * u, 0); await wait(80); const b = await bar(name.split(',')[0]!.replace(/ /g, '-')); await up(); say(!!a && !!b && Math.abs((b.x - a.x) / u - dx * 1.25) < 14, `thumb ${name}: the bar went ${a && b ? ((b.x - a.x) / u).toFixed(0) : '?'} px for ${dx}`);
+    }
+    let top = 0; for (let go = 0; go < 2 && top < 100; go++) {
+      const from = await run(); let x = w / 2, at = w / 2; const y = h * 0.85, t0 = Date.now(); await down(x, y); let was: { x: number; y: number } | undefined;
+      while (Date.now() - t0 < 15000 && !(await isOver(from))) { const s = ball(await picture()); if (!s) continue; const ahead = was && s.y > was.y ? (s.x - was.x) * Math.min(3, (h * 0.85 - s.y) / Math.max(1, s.y - was.y)) : 0; was = { x: s.x, y: s.y }; let to = s.x + ahead; if (to < 0) to = -to; if (to > w) to = 2 * w - to; const d = (to - at) / 1.25; if (Math.abs(d) > 4) { x += d; at = Math.max(w * 0.13, Math.min(w * 0.87, to)); await move(x, y); } }
+      await up(); top = Math.max(top, (await messages()).slice(from).reduce((m, s) => (s.type === 'sap:score' ? Math.max(m, s.score ?? 0) : m), 0));
+    }
+    await picture('played'); say(top >= 100, `the bar led by the picture for 15 s: ${top} points`);
   },
   async beatcube() {
     // The cube is the only blue thing of its size over the ground. A tap lifts it, wherever the thumb is; the first eight notes come every two beats.

@@ -1119,6 +1119,42 @@
       }
     },
     {
+      "id": "brickblitz",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/brickblitz/preview.mp4",
+          "bytes": 569872,
+          "sha256": "d33c3f7236b018c61bf0a7ee0ce2b33efcc424bc2eec4ec42a30eb0727414059"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/brickblitz/preview.webm",
+          "bytes": 613140,
+          "sha256": "44d36d142880cee358273cb9937cfcda06339e2c45dfa99441f1361bcde73b7e"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/brickblitz/preview.webp",
+        "bytes": 14538,
+        "sha256": "a8c2e25c576cb34fc642231175809956f94af12e6405aae2049095f140869af0"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 9,
+        "to": 16
+      },
+      "liveliness": 0.947,
+      "recordedAt": "2026-12-26T16:01:00.707Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 24.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -1471,42 +1507,6 @@
       },
       "liveliness": 0.173,
       "recordedAt": "2026-12-08T03:33:28.779Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "brickblitz",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/brickblitz/preview.mp4",
-          "bytes": 50989,
-          "sha256": "0a0c1fb29fadcf985ed8878b7dbfe8fe44adf5ab1b0151f2797fde612060629c"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/brickblitz/preview.webm",
-          "bytes": 60767,
-          "sha256": "98a629cbc06fa8ad4c88df9d7dd358f82f2b40bd611196466f9c7a10860905b4"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/brickblitz/preview.webp",
-        "bytes": 11488,
-        "sha256": "04049da11e4557e2ef0c5dd6dd61b59b1ce0daca0754a6b5b5a1586c5dc9e8d0"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 8.08,
-        "to": 15.08
-      },
-      "liveliness": 0.12,
-      "recordedAt": "2026-12-08T03:34:34.601Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

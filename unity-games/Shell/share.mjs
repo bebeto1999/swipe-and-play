@@ -3,7 +3,7 @@
 // year), so the site holds them once and a swipe back is quick where the browser keeps them. Measured 2026-12-25 in Edge: the feed's
 // sandboxed frames share no cache, so a second game still downloads its own copy. It also puts today's shell.js in every build. Running it twice changes nothing.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto';
-const root = path.resolve('apps/games/public'), shell = fs.readFileSync('unity-games/Shell/shell.js'), games = process.argv.length > 2 ? process.argv.slice(2) : ['glowcoil', 'slippyderby', 'chophop', 'noodlepup', 'skydip', 'octogoal', 'ropetroop', 'snowplop', 'toppletrain', 'clatterline', 'snugpot', 'whooshfish', 'zestyloop', 'ticktrot', 'crownswap', 'quartetto', 'bopalong', 'puzzle', 'nightswarm', 'tankbrawl', 'sneakylevel', 'gridiron', 'hauntedkeep', 'hillclimber', 'stuntbike', 'driveover', 'neonwave', 'beatcube', 'burgerstack'];
+const root = path.resolve('apps/games/public'), shell = fs.readFileSync('unity-games/Shell/shell.js'), games = process.argv.length > 2 ? process.argv.slice(2) : ['glowcoil', 'slippyderby', 'chophop', 'noodlepup', 'skydip', 'octogoal', 'ropetroop', 'snowplop', 'toppletrain', 'clatterline', 'snugpot', 'whooshfish', 'zestyloop', 'ticktrot', 'crownswap', 'quartetto', 'bopalong', 'puzzle', 'nightswarm', 'tankbrawl', 'sneakylevel', 'gridiron', 'hauntedkeep', 'hillclimber', 'stuntbike', 'driveover', 'neonwave', 'beatcube', 'burgerstack', 'brickblitz'];
 const kinds = { code: { from: 'code.bin', name: (h) => `unity-code-${h}.bin` }, framework: { from: 'framework.js', name: (h) => `unity-framework-${h}.js` } };
 for (const game of games) {
   const dir = path.join(root, 'builds', game), page = path.join(dir, 'index.html');

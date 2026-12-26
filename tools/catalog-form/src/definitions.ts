@@ -618,6 +618,24 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'brickblitz',
+    source: 'submitted',
+    title: 'Brick Blitz',
+    description: 'Slide the bar, keep the light in the air and bring six windows of heavy glass crashing down.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'physics',
+    tags: ['aim', 'chill'],
+    length: 'medium',
+    build: '/builds/brickblitz/',
+    palette: { bg: '#0b0c12', bg2: '#3a332c', primary: '#ff2f2a', secondary: '#1f9bff', accent: '#ffae1a', ink: '#f2e9d8' },
+    preview: CLIP_PREVIEW,
+    added: '2026-12-26',
+    clipSound: true,
+    handleMode: true,
+  },
 ];
 
 /**
