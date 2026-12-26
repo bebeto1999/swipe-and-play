@@ -2,12 +2,12 @@
   "id": "gridiron",
   "source": "submitted",
   "title": "Gridiron Drive",
-  "description": "Call the play, throw to the open receiver and juke your way to the end zone.",
+  "description": "Tap a free catcher to throw, then drag to dodge the diving defenders all the way to the end.",
   "creator": "Swipe And Play",
   "category": "timing",
   "tags": [
     "quick-reflex",
-    "brainy"
+    "aim"
   ],
   "length": "medium",
   "build": "/builds/gridiron/",
@@ -21,5 +21,7 @@
     "still": "/catalog/assets/gridiron/preview.webp",
     "seconds": 7
   },
-  "handleMode": true
+  "handleMode": true,
+  "added": "2026-12-26",
+  "clipSound": true
 }

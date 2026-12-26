@@ -831,6 +831,42 @@
       }
     },
     {
+      "id": "gridiron",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/gridiron/preview.mp4",
+          "bytes": 577857,
+          "sha256": "780af3ea3fc4b7c51c5511b2b97d6e9b385edb2cb2a123d7d7456c729825baf3"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/gridiron/preview.webm",
+          "bytes": 581293,
+          "sha256": "18e7d575c92032ae2dd967204324d51ada4d437c89c032b5ec48920a5c648a8b"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/gridiron/preview.webp",
+        "bytes": 67504,
+        "sha256": "88997c5752786b3e265bb3ba4f8d006061f696ce16fee4ca405ae58973fc5a46"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 6.04,
+        "to": 13.04
+      },
+      "liveliness": 0.917,
+      "recordedAt": "2026-12-26T08:45:11.951Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -1795,42 +1831,6 @@
       },
       "liveliness": 0.501,
       "recordedAt": "2026-12-08T04:26:26.005Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "gridiron",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/gridiron/preview.mp4",
-          "bytes": 575861,
-          "sha256": "11b073ad18cb66925583aa3b1e8a658196709601f9ec121ffb7cfdadd9ab9355"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/gridiron/preview.webm",
-          "bytes": 561277,
-          "sha256": "b4c36a2176b7775d74ea22fc8c25e685c69116d65f337866f0fb2147d2bdcda0"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/gridiron/preview.webp",
-        "bytes": 25434,
-        "sha256": "6c36ff6b010e3db309ead2d6c7d427554de92e414c230a8a0c7afd14f157be72"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 9.4,
-        "to": 16.4
-      },
-      "liveliness": 0.672,
-      "recordedAt": "2026-12-08T04:29:16.869Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

@@ -35,7 +35,7 @@ export const FR_GAMES: Words = {
   'Find the hidden five-letter word in six tries, with a new word every day.': 'Trouve le mot caché de cinq lettres en six essais, avec un nouveau mot chaque jour.',
   'Lead a line of little blobs that copy every move, and bring them all home.': 'Guide une file de petites boules qui copient chaque mouvement, et ramène-les toutes à la maison.',
   'Push rice, lentils and beans into their own bowls. Calm and tidy.': 'Pousse le riz, les lentilles et les haricots dans leur bol. Calme et bien rangé.',
-  'Call the play, throw to the open receiver and juke your way to the end zone.': 'Choisis la tactique, lance au joueur démarqué et feinte jusqu’à la zone d’en-but.',
+  'Tap a free catcher to throw, then drag to dodge the diving defenders all the way to the end.': 'Touche un receveur libre pour lancer, puis glisse pour esquiver les plongeons jusqu’au bout.',
   'Hide in a torch-lit room, build crossbows and keep the door shut for ten nights.': 'Cache-toi dans une salle éclairée aux torches, construis des arbalètes et tiens la porte dix nuits.',
   'Draw one line through the maze to the heart, past sparks and doors, before time runs out.': 'Trace un seul trait dans le labyrinthe jusqu’au cœur, entre étincelles et portes, avant la fin du temps.',
   'Drive your jeep over endless hills, mind the fuel and flip for coins.': 'Conduis ta jeep sur des collines sans fin, surveille l’essence et fais des saltos pour des pièces.',

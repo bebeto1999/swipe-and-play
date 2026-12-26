@@ -480,6 +480,24 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'gridiron',
+    source: 'submitted',
+    title: 'Gridiron Drive',
+    description: 'Tap a free catcher to throw, then drag to dodge the diving defenders all the way to the end.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'timing',
+    tags: ['quick-reflex', 'aim'],
+    length: 'medium',
+    build: '/builds/gridiron/',
+    palette: { bg: '#3f7fe0', bg2: '#5cbd61', primary: '#ff7a2e', secondary: '#6152d1', accent: '#ffd23c', ink: '#ffffff' },
+    preview: CLIP_PREVIEW,
+    handleMode: true,
+    added: '2026-12-26',
+    clipSound: true,
+  },
 ];
 
 /**

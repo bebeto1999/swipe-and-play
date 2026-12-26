@@ -682,6 +682,36 @@
       "clipSound": true
     },
     {
+      "id": "gridiron",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Gridiron Drive",
+      "description": "Tap a free catcher to throw, then drag to dodge the diving defenders all the way to the end.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "aim"
+      ],
+      "length": "medium",
+      "url": "/catalog/gridiron.json",
+      "build": "/builds/gridiron/",
+      "preview": {
+        "poster": "/catalog/assets/gridiron/poster.svg",
+        "clip": "/catalog/assets/gridiron/preview.webm",
+        "clips": [
+          "/catalog/assets/gridiron/preview.mp4",
+          "/catalog/assets/gridiron/preview.webm"
+        ],
+        "still": "/catalog/assets/gridiron/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1416,34 +1446,6 @@
           "/catalog/assets/grainsort/preview.webm"
         ],
         "still": "/catalog/assets/grainsort/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "gridiron",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Gridiron Drive",
-      "description": "Call the play, throw to the open receiver and juke your way to the end zone.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "brainy"
-      ],
-      "length": "medium",
-      "url": "/catalog/gridiron.json",
-      "build": "/builds/gridiron/",
-      "preview": {
-        "poster": "/catalog/assets/gridiron/poster.svg",
-        "clip": "/catalog/assets/gridiron/preview.webm",
-        "clips": [
-          "/catalog/assets/gridiron/preview.mp4",
-          "/catalog/assets/gridiron/preview.webm"
-        ],
-        "still": "/catalog/assets/gridiron/preview.webp",
         "seconds": 7
       },
       "handleMode": true
