@@ -20,7 +20,7 @@ namespace Sap
         enum Phase { Play, Won, Bonus, Fire, Sweep, Lost }
         Phase phase; int level, colours, goal, goalK, need, got, moves, chain, best, stages; float phaseT, idle, endT, calm; bool deadSoon; string why = ""; public string how => why;
         // the finger
-        int px, py; bool picked, spent; int selX, selY; bool sel; int wantX, wantY, wantDx, wantDy; float wantT;
+        int px, py; bool picked, spent; int selX, selY; bool sel; int wantDx, wantDy; float wantT; P want; Vector2 down;
 
         public override string Hand => "swipe";
         /// <summary>Nothing moves by itself here, so nobody has to be called back after a pause.</summary>
@@ -40,7 +40,7 @@ namespace Sap
         void NextStage()
         {
             level++; colours = level < 5 ? 5 : 6; int lap = (level - 1) / 4; goal = (level - 1) % 4; got = 0; for (int i = 0; i < ice.Length; i++) ice[i] = 0; for (int c = 0; c < W; c++) for (int r = 0; r < H; r++) { g[c, r] = null; hold[c, r] = 0; }
-            goalK = rng.I(colours); moves = 12;
+            goalK = rng.I(colours); moves = 12; hintAt = -1; wantT = 0; want = null;
             if (goal == 0) { need = 18 + 4 * lap; }
             else if (goal == 1) { int a = Mathf.Max(0, 1 - lap), b = W - 1 - a, lo = 1, hi = 3 + Mathf.Min(2, lap); need = 0; for (int c = a; c <= b; c++) for (int r = lo; r <= hi; r++) { ice[c + r * W] = 1; need++; } }
             else if (goal == 2) { need = 0; int rows = 2 + Mathf.Min(2, lap); for (int c = 0; c < W; c++) for (int r = 0; r < rows; r++) if (r < rows - 1 || c % 2 == 0 || lap > 1) { g[c, r] = new P { k = CREAM }; need++; } }
@@ -111,26 +111,32 @@ namespace Sap
         // ------------------------------------------------------------------ swiping, and tapping two neighbours
         void Touch(float dt)
         {
-            if (wantT > 0) { wantT -= dt; if (Try(wantX, wantY, wantDx, wantDy, false)) wantT = 0; }
-            if (finger.down) { var q = Cell(finger.pos); px = q.x; py = q.y; picked = px >= 0; spent = false; if (picked && phase == Phase.Play) { idle = 0; var p = g[px, py]; if (p != null) p.sqv -= 2.5f; } else if (!picked) sel = false; }
-            if (phase != Phase.Play) { sel = false; return; }
-            if (finger.held && picked && !spent)
+            if (wantT > 0) { wantT -= dt; if (!Find(want, out int c, out int r) || Try(c, r, wantDx, wantDy, false)) wantT = 0; }
+            // every touch in its order: a quick flick puts the thumb down, moves it and lifts it within one frame
+            foreach (var e in touches)
             {
-                var d = (finger.pos - finger.start) / PX; if (Mathf.Max(Mathf.Abs(d.x), Mathf.Abs(d.y)) > .36f) { spent = true; sel = false; int dx = Mathf.Abs(d.x) > Mathf.Abs(d.y) ? (int)Mathf.Sign(d.x) : 0, dy = dx == 0 ? (int)Mathf.Sign(d.y) : 0; Want(px, py, dx, dy); }
+                var at = new Vector2(e.x, e.y); if (e.type == Bridge.Ev.Down)
+                {
+                    var q = Cell(at); down = at; px = q.x; py = q.y; picked = px >= 0; spent = false; if (picked && phase == Phase.Play) { idle = 0; var p = g[px, py]; if (p != null) p.sqv -= 2.5f; } else if (!picked) sel = false; continue;
+                }
+                if (e.type == Bridge.Ev.Cancel) { picked = false; continue; } if (e.type > Bridge.Ev.Cancel || !picked || phase != Phase.Play) continue;
+                var d = (at - down) / PX; if (!spent && Mathf.Max(Mathf.Abs(d.x), Mathf.Abs(d.y)) > .36f) { spent = true; sel = false; int dx = Mathf.Abs(d.x) > Mathf.Abs(d.y) ? (int)Mathf.Sign(d.x) : 0, dy = dx == 0 ? (int)Mathf.Sign(d.y) : 0; Want(px, py, dx, dy); }
+                if (e.type != Bridge.Ev.Up) continue; picked = false; if (spent) continue;
+                if (sel && Mathf.Abs(selX - px) + Mathf.Abs(selY - py) == 1) { sel = false; Want(selX, selY, px - selX, py - selY); } else if (sel && selX == px && selY == py) sel = false; else if (g[px, py] != null && g[px, py].k != CREAM) { sel = true; selX = px; selY = py; Snd.Play((int)Sfx.Pick, .35f); }
             }
-            if (finger.up && picked && !spent)
-            {
-                picked = false; if (sel && Mathf.Abs(selX - px) + Mathf.Abs(selY - py) == 1) { sel = false; Want(selX, selY, px - selX, py - selY); } else if (sel && selX == px && selY == py) sel = false; else if (g[px, py] != null && g[px, py].k != CREAM) { sel = true; selX = px; selY = py; Snd.Play((int)Sfx.Pick, .35f); }
-            }
+            if (phase != Phase.Play) sel = false;
         }
-        /// <summary>A swipe on something that still falls waits a moment for it.</summary>
-        void Want(int c, int r, int dx, int dy) { idle = 0; if (!Try(c, r, dx, dy, false)) { wantX = c; wantY = r; wantDx = dx; wantDy = dy; wantT = .7f; } }
+        bool Find(P p, out int c, out int r) { r = 0; for (c = 0; c < W; c++) for (r = 0; r < H; r++) if (p != null && g[c, r] == p) return true; return false; }
+        /// <summary>A swipe on something that still falls waits a moment for it, and follows it wherever it lands.</summary>
+        void Want(int c, int r, int dx, int dy) { idle = 0; wantT = 0; if (!Try(c, r, dx, dy, false) && g[c, r] != null) { want = g[c, r]; wantDx = dx; wantDy = dy; wantT = .7f; } }
+        /// <summary>Nothing below is missing or still on its way: what lies here stays here.</summary>
+        bool Firm(int c, int r) { for (int y = r - 1; y >= 0; y--) if (g[c, y] == null || g[c, y].fall) return false; return true; }
         struct Swap { public P a, b; public int c, r, c2, r2; public float t; public bool bad; }
         readonly List<Swap> swaps = new();
         /// <summary>True when the swipe has been answered: with a swap, or with a shake of the head.</summary>
         bool Try(int c, int r, int dx, int dy, bool quiet)
         {
-            int c2 = c + dx, r2 = r + dy; if (c2 < 0 || r2 < 0 || c2 >= W || r2 >= H) return true; if (phase != Phase.Play || moves <= 0) return true; if (!Still(c, r) || !Still(c2, r2) || hits.Count > 0) return false;
+            int c2 = c + dx, r2 = r + dy; if (c2 < 0 || r2 < 0 || c2 >= W || r2 >= H) return true; if (phase != Phase.Play || moves <= 0) return true; if (!Still(c, r) || !Still(c2, r2) || hits.Count > 0 || !Firm(c, r) || !Firm(c2, r2)) return false;
             P a = g[c, r], b = g[c2, r2]; bool ok = Worth(c, r, dx, dy) > 0; if (!ok && (a.k == CREAM || b.k == CREAM)) { a.sqv += 5; b.sqv += 5; Snd.Play((int)Sfx.Bad, .4f); return true; }
             Go(a, new Vector2(c2, r2), ok ? .15f : .26f, 1); Go(b, new Vector2(c, r), ok ? .15f : .26f, -1); if (!ok) { a.from = new Vector2(c, r); b.from = new Vector2(c2, r2); }
             if (ok) { g[c, r] = b; g[c2, r2] = a; moves--; idle = 0; Snd.Play((int)Sfx.Swap, .5f, rng.R(.96f, 1.04f)); if (moves == 3 && !preview) { Snd.Play((int)Sfx.Low, .5f); } } else Snd.Play((int)Sfx.Bad, .5f);
@@ -143,9 +149,11 @@ namespace Sap
             {
                 var s = swaps[i]; s.t += dt; swaps[i] = s; float t = s.t / (s.bad ? .26f : .15f); foreach (var p in new[] { s.a, s.b }) { p.mt = Mathf.Min(1, t); float u = s.bad ? .42f * Mathf.Sin(Mathf.Min(1, t) * Mathf.PI) : Ease.S(t); var q = Vector2.LerpUnclamped(p.from, p.to, u); p.x = q.x; p.y = q.y; }
                 if (t < 1) continue; swaps.RemoveAt(i); s.a.busy = s.b.busy = false; if (s.bad) { s.a.x = s.c; s.a.y = s.r; s.b.x = s.c2; s.b.y = s.r2; s.a.sqv += 4; s.b.sqv += 4; continue; }
-                s.a.x = s.c2; s.a.y = s.r2; s.b.x = s.c; s.b.y = s.r; lastX = s.c2; lastY = s.r2; lastX2 = s.c; lastY2 = s.r; lastT = T; if (Combo(s)) continue;
-                bool hit = false; foreach (var q in Groups()) foreach (var e in q.cells) if (e.c == s.c && e.r == s.r || e.c == s.c2 && e.r == s.r2) hit = true;
-                if (!hit) { g[s.c, s.r] = s.a; g[s.c2, s.r2] = s.b; moves++; Go(s.a, new Vector2(s.c, s.r), .15f, 1); Go(s.b, new Vector2(s.c2, s.r2), .15f, -1); settling.Add(s.a); settling.Add(s.b); }
+                bool there = g[s.c2, s.r2] == s.a && g[s.c, s.r] == s.b; if (g[s.c2, s.r2] == s.a) { s.a.x = s.c2; s.a.y = s.r2; } if (g[s.c, s.r] == s.b) { s.b.x = s.c; s.b.y = s.r; } lastX = s.c2; lastY = s.r2; lastX2 = s.c; lastY2 = s.r; lastT = T; if (there && Combo(s)) continue;
+                // the line goes at once, before anything below can give way
+                bool hit = false; foreach (var q in new List<Group>(Groups())) if (q.cells.Contains((s.c, s.r)) || q.cells.Contains((s.c2, s.r2))) { if (!hit) { hit = true; Linked(); } Pop(q); } if (hit) { Popped(); continue; }
+                if (!there) { if (!Special(s.a) && !Special(s.b)) moves++; } // one of the two was blown away meanwhile: it stays away, and the move is given back
+                else { g[s.c, s.r] = s.a; g[s.c2, s.r2] = s.b; moves++; Go(s.a, new Vector2(s.c, s.r), .15f, 1); Go(s.b, new Vector2(s.c2, s.r2), .15f, -1); settling.Add(s.a); settling.Add(s.b); }
             }
             for (int i = settling.Count - 1; i >= 0; i--) { var p = settling[i]; p.mt += dt / p.dur; var q = Vector2.Lerp(p.from, p.to, Ease.S(p.mt)); p.x = q.x; p.y = q.y; if (p.mt >= 1) { p.busy = false; settling.RemoveAt(i); } }
         }
@@ -179,10 +187,12 @@ namespace Sap
             bool any = false; foreach (var q in new List<Group>(Groups()))
             {
                 bool wait = false; foreach (var (c, r) in q.cells) for (int i = 0; i < 4; i++) { int x = c + DX[i], y = r + DY[i]; if (x < 0 || y < 0 || x >= W || y >= H) continue; if (g[x, y] == null || g[x, y].fall) wait = true; }
-                if (wait) continue; if (!any) { any = true; chain++; best = Mathf.Max(best, chain); } Pop(q);
+                if (wait) continue; if (!any) { any = true; Linked(); } Pop(q);
             }
-            if (any) { Snd.Play((int)Sfx.Pop, .55f, Snd.Step5(Mathf.Min(14, chain - 1))); Praise(); }
+            if (any) Popped();
         }
+        void Linked() { chain++; best = Mathf.Max(best, chain); }
+        void Popped() { Snd.Play((int)Sfx.Pop, .55f, Snd.Step5(Mathf.Min(14, chain - 1))); Praise(); }
         void Pop(Group q)
         {
             int make = q.Makes, at = q.cells.Count / 2; if (T - lastT < .3f) for (int i = 0; i < q.cells.Count; i++) { var e = q.cells[i]; if (e.c == lastX && e.r == lastY || e.c == lastX2 && e.r == lastY2) at = i; }
@@ -209,7 +219,7 @@ namespace Sap
         void Later(float s, int c, int r) { if (c >= 0 && r >= 0 && c < W && r < H) hits.Add(new Hit1 { at = T + s, c = c, r = r }); }
         void Hits()
         {
-            int n = 0; var mid = Vector2.zero; for (int i = 0; i < hits.Count; i++) { var h = hits[i]; if (h.at > T) continue; hits.RemoveAt(i--); var p = g[h.c, h.r]; if (p != null && p.busy) p.busy = false; if (p != null && p.k != CAKE) { n += p.k == CREAM ? 20 : 10; mid = new Vector2(h.c, h.r); } Clear(h.c, h.r, null); }
+            int n = 0; var mid = Vector2.zero; for (int i = 0; i < hits.Count; i++) { var h = hits[i]; if (h.at > T) continue; hits.RemoveAt(i--); var p = g[h.c, h.r]; if (p != null && p.busy && p.k != CAKE) p.busy = false; if (p != null && p.k != CAKE) { n += p.k == CREAM ? 20 : 10; mid = new Vector2(h.c, h.r); } Clear(h.c, h.r, null); }
             if (n > 0) { chain = Mathf.Max(1, chain); Pay(n, mid); Snd.Play((int)Sfx.Pop, .3f, Snd.Step5(Mathf.Min(14, chain)) * rng.R(.98f, 1.02f), .045f); }
         }
         void Act(P p, int c, int r) { if (p.sp == ROW) Row(c, r, 0); else if (p.sp == COL) Col(c, r, 0); else if (p.sp == BOMB) Boom(c, r, 1); else if (p.sp == FLYER) Launch(p.k, NONE, c, r); else TakeAll(rng.I(colours), c, r); }
@@ -322,13 +332,13 @@ namespace Sap
         static Vector3 At(float c, float r, float z = -.4f) => new(c, r, z);
 
 #if UNITY_EDITOR
-        Rng hr2; float next; bool hdown; Vector2 hto;
+        Rng hr2; float next; bool hdown; Vector2 hto, hfrom; int hstep;
         public override bool Plays(string who, int run, float t)
         {
             if (who != "repeat" && who != "rest") return false; if (t < 0) { hr2 = new Rng(run + 3); next = .5f; hdown = false; return true; } if (who == "rest") { trying = "rests the finger"; if (t < 1 / 60f) Send(Bridge.Ev.Down, 180, 300); return true; }
             string[] name = { "the same swipe for ever", "swipes anywhere", "goes over the board row by row, swiping right", "goes over the board, swiping up", "swipes along the bottom row" }; int k = run % 5; trying = name[k]; if (t < next) return true;
-            if (hdown) { hdown = false; Send(Bridge.Ev.Move, hto.x, hto.y); Send(Bridge.Ev.Up, hto.x, hto.y); next = t + .16f; return true; }
-            int n = (int)(t / .25f), c = k == 0 ? run % 6 : k == 1 ? hr2.I(W) : k == 4 ? n % 6 : n % W, r = k == 0 ? run / 5 % H : k == 1 ? hr2.I(H) : k == 4 ? 0 : n / W % H, d = k == 1 ? hr2.I(4) : k == 3 ? 1 : 0; var a = Glass(c, r); hto = a + new Vector2(DX[d], DY[d]) * PX * .8f; Send(Bridge.Ev.Down, a.x, a.y); hdown = true; next = t + .08f; return true;
+            int style = run / 5 % 3; trying += style == 0 ? "" : style == 1 ? ", in small steps" : ", within one frame"; if (hdown) { hstep++; if (style == 1 && hstep < 5) { var m = Vector2.Lerp(hfrom, hto, hstep / 4f); Send(Bridge.Ev.Move, m.x, m.y); return true; } hdown = false; Send(Bridge.Ev.Move, hto.x, hto.y); Send(Bridge.Ev.Up, hto.x, hto.y); next = t + .16f; return true; }
+            int n = (int)(t / .25f), c = k == 0 ? run % 6 : k == 1 ? hr2.I(W) : k == 4 ? n % 6 : n % W, r = k == 0 ? run / 5 % H : k == 1 ? hr2.I(H) : k == 4 ? 0 : n / W % H, d = k == 1 ? hr2.I(4) : k == 3 ? 1 : 0; var a = Glass(c, r); hto = a + new Vector2(DX[d], DY[d]) * PX * .8f; Send(Bridge.Ev.Down, a.x, a.y); if (style == 2) { Send(Bridge.Ev.Move, hto.x, hto.y); Send(Bridge.Ev.Up, hto.x, hto.y); next = t + .24f; return true; } hfrom = a; hstep = 0; hdown = true; next = t + (style == 1 ? .01f : .08f); return true;
         }
 #endif
     }

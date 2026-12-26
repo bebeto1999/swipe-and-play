@@ -59,6 +59,7 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=ToppleTrain sim=200 who=reacts"    # a player who never looks at the rail and only brakes once the tower tips
 ./go.sh "shot game=SnugPot check=AsDrawn" "shot game=SnugPot check=OnlyOut" "shot game=Whooshfish check=Press" "shot game=Whooshfish check=Boings"
 ./go.sh "shot game=ZestyLoop check=Pausing" "shot game=ZestyLoop check=Late" "shot game=TickTrot check=Circle" "shot game=TickTrot check=Jumps" "shot game=TickTrot check=After"   # in <Game>.Test.cs
+./go.sh "shot game=CrownSwap check=Flicks" "shot game=CrownSwap check=Rush" "shot game=Quartetto check=Quick"   # quick touches that come within one frame; swaps while everything falls
 ./go.sh "shot game=CrownSwap check=Stagewise" "shot game=CrownSwap check=Sound"   # how often each stage is won; does the board always settle with a move left? "set.from=4" starts at stage 4
 ./go.sh "shot game=Quartetto check=Tunes" "shot game=Quartetto sim=40 who=human,novice,poor,late,mash,cycle"   # the tiles of every tune; players with their own spread and habit
 # "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.

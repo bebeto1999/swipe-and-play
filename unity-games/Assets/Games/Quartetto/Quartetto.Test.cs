@@ -29,6 +29,24 @@ namespace Sap
             if (wantHow == 0 && song + .016f >= n.t + wantErr) { wantDown = true; wantHow = 2; wantUntil = who != "taponly" && n.kind == Kind.Hold ? n.End + wantErr * .5f : n.kind == Kind.Slide && who != "taponly" ? 1e9f : song + .08f; var p = Spot(wantX); Send(Bridge.Ev.Down, p.x, p.y + 20 * who1.G()); }
             return true;
         }
+        /// <summary>`check=Quick`: a whole tap within one frame, a lift that comes together with the next tap, and a glide whose moves come as one: does each tile count as with slow fingers?</summary>
+        public void Quick(System.Action<string> log)
+        {
+            foreach (float hz in new[] { 60f, 30f }) for (int way = 0; way < 3; way++)
+            {
+                seedOverride = 5; autoplay = false; Restart(false); bool down = false; Tile on = null; Vector2 p = default; int taps = 0, glides = 0, tiles0 = 0, gl0 = 0; var seen = new HashSet<Tile>();
+                for (int i = 0; i < 100 * hz && !Over; i++)
+                {
+                    float now = song + 1 / hz; Tile n = null; foreach (var x in tiles) if (x.state == WAITS && x.kind != Kind.Gold && x.t <= now) { n = x; break; }
+                    if (down && on.kind == Kind.Slide && on.state == HELD && now >= on.at[on.node] - .1f) { p = Spot(on.way[on.node]); Send(Bridge.Ev.Move, p.x, p.y); if (on.node == on.way.Length - 1 && way != 1) { Send(Bridge.Ev.Up, p.x, p.y); down = false; } }
+                    else if (down && on.state != HELD && (way != 1 || n != null)) { Send(Bridge.Ev.Up, p.x, p.y); down = false; }
+                    if (n != null && !down) { p = Spot(n.lane); Send(Bridge.Ev.Down, p.x, p.y); down = true; on = n; if (seen.Add(n)) { tiles0++; if (n.kind == Kind.Slide) gl0++; } if (way == 0 && n.kind == Kind.Tap) { Send(Bridge.Ev.Up, p.x, p.y); down = false; } }
+                    Sim(1 / hz); foreach (var x in seen) if (x.state == DONE && x.doneAt > song - .5f / hz) { taps++; if (x.kind == Kind.Slide) glides++; }
+                }
+                log($"QUICK {hz} frames a second, {(way == 0 ? "a tap within one frame" : way == 1 ? "lift and next tap in one frame" : "lift one frame later")}: {tiles0} tiles, {misses} missed, {wrongs} wrong, {sung} notes sung, glides {glides} of {gl0}, hearts {hearts}, score {Score}");
+            }
+            seedOverride = 0;
+        }
         /// <summary>`check=Tunes`: how many tiles of which kind each verse has, how dense they are and how far the thumb must jump.</summary>
         public void Tunes(System.Action<string> log)
         {
