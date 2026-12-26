@@ -887,6 +887,35 @@
       "clipSound": true
     },
     {
+      "id": "burgerstack",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Burger Stack",
+      "description": "Tap to drop the right layer and build a wobbly burger for every animal in the pop-up book.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "silly",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/burgerstack.json",
+      "build": "/builds/burgerstack/",
+      "preview": {
+        "poster": "/catalog/assets/burgerstack/poster.svg",
+        "clip": "/catalog/assets/burgerstack/preview.webm",
+        "clips": [
+          "/catalog/assets/burgerstack/preview.mp4",
+          "/catalog/assets/burgerstack/preview.webm"
+        ],
+        "still": "/catalog/assets/burgerstack/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1215,33 +1244,6 @@
           "/catalog/assets/bullrun/preview.webm"
         ],
         "still": "/catalog/assets/bullrun/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "burgerstack",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Burger Stack",
-      "description": "Stack each order, grill the patties just right and serve before the customer leaves.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "silly"
-      ],
-      "length": "medium",
-      "url": "/catalog/burgerstack.json",
-      "build": "/builds/burgerstack/",
-      "preview": {
-        "poster": "/catalog/assets/burgerstack/poster.svg",
-        "clip": "/catalog/assets/burgerstack/preview.webm",
-        "clips": [
-          "/catalog/assets/burgerstack/preview.mp4",
-          "/catalog/assets/burgerstack/preview.webm"
-        ],
-        "still": "/catalog/assets/burgerstack/preview.webp",
         "seconds": 7
       }
     },

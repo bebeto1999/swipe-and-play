@@ -1083,6 +1083,42 @@
       }
     },
     {
+      "id": "burgerstack",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/burgerstack/preview.mp4",
+          "bytes": 595611,
+          "sha256": "ab02788326b15640c9f7fee135edbf09bed819992ec11394de67a96f8a25f318"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/burgerstack/preview.webm",
+          "bytes": 602511,
+          "sha256": "88bca92906b9bb14ef8ac553e9a1686b11eac4f57fe030525f552a3752abf86d"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/burgerstack/preview.webp",
+        "bytes": 58994,
+        "sha256": "d8ec07245587ed2ddd469e1522701e56b112884fd4d13148f68bde4472d21977"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 6.4,
+        "to": 13.4
+      },
+      "liveliness": 0.86,
+      "recordedAt": "2026-12-26T15:28:36.436Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 26.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -1507,42 +1543,6 @@
       },
       "liveliness": 0.604,
       "recordedAt": "2026-12-08T03:34:37.629Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "burgerstack",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/burgerstack/preview.mp4",
-          "bytes": 80410,
-          "sha256": "1d61cef7bfdcf8a3caf341d37abd0044773e8366b186ef483884d367254178be"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/burgerstack/preview.webm",
-          "bytes": 106417,
-          "sha256": "aa445a35a243b93ed06a26fac360d04ca0b698c16278aaa9370f89c2cfc4606d"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/burgerstack/preview.webp",
-        "bytes": 18342,
-        "sha256": "0a1685f93238b64303dbba9fc4d89d8b63fb02a72ccbf25733081d67f7448edd"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 7.76,
-        "to": 14.76
-      },
-      "liveliness": 0.156,
-      "recordedAt": "2026-12-08T03:43:06.546Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

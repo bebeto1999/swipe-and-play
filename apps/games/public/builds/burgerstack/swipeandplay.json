@@ -3,20 +3,19 @@
   "title": "Burger Stack",
   "length": "medium",
   "moods": [
-    "quick-reflex",
-    "silly"
+    "silly",
+    "quick-reflex"
   ],
   "category": "timing",
   "palette": [
-    "#FFE3B8",
-    "#F4E6D0",
-    "#FF7A3D",
-    "#B8733E",
-    "#FFD23F",
-    "#4A2B1A"
+    "#ffdc96",
+    "#e0432f",
+    "#3f8f88",
+    "#eba74e",
+    "#86cc4a",
+    "#3a2932"
   ],
   "needsVerticalInput": false,
-  "engine": "mMiner 0.1.0",
-  "sdk": "1.1.0",
-  "runtime": "/assets/mminer-runtime-a3465215.js"
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
 }

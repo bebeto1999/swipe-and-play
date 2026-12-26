@@ -76,6 +76,7 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=DriveOver check=Room" "shot game=DriveOver sim=20 who=good,human,novice,poor,tips,hold,pulse,random,idle"   # time to cross, frame rates, touches, the pause; players
 ./go.sh "shot game=NeonWave check=Ways" "shot game=NeonWave sim=20 who=good,human,novice,poor,hold,pulse,random,idle"   # is there always a way, frame rates, touches, the pause; players
 ./go.sh "shot game=BeatCube check=Track" "shot game=BeatCube sim=20 who=good,human,novice,poor,beat,pulse,half,random,idle"   # how early or late a tap may be, frame rates, the pause; players
+./go.sh "shot game=BurgerStack check=Kitchen" "shot game=BurgerStack sim=20 who=good,human,novice,poor,aim,pulse,random,idle"   # time and room on every page, frame rates, the pause; players
 # "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.
 # A game plays these itself: `Game.Plays`. "set.from=94" starts Clatterline 94 s into a run, to look at the finale.
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
@@ -93,7 +94,7 @@ npm run catalog
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
 Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 9.4, Rope Troop from 2.6,
 Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2, Snug Pot from 2.5, Whooshfish from 5.2, Zesty Loop from 7.2, Tick Trot from 5.5,
-Hill Climber from 9.7, Stunt Bike from 8.6, Drive Over from 7.6, Neon Wave from 10.6, Beat Cube from 14.4.
+Hill Climber from 9.7, Stunt Bike from 8.6, Drive Over from 7.6, Neon Wave from 10.6, Beat Cube from 14.4, Burger Stack from 6.4.
 
 The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
 have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
@@ -219,6 +220,7 @@ the page 11 ms after its time (middle value; mostly 5 to 15), and the tile is on
 - **Drive Over.** Every machine is open for as long as a truck needs from a standstill plus a spare that shrinks with the sheet; `check=Room` says how much is left. The gauge before it is green only while there is still time to cross from where the truck is, orange when it is open but too late, red until the next opening. The words on the screen follow the same sum, and LET GO TO STOP stays until the truck stands: the player `tips` does just what they say and must lose nothing on the first sheet (`check=Room` plays 40). After a crash the machine waits, open, for a new touch. The pencil lasts as long as a good driver needs for just these machines (`Drive`) and a spare. The look is lines, not models: `Draft` collects them, the shader keeps them equally wide on every screen and draws them up to where the pencil is.
 - **Neon Wave.** The way is laid piece by piece from the seed and there is no model at all, only ribbons and curtains that add light. `check=Ways` follows every zigzag there could be through sixty zones of each kind and says how much choice the tightest place leaves; it must never be nothing. The hole of a shutter goes by the game's own clock, so a pause stops it too.
 - **Beat Cube.** The cube's place is the song's own time (`Snd.Song`) and nothing else; every obstacle is laid from the notes, so a new rhythm in `RHYTHM` is a new track. `check=Track` taps every note of six songs early and late: a jump forgives 130 ms, a twin point 90 ms. Two bars never put notes closer than one beat, for a jump lasts almost that long.
+- **Burger Stack.** Everything on the page is card that `Paper` cuts at the start: an outline, a colour, a print, one sheet glued on the next. An animal is three meshes (body, head, jaw) round one pin. `check=Kitchen` says how long each page takes at best, how long one waits for the wanted layer and how many milliseconds a tap may be off.
 - **Letters.** A game with `public static Pen Letters()` in its art class gets its own lettering from `Editor/Strokes.cs`: our own letter paths, drawn with that game's pen (weight, thin strokes, width, slant, serifs, shaky hand). No font file and no licence. Without it a game has Bowlby One SC.
 
 ## Sources and licences

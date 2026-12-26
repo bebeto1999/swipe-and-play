@@ -123,6 +123,19 @@ const checks: Record<string, () => Promise<void>> = {
     }
     say(places > 11 && !stuck, `let go until it stands and held again at ${places} places: stuck at ${stuck}, the slowest start took ${(slowest / 1000).toFixed(1)} s`);
   },
+  async burgerstack() {
+    // The first animal always begins with the patty: the one brown thing on the strip. Let go when it hangs over the plate.
+    const brown: Colour = (r, g, b) => r > 105 && r < 185 && g > 50 && g < 105 && b < 75 && r - g > 40;
+    for (const [name, x, y] of [['low on the right', 0.8, 0.85], ['high on the left', 0.2, 0.4]] as const) {
+      let got = 0, seen = 0; for (let go = 0; go < 3 && !got; go++) {
+        const from = await run(); await wait(900); for (const t0 = Date.now(); Date.now() - t0 < 14000 && !got; ) {
+          const p = patches(await picture(), brown, [70, 140], [10, 34]).filter((s) => s.y > h * 0.15 && s.y < h * 0.55)[0]; if (!p) continue; const at = p.x / u + (206 - w / u / 2); seen++; if (at < 150 || at > 215) continue;
+          await tap({ x: w * x, y: h * y }); await wait(1100); got = (await messages()).slice(from).reduce((m, s) => (s.type === 'sap:score' ? Math.max(m, s.score ?? 0) : m), 0); break;
+        }
+      }
+      await picture(`patty-${name.split(' ')[0]}`); say(got >= 10, `tapped ${name} when the patty hung over the plate (seen ${seen} times): ${got} points`);
+    }
+  },
   async beatcube() {
     // The cube is the only blue thing of its size over the ground. A tap lifts it, wherever the thumb is; the first eight notes come every two beats.
     const blue: Colour = (r, g, b) => b > 140 && r < 90 && g < 130, cube = async (name?: string) => patches(await picture(name), blue, [26, 70], [26, 70]).filter((s) => s.x < w * 0.45 && s.y > h * 0.3)[0];

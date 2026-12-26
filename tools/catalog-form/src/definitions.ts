@@ -601,6 +601,23 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'burgerstack',
+    source: 'submitted',
+    title: 'Burger Stack',
+    description: 'Tap to drop the right layer and build a wobbly burger for every animal in the pop-up book.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'timing',
+    tags: ['silly', 'quick-reflex'],
+    length: 'medium',
+    build: '/builds/burgerstack/',
+    palette: { bg: '#ffdc96', bg2: '#7cc0a4', primary: '#e0432f', secondary: '#3f8f88', accent: '#eba74e', ink: '#3a2932' },
+    preview: CLIP_PREVIEW,
+    added: '2026-12-26',
+    clipSound: true,
+  },
 ];
 
 /**

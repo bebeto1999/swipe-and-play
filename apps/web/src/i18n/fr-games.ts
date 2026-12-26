@@ -21,7 +21,7 @@ export const FR_GAMES: Words = {
   'Five quick brain games for focus, maths, memory and speed. Watch your score grow.': 'Cinq petits jeux pour la concentration, le calcul, la mémoire et la vitesse. Regarde ton score monter.',
   'Slide the paddle, break every brick and catch the power-ups that fall.': 'Glisse la raquette, casse toutes les briques et attrape les bonus qui tombent.',
   'Tap the charging bulls to scare them off before they reach the fence.': 'Touche les taureaux qui chargent pour les faire fuir avant la barrière.',
-  'Stack each order, grill the patties just right and serve before the customer leaves.': 'Monte chaque commande, cuis les steaks à point et sers avant que le client parte.',
+  'Tap to drop the right layer and build a wobbly burger for every animal in the pop-up book.': 'Tape pour lâcher la bonne couche et empile un burger bancal pour chaque animal du livre animé.',
   'Drop troops and spells, push down both lanes and take the enemy towers in three minutes.': 'Pose troupes et sorts, avance sur les deux voies et prends les tours ennemies en trois minutes.',
   'Tap the cars in the right order to drive them all out of the packed car park.': 'Touche les voitures dans le bon ordre pour vider le parking bondé.',
   'Play chess against five club rivals, from a total beginner to a master.': 'Joue aux échecs contre cinq rivaux du club, du grand débutant au maître.',
