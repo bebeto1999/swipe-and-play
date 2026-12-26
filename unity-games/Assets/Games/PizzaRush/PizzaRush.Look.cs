@@ -19,7 +19,7 @@ namespace Sap
             quad = new Mesh { name = "quad", vertices = new Vector3[] { new(-.5f, 0, -.5f), new(-.5f, 0, .5f), new(.5f, 0, .5f), new(.5f, 0, -.5f) }, triangles = new[] { 0, 1, 2, 0, 2, 3 }, normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up }, colors = new[] { Color.white, Color.white, Color.white, Color.white }, uv = new Vector2[4] }; mat = art.extra;
             Gfx.World(C("#46507a").Mul(.55f), C("#3a2018").Mul(.5f), C("#ffb070"), C("#201830"), C("#0a0d18"), C("#0a0d18"), 60, 80); Gfx.Sun(new Vector3(.34f, -.86f, .30f), C("#ffd2a0"), .62f, .85f);
         }
-        void LookBegin() { System.Array.Clear(lampP, 0, 9); System.Array.Clear(lampC, 0, 9); turn.Clear(); step.Clear(); said.Clear(); camX = 0; camZ = -1.5f; cashShown = R.cash; cashKick = servedKick = 0; padShown = 0; unlockT = 0; unlockAt = default; steamAt = 0; for (int k = 0; k < 3; k++) ovenHot[k] = 0; Walks(-1, false, R.me.yaw, 9); Walks(-2, false, R.helper.yaw, 9); Eye(9); }
+        void LookBegin() { System.Array.Clear(lampP, 0, 9); System.Array.Clear(lampC, 0, 9); turn.Clear(); step.Clear(); said.Clear(); camX = 0; camZ = -1.5f; cashShown = R.cash; if (!preview) Snd.Play((int)Sfx.Bell, .45f); cashKick = servedKick = 0; padShown = 0; unlockT = 0; unlockAt = default; steamAt = 0; for (int k = 0; k < 3; k++) ovenHot[k] = 0; Walks(-1, false, R.me.yaw, 9); Walks(-2, false, R.helper.yaw, 9); Eye(9); }
         /// <summary>The old game's camera to the last number, so that a thumb's way and what is in sight stay the same.</summary>
         void Eye(float dt)
         {
@@ -171,7 +171,7 @@ namespace Sap
             s.Sfx((int)Sfx.Pop, .2f, t => Knock(t, 320) * .5f);
             s.Sfx((int)Sfx.Coin, .7f, t => Till(t, 2093) * .22f + Till(t - .07f, 2794) * .24f + Hiss(.8f) * Mathf.Exp(-t * 40) * .3f);                // coins in the till
             s.Sfx((int)Sfx.Pay, .10f, t => Hiss(.7f) * Mathf.Exp(-t * 55) * .9f + Till(t, 1568) * .10f);                                               // notes counted down
-            s.Sfx((int)Sfx.Cheer, 2.2f, t => { float o = 0; int[] k = { 67, 71, 74, 79, 83 }; for (int i = 0; i < 5; i++) o += String(t - i * .07f, Synth.Hz(k[i]), .6f) + String(t - .5f - i * .012f, Synth.Hz(k[i] - 12), .5f) * .8f; return o * .40f + Till(t - .42f, 1568) * .18f; });
+            s.Sfx((int)Sfx.Cheer, 2.2f, t => { float o = 0; int[] k = { 67, 71, 74, 79, 83 }; for (int i = 0; i < 5; i++) o += String(t - i * .07f, Synth.Hz(k[i]), .6f) + String(t - .5f - i * .012f, Synth.Hz(k[i] - 12), .5f) * .8f; return o * .36f + Till(t - .42f, 1568) * .15f; });
             s.Sfx((int)Sfx.Fail, .6f, t => (String(t, 185, .9f) + String(t - .16f, 147, .8f)) * .55f);
             s.Sfx((int)Sfx.Car, 1.5f, t => { float e = Mathf.Sin(Mathf.Clamp01(t / 1.5f) * Mathf.PI); c += (Synth.Noise() - c) * (.05f + .14f * e); d += (c - d) * .02f; return (c - d) * e * 1.7f + Synth.Sin(t, 62 - 9 * t) * e * .14f; }); // tyres on a wet street
             s.Sfx((int)Sfx.Bell, 1.1f, t => Till(t, 1760) * .3f + Till(t - .16f, 1397) * .3f); s.Sfx((int)Sfx.Plate, .5f, t => China(t, 1660) * .30f + China(t - .06f, 2210) * .22f + China(t - .17f, 1910) * .08f);

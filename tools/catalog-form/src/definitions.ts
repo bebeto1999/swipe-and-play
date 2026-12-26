@@ -689,6 +689,24 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     clipSound: true,
     handleMode: true,
   },
+  {
+    kind: 'external',
+    id: 'pizzarush',
+    source: 'submitted',
+    title: 'Pizza Rush',
+    description: 'Bake, serve and collect the cash, then grow your little pizza shop.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'timing',
+    tags: ['chill', 'quick-reflex'],
+    length: 'medium',
+    build: '/builds/pizzarush/',
+    palette: { bg: '#2a0f14', bg2: '#4a0f1c', primary: '#ffc65a', secondary: '#d9733c', accent: '#2c4a3a', ink: '#ffedcb' },
+    preview: CLIP_PREVIEW,
+    added: '2026-12-26',
+    clipSound: true,
+    handleMode: true,
+  },
 ];
 
 /**

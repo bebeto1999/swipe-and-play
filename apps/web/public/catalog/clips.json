@@ -1263,6 +1263,42 @@
       }
     },
     {
+      "id": "pizzarush",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/pizzarush/preview.mp4",
+          "bytes": 563175,
+          "sha256": "7c92c54cd1dd328ab00f24e4c98d60ae2deb491a0e0f0c355a125d41c2984ed5"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/pizzarush/preview.webm",
+          "bytes": 601258,
+          "sha256": "7d4a6060a80128aae61ebd124439923526f35ba5c61c2df30a7d3946620e7d08"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/pizzarush/preview.webp",
+        "bytes": 90456,
+        "sha256": "a5dc54dd0b3b8a3290bd66d0697f14cb1b82729a7433f80b50361b499c98a73e"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 45.52,
+        "to": 52.52
+      },
+      "liveliness": 0.887,
+      "recordedAt": "2026-12-26T22:51:27.418Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 60.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -2515,42 +2551,6 @@
       },
       "liveliness": 0.15,
       "recordedAt": "2026-12-08T05:37:37.437Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "pizzarush",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/pizzarush/preview.mp4",
-          "bytes": 449544,
-          "sha256": "7f5d1b59430734940312fd58b86de9f85aef21c2ad3143a6ade89e071bf9395e"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/pizzarush/preview.webm",
-          "bytes": 499554,
-          "sha256": "2fa6f322ddd48158bd1ed71fb4f3f75a1137713e59dfdbb7f18fb401269a216e"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/pizzarush/preview.webp",
-        "bytes": 19366,
-        "sha256": "77c02e30b9c2dbb20fc49afec068330a88b1e4db6f4ff0363745d5d9a5c77425"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 12.64,
-        "to": 19.64
-      },
-      "liveliness": 0.936,
-      "recordedAt": "2026-12-08T05:46:58.459Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

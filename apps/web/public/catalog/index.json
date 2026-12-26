@@ -1035,6 +1035,36 @@
       "clipSound": true
     },
     {
+      "id": "pizzarush",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Pizza Rush",
+      "description": "Bake, serve and collect the cash, then grow your little pizza shop.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/pizzarush.json",
+      "build": "/builds/pizzarush/",
+      "preview": {
+        "poster": "/catalog/assets/pizzarush/poster.svg",
+        "clip": "/catalog/assets/pizzarush/preview.webm",
+        "clips": [
+          "/catalog/assets/pizzarush/preview.mp4",
+          "/catalog/assets/pizzarush/preview.webm"
+        ],
+        "still": "/catalog/assets/pizzarush/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1993,34 +2023,6 @@
           "/catalog/assets/patience/preview.webm"
         ],
         "still": "/catalog/assets/patience/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "pizzarush",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Pizza Rush",
-      "description": "Bake, serve and collect the cash, then grow your little pizza shop.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/pizzarush.json",
-      "build": "/builds/pizzarush/",
-      "preview": {
-        "poster": "/catalog/assets/pizzarush/poster.svg",
-        "clip": "/catalog/assets/pizzarush/preview.webm",
-        "clips": [
-          "/catalog/assets/pizzarush/preview.mp4",
-          "/catalog/assets/pizzarush/preview.webm"
-        ],
-        "still": "/catalog/assets/pizzarush/preview.webp",
         "seconds": 7
       },
       "handleMode": true

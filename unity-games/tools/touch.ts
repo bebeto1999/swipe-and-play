@@ -280,6 +280,19 @@ const checks: Record<string, () => Promise<void>> = {
       say(got >= 50 + more, `speed read from the bar, ${name}: ${got ? `landed for ${got} points at try ${tries}` : `crashed ${tries} times`}`); if (!got) break;
     }
   },
+  async pizzarush() {
+    // the picture follows the chef, so the counter's empty marble top (the only wide pale thing) slides the other way
+    const pale: Colour = (r, g, b) => r > 190 && g > 165 && b > 110 && r - b < 125; // on a big glass the veins cut the marble in pieces: the counter is all of them
+    const top = async (name?: string) => { const all = patches(await picture(name), pale, [20, 230], [8, 60]).filter((q) => q.y > 200 * u && q.y < h * 0.85).sort((a, b) => b.w * b.h - a.w * a.h), one = all[0]; if (!one) return undefined; const of = all.filter((q) => Math.abs(q.y - one.y) < 16 * u), l = Math.min(...of.map((q) => q.x - (q.w * u) / 2)), r = Math.max(...of.map((q) => q.x + (q.w * u) / 2)); return { x: (l + r) / 2, y: one.y, w: r - l, h: one.h * u }; }; const at = { x: w / 2, y: h * 0.75 };
+    for (const [name, dx, dy] of [['down', 0, 46], ['left', -46, 0], ['right', 46, 0]] as const) {
+      await run(); await wait(700); const a = await top(name === 'down' ? 'start' : undefined); await down(at.x, at.y); await drag(at.x, at.y, dx * u, dy * u); await wait(300); const b = await top(name); await up(); await wait(700); const c = await top(); await wait(300); const d = await top(); if (!a || !b || !c || !d) { say(false, `dragged ${name}: the counter was not found`); continue; }
+      const mx = (b.x - a.x) / u, my = (b.y - a.y) / u; say((dx ? Math.sign(mx) === -Math.sign(dx) && Math.abs(mx) > 8 : Math.abs(mx) < 10) && (dy ? my < -8 : Math.abs(my) < 10), `dragged ${name}: the counter slides ${mx.toFixed(0)}, ${my.toFixed(0)} the other way`); say(Math.hypot(d.x - c.x, d.y - c.y) < 3 * u, `let go after ${name}: he stands still`);
+    }
+    { const from = await run(); await wait(700); const a = await top(); if (!a) say(false, 'tap: the counter was not found'); else {
+      await tap({ x: a.x - a.w * 0.735, y: a.y - a.w * 0.56 }); const stands = async () => { let p = await top(); for (let i = 0, n = 0; i < 30 && n < 3; i++) { await wait(500); const q = await top(); n = p && q && Math.hypot(p.x - q.x, p.y - q.y) < 1 ? n + 1 : 0; p = q; } }; await stands(); await wait(2500); const b = await top('oven'); if (!b) say(false, 'after the tap at the oven: the counter was not found'); else { await tap({ x: b.x - b.w * 0.1, y: b.y - b.w * 0.24 }); await stands(); await picture('counter'); const got = await scoreAfter(from, 30000); say(got >= 1, `a tap before the oven, then one behind the counter: guests served ${got}`); } } }
+    { await run(); await wait(700); const a = await top(); await changeThumbs(at.y, -60 * u); await wait(350); const b = await top(); await up(); say(!!a && !!b && b.x > a.x + 6 * u, `a change of thumbs, the second slides left: the counter slides ${a && b ? ((b.x - a.x) / u).toFixed(0) : '?'}`); }
+    { await run(); await wait(700); await send({ type: 'sap:pause' }); await wait(300); await send({ type: 'sap:resume' }); await wait(300); const a = await top(); await down(at.x, at.y); await wait(60); await drag(at.x, at.y, -46 * u, 0); await wait(400); const b = await top(); await up(); say(!!a && !!b && b.x > a.x + 6 * u, `paused before the first touch, then dragged left: the counter slides ${a && b ? ((b.x - a.x) / u).toFixed(0) : '?'}`); }
+  },
   async arrowhero() { // 1.9 s: until the golden words of the chapter have gone
     // the hero is the only big thing of golden thread; the cards are the only wide things of cream linen
     const gold: Colour = (r, g, b) => r > 185 && g > 130 && g < r - 15 && b < 105 && r - b > 110, linen: Colour = (r, g, b) => r > 200 && g > 185 && b > 140 && b < 215 && r - b > 18;
