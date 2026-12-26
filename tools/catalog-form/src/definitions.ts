@@ -476,7 +476,6 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/sneakylevel/',
     palette: { bg: '#5a1c3c', bg2: '#e8344e', primary: '#ffd348', secondary: '#1fa7a0', accent: '#eab679', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
-    handleMode: true,
     added: '2026-12-26',
     clipSound: true,
   },
