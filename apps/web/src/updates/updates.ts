@@ -30,6 +30,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-z-eight-games-leave',
+    date: '2026-12-26',
+    title: t('Eight games leave'),
+    lines: [
+      t('Midnight Parcel, Colour Cards, Big Head Soccer, Beat Steps, Drop Shot, Kart Clash, Pop Defence and Yolk Battle have left the app.'),
+      t('We are remaking some of the older games, with a new look and better play.'),
+    ],
+  },
+  {
     id: '2026-12-26-ten-new-games',
     date: '2026-12-26',
     title: t('Ten new games in 3D'),

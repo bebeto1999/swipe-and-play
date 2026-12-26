@@ -720,60 +720,6 @@
       }
     },
     {
-      "id": "beatsteps",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Beat Steps",
-      "description": "Tap the four lanes on the beat, build your combo and keep the dancers going.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "rhythm",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/beatsteps.json",
-      "build": "/builds/beatsteps/",
-      "preview": {
-        "poster": "/catalog/assets/beatsteps/poster.svg",
-        "clip": "/catalog/assets/beatsteps/preview.webm",
-        "clips": [
-          "/catalog/assets/beatsteps/preview.mp4",
-          "/catalog/assets/beatsteps/preview.webm"
-        ],
-        "still": "/catalog/assets/beatsteps/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "bigheadsoccer",
-      "source": "submitted",
-      "template": "html5",
-      "category": "physics",
-      "title": "Big Head Soccer",
-      "description": "One on one with giant heads: run, jump and kick a flaming power shot past the keeper.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "silly",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/bigheadsoccer.json",
-      "build": "/builds/bigheadsoccer/",
-      "preview": {
-        "poster": "/catalog/assets/bigheadsoccer/poster.svg",
-        "clip": "/catalog/assets/bigheadsoccer/preview.webm",
-        "clips": [
-          "/catalog/assets/bigheadsoccer/preview.mp4",
-          "/catalog/assets/bigheadsoccer/preview.webm"
-        ],
-        "still": "/catalog/assets/bigheadsoccer/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
       "id": "blockburst",
       "source": "submitted",
       "template": "html5",
@@ -1074,60 +1020,6 @@
       "handleMode": true
     },
     {
-      "id": "collection",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Midnight Parcel",
-      "description": "Race the clock to midnight as a night courier, through twelve quick mini-games.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "silly"
-      ],
-      "length": "medium",
-      "url": "/catalog/collection.json",
-      "build": "/builds/collection/",
-      "preview": {
-        "poster": "/catalog/assets/collection/poster.svg",
-        "clip": "/catalog/assets/collection/preview.webm",
-        "clips": [
-          "/catalog/assets/collection/preview.mp4",
-          "/catalog/assets/collection/preview.webm"
-        ],
-        "still": "/catalog/assets/collection/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "colourcards",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Colour Cards",
-      "description": "Match the colour or the symbol, play your skips and wilds, and empty your hand first.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "silly",
-        "brainy"
-      ],
-      "length": "medium",
-      "url": "/catalog/colourcards.json",
-      "build": "/builds/colourcards/",
-      "preview": {
-        "poster": "/catalog/assets/colourcards/poster.svg",
-        "clip": "/catalog/assets/colourcards/preview.webm",
-        "clips": [
-          "/catalog/assets/colourcards/preview.mp4",
-          "/catalog/assets/colourcards/preview.webm"
-        ],
-        "still": "/catalog/assets/colourcards/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
       "id": "crownswap",
       "source": "submitted",
       "template": "html5",
@@ -1207,33 +1099,6 @@
           "/catalog/assets/driveover/preview.webm"
         ],
         "still": "/catalog/assets/driveover/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "dropshot",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Drop Shot",
-      "description": "Time your drop or your long shot to wrong-foot your badminton opponent.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "rhythm",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/dropshot.json",
-      "build": "/builds/dropshot/",
-      "preview": {
-        "poster": "/catalog/assets/dropshot/poster.svg",
-        "clip": "/catalog/assets/dropshot/preview.webm",
-        "clips": [
-          "/catalog/assets/dropshot/preview.mp4",
-          "/catalog/assets/dropshot/preview.webm"
-        ],
-        "still": "/catalog/assets/dropshot/preview.webp",
         "seconds": 7
       }
     },
@@ -1592,34 +1457,6 @@
         "still": "/catalog/assets/idlemine/preview.webp",
         "seconds": 7
       }
-    },
-    {
-      "id": "kartclash",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Kart Clash",
-      "description": "Grab item boxes, fire rockets and drop mines: the most hits in three minutes wins.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "silly",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/kartclash.json",
-      "build": "/builds/kartclash/",
-      "preview": {
-        "poster": "/catalog/assets/kartclash/poster.svg",
-        "clip": "/catalog/assets/kartclash/preview.webm",
-        "clips": [
-          "/catalog/assets/kartclash/preview.mp4",
-          "/catalog/assets/kartclash/preview.webm"
-        ],
-        "still": "/catalog/assets/kartclash/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
     },
     {
       "id": "kingdomguard",
@@ -2005,34 +1842,6 @@
           "/catalog/assets/poolbreak/preview.webm"
         ],
         "still": "/catalog/assets/poolbreak/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "popdefence",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Pop Defence",
-      "description": "Line the track with hedgehogs, cacti and frogs and pop every balloon.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill",
-        "brainy"
-      ],
-      "length": "medium",
-      "url": "/catalog/popdefence.json",
-      "build": "/builds/popdefence/",
-      "preview": {
-        "poster": "/catalog/assets/popdefence/poster.svg",
-        "clip": "/catalog/assets/popdefence/preview.webm",
-        "clips": [
-          "/catalog/assets/popdefence/preview.mp4",
-          "/catalog/assets/popdefence/preview.webm"
-        ],
-        "still": "/catalog/assets/popdefence/preview.webp",
         "seconds": 7
       },
       "handleMode": true
@@ -2607,34 +2416,6 @@
           "/catalog/assets/wordwheel/preview.webm"
         ],
         "still": "/catalog/assets/wordwheel/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "yolkbattle",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Yolk Battle",
-      "description": "Crack the bot eggs hiding on a giant breakfast table. First to the target wins.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "aim",
-        "silly"
-      ],
-      "length": "medium",
-      "url": "/catalog/yolkbattle.json",
-      "build": "/builds/yolkbattle/",
-      "preview": {
-        "poster": "/catalog/assets/yolkbattle/poster.svg",
-        "clip": "/catalog/assets/yolkbattle/preview.webm",
-        "clips": [
-          "/catalog/assets/yolkbattle/preview.mp4",
-          "/catalog/assets/yolkbattle/preview.webm"
-        ],
-        "still": "/catalog/assets/yolkbattle/preview.webp",
         "seconds": 7
       },
       "handleMode": true

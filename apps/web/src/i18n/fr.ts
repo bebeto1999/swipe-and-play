@@ -754,6 +754,9 @@ const FR_APP: Words = {
 
   // What's new.
   'What’s new': 'Nouveautés',
+  'Eight games leave': 'Huit jeux s’en vont',
+  'Midnight Parcel, Colour Cards, Big Head Soccer, Beat Steps, Drop Shot, Kart Clash, Pop Defence and Yolk Battle have left the app.': 'Midnight Parcel, Colour Cards, Big Head Soccer, Beat Steps, Drop Shot, Kart Clash, Pop Defence et Yolk Battle ont quitté l’appli.',
+  'We are remaking some of the older games, with a new look and better play.': 'On refait certains anciens jeux, avec un nouveau look et un meilleur gameplay.',
   'Ten new games in 3D': 'Dix nouveaux jeux en 3D',
   'Octogoal and Rope Troop: beat an octopus goalkeeper, and jump rope with a whole gang.': 'Octogoal et Rope Troop : marque contre une pieuvre gardienne, et saute à la corde avec toute une bande.',
   'Skydip, Whooshfish and Topple Train: hold, let go, and time it right.': 'Skydip, Whooshfish et Topple Train : maintiens, relâche, et choisis le bon moment.',
