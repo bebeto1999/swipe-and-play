@@ -7,6 +7,7 @@ import type { ExternalDefinition } from './definitions';
  * merge's import from the mMiner session's READY batches: each build passed `npm run sap:package` (the checker first,
  * served with the shared runtime at the game origin's `/assets/`: mminer-runtime-a3465215.js), its clip was recorded from its
  * preview mode, and its palette, title, moods, length and category are the mMiner listing's. Handle mode is the checker's.
+ * Remade in Unity under the same id (`definitions.ts`), so an import must leave them out here: crownswap.
  */
 export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
   {
@@ -379,22 +380,6 @@ export const MMINER_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     build: '/builds/colourcards/',
     palette: { bg: '#3b2a6b', bg2: '#4a3584', primary: '#f0544f', secondary: '#2d7dd2', accent: '#ffe27a', ink: '#ffffff' },
     preview: CLIP_PREVIEW,
-  },
-  {
-    kind: 'external',
-    id: 'crownswap',
-    source: 'submitted',
-    title: "Crown Swap",
-    description: 'Swap royal gems to match three, make rockets and bombs, and smash through the ice.',
-    creator: HOUSE_NAME,
-    creatorHandle: HOUSE_HANDLE,
-    category: 'quiz',
-    tags: ['brainy', 'chill'],
-    length: 'medium',
-    build: '/builds/crownswap/',
-    palette: { bg: '#1a1446', bg2: '#2e2678', primary: '#f5b82e', secondary: '#ff4d5e', accent: '#4da6ff', ink: '#ffffff' },
-    preview: CLIP_PREVIEW,
-    handleMode: true,
   },
   {
     kind: 'external',

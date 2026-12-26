@@ -40,6 +40,8 @@ namespace Sap
         float waitBack; const float BACK = 2.5f;
         /// <summary>So many seconds the touch that ends the wait only means "go on" and is no move yet: for games where a tap, a hold or a lift is one. A finger that stays longer counts from then on.</summary>
         protected virtual float OnlyBack => 0;
+        /// <summary>False for a game in which nothing moves by itself: it simply goes on.</summary>
+        protected virtual bool WaitsBack => true;
         /// <summary>The finger has just ended the wait.</summary>
         protected virtual void TouchedBack() { }
         bool back, heldThen;
@@ -118,7 +120,7 @@ namespace Sap
                     case Bridge.Ev.ModePreview: Restart(true); break;
                     case Bridge.Ev.ModePlay: Restart(false); break;
                     case Bridge.Ev.Pause: if (!Paused && waitBack <= 0) heldThen = finger.held; Paused = true; finger.held = false; break;
-                    case Bridge.Ev.Resume: if (Paused && !preview && !Over && T > .2f) { waitBack = BACK; back = false; Hud.quiet = true; Snd.Hush(); } Paused = false; break;
+                    case Bridge.Ev.Resume: if (Paused && WaitsBack && !preview && !Over && T > .2f) { waitBack = BACK; back = false; Hud.quiet = true; Snd.Hush(); } Paused = false; break;
                     case Bridge.Ev.Down:
                         finger.held = finger.down = true; finger.heldTime = 0; finger.pos = finger.start = new Vector2(e.x, e.y); break;
                     case Bridge.Ev.Move:

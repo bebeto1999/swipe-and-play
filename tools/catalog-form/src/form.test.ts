@@ -11,7 +11,7 @@ import { MMINER_DEFINITIONS } from './mminer';
 
 const fixture = (): ExternalDefinition => structuredClone(EXTERNAL_DEFINITIONS[0]!);
 /** The Unity games (2026-12-25, `unity-games/`), and those of them played with taps or a hold, in the feed's normal swipe mode. */
-const UNITY = ['glowcoil', 'slippyderby', 'chophop', 'noodlepup', 'skydip', 'octogoal', 'ropetroop', 'snowplop', 'toppletrain', 'clatterline', 'snugpot', 'whooshfish', 'zestyloop', 'ticktrot'];
+const UNITY = ['glowcoil', 'slippyderby', 'chophop', 'noodlepup', 'skydip', 'octogoal', 'ropetroop', 'snowplop', 'toppletrain', 'clatterline', 'snugpot', 'whooshfish', 'zestyloop', 'ticktrot', 'crownswap'];
 const TAPPED = ['chophop', 'skydip', 'ropetroop', 'toppletrain', 'whooshfish'];
 /** Pop Parade's line under the title (2026-12-09). */
 const POP_LINE = 'Pop the balloons as they float up, before three of them get away.';
@@ -24,9 +24,9 @@ describe('buildCatalog (2026-12-07: the outside builds only)', () => {
     expect(EXTERNAL_DEFINITIONS.map((d) => [d.id, d.source])).toEqual(['pop-parade', 'meldrop', ...UNITY].map((id) => [id, 'submitted']));
     expect(CATALOG_DEFINITIONS.every(isExternalDefinition)).toBe(true);
     expect(built.index.games.map((g) => g.id)).toEqual(CATALOG_DEFINITIONS.map((d) => d.id));
-    // The merge (2026-12-08): after the two outside builds, the mMiner engine's 79 example games (the owner: the feed's
+    // The merge (2026-12-08): after the two outside builds, the mMiner engine's example games (79, less the ones remade in Unity under the same id; the owner: the feed's
     // house games are the engine's examples), each packaged with the shared runtime.
-    expect(MMINER_DEFINITIONS).toHaveLength(79);
+    expect(MMINER_DEFINITIONS).toHaveLength(78);
     expect(MMINER_DEFINITIONS.every((d) => d.source === 'submitted' && d.build === `/builds/${d.id}/`)).toBe(true);
     expect(built.external.map((g) => g.id)).toEqual(['pop-parade', 'meldrop', ...UNITY, ...MMINER_DEFINITIONS.map((d) => d.id)]);
     expect(built.entries.map((g) => g.id)).toEqual(CATALOG_DEFINITIONS.map((d) => d.id));
@@ -128,7 +128,7 @@ describe('the external kind: third-party builds (step 21)', () => {
     // games (seven until 2026-12-22, when every game played with drags got it: the feed holds still while they play).
     const handled = built.index.games.filter((game) => 'handleMode' in game).map((game) => game.id);
     // 2026-12-25: and the Unity games but those played with taps or a hold.
-    expect(handled).toEqual([...UNITY.filter((id) => !TAPPED.includes(id)), 'fruitdrop', 'helixfall', 'armymerge', 'arrowhero', 'badminton', 'blockburst', 'blockdrop', 'brickblitz', 'cardclash', 'cleanshine', 'cliffdash', 'crownswap', 'doubleup', 'grainsort', 'gridiron', 'heartmaze', 'holemuncher', 'hoopflick', 'hoproad', 'kartclash', 'lastsquad', 'mergecafe', 'mergekeep', 'minigolf', 'nightswarm', 'paintgrab', 'patience', 'pinpull', 'pizzarush', 'poolbreak', 'popdefence', 'railrush', 'shelfsort', 'skysweep', 'snakearena', 'sunnyfarm', 'tankbrawl', 'trafficrush', 'tunnelglide', 'wheelrush', 'wordwheel', 'yolkbattle']);
+    expect(handled).toEqual([...UNITY.filter((id) => !TAPPED.includes(id)), 'fruitdrop', 'helixfall', 'armymerge', 'arrowhero', 'badminton', 'blockburst', 'blockdrop', 'brickblitz', 'cardclash', 'cleanshine', 'cliffdash', 'doubleup', 'grainsort', 'gridiron', 'heartmaze', 'holemuncher', 'hoopflick', 'hoproad', 'kartclash', 'lastsquad', 'mergecafe', 'mergekeep', 'minigolf', 'nightswarm', 'paintgrab', 'patience', 'pinpull', 'pizzarush', 'poolbreak', 'popdefence', 'railrush', 'shelfsort', 'skysweep', 'snakearena', 'sunnyfarm', 'tankbrawl', 'trafficrush', 'tunnelglide', 'wheelrush', 'wordwheel', 'yolkbattle']);
     for (const id of handled) expect(CATALOG_DEFINITIONS.find((d) => d.id === id)?.handleMode, id).toBe(true);
   });
 

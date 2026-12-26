@@ -1,6 +1,6 @@
 # The Unity games
 
-`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal`, `ropetroop`, `snowplop`, `toppletrain`, `clatterline`, `snugpot`, `whooshfish`, `zestyloop` and `ticktrot` are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
+`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal`, `ropetroop`, `snowplop`, `toppletrain`, `clatterline`, `snugpot`, `whooshfish`, `zestyloop`, `ticktrot` and `crownswap` (a remake: same id as the old studio game) are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
 build: `apps/games/public/builds/<id>/`. This folder holds their whole source. There are no hand-made assets: meshes, colours,
 letters, sounds, music, scenes and settings are all made by code.
 
@@ -59,6 +59,7 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=ToppleTrain sim=200 who=reacts"    # a player who never looks at the rail and only brakes once the tower tips
 ./go.sh "shot game=SnugPot check=AsDrawn" "shot game=SnugPot check=OnlyOut" "shot game=Whooshfish check=Press" "shot game=Whooshfish check=Boings"
 ./go.sh "shot game=ZestyLoop check=Pausing" "shot game=ZestyLoop check=Late" "shot game=TickTrot check=Circle" "shot game=TickTrot check=Jumps" "shot game=TickTrot check=After"   # in <Game>.Test.cs
+./go.sh "shot game=CrownSwap check=Stagewise" "shot game=CrownSwap check=Sound"   # how often each stage is won; does the board always settle with a move left? "set.from=4" starts at stage 4
 # "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.
 # A game plays these itself: `Game.Plays`. "set.from=94" starts Clatterline 94 s into a run, to look at the finale.
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
@@ -144,6 +145,14 @@ gives the game's frame the wrong size (157 px wide instead of 412) and every gam
   Golden skin has moving stripes, because plain gold looked like peeled flesh.
 - **Tick Trot.** The circle where a leap would come down is always shown, also before the leap. All toys ahead trot at one speed, which makes the circle
   honest. A leap keeps the kindness the circle showed at the lift. During the first three leaps a lift counts only when there is a back under the circle. A block costs a duck or a frog part of its spring.
+
+## The remakes
+
+- **Crown Swap.** The board stands a little left, so that the Skip tab covers no sweet, and runs in real time: whatever lies still can be swapped while
+  the rest falls, and a swipe on something that falls waits for it. Everything on the board falls, the cream too, so there are never holes. Nothing
+  moves by itself, so there is no wait after a pause (`WaitsBack`). A run without moves never ends. Points count like in the old game (10 for a sweet,
+  20 for ice and cream, 100 for a move left over), times the chain up to 4: the old game's best simulated player made 14,000 to 19,300 in a run; here a
+  beginner makes about 14,500 and a good player 26,500.
 
 ## Sources and licences
 

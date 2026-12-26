@@ -31,7 +31,7 @@ export const FR_GAMES: Words = {
   'Swipe to turn, jump and slide along a cliff path high above the mist.': 'Glisse pour tourner, sauter et te baisser sur un chemin de falaise au-dessus de la brume.',
   'Race the clock to midnight as a night courier, through twelve quick mini-games.': 'Coursier de nuit, bats la montre avant minuit à travers douze mini-jeux rapides.',
   'Match the colour or the symbol, play your skips and wilds, and empty your hand first.': 'Associe la couleur ou le symbole, joue tes cartes spéciales et vide ta main en premier.',
-  'Swap royal gems to match three, make rockets and bombs, and smash through the ice.': 'Échange les gemmes royales pour en aligner trois, crée fusées et bombes, et brise la glace.',
+  'Swap royal sweets, match three, make striped jellies and sugar bombs, and please the pudding king.': 'Échange les bonbons royaux, alignes-en trois, crée gelées rayées et bombes en sucre, et régale le roi pudding.',
   'Swipe the board to merge equal tiles and keep doubling up to the biggest number.': 'Glisse pour fusionner les tuiles égales et double sans fin jusqu’au plus grand nombre.',
   'Two pedals, one little buggy: cross seesaws, lifts and crumbling bridges without flipping.': 'Deux pédales, un petit buggy : traverse bascules, ascenseurs et ponts fragiles sans te retourner.',
   'Time your drop or your long shot to wrong-foot your badminton opponent.': 'Amortie ou coup long : choisis le bon moment pour prendre ton adversaire à contre-pied.',

@@ -472,6 +472,36 @@
       "clipSound": true
     },
     {
+      "id": "crownswap",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Crown Swap",
+      "description": "Swap royal sweets, match three, make striped jellies and sugar bombs, and please the pudding king.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/crownswap.json",
+      "build": "/builds/crownswap/",
+      "preview": {
+        "poster": "/catalog/assets/crownswap/poster.svg",
+        "clip": "/catalog/assets/crownswap/preview.webm",
+        "clips": [
+          "/catalog/assets/crownswap/preview.mp4",
+          "/catalog/assets/crownswap/preview.webm"
+        ],
+        "still": "/catalog/assets/crownswap/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1126,34 +1156,6 @@
         "still": "/catalog/assets/colourcards/preview.webp",
         "seconds": 7
       }
-    },
-    {
-      "id": "crownswap",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Crown Swap",
-      "description": "Swap royal gems to match three, make rockets and bombs, and smash through the ice.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/crownswap.json",
-      "build": "/builds/crownswap/",
-      "preview": {
-        "poster": "/catalog/assets/crownswap/poster.svg",
-        "clip": "/catalog/assets/crownswap/preview.webm",
-        "clips": [
-          "/catalog/assets/crownswap/preview.mp4",
-          "/catalog/assets/crownswap/preview.webm"
-        ],
-        "still": "/catalog/assets/crownswap/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
     },
     {
       "id": "doubleup",

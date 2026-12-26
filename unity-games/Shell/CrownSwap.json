@@ -1,0 +1,26 @@
+{
+  "background": "#e88aa4",
+  "volume": 0.5,
+  "accent": "#ff3b5c",
+  "manifest": {
+    "id": "crownswap",
+    "title": "Crown Swap",
+    "length": "medium",
+    "moods": [
+      "brainy",
+      "chill"
+    ],
+    "category": "quiz",
+    "palette": [
+      "#e88aa4",
+      "#5a1838",
+      "#ffd348",
+      "#ff3b5c",
+      "#3d9bff",
+      "#ffffff"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

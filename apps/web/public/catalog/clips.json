@@ -579,6 +579,42 @@
       }
     },
     {
+      "id": "crownswap",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/crownswap/preview.mp4",
+          "bytes": 576467,
+          "sha256": "2481b01d9e0b2c476828cf57b2e4dc945dc94ea6db710ddc8582d25b9bf27c63"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/crownswap/preview.webm",
+          "bytes": 583555,
+          "sha256": "d8942ac05494daebeceaa13e6dd6e682e9e1a1f8462d381d33ef7500408ce2b0"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/crownswap/preview.webp",
+        "bytes": 70850,
+        "sha256": "d9d8642a42f5dafc9821dde545b6dc2dcf55e1a949ea97e2d088992c06317e50"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 3.64,
+        "to": 10.64
+      },
+      "liveliness": 0.933,
+      "recordedAt": "2026-12-26T03:03:08.366Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -1435,42 +1471,6 @@
       },
       "liveliness": 0.074,
       "recordedAt": "2026-12-08T04:06:08.194Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "crownswap",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/crownswap/preview.mp4",
-          "bytes": 342506,
-          "sha256": "a69af8350b36dac72fd616420d00971c522305ada4fdbff8a2155dd6656a3bf2"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/crownswap/preview.webm",
-          "bytes": 418160,
-          "sha256": "9ed5418d0bc4919cc8a638655e0e7a669a6804c71b029c80ef6f4c6f23b9f576"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/crownswap/preview.webp",
-        "bytes": 32350,
-        "sha256": "ae2237ebee6ed60f959349d6a3dd70a2d071b5fdb5f0800099d91226d7eb75d1"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 7.92,
-        "to": 14.92
-      },
-      "liveliness": 0.411,
-      "recordedAt": "2026-12-08T04:10:22.344Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

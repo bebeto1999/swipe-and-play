@@ -354,6 +354,24 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'crownswap',
+    source: 'submitted',
+    title: 'Crown Swap',
+    description: 'Swap royal sweets, match three, make striped jellies and sugar bombs, and please the pudding king.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'quiz',
+    tags: ['brainy', 'chill'],
+    length: 'medium',
+    build: '/builds/crownswap/',
+    palette: { bg: '#e88aa4', bg2: '#5a1838', primary: '#ffd348', secondary: '#ff3b5c', accent: '#3d9bff', ink: '#ffffff' },
+    preview: CLIP_PREVIEW,
+    handleMode: true,
+    added: '2026-12-26',
+    clipSound: true,
+  },
 ];
 
 /**
