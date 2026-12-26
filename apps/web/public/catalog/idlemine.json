@@ -2,11 +2,12 @@
   "id": "idlemine",
   "source": "submitted",
   "title": "Idle Mine",
-  "description": "Dig for ore, hire managers and open deeper shafts as your mine grows.",
+  "description": "Steer the drill down an old map: follow the veins while your crew digs out what you leave.",
   "creator": "Swipe And Play",
   "category": "timing",
   "tags": [
-    "chill"
+    "chill",
+    "quick-reflex"
   ],
   "length": "medium",
   "build": "/builds/idlemine/",
@@ -19,5 +20,8 @@
     ],
     "still": "/catalog/assets/idlemine/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true,
+  "added": "2026-12-26",
+  "clipSound": true
 }

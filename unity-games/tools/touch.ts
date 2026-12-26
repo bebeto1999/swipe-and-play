@@ -145,6 +145,22 @@ const checks: Record<string, () => Promise<void>> = {
       await picture(`patty-${name.split(' ')[0]}`); say(got >= 10, `tapped ${name} when the patty hung over the plate (seen ${seen} times): ${got} points`);
     }
   },
+  async idlemine() {
+    // The machine is the big red thing near the top third; it goes 1.3 times as far as the thumb.
+    const red: Colour = (r, g, b) => r > 120 && g < 75 && b < 65, find: Colour = (r, g, b) => Math.max(r, g, b) - Math.min(r, g, b) > 110;
+    const machine = (png: Buffer) => patches(png, red, [26, 60], [14, 50]).filter((s) => s.y > h * 0.12 && s.y < h * 0.6).sort((a, b) => b.w * b.h - a.w * a.h)[0];
+    // a number that pops up in front of it hides it for a moment
+    const seen = async (name?: string) => { for (let i = 0; i < 3; i++) { const m = machine(await picture(name)); if (m) return m; } return undefined; };
+    for (const [name, x, y, dx] of [['low, to the right', 0.4, 0.93, 55], ['in the middle, to the left', 0.6, 0.55, -55]] as const) {
+      await run(); await wait(500); const a = await seen(); await down(w * x, h * y); await drag(w * x, h * y, dx * u, 0); await wait(320); const b = await seen(name.split(',')[0]!.replace(/ /g, '-')); await up(); say(!!a && !!b && Math.abs((b.x - a.x) / u - dx * 1.3) < 16, `thumb ${name}: the machine went ${a && b ? ((b.x - a.x) / u).toFixed(0) : '?'} px for ${dx}`);
+    }
+    let top = 0; for (let go = 0; go < 2 && top < 150; go++) {
+      const from = await run(); await wait(400); let x = w / 2; const y = h * 0.86; await down(x, y);
+      for (const t0 = Date.now(); Date.now() - t0 < 13000 && !(await isOver(from)); ) { const png = await picture(), m = machine(png); if (!m) continue; const next = patches(png, find, [12, 40], [12, 40]).filter((s) => s.y > m.y + 34 * u && s.y < m.y + 260 * u && Math.abs(s.x - m.x) < (s.y - m.y) * 1.3).sort((a, b) => a.y - b.y)[0]; if (!next) continue; const d = (next.x - m.x) / 1.3; if (Math.abs(d) > 4) { x += d; await move(x, y); } }
+      await up(); top = Math.max(top, (await messages()).slice(from).reduce((n, s) => (s.type === 'sap:score' ? Math.max(n, s.score ?? 0) : n), 0));
+    }
+    await picture('played'); say(top >= 150, `steered by the picture from find to find for 13 s: ${top} points`);
+  },
   async pinpull() {
     // Gold is the only big warm thing that is not red; the pin that holds it is its lowest edge.
     const gold: Colour = (r, g, b) => r > 95 && r > b * 1.7 && g > r * 0.45, red: Colour = (r, g, b) => r > 90 && g < r * 0.38 && b < r * 0.3;

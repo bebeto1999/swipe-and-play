@@ -42,7 +42,7 @@ export const FR_GAMES: Words = {
   'Drag the hole around the floor and swallow every ball before the clock runs out.': 'Promène le trou sur le sol et avale toutes les boules avant la fin du chrono.',
   'Flick the ball at the hoop and sink three in a row to set it on fire.': 'Lance le ballon vers le panier et mets-en trois de suite pour l’enflammer.',
   'Hop Mochi the cat across roads, rivers and railways, and ride the logs.': 'Fais sauter Mochi le chat par-dessus routes, rivières et rails, et voyage sur les rondins.',
-  'Dig for ore, hire managers and open deeper shafts as your mine grows.': 'Creuse le minerai, embauche des chefs et ouvre des puits plus profonds à mesure que ta mine grandit.',
+  'Steer the drill down an old map: follow the veins while your crew digs out what you leave.': 'Guide la foreuse dans une vieille carte : suis les filons, ton équipe creuse pour le reste.',
   'Build and upgrade towers along the winding road and stop every wave.': 'Construis et améliore des tours le long de la route et arrête chaque vague.',
   'Steer your squad through the plus gates, grow the crowd and topple the giant.': 'Guide ton équipe à travers les portes « plus », fais grossir la foule et renverse le géant.',
   'Roll the die, capture your rivals and race every pawn home.': 'Lance le dé, capture tes rivaux et ramène tous tes pions à la maison.',

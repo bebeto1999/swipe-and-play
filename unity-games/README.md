@@ -79,6 +79,7 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=BurgerStack check=Kitchen" "shot game=BurgerStack sim=20 who=good,human,novice,poor,aim,pulse,random,idle"   # time and room on every page, frame rates, the pause; players
 ./go.sh "shot game=BrickBlitz check=Glass" "shot game=BrickBlitz sim=16 who=good,human,novice,poor,still,sweep,random,idle"   # time for each window, frame rates, the pause; players
 ./go.sh "shot game=PinPull w=412 h=892 check=Foundry" "shot game=PinPull w=640 h=800 check=Foundry" "shot game=PinPull check=Same" "shot game=PinPull sim=16 who=good,human,novice,poor,random,spray,pulse,idle"   # every plate at both heights, frame rates, players
+./go.sh "shot game=IdleMine check=Shaft" "shot game=IdleMine sim=16 who=good,human,novice,poor,still,sweep,random,idle"   # demo runs, room beside the rocks, frame rates, the pause; players
 # "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.
 # A game plays these itself: `Game.Plays`. "set.from=94" starts Clatterline 94 s into a run, to look at the finale.
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
@@ -96,7 +97,7 @@ npm run catalog
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
 Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 9.4, Rope Troop from 2.6,
 Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2, Snug Pot from 2.5, Whooshfish from 5.2, Zesty Loop from 7.2, Tick Trot from 5.5,
-Hill Climber from 9.7, Stunt Bike from 8.6, Drive Over from 7.6, Neon Wave from 10.6, Beat Cube from 14.4, Burger Stack from 6.4, Brick Blitz from 9, Pin Pull from 10.
+Hill Climber from 9.7, Stunt Bike from 8.6, Drive Over from 7.6, Neon Wave from 10.6, Beat Cube from 14.4, Burger Stack from 6.4, Brick Blitz from 9, Pin Pull from 7, Idle Mine from 12.
 
 The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
 have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
@@ -225,6 +226,7 @@ the page 11 ms after its time (middle value; mostly 5 to 15), and the tile is on
 - **Burger Stack.** Everything on the page is card that `Paper` cuts at the start: an outline, a colour, a print, one sheet glued on the next. An animal is three meshes (body, head, jaw) round one pin. `check=Kitchen` says how long each page takes at best, how long one waits for the wanted layer and how many milliseconds a tap may be off.
 - **Brick Blitz.** The only lamp is the ball. The shader works out the wall behind each pane, moves it by the cut edges and tints it, so the glass bends the brass lines without a second camera; each ball throws the colour of a pane on the wall on the far side. The bar glows by itself: clear glass vanished in front of a bright wall. `check=Glass` says how long each window takes.
 - **Pin Pull.** Up to 90 round drops push each other apart 120 times a second. They are painted as soft dots on a small texture, one channel each for gold, lava, water and stone; the shader draws an edge where a channel is dense enough and lights it by its slope, so the drops look like one liquid. The steel, the pins and the cast pieces are distances in the same shader. A plate is one line in `SHOP` with one way to solve it; `check=Foundry` tries that way at three speeds and 24 orders by luck.
+- **Idle Mine.** The whole earth is one shader: six layers, each with its own strokes (waves, dots, bricks, slate, columns, cross strokes), whose width makes the shade. What has been dug is a strip of 112 x 256 bytes that is used round and round; the shaft and the crew's galleries are painted into it with soft circles, so they join by themselves. Low light draws the strokes together from the edges. `check=Shaft` plays six demo runs, looks for the narrowest place beside the rocks in 20 mines, and compares frame rates.
 - **Letters.** A game with `public static Pen Letters()` in its art class gets its own lettering from `Editor/Strokes.cs`: our own letter paths, drawn with that game's pen (weight, thin strokes, width, slant, serifs, shaky hand). No font file and no licence. Without it a game has Bowlby One SC.
 
 ## Sources and licences

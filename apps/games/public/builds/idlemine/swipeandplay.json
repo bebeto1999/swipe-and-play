@@ -3,19 +3,19 @@
   "title": "Idle Mine",
   "length": "medium",
   "moods": [
-    "chill"
+    "chill",
+    "quick-reflex"
   ],
-  "category": "timing",
+  "category": "physics",
   "palette": [
-    "#8ED6FF",
-    "#5B4636",
-    "#FFB627",
-    "#2FA36B",
-    "#FFE066",
-    "#3B2A20"
+    "#d9bd86",
+    "#2b1a10",
+    "#c8321e",
+    "#1f62d8",
+    "#12a05c",
+    "#f0b010"
   ],
-  "needsVerticalInput": false,
-  "engine": "mMiner 0.1.0",
-  "sdk": "1.1.0",
-  "runtime": "/assets/mminer-runtime-a3465215.js"
+  "needsVerticalInput": true,
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
 }

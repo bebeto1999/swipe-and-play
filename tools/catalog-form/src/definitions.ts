@@ -653,6 +653,24 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'idlemine',
+    source: 'submitted',
+    title: 'Idle Mine',
+    description: 'Steer the drill down an old map: follow the veins while your crew digs out what you leave.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'timing',
+    tags: ['chill', 'quick-reflex'],
+    length: 'medium',
+    build: '/builds/idlemine/',
+    palette: { bg: '#d9bd86', bg2: '#8f8a6c', primary: '#c8321e', secondary: '#1f62d8', accent: '#f0b010', ink: '#2b1a10' },
+    preview: CLIP_PREVIEW,
+    added: '2026-12-26',
+    clipSound: true,
+    handleMode: true,
+  },
 ];
 
 /**

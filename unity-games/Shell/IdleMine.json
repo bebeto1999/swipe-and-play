@@ -1,0 +1,16 @@
+{
+  "background": "#d9bd86",
+  "volume": 0.6,
+  "accent": "#c8321e",
+  "manifest": {
+    "id": "idlemine",
+    "title": "Idle Mine",
+    "length": "medium",
+    "moods": ["chill", "quick-reflex"],
+    "category": "physics",
+    "palette": ["#d9bd86", "#2b1a10", "#c8321e", "#1f62d8", "#12a05c", "#f0b010"],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

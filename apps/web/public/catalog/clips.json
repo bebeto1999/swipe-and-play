@@ -1191,6 +1191,42 @@
       }
     },
     {
+      "id": "idlemine",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/idlemine/preview.mp4",
+          "bytes": 612145,
+          "sha256": "8edc2a1229464e335ec30043d14db0e08e5746c0f3af7a7072a7de0fa2a082b9"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/idlemine/preview.webm",
+          "bytes": 584314,
+          "sha256": "240c3404969de4182cbc4907454bc9005022b19bad36999b31c6902798e92f1a"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/idlemine/preview.webp",
+        "bytes": 95336,
+        "sha256": "cf2e00229e9688b753342cd9e8c799ce1ea8f5d8ef71cdbbdafcc144f5a47c22"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 12,
+        "to": 19
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-26T16:51:49.203Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 24.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -2119,42 +2155,6 @@
       },
       "liveliness": 1,
       "recordedAt": "2026-12-08T04:52:56.448Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "idlemine",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/idlemine/preview.mp4",
-          "bytes": 560629,
-          "sha256": "9e8cd3ce81ea2c305955aa6d9c35c701bdc55623f46cd00d2aa687f9e8bc29ab"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/idlemine/preview.webm",
-          "bytes": 526372,
-          "sha256": "ae30de6f7e87c048a6e8a979e03c99642b2d6359fad3ff2c124b70a8524c5fed"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/idlemine/preview.webp",
-        "bytes": 24312,
-        "sha256": "97b05a5ec2146775bcea38740de0f3d593d50628bf481d6c44d86b58310ffe58"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 8.76,
-        "to": 15.76
-      },
-      "liveliness": 0.909,
-      "recordedAt": "2026-12-08T04:54:13.243Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
