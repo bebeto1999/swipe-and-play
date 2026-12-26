@@ -32,7 +32,8 @@ namespace Sap
         List<string> Run(string who, int seed, int run, float cap)
         {
             // the simulated sound clock runs on for ever: from the same place the song's rounding is the same too
-            var any = BindingFlags.NonPublic | BindingFlags.Static; typeof(Snd).GetField("now", any).SetValue(null, 0d); var last = (double[])typeof(Snd).GetField("last", any).GetValue(null); for (int i = 0; i < last.Length; i++) last[i] = -9;
+            var any = BindingFlags.NonPublic | BindingFlags.Static; typeof(Snd).GetField("now", any).SetValue(null, 0d); typeof(Rig).GetField("t", any).SetValue(null, 0f); // and the camera shakes alike, or a tap lands elsewhere on the ground
+            var last = (double[])typeof(Snd).GetField("last", any).GetValue(null); for (int i = 0; i < last.Length; i++) last[i] = -9;
             g.trying = null; Bridge.queue.Clear(); bool own = g.Plays(who, run, -1); Game.autoplay = !own; Game.seedOverride = seed; UnityEngine.Random.InitState(run); int said = -1; Bridge.onOver = x => said = x; g.Restart(false); var o = new List<string>(); int n = 0;
             for (float t = 0; t < cap && said < 0; t += DT) { if (own) g.Plays(who, run, t); g.Sim(DT); if (++n % 60 == 0) o.Add(g.Score.ToString()); } o.Add($"{n} frames, {g.Score}, {how?.GetValue(g)}"); return o;
         }

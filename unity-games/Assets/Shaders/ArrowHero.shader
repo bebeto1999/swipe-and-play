@@ -8,13 +8,52 @@ Shader "Sap/ArrowHero"
         UNITY_DEFINE_INSTANCED_PROP(float4, _Fx)
     UNITY_INSTANCING_BUFFER_END(P)
     struct A { float3 pos : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
-    float4 _AhAt; /* seconds, middle y, half width, half height */ float4 _AhHit; /* x, y, how hard, chapter */ float4 _AhA, _AhB, _AhW, _AhG;
+    float4 _AhAt; /* seconds, middle y, half width, half height */ float4 _AhHit; /* x, y, how hard, chapter */ float4 _AhA, _AhB, _AhW, _AhG; float _AhRoom; float4 _AhRoll; /* where the roll lies, how thick, whether the cloth is being rolled */
     static const float2 SUN = float2(-.5, .86); static const float3 CREAM = float3(.90, .79, .55), INK = float3(.022, .008, .014);
     float Bx(float2 p, float2 h, float r) { float2 q = abs(p) - h + r; return length(max(q, 0)) + min(max(q.x, q.y), 0) - r; }
     float Sg(float2 p, float2 a, float2 b, float r) { float2 e = b - a, q = p - a; return length(q - e * saturate(dot(q, e) / dot(e, e))) - r; }
     float El(float2 p, float2 r) { float k = length(p / r); return (k - 1) * min(r.x, r.y); }
     float SU(float a, float b, float k) { float h = saturate(.5 + .5 * (b - a) / k); return lerp(b, a, h) - k * h * (1 - h); }
     float N2(float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(Hash21(i), Hash21(i + float2(1, 0)), f.x), lerp(Hash21(i + float2(0, 1)), Hash21(i + 1), f.x), f.y); }
+    // ---- the large figures of the ground, as in old tapestries: a tree, a hare, a bird, a branch in flower; about two units high. x: how far outside, y: which part of it (0 body, 1 dark, 2 light, 3 fruit or petal)
+    void Part(inout float2 o, float d, float part) { if (d < 0) o = float2(d, part); else if (o.x > 0) o.x = min(o.x, d); }
+    float2 Figure(int k, float2 p)
+    {
+        float2 o = float2(9, 0);
+        if (k == 0)
+        {
+            Part(o, min(Sg(p, float2(0, -1), float2(.05, .2), .085), min(Sg(p, float2(.03, -.2), float2(-.45, .22), .05), Sg(p, float2(.04, -.05), float2(.48, .30), .05))), 1); Part(o, Sg(p, float2(-.30, -1), float2(.30, -1), .05), 1);
+            float2 b[6] = { float2(-.52, .28), float2(.54, .34), float2(-.30, .72), float2(.32, .78), float2(0, 1.06), float2(0, .42) }; for (int i = 0; i < 6; i++) { float2 q = p - b[i]; float r = length(q), an = atan2(q.y, q.x); Part(o, r - .30 - .035 * cos(an * 7), 0); Part(o, max(abs(r - .20) - .022, 0 - q.y), 1); Part(o, length(q - float2(.05, -.10)) - .062, 3); }
+        }
+        else if (k == 1)
+        {
+            // a hare that sits up and listens
+            Part(o, El(p - float2(-.12, -.45), float2(.52, .44)), 0); Part(o, El(p - float2(.22, -.02), float2(.27, .40)), 0); Part(o, El(p - float2(.38, .42), float2(.27, .20)), 0); Part(o, min(Sg(p, float2(.28, .55), float2(.08, 1.12), .075), Sg(p, float2(.38, .58), float2(.34, 1.18), .075)), 0); Part(o, Sg(p, float2(.35, .02), float2(.42, -.80), .065), 0); Part(o, Sg(p, float2(-.35, -.84), float2(.12, -.84), .07), 0);
+            Part(o, length(p - float2(-.64, -.42)) - .12, 2); Part(o, length(p - float2(.45, .46)) - .04, 1); Part(o, abs(El(p - float2(-.20, -.52), float2(.30, .26))) - .025, 1);
+        }
+        else if (k == 2)
+        {
+            // a bird with a long tail
+            Part(o, El(float2(p.x * .94 + p.y * .34, p.y * .94 - p.x * .34) - float2(.02, .02), float2(.50, .30)), 0); Part(o, length(p - float2(.44, .40)) - .19, 0); for (int i = 0; i < 3; i++) Part(o, Sg(p, float2(-.35, -.14), float2(-1.05, -.62 + i * .24), .065), i == 1 ? 2 : 0); Part(o, Sg(p, float2(.60, .40), float2(.76, .35), .04), 3);
+            Part(o, El(p - float2(-.10, .04), float2(.30, .16)), 2); Part(o, max(abs(frac(p.x * 7) - .5) - .17, El(p - float2(-.10, .04), float2(.27, .13))), 1); Part(o, length(p - float2(.48, .44)) - .04, 1); Part(o, min(Sg(p, float2(.02, -.28), float2(.08, -.60), .03), Sg(p, float2(.16, -.24), float2(.24, -.58), .03)), 1);
+        }
+        else
+        {
+            // a branch that swings from side to side, leaves by twos, three open flowers
+            float y = clamp(p.y, -1.15, 1.1), x = .26 * sin(y * 2.6); Part(o, length(float2((p.x - x) * .8, p.y - y)) - .045, 1); for (int i = 0; i < 6; i++) { float h = -.95 + i * .36, s = i % 2 == 0 ? 1 : -1; float2 q = p - float2(.26 * sin(h * 2.6) + s * .24, h + .08); Part(o, El(float2(q.x * .85 + s * q.y * .5, q.y * .85 - s * q.x * .5), float2(.22, .085)), 0); }
+            float2 f[3] = { float2(.12, 1.10), float2(-.52, .30), float2(.50, -.28) }; for (int j = 0; j < 3; j++) { float2 q = p - f[j]; float an = atan2(q.y, q.x); Part(o, length(q) - .20 - .06 * cos(an * 5 + j), 3); Part(o, length(q) - .075, 2); }
+        }
+        return o;
+    }
+    /// which figures lie on this room's ground: place, size (below 0: looks the other way) and kind
+    float4 Lay(int room, int i)
+    {
+        int r = (room - 1) % 5; if (r == 0) return i == 0 ? float4(-1.7, 1.2, 1.35, 0) : i == 1 ? float4(1.75, -1.0, -1.05, 1) : i == 2 ? float4(1.7, 6.6, -1.0, 2) : float4(-1.9, 6.4, .8, 3);
+        if (r == 1) return i == 0 ? float4(0, 1.3, 1.35, 3) : i == 1 ? float4(-2.2, -.6, 1.0, 2) : i == 2 ? float4(2.2, 1.6, -1.0, 2) : float4(0, 6.7, 1.0, 1);
+        if (r == 2) return i == 0 ? float4(-1.7, -.6, 1.15, 1) : i == 1 ? float4(1.7, -.6, -1.15, 1) : i == 2 ? float4(0, 1.9, 1.2, 0) : float4(0, 6.6, 1.0, 2);
+        if (r == 3) return i == 0 ? float4(1.6, .4, 1.4, 0) : i == 1 ? float4(-1.9, .9, 1.2, 3) : i == 2 ? float4(-1.4, -2.6, .9, 2) : float4(0, 6.5, -1.0, 1);
+        return i == 0 ? float4(-2.1, .4, 1.3, 3) : i == 1 ? float4(2.1, .4, -1.3, 3) : i == 2 ? float4(0, 2.0, 1.6, 0) : float4(0, 6.8, -1.1, 2);
+    }
     // ---- the woven picture: what colour the thread at c has
     float3 Woven(float2 c, float open)
     {
@@ -27,6 +66,9 @@ Shader "Sap/ArrowHero"
             float3 f = h < .33 ? float3(.46, .20, .19) : h < .66 ? float3(.24, .33, .50) : float3(.52, .43, .20); if (ch > .5) f = ch < 1.5 ? float3(.62, .17, .03) : float3(.42, .50, .72);
             float leaf = min(Sg(l, float2(0, -.42), float2(0, 0), .03), min(El(l - float2(.13, -.28), float2(.13, .06)), El(l - float2(-.13, -.34), float2(.13, .06)))); col = lerp(col, _AhB.rgb * (ch > 1.5 ? .8 : 1.7), step(leaf, 0) * step(.25, k) * .7);
             if (k > .25) { float pet = .13 + .055 * cos(an * 5 + h * 6); col = lerp(col, f, step(r, pet) * .75); col = lerp(col, _AhG.rgb * .8, step(r, .055) * .8); }
+            // the figure takes the place of the small flowers; always close to the ground's own light, so that what moves is clearer
+            for (int m = 0; m < 4; m++) { float4 at = Lay((int)(_AhRoom + .5), m); float s = abs(at.z); float2 q = (c - at.xy) / s; if (abs(q.x) > 1.3 || abs(q.y) > 1.6) continue; q.x *= sign(at.z); float2 fg = Figure((int)at.w, q); if (fg.x * s > .13) continue; float3 gr = lerp(_AhA.rgb, _AhB.rgb, .5), lit = at.w > 1.5 && at.w < 2.5 ? gr * float3(.95, 1.10, 2.2) + float3(.015, .03, .05) : at.w > .5 && at.w < 1.5 ? gr * float3(2.0, 1.28, 1.35) : gr * float3(1.22, 1.36, .82);
+                col = fg.x > 0 ? gr * .60 : fg.y < .5 ? lit : fg.y < 1.5 ? gr * float3(.72, .50, .50) : fg.y < 2.5 ? gr * float3(2.2, 1.65, 1.8) : gr * float3(2.6, .98, .95); if (ch > 1.5) col = lerp(gr, col, .5); }
             // the wall's shade on the floor
             col *= 1 - .42 * step(room, -0.0) * (step(-.24, c.x - 9e9) + step(8.4 - c.y, .34) + step(c.x + 3.8, .24) * step(8.4 - c.y, 99)) ; return col;
         }
@@ -71,6 +113,7 @@ Shader "Sap/ArrowHero"
             }
             /// the edge: cream whip stitches all round, so that every creature stands off the floor
             void Hem(inout half4 o, float2 p, float d, half3 c, float n) { float an = atan2(p.y, p.x) / 6.2832 * n; float st = abs(frac(an) - .5) * 2, fine = saturate(1.6 - px * 26); half3 k = c * (1 + dot(Out(d), SUN) * .25) * lerp(.88, lerp(1.06, .42, smoothstep(.62, .92, st)), fine); Over(o, INK, In(d - .10) * .85); Over(o, k, In(d - .065)); }
+            void Outline(inout half4 o, float d) { Over(o, INK, In(d - .15)); }
             void Shade(inout half4 o, float d) { Over(o, INK * .5, .55 * smoothstep(.17, -.10, d)); }
             void Eye(inout half4 o, float2 p, float r, float2 look) { float d = length(p) - r; Over(o, INK, In(d - .035)); Over(o, half3(.95, .92, .82), In(d)); Over(o, INK, In(length(p - look * r * .42) - r * .52)); Over(o, half3(1, 1, 1), In(length(p - look * r * .42 - float2(-.2, .24) * r) - r * .17)); }
 
@@ -93,14 +136,17 @@ Shader "Sap/ArrowHero"
                 if (m == 20)
                 {
                     float2 p = i.ws; float2 v = p - _AhHit.xy; float r = length(v); p -= v / max(r, .2) * sin(r * 5 - T * 26) * exp(-r * 1.1) * .07 * _AhHit.z; float2 pit = float2(.16, .08); float row = floor(p.y / pit.y), sh = .5 * frac(row * .5) * 2; float cx = floor(p.x / pit.x + sh); float2 cell = float2((cx - sh + .5) * pit.x, (row + .5) * pit.y), l = (p - cell) / pit;
-                    float3 k = Woven(cell, f.y); float n = Hash21(float2(cx, row)), rw = Hash21(float2(row, 9)); float fine = saturate(1.5 - px / pit.y * 1.7); bool cloth = abs(cell.x) < 4.55 && cell.y > -4.95;
-                    if (!cloth && abs(p.x) < 4.5 && p.y <= -4.86) { // the warp hangs out below the last row and is tied to the beam
-                        float w = p.x / .16, e = abs(frac(w) - .5) * 2, id = Hash21(float2(floor(w), 1)); float3 th = CREAM * (.34 + .18 * id) * (1 - e * e) * step(e, .62); float beam = _AhAt.y - _AhAt.w + .62; float3 wood = lerp(float3(.16, .062, .022), float3(.27, .115, .045), N2(float2(p.x * .8, p.y * 9))) * (.55 + .75 * saturate(1 - abs(p.y - beam) / .5)); k = lerp(k, th, step(e, .62)); if (p.y < beam + .42) k = wood * (p.y > beam + .36 ? .5 : 1); return half4(Safe(k * (.75 + .25 * smoothstep(0, -.9, p.y + 5.2))), 1); }
+                    float3 k = Woven(cell, f.y); float n = Hash21(float2(cx, row)), rw = Hash21(float2(row, 9)); float fine = saturate(1.5 - px / pit.y * 1.7); bool roll = _AhRoll.z > .5, cloth = abs(cell.x) < 4.55 && cell.y > -4.95 && !(roll && cell.y < _AhRoll.x);
+                    if (roll && abs(p.x) < 4.60 && abs(p.y - _AhRoll.x) < _AhRoll.y) { // the roll: the cloth's paler back wound round a rod
+                        float u = (p.y - _AhRoll.x) / _AhRoll.y; float2 b = float2(p.x, clamp(_AhRoll.x + asin(clamp(u, -1, 1)) * _AhRoll.y, -4.5, 8.95)); b = (floor(b / pit) + .5) * pit; k = lerp(Woven(b, 0), dot(Woven(b, 0), .333) + .06, .35); k *= .35 + 1.05 * sqrt(saturate(1 - (u - .3) * (u - .3) / 1.7)) * (1 - .55 * u * u); k *= 1 - .4 * fine * smoothstep(.30, .5, abs(l.y)); if (abs(u) > .93) k = INK; return half4(Safe(k), 1); }
+                    if (!cloth && abs(p.x) < 4.5 && (p.y <= -4.86 || roll && p.y < _AhRoll.x)) { // the warp hangs out below the last row and is tied to the beam
+                        float w = p.x / .16, e = abs(frac(w) - .5) * 2, id = Hash21(float2(floor(w), 1)); float3 th = CREAM * (.34 + .18 * id) * (1 - e * e) * step(e, .62); float beam = _AhAt.y - _AhAt.w + .62; float3 wood = lerp(float3(.16, .062, .022), float3(.27, .115, .045), N2(float2(p.x * .8, p.y * 9))) * (.55 + .75 * saturate(1 - abs(p.y - beam) / .5)); k = lerp(k, th, step(e, .62)); if (p.y < beam + .42) k = wood * (p.y > beam + .36 ? .5 : 1); if (roll && p.y > -4.86) k *= 1 - .6 * smoothstep(_AhRoll.y + .7, _AhRoll.y, _AhRoll.x - p.y); return half4(Safe(k * (.75 + .25 * smoothstep(0, -.9, p.y + 5.2))), 1); }
                     if (abs(p.x) > 4.62) { // the posts of the loom on a wide screen, and the dark room behind
                         float e = abs(abs(p.x) - 5.12); k = e < .40 ? lerp(float3(.13, .050, .018), float3(.24, .10, .038), N2(float2(p.x * 9, p.y * .7))) * (.45 + .85 * saturate(1 - e / .42)) * (1 + .25 * sign(p.x) * (abs(p.x) - 5.12)) : float3(.020, .010, .013) * (1 + N2(p * 1.5)); return half4(Safe(k), 1); }
                     if (cloth) { k *= 1 + fine * (.36 * l.y + .10 * -l.x - .34 * smoothstep(.30, .5, abs(l.y)) - .20 * smoothstep(.36, .5, abs(l.x))) + (n - .5) * .16 + (rw - .5) * .10; k *= .94 + .10 * sin(p.x * 1.1 + p.y * .23 + sin(p.y * .5 + T * .35) * .9 + T * .3); k *= 1.10 - .20 * saturate(length(float2(p.x / 7, (p.y - 3.4) / 12))); }
                     return half4(Safe(k), 1);
                 }
+                if (_AhRoll.z > .5 && m < 21 && abs(i.ws.x) < 4.7 && i.ws.y > -4.7 && i.ws.y < min(8.95, _AhRoll.x + _AhRoll.y)) discard;
                 if (m == 21) { half4 t = i.t; if (f.y > 0) { float2 e = abs(i.ws - float2(0, _AhAt.y)) / _AhAt.zw; t.a *= smoothstep(.55, 1.15, max(e.x, e.y) * .7 + length(e) * .3); } return t; }
                 if (m == 12) { float2 a = float2(abs(q.x) - f.y / 2 + f.z / 2, q.y); a.x = max(a.x, 0); float d = length(a) - f.z / 2; float tw = frac((q.x + q.y * 1.2) / (f.z * 1.3)); Over(o, INK, In(d - .025) * .5); Over(o, c * (.72 + .5 * tw) * (1 + q.y / f.z * .5), In(d)); o.a *= i.t.a; return half4(Safe(o.rgb), o.a); }
                 if (m <= 7)
@@ -109,7 +155,7 @@ Shader "Sap/ArrowHero"
                     if (m == 0)
                     {
                         // the archer: a cloak of gold thread, two boots, a face in the hood's shade
-                        float st = f.w; float2 b1 = u - float2(-.36, -1.30 + max(0, sin(st)) * .22), b2 = u - float2(.36, -1.30 + max(0, -sin(st)) * .22); float bo = min(El(b1, float2(.26, .20)), El(b2, float2(.26, .20))) * s; Over(o, CREAM, In(bo - .05)); Over(o, half3(.20, .055, .025), In(bo)); Hem(o, u, d, half3(1, .97, .86), 34);
+                        float st = f.w; float2 b1 = u - float2(-.36, -1.30 + max(0, sin(st)) * .22), b2 = u - float2(.36, -1.30 + max(0, -sin(st)) * .22); float bo = min(El(b1, float2(.26, .20)), El(b2, float2(.26, .20))) * s; Over(o, CREAM, In(bo - .05)); Over(o, half3(.20, .055, .025), In(bo)); Outline(o, d); Hem(o, u, d, half3(1, .97, .86), 34);
                         half3 g = Satin(c, q, d, normalize(float2(u.x * .55, 1)), .22); float sheen = pow(saturate(1 - abs(frac((u.x * .5 + u.y) * .32 - T * .22) - .5) * 5), 2); g += c * sheen * .55; Over(o, g, In(d)); float belt = abs(u.y + .42) - .085; Over(o, half3(.42, .035, .03), In(max(belt * s, d + .02))); float cl = abs(u.x) - .035; Over(o, c * .42, In(max(max(cl, u.y - .15) * s, d + .02)));
                         float2 h = u - float2(.10 * w, .74); float fc = El(h, float2(.44, .46)); Over(o, half3(.13, .035, .02), In((fc - .10) * s)); Over(o, half3(.86, .50, .29), In(fc * s)); float2 e = float2(abs(h.x - .10 * w) - .17, h.y - .02); Over(o, INK, In((El(e, float2(.075, .115))) * s)); float fringe = max(fc, -(h.y - .20 - abs(h.x) * .3)); Over(o, half3(.45, .16, .03), In(fringe * s));
                     }

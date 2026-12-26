@@ -202,10 +202,19 @@ namespace Sap
         // ------------------------------------------------------------------ finding a way (a tap walks there), and the preview's archer
         double lastX = double.NaN, lastZ, stuckT; int side = 1;
         bool Fits(double x, double z) { const double r = HR + .04; if (Math.Abs(x) > HW - r || z > BOTTOM - r) return false; if (z < TOP + r && !(doorOpen && Math.Abs(x) < DOOR - r)) return false; foreach (var b in boxes) if (Math.Abs(x - b.x) < b.hx + r && Math.Abs(z - b.z) < b.hz + r) return false; return true; }
+        /// <summary>Chapters 2 and 3 (nobody played them before) have walls as wide as half a room, before which the old way of turning aside goes to and fro for ever: there the way leads round the nearest corner.</summary>
+        void Around(ref double tx, ref double tz)
+        {
+            var h = hero; foreach (var b in boxes)
+            {
+                const double pad = HR + .02, off = HR + .16; if (Math.Abs(tx - b.x) < b.hx + pad && Math.Abs(tz - b.z) < b.hz + pad || SegBox(h.x, h.z, tx, tz, b, pad) < 0) continue; double best = 1e9, bx = tx, bz = tz;
+                for (int i = 0; i < 4; i++) { double cx = b.x + (i % 2 == 0 ? -1 : 1) * (b.hx + off), cz = b.z + (i < 2 ? -1 : 1) * (b.hz + off), way = Hyp(cx - h.x, cz - h.z); if (way < .12 || !Fits(cx, cz) || SegBox(h.x, h.z, cx, cz, b, pad) >= 0) continue; way += Hyp(tx - cx, tz - cz); if (way < best) { best = way; bx = cx; bz = cz; } } if (best < 1e9) { tx = bx; tz = bz; return; }
+            }
+        }
         /// <summary>A walking direction towards a place that turns round the blocks in the way; false once there.</summary>
         public bool Steer(double tx, double tz, double dt, out double ix, out double iz)
         {
-            var h = hero; ix = iz = 0; double d = Hyp(tx - h.x, tz - h.z); if (d < .2) return false; double moved = double.IsNaN(lastX) ? 0 : Hyp(h.x - lastX, h.z - lastZ); lastX = h.x; lastZ = h.z; stuckT = moved < HSPEED * dt * .25 ? stuckT + dt : 0; if (stuckT > .35) { side = -side; stuckT = 0; }
+            var h = hero; ix = iz = 0; double d = Hyp(tx - h.x, tz - h.z); if (d < .2) return false; if (ci > 0) { Around(ref tx, ref tz); d = Math.Max(1e-6, Hyp(tx - h.x, tz - h.z)); } double moved = double.IsNaN(lastX) ? 0 : Hyp(h.x - lastX, h.z - lastZ); lastX = h.x; lastZ = h.z; stuckT = moved < HSPEED * dt * .25 ? stuckT + dt : 0; if (stuckT > .35) { side = -side; stuckT = 0; }
             double a0 = Math.Atan2(tx - h.x, tz - h.z), step = Math.Min(.6, d); int sd = side; for (int i = 0; i < 7; i++) for (int q = 0; q < (i == 0 ? 1 : 2); q++) { int s = i == 0 ? 1 : q == 0 ? sd : -sd; double a = a0 + i * .4 * s; if (Fits(h.x + Math.Sin(a) * step, h.z + Math.Cos(a) * step)) { if (i > 0) side = s; ix = Math.Sin(a); iz = Math.Cos(a); return true; } }
             ix = Math.Sin(a0); iz = Math.Cos(a0); return true;
         }

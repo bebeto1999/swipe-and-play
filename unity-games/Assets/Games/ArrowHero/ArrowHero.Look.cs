@@ -10,7 +10,7 @@ namespace Sap
     public sealed partial class ArrowHero
     {
         enum M { Hero, Slime, Mage, Blob, Blobling, Bat, Golem, King, Orb, Block, Pool, Ring, Thread, Gate, Bow, Arrow, Bar, Hoop, Knob, Card, Cloth, Veil, Icon }
-        enum Sfx { Music, Pluck, Hit, Undo, Tear, Take, Tell, Cast, Slam, Hurt, Clear, Room, Boss, Fall, Won, Burn }
+        enum Sfx { Music, Pluck, Hit, Undo, Tear, Take, Tell, Cast, Slam, Hurt, Clear, Room, Boss, Fall, Won, Burn, Roll }
         static Color C(string h) => Gfx.Hex(h); static readonly Color Cream = C("#f6e9c8"), Gold = C("#ffc53a"), Ink = C("#24131c"), Red = C("#e8362c"), Hem = C("#2a1220");
         static readonly Color[] Yarn = { C("#ffc53a"), C("#ff7488"), C("#8a63ee"), C("#ff8a2c"), C("#ffb04a"), C("#6a4696"), C("#a9b0bd"), C("#e2283a") };
         sealed class Strand { public readonly Vector2[] p = new Vector2[9], v = new Vector2[9]; public Color c; public float life, w; }
@@ -24,6 +24,9 @@ namespace Sap
             sheet = new Mesh { name = "sheet", vertices = new Vector3[] { new(-.5f, -.5f), new(.5f, -.5f), new(.5f, .5f), new(-.5f, .5f) }, triangles = new[] { 0, 2, 1, 0, 3, 2 } }; sheet.RecalculateBounds(); under = new Material(art.extra) { renderQueue = 2900 }; over_ = new Material(art.extra) { renderQueue = 2910 };
         }
         void LookBegin() { strands.Clear(); trails.Clear(); flash.Clear(); keys.Clear(); order.Clear(); gateT = enterT = hurtT = shotT = hitT = walk = 0; hitX = hitY = 0; hpShown = 1; bossShown = 1; bossOn = false; bossMax = 1; Eye(); }
+        void LookTurn() { strands.Clear(); trails.Clear(); flash.Clear(); keys.Clear(); order.Clear(); gateT = hurtT = shotT = hitT = walk = 0; bossOn = false; }
+        /// <summary>How far the cloth is rolled up while the chapter changes, 0 to 1.</summary>
+        float Rolled => turnT <= 0 ? 0 : Ease.S(turnT > TURN / 2 ? (TURN - turnT) / (TURN / 2) : turnT / (TURN / 2));
         /// <summary>The whole room always fits below the app's own bar and two lines of words: 9.3 across on a phone, more on a short or wide screen.</summary>
         void Eye()
         {
@@ -37,12 +40,12 @@ namespace Sap
             {
                 var at = P(e.x, e.z); switch (e.e)
                 {
-                    case ArrowRules.Ev.Room: gateT = 0; enterT = 1; trails.Clear(); Hud.PopHud(e.big ? "BOSS ROOM" : "ROOM " + e.n, 206, Hud.H * .47f, 46, e.big ? C("#ff7a5a") : Cream, Ink, 1.2f); Snd.Play((int)(e.big ? Sfx.Boss : Sfx.Room), .7f); if (e.big) Rig.Shake(.3f); else bossOn = false; break;
+                    case ArrowRules.Ev.Room: gateT = 0; enterT = 1; trails.Clear(); if (e.n == 1) { if (turnT > 0) Hud.Clear(); else enterT = 1; Hud.PopHud("CHAPTER " + (R.ci + 1) + " OF 3", 206, Hud.H * .45f, 44, Gold, Ink, 1.7f); Hud.PopHud(R.C.name.ToUpperInvariant(), 206, Hud.H * .45f + 44, 26, Cream, Ink, 1.7f); Snd.Play((int)Sfx.Room, .7f); break; } Hud.PopHud(e.big ? "BOSS ROOM" : "ROOM " + e.n, 206, Hud.H * .47f, 46, e.big ? C("#ff7a5a") : Cream, Ink, 1.2f); Snd.Play((int)(e.big ? Sfx.Boss : Sfx.Room), .7f); if (e.big) Rig.Shake(.3f); else bossOn = false; break;
                     case ArrowRules.Ev.Boss: bossOn = true; bossMax = R.boss.maxHp; bossShown = 1; break;
                     case ArrowRules.Ev.Shoot: shotT = 1; Snd.Play((int)Sfx.Pluck, .5f, Snd.Step5(R.shots % 5) * .75f); break;
                     case ArrowRules.Ev.Hit: flash[e.id] = 1; Hud.PopWorld(((int)e.d).ToString(), at + Vector3.up * .75f, .50f, e.big ? C("#ffb03a") : Color.white, Ink, .55f, .8f); Snd.Play((int)Sfx.Hit, .5f); Tug(at, .5f); break;
                     case ArrowRules.Ev.Burn: Fx.Burst(at, 4, C("#ff7a1a"), 1, .14f, .4f, 0, -3); Snd.Play((int)Sfx.Burn, .25f, 1, .2f); break;
-                    case ArrowRules.Ev.Kill: Undo(at, Yarn[1 + (int)e.kind], e.big ? 16 : 6, e.big ? 1.9f : 1); Tug(at, e.big ? 1.6f : 1); Snd.Play((int)(e.big ? Sfx.Tear : Sfx.Undo), e.big ? .9f : .6f); if (e.big) { Rig.Shake(.6f); slowT = 1; } break;
+                    case ArrowRules.Ev.Kill: if (e.kind == ArrowRules.Kind.Slime && R.room == ArrowRules.ROOMS) helpers++; Undo(at, Yarn[1 + (int)e.kind], e.big ? 16 : 6, e.big ? 1.9f : 1); Tug(at, e.big ? 1.6f : 1); Snd.Play((int)(e.big ? Sfx.Tear : Sfx.Undo), e.big ? .9f : .6f); if (e.big) { Rig.Shake(.6f); slowT = 1; } break;
                     case ArrowRules.Ev.Tell: flash[e.id] = e.big ? 3 : 2; Snd.Play((int)Sfx.Tell, e.big ? .6f : .35f, e.big ? .7f : 1); break;
                     case ArrowRules.Ev.Cast: Snd.Play((int)Sfx.Cast, .4f); break;
                     case ArrowRules.Ev.Slam: Rig.Shake(.35f); Tug(at, 1.6f); Snd.Play((int)Sfx.Slam, .6f); break;
@@ -53,8 +56,8 @@ namespace Sap
                     case ArrowRules.Ev.Cleared: Hud.PopHud(e.n % 5 == 0 ? "BOSS DOWN!" : "CLEAR!", 206, Hud.H * .45f, 54, Gold, Ink, 1.2f); Snd.Play((int)Sfx.Clear, .8f); for (int i = 0; i < 5; i++) Undo(new Vector3(-3 + i * 1.5f, 5 - i % 2 * 1.6f, 0), new[] { Gold, C("#7ce07a"), C("#5ab4ff") }[i % 3], 2, 1.2f); break;
                     case ArrowRules.Ev.Pick: Hud.Clear(); break;
                     case ArrowRules.Ev.Skill: Hud.PopWorld(ArrowRules.Names[e.n].ToUpperInvariant() + "!", at + Vector3.up * 1.5f, .62f, C("#8af4ff"), Ink, 1.2f); Hud.PopHud("GO THROUGH THE GATE", 206, Hud.H - Seen(new Vector3(0, 6.9f, 0)).y < 0 ? 200 : Seen(new Vector3(0, 6.9f, 0)).y, 23, C("#a8f59a"), Ink, 2.2f, 6); break;
-                    case ArrowRules.Ev.Dead: slowT = .4f; Undo(at, Gold, 9, 1.3f); Rig.Shake(.6f); Hud.PopHud("FALLEN IN ROOM " + R.room, 206, Hud.H * .42f, 36, C("#ff7a5a"), Ink, 2.6f, 8); Hud.PopHud("STAND STILL TO SHOOT, MOVE TO DODGE", 206, Hud.H * .42f + 40, 17, Cream, Ink, 2.6f, 8); Snd.Play((int)Sfx.Fall, .9f); break;
-                    case ArrowRules.Ev.Won: Hud.PopHud("CHAPTER CLEAR!", 206, Hud.H * .42f, 42, Gold, Ink, 2.6f, 8); Hud.PopHud(R.kills + " ENEMIES, " + Mathf.RoundToInt((float)(R.hero.hp / R.hero.maxHp * 100)) + "% HP LEFT", 206, Hud.H * .42f + 42, 20, Cream, Ink, 2.6f, 8); Snd.Play((int)Sfx.Won, .9f); break;
+                    case ArrowRules.Ev.Dead: slowT = .4f; Undo(at, Gold, 9, 1.3f); Rig.Shake(.6f); Hud.PopHud("FALLEN IN CHAPTER " + (R.ci + 1) + ", ROOM " + R.room, 206, Hud.H * .42f, 27, C("#ff7a5a"), Ink, 2.6f, 8); Hud.PopHud("STAND STILL TO SHOOT, MOVE TO DODGE", 206, Hud.H * .42f + 40, 17, Cream, Ink, 2.6f, 8); Snd.Play((int)Sfx.Fall, .9f); break;
+                    case ArrowRules.Ev.Won: Hud.Clear(); if (R.ci < 2) { Hud.PopHud("CHAPTER " + (R.ci + 1) + " CLEAR!", 206, Hud.H * .45f, 42, Gold, Ink, .95f); Snd.Play((int)Sfx.Won, .7f); Snd.Play((int)Sfx.Roll, .8f); break; } Hud.PopHud("ALL 3 CHAPTERS CLEAR!", 206, Hud.H * .42f, 36, Gold, Ink, 2.6f, 8); Hud.PopHud(Beaten + " ENEMIES, " + Mathf.RoundToInt((float)(R.hero.hp / R.hero.maxHp * 100)) + "% HP LEFT", 206, Hud.H * .42f + 42, 20, Cream, Ink, 2.6f, 8); Snd.Play((int)Sfx.Won, .9f); break;
                 }
             }
             R.events.Clear();
@@ -94,8 +97,8 @@ namespace Sap
 
         protected override void Draw()
         {
-            Eye(); var h = R.hero; float high = wide / (412 / Hud.H); int ci = R.ci; Color[] fl = ci == 0 ? new[] { C("#3f6b3c"), C("#36603a"), C("#2b2146"), C("#d9b45c") } : ci == 1 ? new[] { C("#5a201c"), C("#43171a"), C("#17100f"), C("#ff8a2c") } : new[] { C("#c9cfe0"), C("#b8c1d8"), C("#4a5684"), C("#f4f6ff") };
-            Shader.SetGlobalVector("_AhAt", new Vector4(Real, midY, wide / 2, high / 2)); Shader.SetGlobalVector("_AhHit", new Vector4(hitX, hitY, hitT, ci)); Shader.SetGlobalColor("_AhA", fl[0].linear); Shader.SetGlobalColor("_AhB", fl[1].linear); Shader.SetGlobalColor("_AhW", fl[2].linear); Shader.SetGlobalColor("_AhG", fl[3].linear); cam.backgroundColor = C("#120a0c");
+            Eye(); var h = R.hero; float high = wide / (412 / Hud.H); int ci = R.ci; Color[] fl = ci == 0 ? new[] { C("#648f45"), C("#58833f"), C("#2b2146"), C("#d9b45c") } : ci == 1 ? new[] { C("#74302a"), C("#5e2524"), C("#17100f"), C("#ff8a2c") } : new[] { C("#c9cfe0"), C("#b8c1d8"), C("#4a5684"), C("#f4f6ff") };
+            Shader.SetGlobalVector("_AhAt", new Vector4(Real, midY, wide / 2, high / 2)); Shader.SetGlobalVector("_AhHit", new Vector4(hitX, hitY, hitT, ci)); Shader.SetGlobalFloat("_AhRoom", R.room); float up = Rolled; Shader.SetGlobalVector("_AhRoll", new Vector4(Mathf.Lerp(-5.3f, 8.75f, up), .16f + .5f * Mathf.Sqrt(up), turnT > 0 ? 1 : 0, 0)); Shader.SetGlobalColor("_AhA", fl[0].linear); Shader.SetGlobalColor("_AhB", fl[1].linear); Shader.SetGlobalColor("_AhW", fl[2].linear); Shader.SetGlobalColor("_AhG", fl[3].linear); cam.backgroundColor = C("#120a0c");
             Put(under, new Vector3(0, midY, .2f), 0, Mathf.Max(wide, high * cam.aspect) + 2, high + 2, Color.white, M.Cloth, gateT);
             foreach (var b in R.boxes) Put(under, P(b.x, b.z), 0, (float)b.hx * 2 + 1, (float)b.hz * 2 + 1.1f, ci == 0 ? b.low ? C("#2f86d8") : C("#c9b48c") : ci == 1 ? b.low ? C("#ff6a1c") : C("#8c6a5a") : b.low ? C("#3f9ce0") : C("#7f95c4"), b.low ? M.Pool : M.Block, (float)b.hx, (float)b.hz);
             Put(under, new Vector3(0, 8.7f, 0), 0, 2.6f, 1.5f, C("#e8d3a0"), M.Gate, Ease.S(gateT));
@@ -118,18 +121,18 @@ namespace Sap
         }
         void Archer()
         {
-            var h = R.hero; if (R.over && !R.won) return; bool blink = h.inv > 0 && Mathf.FloorToInt((float)R.t * 12) % 2 != 0; float bob = h.moving ? Mathf.Abs(Mathf.Sin(walk)) * .07f : 0, lean = h.moving ? Mathf.Sin(walk) * 5 : 0; var at = P(h.x, h.z, .16f + bob); var c = Color.Lerp(Gold, Red, hurtT * .7f); c.a = blink ? .45f : 1; float f = (float)h.face * Mathf.Deg2Rad; var d = new Vector3(Mathf.Sin(f), -Mathf.Cos(f), 0); bool behind = d.y > .3f;
+            var h = R.hero; if (R.over && !R.won) return; bool blink = h.inv > 0 && Mathf.FloorToInt((float)R.t * 12) % 2 != 0; float bob = h.moving ? Mathf.Abs(Mathf.Sin(walk)) * .07f : 0, lean = h.moving ? Mathf.Sin(walk) * 5 : 0; var at = P(h.x, h.z, .16f + bob); var c = Color.Lerp(C("#ffb21a"), Red, hurtT * .7f); c.a = blink ? .45f : 1; float f = (float)h.face * Mathf.Deg2Rad; var d = new Vector3(Mathf.Sin(f), -Mathf.Cos(f), 0); bool behind = d.y > .3f;
             void Bow() => Put(over_, at + d * (behind ? .62f : .18f) + Vector3.down * (behind ? 0 : .06f), Mathf.Atan2(-d.x, d.y) * 57.29578f, 1.9f, 1.9f, new Color(1, 1, 1, c.a), M.Bow, h.moving ? 0 : 1 - shotT, h.moving ? 0 : 1); if (behind) Bow(); Put(over_, at, lean, 2.1f, 2.1f, c, M.Hero, .50f, Mathf.Clamp(d.x * 1.4f, -1, 1), h.moving ? walk : 0); if (!behind) Bow();
         }
 
         // ------------------------------------------------------------------ words are sewn into the hem above the room; skills hang below
         void Words()
         {
-            float u = 412 / wide, top = Seen(new Vector3(0, 9, 0)).y, low = Seen(new Vector3(0, -4.6f, 0)).y, y = top - 60; var h = R.hero; Hud.Text(R.C.name.ToUpperInvariant(), 16, y - 14, 15, C("#e8cf94"), Hem, 0); Hud.Text("ROOM " + R.room + "/" + R.rooms, 16, y + 12, 23, Cream, Hem, 0);
+            float u = 412 / wide, top = Seen(new Vector3(0, 9, 0)).y, low = Seen(new Vector3(0, -4.6f, 0)).y, y = top - 60; var h = R.hero; Hud.Text("CHAPTER " + (R.ci + 1) + "/3", 16, y - 14, 15, C("#e8cf94"), Hem, 0); string rm = "ROOM " + R.room + "/" + R.rooms; Hud.Text(rm, 16, y + 12, Mathf.Min(23, 166 / Hud.Width(rm, 1)), Cream, Hem, 0);
             float bw = 190; Put(over_, At(300, y + 14), 0, bw / u + .5f, 40 / u, C("#58c94e"), M.Bar, hpShown, bw / u / 2, 9.3f / u); Hud.Text(Mathf.CeilToInt((float)h.hp) + "/" + (int)h.maxHp, 300, y + 14, 17, Color.white, Ink); Put(over_, At(206, y + 14), 0, 33 / u, 33 / u, Red, M.Icon, 5, 13.3f / u, 1);
             if (bossOn) { Put(over_, At(300, y - 15), 0, bw / u + .5f, 27 / u, Red, M.Bar, bossShown, bw / u / 2, 5.8f / u); Hud.Text("BOSS", 300, y - 15, 15, Color.white, Ink); }
             int n = 0; for (int k = 0; k < 8; k++) if (R.skills[k] > 0 && k != 5) n++; float x = 206 - (n - 1) * 24, sy = Mathf.Min(low + 34, Hud.H - 26); for (int k = 0; k < 8; k++) if (R.skills[k] > 0 && k != 5) { Put(over_, At(x, sy), 0, 51 / u, 51 / u, Tone[k], M.Icon, k, 18.6f / u); if (R.skills[k] > 1) Hud.Text(R.skills[k].ToString(), x + 16, sy + 13, 17, Color.white, Ink); x += 48; }
-            if (R.room == 1 && n == 0 && !preview && R.state != ArrowRules.State.Pick) Hud.Text("DRAG TO MOVE, LET GO TO SHOOT", 206, sy, 18, C("#e8cf94"), Hem);
+            if (R.room == 1 && R.ci == 0 && n == 0 && !preview && R.state != ArrowRules.State.Pick) Hud.Text("DRAG TO MOVE, LET GO TO SHOOT", 206, sy, 18, C("#e8cf94"), Hem);
             if (!R.over && h.hp <= 25) Put(over_, new Vector3(0, midY, 0), 0, 40, 60, new Color(.55f, .01f, .03f, .62f + .18f * Mathf.Sin(Real * 5)), M.Veil, 1);
             if (stick && R.state != ArrowRules.State.Pick && !Bot) { float px = 1 / u; Put(over_, At(hub.x, Hud.H - hub.y), 0, STICK * 2.5f * px, STICK * 2.5f * px, new Color(1, 1, 1, .62f), M.Hoop, STICK * px); var o = Vector2.ClampMagnitude(knob - hub, STICK); Put(over_, At(hub.x + o.x, Hud.H - hub.y - o.y), 0, 1.6f, 1.6f, new Color(1, 1, 1, .8f), M.Knob, .5f); }
             if (R.state == ArrowRules.State.Pick && R.choices != null)
@@ -150,7 +153,7 @@ namespace Sap
             s.Sfx((int)Sfx.Tear, 1.5f, t => Cloth(t, .7f, 1.1f) * (.6f + .4f * Mathf.Sin(t * 210)) + Synth.Slide(t, 120, 42, 6) * Mathf.Exp(-t * 4) * .5f); s.Sfx((int)Sfx.Take, .9f, t => (Lute(t, 293.7f, 1) + Lute(t - .07f, 440, 1) + Lute(t - .14f, 587.3f, 1.2f)) * .5f); s.Sfx((int)Sfx.Tell, .3f, t => (Wood(t, 520) + Wood(t - .09f, 520)) * .6f);
             s.Sfx((int)Sfx.Cast, .4f, t => Synth.Slide(t, 380, 760, 12) * Mathf.Exp(-t * 9) * Mathf.Min(1, t * 90) * .4f + Cloth(t, .4f, .3f) * .5f); s.Sfx((int)Sfx.Slam, .6f, t => Wood(t, 88) * .55f + Wood(t - .03f, 130) * .3f + Cloth(t, .5f, .4f) * .6f); s.Sfx((int)Sfx.Hurt, .4f, t => (Lute(t, 155.6f, .4f) + Lute(t, 164.8f, .4f)) * .36f + Cloth(t, .6f, .2f) * .5f); s.Sfx((int)Sfx.Room, .6f, t => Wood(t, 190) * .7f + Wood(t - .16f, 240) * .6f + Cloth(t, .3f, .5f) * .6f);
             s.Sfx((int)Sfx.Clear, 1.6f, t => { float o = 0; int[] k = { 62, 65, 69, 74, 77 }; for (int i = 0; i < 5; i++) o += Lute(t - i * .08f, Synth.Hz(k[i]), 1.3f); return o * .4f; }); s.Sfx((int)Sfx.Boss, 1.6f, t => (Lute(t, 73.4f, 1.6f) + Lute(t, 110, 1.4f) + Lute(t - .22f, 77.8f, 1.6f)) * .34f + Wood(t, 80) * .4f); s.Sfx((int)Sfx.Fall, 2, t => { float o = 0; int[] k = { 69, 65, 62, 57, 50 }; for (int i = 0; i < 5; i++) o += Lute(t - i * .2f, Synth.Hz(k[i]), 1.3f); return o * .42f; });
-            s.Sfx((int)Sfx.Won, 2.8f, t => { float o = 0; int[] k = { 62, 66, 69, 74, 78, 81, 86 }; for (int i = 0; i < 7; i++) o += Lute(t - i * .11f, Synth.Hz(k[i]), 1.8f); return o * .36f; }); s.Sfx((int)Sfx.Burn, .3f, t => Cloth(t, 1.4f, .25f) * .4f);
+            s.Sfx((int)Sfx.Won, 2.8f, t => { float o = 0; int[] k = { 62, 66, 69, 74, 78, 81, 86 }; for (int i = 0; i < 7; i++) o += Lute(t - i * .11f, Synth.Hz(k[i]), 1.8f); return o * .36f; }); s.Sfx((int)Sfx.Roll, 1.9f, t => Cloth(t % .95f, .34f, .95f) * (.75f + .25f * Mathf.Sin(t * 60)) + (Wood(t - .90f, 150) + Wood(t - 1.80f, 120)) * .5f); s.Sfx((int)Sfx.Burn, .3f, t => Cloth(t, 1.4f, .25f) * .4f);
             // a dance in D dorian for one lute, over a treadle and a shuttle
             Song.Voice lute = (t, hz, len) => Lute(t, hz, 1), wood = (t, hz, len) => Wood(t, hz); var m = new Song { bpm = 104, bars = 8, gain = .78f }; int[] root = { 50, 50, 48, 50, 53, 48, 45, 50 }; string[] tune = { "d.fed.a.", "A.gfe.d.", "e.gfe.c.", "f.edc.d.", "a.bCA.f.", "g.eCb.g.", "a.gfe.c.", "d.....x." }; int N(char c) => c switch { 'c' => 72, 'd' => 74, 'e' => 76, 'f' => 77, 'g' => 79, 'a' => 69, 'A' => 81, 'b' => 71, 'C' => 84, _ => 0 };
             for (int q = 0; q < 8; q++) { for (int i = 0; i < 4; i++) { m.Add(wood, q * 4 + i, .2f, i % 2 == 0 ? 43 : 55, i % 2 == 0 ? .30f : .16f, .1f); m.Add(wood, q * 4 + i + .5f, .1f, 79, .035f, .1f); } m.Add(lute, q * 4, 2, root[q] - 12, .34f, 1); m.Add(lute, q * 4 + 1, 1, root[q] + 7, .13f, .6f); m.Add(lute, q * 4 + 2, 2, root[q], .22f, 1); m.Add(lute, q * 4 + 3, 1, root[q] + 7, .13f, .6f); for (int i = 0; i < 8; i++) { int n = N(tune[q][i]); if (n > 0) m.Add(lute, q * 4 + i * .5f, .5f, n, i % 4 == 0 ? .24f : .18f, .8f); } } s.Music(Snd.MUSIC, m);

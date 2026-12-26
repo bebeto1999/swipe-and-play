@@ -1232,32 +1232,32 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/arrowhero/preview.mp4",
-          "bytes": 583360,
-          "sha256": "d27d336970690964fd847703c66fb1fbcd362584f532945f10464a658926a1c1"
+          "bytes": 562368,
+          "sha256": "a8f1505f0ee7b6416c64ebca663c5eaec0e5a3f9505b52672726effd979875d5"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/arrowhero/preview.webm",
-          "bytes": 587905,
-          "sha256": "91bc9e004b5f2e68abc863596e8942f63f13e31e8361cfce176112536d8b532d"
+          "bytes": 604506,
+          "sha256": "24a00a1ebdf02a116f9085a0d80e573a97c8db95a5cbba0eff638a4bfd8fe331"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/arrowhero/preview.webp",
-        "bytes": 80996,
-        "sha256": "a19614db0de27b767256d922c7b1277262dcdd819bf470124b9fd5bdb13fa04c"
+        "bytes": 79668,
+        "sha256": "8dee3e96928ef831c30969a552ba3a93e63132f70e338da0103e5a2a0d482b25"
       },
       "seconds": 7,
       "window": {
-        "from": 26.6,
-        "to": 33.6
+        "from": 44,
+        "to": 51
       },
-      "liveliness": 0.489,
-      "recordedAt": "2026-12-26T21:15:21.040Z",
+      "liveliness": 0.506,
+      "recordedAt": "2026-12-26T22:09:05.524Z",
       "from": "real-play",
       "take": {
-        "seconds": 38.04,
+        "seconds": 56.04,
         "fps": 25,
         "firstFrame": true
       }
