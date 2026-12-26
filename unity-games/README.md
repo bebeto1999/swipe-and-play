@@ -73,7 +73,7 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=HauntedKeep check=Keep" "shot game=HauntedKeep sim=20 who=good,human,novice,poor,random,circle,bed,idle"   # do the drawn circles tell the truth, how long each ghost takes to melt, touches, the pause; players
 ./go.sh "shot game=HillClimber check=Hills" "shot game=HillClimber sim=20 who=good,human,novice,poor,hold,pulse,random,idle"   # can every land be crossed, jumps, frame rates, touches, the pause; players
 ./go.sh "shot game=StuntBike check=Show" "shot game=StuntBike sim=20 who=good,human,novice,poor,hold,pulse,spin,random,idle"   # is the green band true, frame rates, turns, the pause; players
-./go.sh "shot game=DriveOver check=Room" "shot game=DriveOver sim=20 who=good,human,novice,poor,tips,hold,pulse,random,idle"   # time to cross, frame rates, touches, the pause; players
+./go.sh "shot game=DriveOver check=Room" "shot game=DriveOver check=Sheets" "shot game=DriveOver sim=20 who=good,human,novice,poor,tips,hold,pulse,random,idle"   # time to cross, 300 layouts of every sheet (pencil and green), frame rates, touches, the pause; players
 ./go.sh "shot game=NeonWave check=Ways" "shot game=NeonWave sim=20 who=good,human,novice,poor,hold,pulse,random,idle"   # is there always a way, frame rates, touches, the pause; players
 ./go.sh "shot game=BeatCube check=Track" "shot game=BeatCube sim=20 who=good,human,novice,poor,beat,pulse,half,random,idle"   # how early or late a tap may be, frame rates, the pause; players
 ./go.sh "shot game=BurgerStack check=Kitchen" "shot game=BurgerStack sim=20 who=good,human,novice,poor,aim,pulse,random,idle"   # time and room on every page, frame rates, the pause; players

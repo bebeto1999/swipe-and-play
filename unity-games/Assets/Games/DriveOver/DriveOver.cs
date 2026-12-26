@@ -14,9 +14,9 @@ namespace Sap
         sealed class Tool { public Kind kind; public float a, b, beat, open, shift, touched; public bool passed; public int track; public float[] fell; }
         /// <summary>A straight piece of the way; every other one turns off to the side.</summary>
         struct Leg { public float s, len; public Vector3 at; public bool side; }
-        const float GAS = 11, BRAKE = 26, HALF = .85f, NOSE = .6f, BEND = 1.6f, STEP = 1 / 240f, WARN = .45f; const int LIVES = 3, PER = 4, SHEETS = 10;
+        const float GAS = 11, BRAKE = 26, HALF = .85f, NOSE = .6f, BEND = 1.6f, STEP = 1 / 240f, WARN = .45f, REST = 3, SPARE = .06f, GREEN = .5f; const int LIVES = 3, PER = 4, SHEETS = 10;
 
-        readonly List<Tool> tools = new(); readonly List<Leg> legs = new(); readonly List<float> ends = new(); Phase phase; float phaseT, clock, s, v, spring, acc, lean, leanV, stopT, made; int level, lives, chain, passed, best, firstEnd; bool on1, on2, on, tapped, begun; string how = "";
+        readonly List<Tool> tools = new(); readonly List<Leg> legs = new(); readonly List<float> ends = new(); Phase phase; float phaseT, clock, s, v, spring, acc, lean, leanV, stopT, stood, made; int level, lives, chain, passed, best, firstEnd; bool on1, on2, on, tapped, begun; string how = "";
         /// <summary>For the harness: `set.from=4` starts on that track.</summary>
         public static float from;
         /// <summary>For the harness: `set.only=3` lays only stamps, and the demo drives blindly: pictures of the crashes. -1 is the game.</summary>
@@ -25,15 +25,15 @@ namespace Sap
         /// <summary>The first track is slow, the ninth is as fast as it gets.</summary>
         static float Speed(int n) => Mathf.Lerp(5.4f, 8.4f, n / 9f);
         float FAST => Speed(level); bool taught;
-        /// <summary>Seconds the pencil lasts on this sheet: what a good driver needs for just these machines, and some to spare, less on every sheet.</summary>
-        float Tank = 30; void Sharpen() { float end = ends[level - firstEnd]; Tank = Drive(end, .25f) + Mathf.Max(3, 13 - 1.3f * level); }
-        /// <summary>After a crash the truck stands before the machine, which stays open until a new touch comes.</summary>
+        /// <summary>Seconds the pencil lasts on this sheet: what a good driver needs for just these machines, and some to spare, less on every sheet; a lucky row of open machines does not make it short.</summary>
+        float Tank = 30; void Sharpen() { float end = ends[level - firstEnd]; Tank = Mathf.Max(20.5f - .95f * level, Drive(end, .25f) + (level == 0 ? 15 : Mathf.Max(3, 13 - 1.3f * level))); }
+        /// <summary>After a crash the truck stands before the machine, which stays open until a new touch comes; before the dashes too it waits for that touch.</summary>
         Tool waits;
 
         protected override void Begin()
         {
             level = preview ? 2 : Mathf.Max(0, (int)from - 1); lives = LIVES; chain = passed = best = 0; tools.Clear(); legs.Clear(); ends.Clear(); made = 0; firstEnd = level; legs.Add(new Leg { s = -14, len = 0, at = new Vector3(0, 0, -14) }); Track(level); Track(level + 1);
-            s = 0; v = lean = leanV = stopT = acc = clock = 0; waits = null; spring = 1; phase = Phase.Drive; phaseT = 0; begun = on = on2 = false; on1 = finger.held; how = ""; botGas = false; taught = level > 0; Sharpen(); LookBegin();
+            s = 0; v = lean = leanV = stopT = stood = acc = clock = 0; waits = null; spring = 1; phase = Phase.Drive; phaseT = 0; begun = on = on2 = false; on1 = finger.held; how = ""; botGas = false; taught = level > 0; Sharpen(); LookBegin();
         }
 
         // ------------------------------------------------------------------ the way
@@ -42,8 +42,8 @@ namespace Sap
         {
             float x = made + (n == firstEnd ? 9 : 6); int kinds = Mathf.Min(6, 2 + n), last = -1; float hard = Mathf.Min(1, n / 8f), fast = Speed(n); for (int i = 0; i < PER; i++)
             {
-                int k = n > 0 && i == 1 && n < 5 ? kinds - 1 : rng.I(kinds); if (k == last) k = (k + 1) % kinds; last = k; var kind = only < 0 ? ORDER[k] : (Kind)(int)only; float len = kind switch { Kind.Bridge => 4.4f, Kind.Dial => 5, Kind.Dashes => 6.4f, _ => 2.4f }, cross = (len + 2 * HALF) / fast + fast / GAS * .5f;
-                var t = new Tool { kind = kind, a = x, b = x + len, track = n, open = cross + (n == 0 ? 1.55f : Mathf.Lerp(1.0f, .27f, hard)) * rng.R(.9f, 1.15f), touched = -1 }; t.beat = t.open + Mathf.Lerp(1.6f, 1.75f, hard) * rng.R(.85f, 1.1f); t.shift = rng.R(0, t.beat); if (kind == Kind.Dashes) t.open = Mathf.Lerp(2.1f, 1.6f, hard); tools.Add(t); x = t.b + rng.R(5.2f, 6.6f);
+                int k = n > 0 && i == 1 && n < 5 ? kinds - 1 : rng.I(kinds); if (k == last) k = (k + 1) % kinds; last = k; var kind = only < 0 ? ORDER[k] : (Kind)(int)only; float len = kind switch { Kind.Bridge => 4.4f, Kind.Dial => 5, Kind.Dashes => 6.4f, _ => 2.4f }, cross = In(REST + len + HALF + NOSE, 0, fast) + SPARE;
+                var t = new Tool { kind = kind, a = x, b = x + len, track = n, open = cross + (n == 0 ? 1.0f : Mathf.Lerp(.85f, GREEN, hard)) * rng.R(1, 1.15f), touched = -1 }; t.beat = t.open + Mathf.Lerp(1.6f, 1.75f, hard) * rng.R(.85f, 1.1f); t.shift = rng.R(0, t.beat); if (kind == Kind.Dashes) t.open = Mathf.Lerp(2.1f, 1.6f, hard); tools.Add(t); x = t.b + rng.R(5.2f, 6.6f);
             }
             x += 1; ends.Add(x); x += 3; Pave(made, x, n); made = x;
         }
@@ -72,17 +72,17 @@ namespace Sap
 
         /// <summary>Seconds from now until the truck, driving on, has gone d.</summary>
         float In(float d) => In(d, v, FAST); static float In(float d, float v, float fast) { float x = 0, q = 0; while (x < d && q < 6) { v = Mathf.Min(fast, v + GAS * .01f); x += v * .01f; q += .01f; } return q; }
-        /// <summary>Seconds that are left over if the truck goes now: below zero it would not get off in time. From further away it is reckoned from a stop right before the machine.</summary>
-        float Spare(Tool t) { float gap = t.a - HALF - s; return Still(t, clock) - (gap > 3 ? In(t.b - t.a + HALF + NOSE + .7f, 0, FAST) : In(t.b + NOSE - s)); }
+        /// <summary>Seconds that are left over if the truck goes now, from where it is: below zero it would not get off in time. A truck that stands within REST of a machine gets at least GREEN seconds of green in every beat.</summary>
+        float Spare(Tool t) => Still(t, clock) - In(t.b + NOSE - s);
         /// <summary>Rolling on like this, is it open on arrival, and for as long as it takes to cross?</summary>
         bool Fits(Tool t, float spare) { float gap = Mathf.Max(0, t.a - NOSE - s), enter = In(gap), leave = In(t.b + NOSE - s); return Still(t, clock + enter) > leave - enter + spare; }
-        bool Go(Tool t, float spare = .06f) => Open(t, clock) && (t.kind == Kind.Dashes || Spare(t) > spare);
+        bool Go(Tool t, float spare = SPARE) => Open(t, clock) && (t.kind == Kind.Dashes || Spare(t) > spare);
         /// <summary>How long a good driver takes from here to the end of the sheet, starting `late` seconds after a machine opens.</summary>
         float Drive(float end, float late)
         {
             float x = s, w = 0, at = clock, fast = FAST, slow = 0; int i = 0; const float h = .02f; for (float q = 0; q < 60; q += h)
             {
-                if (x > end) return q; while (i < tools.Count && x + NOSE > tools[i].a) i++; bool go = true; if (i < tools.Count && tools[i].kind != Kind.Dashes) { var t = tools[i]; float gap = t.a - HALF - x; if (gap < w * w / (2 * BRAKE) + .5f) { float to = at + q + In(gap + t.b - t.a + HALF + NOSE, w, fast); go = Mathf.Repeat(at + q + t.shift, t.beat) + to - at - q + .1f < t.open; if (!go) slow = late; else if (slow > 0) { slow -= h; go = false; } } }
+                if (x > end) return q; while (i < tools.Count && x + NOSE > tools[i].a) i++; bool go = true; if (i < tools.Count && tools[i].kind != Kind.Dashes) { var t = tools[i]; float gap = t.a - HALF - x; if (gap < w * w / (2 * BRAKE) + .5f) { float to = at + q + In(gap + t.b - t.a + HALF + NOSE, w, fast); go = Mathf.Repeat(at + q + t.shift, t.beat) + to - at - q + .1f < t.open; if (!go) slow = w < .1f ? late : 0; else if (slow > 0) { slow -= h; go = false; } } }
                 w = go ? Mathf.MoveTowards(w, fast, GAS * h) : Mathf.MoveTowards(w, 0, BRAKE * h); x += w * h;
             }
             return 60;
@@ -97,7 +97,7 @@ namespace Sap
 
         protected override void Step(float dt)
         {
-            tapped = false; if (!Bot) Taps(); phaseT += dt; Lively(dt); if (phase == Phase.Out) { if (preview && phaseT > 2.4f) Restart(true); return; } if (dt <= 0) return; if (Bot) botGas = only < 0 ? Want(0, .06f) : only != 5 || !tools.Exists(q => !q.passed && q.touched >= 0); if (Bot && botGas) Press(); on = Bot ? botGas : (on1 || on2 || tapped) && waits == null; if (on) begun = true;
+            tapped = false; if (!Bot) Taps(); phaseT += dt; Lively(dt); if (phase == Phase.Out) { if (dt > 0) { v = Mathf.MoveTowards(v, 0, BRAKE * dt); if (how == "SET DONE") s += v * dt; } if (preview && phaseT > 2.4f) Restart(true); return; } if (dt <= 0) return; if (Bot) botGas = only < 0 ? Want(0, .06f) : only != 5 || !tools.Exists(q => !q.passed && q.touched >= 0); if (Bot && botGas) Press(); on = Bot ? botGas : (on1 || on2 || tapped) && waits == null; if (on) begun = true;
             acc = Mathf.Min(acc + dt, .1f); while (acc >= STEP) { acc -= STEP; Small(); if (phase == Phase.Out) return; }
         }
         void Small()
@@ -105,7 +105,7 @@ namespace Sap
             const float h = STEP; clock += h; float was = v; if (phase == Phase.Lost) { v = Mathf.MoveTowards(v, 0, 9 * h); if (phaseT > 1.25f) { if (lives > 0) Again(); else { Finish(); return; } } }
             else
             {
-                v = on && spring > 0 ? Mathf.MoveTowards(v, FAST, GAS * h) : Mathf.MoveTowards(v, 0, BRAKE * h); s += v * h; stopT = v < .4f ? stopT + h : Mathf.Max(0, stopT - .25f * h); if (!taught && (s + HALF > tools[0].a - 6.6f || s > 1.5f && stopT > .3f)) { taught = true; tools[0].shift = tools[0].open - .5f - clock; } if (stopT > .12f && passed > 0 && chain > 0) Broken();
+                v = on && spring > 0 ? Mathf.MoveTowards(v, FAST, GAS * h) : Mathf.MoveTowards(v, 0, BRAKE * h); s += v * h; stood = v < .4f ? stood + h : 0; stopT = v < .4f ? Mathf.Min(.14f, stopT + h) : Mathf.Max(0, stopT - .25f * h); if (!taught && (s + HALF > tools[0].a - 6.6f || s > 1.5f && stood > .3f)) { taught = true; tools[0].shift = tools[0].open - .5f - clock; } if (stopT > .12f && chain > 0) { Broken(); stopT = 0; }
                 foreach (var t in tools)
                 {
                     if (s + NOSE < t.a || t.passed) continue; if (s - NOSE > t.b) { Pass(t); continue; } if (t.kind == Kind.Dashes && t.touched < 0) t.touched = clock; if (!Open(t, clock)) { Hit(t); break; }
@@ -117,7 +117,7 @@ namespace Sap
         }
         void Pass(Tool t) { t.passed = true; passed++; chain++; best = Mathf.Max(best, chain); int pay = 40 + 10 * level + 15 * Mathf.Min(chain - 1, 8); AddScore(pay); Passed(t, pay); }
         void Hit(Tool t) { lives--; chain = 0; how = t.kind.ToString(); phase = Phase.Lost; phaseT = 0; Bump(t); }
-        void Again() { Tool at = null; foreach (var t in tools) if (!t.passed) { at = t; break; } if (at != null) { s = Mathf.Min(s, at.a - HALF - 1.2f); at.touched = -1; if (at.kind != Kind.Dashes) { waits = at; if (at == tools[0]) taught = true; } } on1 = on2 = false; v = stopT = 0; phase = Phase.Drive; phaseT = 0; lean = leanV = 0; spring = Mathf.Max(spring, .4f); Back(); }
+        void Again() { Tool at = null; foreach (var t in tools) if (!t.passed) { at = t; break; } if (at != null) { s = Mathf.Min(s, at.a - HALF - 1.2f); at.touched = -1; waits = at; if (at == tools[0]) taught = true; } on1 = on2 = false; v = stopT = stood = 0; phase = Phase.Drive; phaseT = 0; lean = leanV = 0; spring = Mathf.Max(spring, .4f); Back(); }
         void Home() { int pay = 100 * (level + 1) + Mathf.RoundToInt(spring * 100); level++; AddScore(pay); if (level >= SHEETS) { AddScore(1000 * lives); how = "SET DONE"; phase = Phase.Out; phaseT = 0; Finished(pay); EndRun(); return; } spring = 1; Track(level + 1); Sharpen(); while (tools.Count > 0 && tools[0].track < level - 2) tools.RemoveAt(0); Finished(pay); }
         void Finish() { phase = Phase.Out; phaseT = 0; Lost(); EndRun(); }
 

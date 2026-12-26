@@ -68,7 +68,7 @@ namespace Sap
             // the gauge before a machine, its tags, the danger mark
             q = new Draft(); q.Face(Draft.DARK, V(-WIDE, 0, -.32f), V(WIDE, 0, -.32f), V(WIDE, 0, .32f), V(-WIDE, 0, .32f)); q.Line(V(-WIDE, 0, -.32f), V(WIDE, 0, -.32f)); q.Line(V(-WIDE, 0, .32f), V(WIDE, 0, .32f)); q.Line(V(-WIDE, 0, -.32f), V(-WIDE, 0, .32f)); q.Line(V(WIDE, 0, -.32f), V(WIDE, 0, .32f)); Put("gauge", q);
             q = new Draft(); q.Face(Draft.SOLID, V(-1, 0, -1), V(1, 0, -1), V(1, 0, 1), V(-1, 0, 1)); Put("bar", q); q = new Draft(); q.Face(Draft.HATCH, V(-1, 0, -1), V(1, 0, -1), V(1, 0, 1), V(-1, 0, 1)); Put("hatch", q);
-            q = new Draft(); q.Line(V(0, -.4f, 0), V(0, .35f, 0), W, 2.4f); q.Drum(V(0, .35f, 0), Y, X, .30f, .30f, .16f, Draft.SOLID, Draft.SOLID, W, 2.4f); Put("tag", q);
+            q = new Draft(); q.Line(V(0, -.4f, 0), V(0, .35f, 0), W, 2.4f); q.Drum(V(0, .35f, 0), Y, X, .30f, .30f, .16f, Draft.SOLID, Draft.SOLID, W, 2.4f); Put("tag", q); q = new Draft(); q.Line(V(0, -.4f, 0), V(0, .35f, 0), W, 2.4f); { var lo = new Vector3[3]; var hi = new Vector3[3]; for (int i = 0; i < 3; i++) { float a = (90 + 120 * i) * Mathf.Deg2Rad; lo[i] = V(.46f * Mathf.Cos(a), .35f, .46f * Mathf.Sin(a)); hi[i] = lo[i] + Y * .16f; } for (int i = 0; i < 3; i++) { int j = (i + 1) % 3; q.Face(Draft.SOLID, lo[i], lo[j], hi[j], hi[i]); q.Line(lo[i], lo[j], W, 2.4f); q.Line(hi[i], hi[j], W, 2.4f); q.Line(lo[i], hi[i], W, 2.4f); } q.Face(Draft.SOLID, hi); } Put("late", q);
             q = new Draft(); foreach (float x in new[] { -1.5f, 1.5f }) q.Box(V(x, .8f, 0), V(.10f, 2.5f, .10f)); q.Box(V(0, 2.75f, 0), V(1.62f, .52f, .06f), Draft.PAPER, Draft.PAPER, I, 2.4f); for (int i = 0; i < 8; i++) for (int k = 0; k < 2; k++) if ((i + k) % 2 == 0) q.Face(Draft.SOLID, V(-WIDE + i * .2875f, .03f, -.3f + k * .3f), V(-WIDE + (i + 1) * .2875f, .03f, -.3f + k * .3f), V(-WIDE + (i + 1) * .2875f, .03f, k * .3f), V(-WIDE + i * .2875f, .03f, k * .3f)); Put("arch", q);
             // the pencil, its point at 0
             q = new Draft(); q.at = Matrix4x4.Rotate(Quaternion.Euler(28, 0, -20)); q.Drum(Vector3.zero, Y, X, .02f, .10f, .22f, Draft.DARK, Draft.DARK, I, 1.6f); q.Drum(V(0, .22f, 0), Y, X, .10f, .30f, .55f, Draft.PAPER, Draft.PAPER, I, 1.8f); Put("point", q); q = new Draft(); q.at = Matrix4x4.Rotate(Quaternion.Euler(28, 0, -20)); q.Drum(V(0, 0, 0), Y, X, .30f, .30f, 1, Draft.GOLD, Draft.GOLD, I, 2, 6); Put("shaft", q); q = new Draft(); q.at = Matrix4x4.Rotate(Quaternion.Euler(28, 0, -20)); q.Drum(V(0, 0, 0), Y, X, .31f, .31f, .18f, Draft.PAPER, Draft.PAPERSIDE, I, 1.8f); q.Drum(V(0, .18f, 0), Y, X, .28f, .28f, .30f, Draft.SOLID, Draft.SOLID, I, 1.8f); Put("rubber", q);
@@ -143,7 +143,7 @@ namespace Sap
         // ------------------------------------------------------------------ the picture
         /// <summary>How far shut it looks, 0 to 1. It counts as shut as soon as it starts to move.</summary>
         float Shut(Tool t) { float p = Beat(t, clock); return p < t.open ? 0 : Mathf.SmoothStep(0, 1, Mathf.Min((p - t.open) / .16f, (t.beat - p) / .30f)); }
-        float Side(Tool t, float at) => Mathf.FloorToInt((at + t.shift) / t.beat) % 2 == 0 ? 1 : -1;
+        float Side(Tool t, float at) => t == waits ? 1 : Mathf.FloorToInt((at + t.shift) / t.beat) % 2 == 0 ? 1 : -1;
         Vector3 EraserAt(Tool t)
         {
             // waits at the side, slides on the way, rubs over it, slides off
@@ -154,10 +154,10 @@ namespace Sap
         {
             foreach (var t in tools)
             {
-                if (t.b < s - 26 || t.a > s + AHEAD + 4) continue; float done = Mathf.Clamp01((drawn - t.a) / 3); if (done <= 0) continue; var p = Way((t.a + t.b) / 2, out var d); var r = new Vector3(d.z, 0, -d.x); var q = Quaternion.LookRotation(d); bool open = Open(t, clock), go = Go(t), dash = t.kind == Kind.Dashes; float still = Still(t, clock), len = t.b - t.a;
-                // the gauge: green while there is time to cross, as long as that time; red counts down to the next opening
-                var lamp = dash ? Gold : !open ? Red : go || t.passed ? Green : Gfx.Hex("#ffb020"); float left = dash ? 1 : !open ? Mathf.Clamp01((t.beat - Beat(t, clock)) / (t.beat - t.open)) : go ? Mathf.Clamp01(Spare(t) / Mathf.Max(.3f, t.open - In(len + HALF + NOSE + .7f, 0, FAST))) : 1; var g = Way(t.a - .55f, out _); Mesh_("gauge", g + Vector3.up * .03f, q, Vector3.one, White, done); if (done > .7f) { Mesh_("bar", g + Vector3.up * .06f, q, new Vector3(Mathf.Max(.06f, (WIDE - .1f) * left), 1, .23f), lamp); }
-                for (int k = -1; k <= 1; k += 2) Mesh_("tag", g + r * (1.5f * k), q, Vector3.one, lamp, done);
+                if (t.b < s - 26 || t.a > s + AHEAD + 4) continue; float done = Mathf.Clamp01((drawn - t.a) / 3); if (done <= 0) continue; var p = Way((t.a + t.b) / 2, out var d); var r = new Vector3(d.z, 0, -d.x); var q = Quaternion.LookRotation(d); bool open = Open(t, clock), go = Go(t), dash = t.kind == Kind.Dashes, tooLate = !dash && open && !go && !t.passed; float still = Still(t, clock), len = t.b - t.a;
+                // the gauge: green while there is time to cross, as long as that time; red counts down to the next opening. Open but too late is orange and has a shape of its own: three small squares and a triangle, for eyes that do not tell the colours apart
+                var lamp = dash ? Gold : !open ? Red : go || t.passed ? Green : Gfx.Hex("#ffb020"); float left = dash ? 1 : !open ? Mathf.Clamp01((t.beat - Beat(t, clock)) / (t.beat - t.open)) : go ? Mathf.Clamp01(Spare(t) / Mathf.Max(.3f, t.open - In(len + HALF + NOSE + .7f, 0, FAST))) : 1; var g = Way(t.a - .55f, out _); Mesh_("gauge", g + Vector3.up * .03f, q, Vector3.one, White, done); if (done > .7f) { if (tooLate) for (int k = -1; k <= 1; k++) Mesh_("bar", g + r * (k * WIDE * .62f) + Vector3.up * .06f, q * Quaternion.Euler(0, 45, 0), new Vector3(.17f, 1, .17f), lamp); else Mesh_("bar", g + Vector3.up * .06f, q, new Vector3(Mathf.Max(.06f, (WIDE - .1f) * left), 1, .23f), lamp); }
+                for (int k = -1; k <= 1; k += 2) Mesh_(tooLate ? "late" : "tag", g + r * (1.5f * k), q, Vector3.one, lamp, done);
                 float c = dash ? 0 : Shut(t), shake = !dash && open && still < WARN ? Mathf.Sin(clock * 70) : 0; bool flat = t.kind is Kind.Ruler or Kind.Stamp or Kind.Eraser; if (flat && !open && done >= 1) Mesh_("hatch", p + Vector3.up * .03f, q, new Vector3(WIDE, 1, len / 2), Red);
                 if (done >= 1 && t.a > s + 5 && t.a < s + 15) Hud.On(NAMES[(int)t.kind], p + r * (t.kind == Kind.Dial ? 3.5f : t.kind == Kind.Eraser ? 5.1f : 2.6f) + Vector3.up * FLOOR, d.x > .5f ? X : -Z, d.x > .5f ? Z : X, .42f, Pale, Color.clear);
                 switch (t.kind)
@@ -207,9 +207,9 @@ namespace Sap
         /// <summary>What to do now, in the first sheet and at the first dashes. A player who does just this loses nothing.</summary>
         string Tip()
         {
-            if (phase != Phase.Drive || near == null) return ""; if (waits != null) return finger.held ? "LIFT, THEN HOLD AGAIN" : "HOLD TO DRIVE"; float gap = near.a - HALF - s; if (near.kind == Kind.Dashes) return level < 6 && gap < 7 ? "DON'T STOP HERE!" : v < .3f && passed < 4 ? "HOLD TO DRIVE" : ""; if (!begun) return "HOLD TO DRIVE"; if (passed >= PER || gap < -.02f) return "";
+            if (phase != Phase.Drive || near == null) return ""; if (waits != null) return finger.held ? "LIFT, THEN HOLD AGAIN" : "HOLD TO DRIVE"; float gap = near.a - HALF - s; if (near.kind == Kind.Dashes) return level < 6 && gap < 7 && (on || v > .3f || gap < 0) ? "DON'T STOP HERE!" : v < .3f && level < 6 ? "HOLD TO DRIVE" : ""; if (!begun) return "HOLD TO DRIVE"; if (passed >= PER || gap < -.02f) return "";
             // standing, or rolling to a stop: green must last long enough for a slow thumb too
-            if (v < 1.2f && !on) return Go(near, .48f) ? gap > 2.5f ? "HOLD TO DRIVE" : "GO ON GREEN!" : "WAIT FOR GREEN"; if (v < .3f) stopFor = null; else if (stopFor != near && gap < v * v / (2 * BRAKE) + v * .55f + .3f && gap > .3f && !(on && v < 2.5f && Go(near, 0)) && !Fits(near, .15f)) stopFor = near; return stopFor == near ? "LET GO TO STOP" : "";
+            if (v < 1.2f && !on) return Go(near, .48f) ? gap > 2.5f ? "HOLD TO DRIVE" : "GO ON GREEN!" : Go(near) ? "WAIT FOR THE NEXT" : "WAIT FOR GREEN"; if (v < .3f) stopFor = null; else if (stopFor != near && gap < v * v / (2 * BRAKE) + v * .55f + .3f && gap > .3f && !(on && v < 2.5f && Go(near, 0)) && !Fits(near, .15f)) stopFor = near; return stopFor == near ? "LET GO TO STOP" : "";
         }
         void HudDraw()
         {
@@ -217,8 +217,8 @@ namespace Sap
             if (phase == Phase.Out) { float mid = Hud.H * .27f; if (phaseT > .3f) { float k = Ease.Back((phaseT - .3f) * 3); string end = how == "PENCIL" ? "PENCIL USED UP" : how == "SET DONE" ? "ALL SHEETS DONE!" : "OUT OF INK"; Hud.Text(end, 206, mid, Mathf.Min(42, 360 / Hud.Width(end, 1)) * k, Gold, Paper); Hud.Text(passed + " CROSSED  BEST ROW " + best, 206, mid + 42, 17 * k, White, Paper); } return; }
             // the pencil: what is left of it is the time for this sheet
             float by = Hud.Top + 50; const float L = 206 - 100; bool low = spring < .25f; float w = Mathf.Max(3, 176 * spring); var body = low ? Color.Lerp(Red, White, .3f + .3f * Mathf.Sin(Real * 12)) : Gold; Hud.Box(L + 92, by, 188, 2, 1, Pale.A(.5f), Color.clear); Hud.Box(L - 4, by, 11, 13, 3, Red, Paper); Hud.Box(L + 3 + w / 2, by, w, 13, 1, body, Paper); Hud.Text("#", L + 2 + w, by, 12, White, Paper, 0); if (chain > 1) Hud.Text("ROW ×" + chain, 392, by, 13, Gold, Paper, 1);
-            float y0 = Mathf.Max(Hud.H * .22f, by + 56); if (wordT > 0) { float k = Ease.Back((1.2f - wordT) * 6) * Mathf.Clamp01(wordT * 5); Hud.Text(word, 206, y0, Mathf.Min(38, 360 / Hud.Width(word, 1)) * k, wordC, Paper); if (sub_ != "") Hud.Text(sub_, 206, y0 + 34, 20 * k, White, Paper); if (Tip() == "" || wordT > .6f) return; y0 += 44; } if (Bot || phase != Phase.Drive) return;
-            string tip = Tip(); if (tip != "") Hud.Text(tip, 206, y0, Mathf.Min(27, 350 / Hud.Width(tip, 1)), tip is "LET GO TO STOP" or "WAIT FOR GREEN" or "LIFT, THEN HOLD AGAIN" ? Gfx.Hex("#ff9a92") : White, Paper);
+            float y0 = Mathf.Max(Hud.H * .22f, by + 56); if (wordT > 0) { float k = Ease.Back((1.2f - wordT) * 6) * Mathf.Clamp01(wordT * 5); Hud.Text(word, 206, y0, Mathf.Min(38, 360 / Hud.Width(word, 1)) * k, wordC, Paper); if (sub_ != "") Hud.Text(sub_, 206, y0 + 34, 20 * k, White, Paper); if (Tip() == "" || wordT > .6f) return; y0 += sub_ != "" ? 68 : 44; } if (Bot || phase != Phase.Drive) return;
+            string tip = Tip(); if (tip != "") Hud.Text(tip, 206, y0, Mathf.Min(27, 350 / Hud.Width(tip, 1)), tip is "LET GO TO STOP" or "WAIT FOR GREEN" or "WAIT FOR THE NEXT" or "LIFT, THEN HOLD AGAIN" ? Gfx.Hex("#ff9a92") : White, Paper);
         }
     }
 }
