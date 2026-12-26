@@ -25,6 +25,7 @@ namespace Sap
             if (G("sound", "0") == "1") Record();
             if (a.ContainsKey("check")) { Checks.Go(a["check"], log); Quit(); return; }
             if (a.ContainsKey("fresh")) { gameObject.AddComponent<Fresh>().Go(int.Parse(a["fresh"]), rt, tex, log, Quit); enabled = false; return; }
+            if (a.ContainsKey("twice")) { gameObject.AddComponent<Twice>().Go(a, log); Quit(); return; }
             if (a.ContainsKey("sim")) { gameObject.AddComponent<Runs>().Go(a, log); Quit(); return; }
             Bridge.onOver = s => { overs++; log($"  over: score {s} after {g.T:0.0} s"); }; sw = new System.Diagnostics.Stopwatch();
         }

@@ -50,7 +50,9 @@ namespace Sap
         {
             ["Skydip"] = new() { "windOn" }, ["Octogoal"] = new() { "crowdOn", "tubes" }, ["RopeTroop"] = new() { "rope" }, ["Whooshfish"] = new() { "loop", "tubes" },
             ["Snowplop"] = new() { "windOn", "drawnHill", "hillNo", "lamp", "px8", "tp", "tw", "at", "v", "nn", "uv", "tri" }, ["ToppleTrain"] = new() { "runOn", "v3", "nn", "cc", "tri" },
-            ["SnugPot"] = new() { "loops", "spare", "v3", "nn", "uv", "tri" }, ["ZestyLoop"] = new() { "loop", "bodies", "v3", "nn", "cc", "uv", "tri" }
+            ["SnugPot"] = new() { "loops", "spare", "v3", "nn", "uv", "tri" }, ["ZestyLoop"] = new() { "loop", "bodies", "v3", "nn", "cc", "uv", "tri" },
+            // the song's start on the sound clock, and what every picture works out anew
+            ["BeatCube"] = new() { "origin", "seen", "reg", "inkA", "inkB", "paper", "dark" }, ["NeonWave"] = new() { "vv", "cc", "uu", "tri", "line", "fade" }
         };
         void Compare(string when, Dictionary<string, string> a, Dictionary<string, string> c)
         {
