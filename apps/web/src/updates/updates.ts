@@ -30,6 +30,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-zzzz-three-more-remakes',
+    date: '2026-12-26',
+    title: t('Three more old games, made new'),
+    lines: [
+      t('Sneaky Level: a puppet walks through a toy theatre full of tricks. One tap jumps.'),
+      t('Gridiron Drive: throw to a free catcher, then dodge your way to a touchdown.'),
+      t('Haunted Keep: melt ghosts with one warm light, but do not wake the little king.'),
+    ],
+  },
+  {
     id: '2026-12-26-zzz-three-remakes',
     date: '2026-12-26',
     title: t('Three old games, made new'),

@@ -1,0 +1,26 @@
+{
+  "background": "#3f7fe0",
+  "volume": 0.6,
+  "accent": "#ff7a2e",
+  "manifest": {
+    "id": "gridiron",
+    "title": "Gridiron Drive",
+    "length": "medium",
+    "moods": [
+      "quick-reflex",
+      "aim"
+    ],
+    "category": "timing",
+    "palette": [
+      "#3f7fe0",
+      "#5cbd61",
+      "#ff7a2e",
+      "#6152d1",
+      "#ffd23c",
+      "#fff6e0"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

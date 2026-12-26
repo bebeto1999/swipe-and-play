@@ -1,0 +1,26 @@
+{
+  "background": "#1c1f4a",
+  "volume": 0.6,
+  "accent": "#ffb347",
+  "manifest": {
+    "id": "hauntedkeep",
+    "title": "Haunted Keep",
+    "length": "medium",
+    "moods": [
+      "quick-reflex",
+      "brainy"
+    ],
+    "category": "timing",
+    "palette": [
+      "#1c1f4a",
+      "#6a5aa8",
+      "#ffb347",
+      "#7de0d0",
+      "#ff5a4a",
+      "#fff3da"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

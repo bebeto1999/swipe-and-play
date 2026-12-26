@@ -2,12 +2,12 @@
   "id": "hauntedkeep",
   "source": "submitted",
   "title": "Haunted Keep",
-  "description": "Hide in a torch-lit room, build crossbows and keep the door shut for ten nights.",
+  "description": "Drag the light to melt the ghosts, but let the king sleep. Every morning, choose a gift.",
   "creator": "Swipe And Play",
   "category": "timing",
   "tags": [
-    "brainy",
-    "chill"
+    "quick-reflex",
+    "brainy"
   ],
   "length": "medium",
   "build": "/builds/hauntedkeep/",
@@ -20,5 +20,8 @@
     ],
     "still": "/catalog/assets/hauntedkeep/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true,
+  "added": "2026-12-26",
+  "clipSound": true
 }

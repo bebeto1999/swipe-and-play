@@ -4,19 +4,18 @@
   "length": "medium",
   "moods": [
     "quick-reflex",
-    "brainy"
+    "aim"
   ],
   "category": "timing",
   "palette": [
-    "#16301C",
-    "#3E8E47",
-    "#1F4FA8",
-    "#B23A2E",
-    "#FFD23C",
-    "#F4F7F1"
+    "#3f7fe0",
+    "#5cbd61",
+    "#ff7a2e",
+    "#6152d1",
+    "#ffd23c",
+    "#fff6e0"
   ],
   "needsVerticalInput": true,
-  "engine": "mMiner 0.1.0",
-  "sdk": "1.1.0",
-  "runtime": "/assets/mminer-runtime-a3465215.js"
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
 }

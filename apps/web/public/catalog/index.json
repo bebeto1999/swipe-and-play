@@ -652,6 +652,96 @@
       "clipSound": true
     },
     {
+      "id": "sneakylevel",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Sneaky Level",
+      "description": "A toy theatre full of tricks. The puppet runs by itself: tap to jump, and do not be fooled.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/sneakylevel.json",
+      "build": "/builds/sneakylevel/",
+      "preview": {
+        "poster": "/catalog/assets/sneakylevel/poster.svg",
+        "clip": "/catalog/assets/sneakylevel/preview.webm",
+        "clips": [
+          "/catalog/assets/sneakylevel/preview.mp4",
+          "/catalog/assets/sneakylevel/preview.webm"
+        ],
+        "still": "/catalog/assets/sneakylevel/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "gridiron",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Gridiron Drive",
+      "description": "Tap a free catcher to throw, then drag to dodge the diving defenders all the way to the end.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "aim"
+      ],
+      "length": "medium",
+      "url": "/catalog/gridiron.json",
+      "build": "/builds/gridiron/",
+      "preview": {
+        "poster": "/catalog/assets/gridiron/poster.svg",
+        "clip": "/catalog/assets/gridiron/preview.webm",
+        "clips": [
+          "/catalog/assets/gridiron/preview.mp4",
+          "/catalog/assets/gridiron/preview.webm"
+        ],
+        "still": "/catalog/assets/gridiron/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "hauntedkeep",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Haunted Keep",
+      "description": "Drag the light to melt the ghosts, but let the king sleep. Every morning, choose a gift.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/hauntedkeep.json",
+      "build": "/builds/hauntedkeep/",
+      "preview": {
+        "poster": "/catalog/assets/hauntedkeep/poster.svg",
+        "clip": "/catalog/assets/hauntedkeep/preview.webm",
+        "clips": [
+          "/catalog/assets/hauntedkeep/preview.mp4",
+          "/catalog/assets/hauntedkeep/preview.webm"
+        ],
+        "still": "/catalog/assets/hauntedkeep/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1389,61 +1479,6 @@
         "seconds": 7
       },
       "handleMode": true
-    },
-    {
-      "id": "gridiron",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Gridiron Drive",
-      "description": "Call the play, throw to the open receiver and juke your way to the end zone.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "brainy"
-      ],
-      "length": "medium",
-      "url": "/catalog/gridiron.json",
-      "build": "/builds/gridiron/",
-      "preview": {
-        "poster": "/catalog/assets/gridiron/poster.svg",
-        "clip": "/catalog/assets/gridiron/preview.webm",
-        "clips": [
-          "/catalog/assets/gridiron/preview.mp4",
-          "/catalog/assets/gridiron/preview.webm"
-        ],
-        "still": "/catalog/assets/gridiron/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "hauntedkeep",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Haunted Keep",
-      "description": "Hide in a torch-lit room, build crossbows and keep the door shut for ten nights.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/hauntedkeep.json",
-      "build": "/builds/hauntedkeep/",
-      "preview": {
-        "poster": "/catalog/assets/hauntedkeep/poster.svg",
-        "clip": "/catalog/assets/hauntedkeep/preview.webm",
-        "clips": [
-          "/catalog/assets/hauntedkeep/preview.mp4",
-          "/catalog/assets/hauntedkeep/preview.webm"
-        ],
-        "still": "/catalog/assets/hauntedkeep/preview.webp",
-        "seconds": 7
-      }
     },
     {
       "id": "heartmaze",
@@ -2188,33 +2223,6 @@
         "seconds": 7
       },
       "handleMode": true
-    },
-    {
-      "id": "sneakylevel",
-      "source": "submitted",
-      "template": "html5",
-      "category": "runner",
-      "title": "Sneaky Level",
-      "description": "Reach the door, if you can: every level is out to trick you.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "silly",
-        "brainy"
-      ],
-      "length": "medium",
-      "url": "/catalog/sneakylevel.json",
-      "build": "/builds/sneakylevel/",
-      "preview": {
-        "poster": "/catalog/assets/sneakylevel/poster.svg",
-        "clip": "/catalog/assets/sneakylevel/preview.webm",
-        "clips": [
-          "/catalog/assets/sneakylevel/preview.mp4",
-          "/catalog/assets/sneakylevel/preview.webm"
-        ],
-        "still": "/catalog/assets/sneakylevel/preview.webp",
-        "seconds": 7
-      }
     },
     {
       "id": "snowoutpost",

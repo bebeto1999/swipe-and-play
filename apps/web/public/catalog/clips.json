@@ -795,6 +795,114 @@
       }
     },
     {
+      "id": "sneakylevel",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/sneakylevel/preview.mp4",
+          "bytes": 558669,
+          "sha256": "7f0bb04e9046663e9fe9619b10b7f7bf6b3b05593d300660e07217aed6a31aae"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/sneakylevel/preview.webm",
+          "bytes": 589151,
+          "sha256": "f8b6b8f8df9d7289c44a49ae3b793425f858c3d3869e50890068cb2d9f58840e"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/sneakylevel/preview.webp",
+        "bytes": 35318,
+        "sha256": "846be943ffa0e23721266b7bf51d4718bd9a91f81c9b0ddb2ebc9cf113001ec4"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 12.68,
+        "to": 19.68
+      },
+      "liveliness": 0.298,
+      "recordedAt": "2026-12-26T08:23:42.448Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "gridiron",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/gridiron/preview.mp4",
+          "bytes": 577857,
+          "sha256": "780af3ea3fc4b7c51c5511b2b97d6e9b385edb2cb2a123d7d7456c729825baf3"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/gridiron/preview.webm",
+          "bytes": 581293,
+          "sha256": "18e7d575c92032ae2dd967204324d51ada4d437c89c032b5ec48920a5c648a8b"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/gridiron/preview.webp",
+        "bytes": 67504,
+        "sha256": "88997c5752786b3e265bb3ba4f8d006061f696ce16fee4ca405ae58973fc5a46"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 6.04,
+        "to": 13.04
+      },
+      "liveliness": 0.917,
+      "recordedAt": "2026-12-26T08:45:11.951Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "hauntedkeep",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/hauntedkeep/preview.mp4",
+          "bytes": 566339,
+          "sha256": "c58bb6c9a768ae34c04364acf0187757dd37e8d8081b93583d9ab819e98dbbb4"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/hauntedkeep/preview.webm",
+          "bytes": 592408,
+          "sha256": "b4c173e6e25156c2902496f80338c59880c9691300388bfc579a10de206146ab"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/hauntedkeep/preview.webp",
+        "bytes": 33204,
+        "sha256": "4300420d5eeaf4bdee2107210d13086479b02d2c27e12bd18d55def57b713e9f"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 2.76,
+        "to": 9.76
+      },
+      "liveliness": 0.675,
+      "recordedAt": "2026-12-26T09:15:54.284Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -1767,78 +1875,6 @@
       }
     },
     {
-      "id": "gridiron",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/gridiron/preview.mp4",
-          "bytes": 575861,
-          "sha256": "11b073ad18cb66925583aa3b1e8a658196709601f9ec121ffb7cfdadd9ab9355"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/gridiron/preview.webm",
-          "bytes": 561277,
-          "sha256": "b4c36a2176b7775d74ea22fc8c25e685c69116d65f337866f0fb2147d2bdcda0"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/gridiron/preview.webp",
-        "bytes": 25434,
-        "sha256": "6c36ff6b010e3db309ead2d6c7d427554de92e414c230a8a0c7afd14f157be72"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 9.4,
-        "to": 16.4
-      },
-      "liveliness": 0.672,
-      "recordedAt": "2026-12-08T04:29:16.869Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "hauntedkeep",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/hauntedkeep/preview.mp4",
-          "bytes": 439801,
-          "sha256": "2fdc751330c889640d15d9a8eb684a223a845a4a5ad3d523ec76c7cc85a2dedd"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/hauntedkeep/preview.webm",
-          "bytes": 609282,
-          "sha256": "2e6cb0c12c09ff83733003bd46131eb74254d298183c3f5706960ca206c61f7c"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/hauntedkeep/preview.webp",
-        "bytes": 39464,
-        "sha256": "a020c06147dc8c85bc1f04313ab1af7765f33716f6857f7ee4b27625b826739b"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 12.64,
-        "to": 19.64
-      },
-      "liveliness": 0.489,
-      "recordedAt": "2026-12-08T04:34:25.783Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
       "id": "heartmaze",
       "files": [
         {
@@ -2803,42 +2839,6 @@
       },
       "liveliness": 1,
       "recordedAt": "2026-12-08T06:07:55.977Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "sneakylevel",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/sneakylevel/preview.mp4",
-          "bytes": 260473,
-          "sha256": "e8be718e201b19f97882bc834a6937873baf71bbb4e2981ddd18665894e65be0"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/sneakylevel/preview.webm",
-          "bytes": 291145,
-          "sha256": "a21dd42499f8a461417fe313bccff15d659f5205e15555687132d4d9952db558"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/sneakylevel/preview.webp",
-        "bytes": 19990,
-        "sha256": "77813986a14452a6e307a9ff9de7976733686a4368f44321ba8e31225c7b8428"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 0.12,
-        "to": 7.12
-      },
-      "liveliness": 0.657,
-      "recordedAt": "2026-12-08T06:09:10.763Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
