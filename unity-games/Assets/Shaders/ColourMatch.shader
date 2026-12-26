@@ -45,6 +45,7 @@ Shader "Sap/ColourMatch"
                     for (int k = 0; k < 7; k++) { float2 o = float2(sin(k * 2.4) * 3.1 + .3 * sin(_Clock * .3 + k), -6.2 + frac(k * .381 + _Clock * .012) * 13); float2 d = p - o; float n = atan2(d.y, d.x), R = .75 + .35 * frac(k * .73) + .12 * sin(n * 5 + k) + .07 * sin(n * 8 + k * 3); half3 j = J(1 + (k + (int)_Body.z) % 5); c = lerp(c, lerp(c, j, .30), smoothstep(.02, -.02, length(d) - R)); }
                     float low = smoothstep(-4.2, -7.5, p.y); c = lerp(c, C(float3(.98, .78, .62)), low * .6); return half4(Safe(c), 1);
                 }
+                if (i.f.x > 1.5) { float2 e = i.q * .62; float se = Sign((int)(i.f.y + .5), e), pe = fwidth(e.y) + 1e-4; half ina = saturate(-se / pe + .5), outa = saturate((.055 - se) / pe + .5); return half4(lerp(C(float3(.17, .09, .28)), half3(1, 1, 1), ina), outa); } // the wish as a sign on the ears
                 float2 q = i.q * (_Body.xy + 2) + _Body.xy * .5, dv = q - _Wave.xy; float r = length(dv), an = atan2(dv.y, dv.x), px = fwidth(q.y) + 1e-4;
                 q += dv / max(r, .05) * _Wave.w * sin((r - _Wave.z) * 4) * exp(-abs(r - _Wave.z) * 1.3) * .09; q += .012 * float2(sin(q.y * 2.3 + _Clock * 2.6), sin(q.x * 2.1 + _Clock * 2.1));
                 float edge = r - _Wave.z + .16 * sin(an * 7 + _Wave.z * 3) + .08 * sin(an * 13); bool now = edge < 0; int2 n0 = (int2)floor(q); float3 me = Cell(n0); int own = now ? me.y : me.x;

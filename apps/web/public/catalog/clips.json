@@ -692,21 +692,21 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/puzzle/preview.mp4",
-          "bytes": 576674,
-          "sha256": "9c66cfe5c8a4b7b20ce3f8b52901006e11aebf9614a20f1df357fe056235ff66"
+          "bytes": 586264,
+          "sha256": "d819e3a86f671fe2f69baa4480a25e297edf8885073efc622be0537ea4334d53"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/puzzle/preview.webm",
-          "bytes": 591854,
-          "sha256": "82fd4f00382e2eb216ad0fc19dc623c6455e23bde4bbd9e3cf575c7f48d06d48"
+          "bytes": 604553,
+          "sha256": "75ea5f5c0a06cae58491a378e1769790c6ed0d938c028b4b0ea798f0b799d23d"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/puzzle/preview.webp",
-        "bytes": 27436,
-        "sha256": "69760f5237508d9c2f569753fde9a57aca522b89702b52164ac20afec4c0d676"
+        "bytes": 27822,
+        "sha256": "0e70049ad41b9423f921deb84bc2c56f1c5a9b60c06da4567e196b1c95f9f687"
       },
       "seconds": 7,
       "window": {
@@ -714,7 +714,7 @@
         "to": 12.84
       },
       "liveliness": 0.987,
-      "recordedAt": "2026-12-26T05:55:44.323Z",
+      "recordedAt": "2026-12-26T07:11:02.449Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,
@@ -728,21 +728,21 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/nightswarm/preview.mp4",
-          "bytes": 567524,
-          "sha256": "c1dddd048cd52808027090fece9bfe88349aa89fcfcccfee62e7f6f2827e1a45"
+          "bytes": 564368,
+          "sha256": "eef7fcd3358d4b012fd22f3d86853c6d9b9226c9ee64ca64eb0c2f1f1920aa1e"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/nightswarm/preview.webm",
-          "bytes": 576374,
-          "sha256": "bb334bd539151a7dcf640701a03061a1629cf089591fe09c7145ca843681d1d2"
+          "bytes": 575413,
+          "sha256": "e49ff35f20a2da0f4efcafbc8713f5b4939fa3187bad21c538d518068bb31ea6"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/nightswarm/preview.webp",
-        "bytes": 34424,
-        "sha256": "468d9ecc8e207c955820017aea66fc32594e0710dc80131a0f9440a68523670f"
+        "bytes": 34498,
+        "sha256": "2989d35f86009deaa1d8be662705289f2a62ae345e2d0c4b10d5792f4867ad65"
       },
       "seconds": 7,
       "window": {
@@ -750,7 +750,7 @@
         "to": 7
       },
       "liveliness": 1,
-      "recordedAt": "2026-12-26T06:25:11.723Z",
+      "recordedAt": "2026-12-26T07:15:11.317Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,

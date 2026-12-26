@@ -36,7 +36,7 @@ namespace Sap
 
         protected override void Begin()
         {
-            level = preview ? 5 : 0; if (from > 0) level = from; streak = preview ? 2 : 0; done = bestStreak = twice = 0; left = START; idle = endT = 0; mine = default; other = default; bot = default; family.Clear(); if (preview) for (int i = 0; i < 4; i++) family.Add(new Mini { c = i, t = 9 }); wished = false; LookBegin(); New(); Place();
+            level = preview ? 5 : 0; if (from > 0) level = from; streak = preview ? 2 : 0; done = bestStreak = twice = 0; left = START; idle = endT = 0; tries = 0; mine = default; other = default; bot = default; family.Clear(); if (preview) for (int i = 0; i < 4; i++) family.Add(new Mini { c = i, t = 9 }); wished = false; LookBegin(); New(); Place();
         }
         /// <summary>For the harness: `set.from=9` starts at that monster.</summary>
         public static int from;
@@ -73,21 +73,26 @@ namespace Sap
         bool Beside(int s, int t) { if (s < 0 || t < 0 || col[s] < 0 || col[t] < 0 || col[s] == col[t]) return false; Flood(col, s, bag); foreach (int c in bag) mark[c] = -7; Flood(col, t, tmp); bool ok = false; foreach (int c in tmp) for (int d = 0; d < 4; d++) { int q = At(c % W + DX[d], c / W + DY[d]); if (q >= 0 && mark[q] == -7) ok = true; } foreach (int c in bag) mark[c] = 0; return ok; }
 
         // ------------------------------------------------------------------ the finger. Each of two fingers has a stroke of its own, so quick players may lift one late
-        struct Stroke { public bool on, looked; public Vector2 a, last; public int src, cur, first; public float t; }
+        struct Stroke { public bool on, looked, lifted, back; public Vector2 a, last; public int src, cur, first; public float t, end; }
         Stroke mine, other;
         void Down(ref Stroke s, Vector2 p, float age) { s = new Stroke { on = true, a = p, last = p, src = -1, cur = -1, first = -1, t = T - age }; Resolve(ref s); }
-        /// <summary>A finger that came down before the monster stood still counts from where it lies then.</summary>
-        void Resolve(ref Stroke s) { if (!s.on || s.looked || phase != Phase.Play) return; s.looked = true; s.src = Cell(s.a, true); if (s.src >= 0) Touched(s.src); }
+        /// <summary>The monster can be seen where it will stand, although it is not to be painted yet: a stroke begun now keeps its beginning.</summary>
+        bool Nearly => phase == Phase.Wash || phase == Phase.Comes && phaseT > .2f;
+        /// <summary>A stroke begun a little too early is made up for as soon as the monster may be painted; a finger that lay there before counts from where it lies then.</summary>
+        void Resolve(ref Stroke s) { if (!s.on || s.looked || phase != Phase.Play) return; Opens(ref s); if (s.src >= 0) Touched(s.src); if (s.lifted) Up(ref s, s.last, T - s.end); }
+        void Opens(ref Stroke s) { var p = s.last; s.looked = true; s.back = false; s.cur = s.first = -1; s.src = Cell(s.a, true); s.last = s.a; Move(ref s, p); }
+        /// <summary>The other finger's stroke after a splash: its patch may be another one now.</summary>
+        void Again(ref Stroke s) { if (!s.on) return; if (phase == Phase.Play && s.looked) Opens(ref s); else s.looked = false; }
         void Move(ref Stroke s, Vector2 p)
         {
-            if (!s.on) return; if (!s.looked) { s.a = s.last = p; return; } if (s.src < 0) { s.last = p; return; } float len = (p - s.last).magnitude; int n = Mathf.Clamp(Mathf.CeilToInt(len / (cellPx * .2f)), 1, 60);
-            for (int i = 1; i <= n; i++) { int c = Cell(Vector2.Lerp(s.last, p, i / (float)n), false); if (c < 0) continue; if (col[c] == col[s.src] && Same(c, s.src)) { s.cur = s.first = -1; continue; } if (c != s.cur && Beside(s.src, c)) { s.cur = c; if (s.first < 0) s.first = c; } } s.last = p;
+            if (!s.on) return; if (!s.looked) { s.last = p; if (!Nearly) s.a = p; return; } if (s.src < 0) { s.last = p; return; } float len = (p - s.last).magnitude; int n = Mathf.Clamp(Mathf.CeilToInt(len / (cellPx * .2f)), 1, 60);
+            for (int i = 1; i <= n; i++) { int c = Cell(Vector2.Lerp(s.last, p, i / (float)n), false); if (c < 0) continue; if (col[c] == col[s.src] && Same(c, s.src)) { if (s.cur >= 0) s.back = true; s.cur = s.first = -1; continue; } if (c != s.cur && Beside(s.src, c)) { s.cur = c; if (s.first < 0) s.first = c; } } s.last = p;
         }
         bool Same(int a, int b) { Flood(col, a, tmp); return tmp.Contains(b); }
         void Up(ref Stroke s, Vector2 p, float age)
         {
-            if (!s.on) return; Move(ref s, p); s.on = false; if (s.src < 0 || !s.looked || phase != Phase.Play) return; int to = T - age - s.t < .2f && s.first >= 0 ? s.first : s.cur; var way = p - s.a;
-            if (to < 0 && way.magnitude > cellPx * .33f) { way.Normalize(); for (float d = .1f; d < 4 && to < 0; d += .15f) { int c = Cell(p + way * d * cellPx, false); if (c >= 0 && Beside(s.src, c)) to = c; else if (c >= 0 && !Same(c, s.src)) break; } }
+            if (!s.on) return; Move(ref s, p); if (!s.looked && phase == Phase.Comes && Nearly) { s.lifted = true; s.end = T - age; return; } s.on = false; if (s.src < 0 || !s.looked || phase != Phase.Play) return; int to = T - age - s.t < .2f && s.first >= 0 ? s.first : s.cur; var way = p - s.a; bool quick = T - age - s.t < .35f;
+            if (to < 0 && quick && !s.back && way.magnitude > cellPx * .33f) { way.Normalize(); for (float d = .1f; d < 4 && to < 0; d += .15f) { int c = Cell(p + way * d * cellPx, false); if (c >= 0 && Beside(s.src, c)) to = c; else if (c >= 0 && !Same(c, s.src)) break; } }
             if (to >= 0 && col[s.src] >= 0 && Beside(s.src, to)) Paint(s.src, to); else Nothing(s.src);
         }
         void Hands()
@@ -102,15 +107,19 @@ namespace Sap
             }
             Resolve(ref mine); Resolve(ref other);
         }
-        protected override void Halted() { mine.on = other.on = false; }
+        protected override void Halted() { mine = other = default; }
+        protected override void TouchedBack() { if (!finger.held) return; Down(ref mine, finger.start, 0); Move(ref mine, finger.pos); }
 
         // ------------------------------------------------------------------ the rules
         void Paint(int src, int to)
         {
             int c = col[src]; Flood(col, to, bag); var into = bag.ToArray(); int before = Patches(col); Wave(into, Entry(src, into), c); foreach (int q in into) col[q] = c; int joined = before - Patches(col); splashes--; idle = 0; if (planAt < plan.Count) { if (Same(plan[planAt].to, to) && c == col[plan[planAt].from]) planAt++; else planAt = 99; }
-            Splash(into, c, joined); mine.src = mine.on ? -1 : mine.src; other.src = other.on ? -1 : other.src;
-            if (Distinct(col) == 1) { Solved(c); return; } if (splashes < Distinct(col) - 1) { phase = Phase.Wash; phaseT = 0; streak = 0; tries++; left = Mathf.Max(.5f, left - LOST); Sad(); }
+            Splash(into, c, joined);
+            if (Distinct(col) == 1) Solved(c); else if (splashes < Distinct(col) - 1) Failed(); Again(ref mine); Again(ref other);
         }
+        /// <summary>A failed monster costs what it says, down to the end: the clock never goes up here, and without time left the run is over.</summary>
+        void Failed() { phase = Phase.Wash; phaseT = 0; streak = 0; tries++; left = Mathf.Max(0, left - LOST); Sad(); if (left <= 0) Stop(); }
+        void Stop() { left = 0; phase = Phase.Ended; phaseT = 0; Finish(); EndRun(); }
         int Entry(int src, int[] into) { int best = into[0]; float d = 1e9f; foreach (int q in into) for (int k = 0; k < 4; k++) { int o = At(q % W + DX[k], q / W + DY[k]); if (o < 0 || col[o] != col[src]) continue; float e = (new Vector2(q % W, q / W) - new Vector2(src % W, src / W)).sqrMagnitude; if (e < d) { d = e; best = q; } } return best; }
         void Solved(int c)
         {
@@ -123,10 +132,10 @@ namespace Sap
             switch (phase)
             {
                 case Phase.Comes: if (phaseT > .42f) { phase = Phase.Play; phaseT = 0; } break;
-                case Phase.Play: float was = left; left -= dt; idle += dt; if (left < 5 && Mathf.Ceil(left) != Mathf.Ceil(was) && left > 0) Tick(); if (left <= 0) { left = 0; phase = Phase.Ended; phaseT = 0; Finish(); EndRun(); } break;
+                case Phase.Play: float was = left; left -= dt; idle += dt; if (left < 5 && Mathf.Ceil(left) != Mathf.Ceil(was) && left > 0) Tick(); if (left <= 0) Stop(); break;
                 case Phase.Glad: if (phaseT > .85f) { phase = Phase.Goes; phaseT = 0; family.Add(new Mini { c = col[eyeA.x + eyeA.y * W], t = 0, crowned = wished }); } break;
-                case Phase.Goes: if (phaseT > .3f) { level++; New(); } break;
-                case Phase.Wash: if (phaseT > .45f && phaseT - dt <= .45f) { Washed(); System.Array.Copy(first, col, col.Length); } if (phaseT > .95f) { splashes = need + spare; planAt = 0; if (tries >= 2) New(); else { phase = Phase.Play; phaseT = 0; } } break;
+                case Phase.Goes: if (phaseT > .3f) { if (tries < 2) level++; New(); } break;
+                case Phase.Wash: if (phaseT > .45f) { phaseT = 0; if (tries >= 2) phase = Phase.Goes; else { Washed(); System.Array.Copy(first, col, col.Length); splashes = need + spare; planAt = 0; phase = Phase.Play; } } break; // painted back, and at once to be painted again; after two failures an easier one comes
             }
         }
 

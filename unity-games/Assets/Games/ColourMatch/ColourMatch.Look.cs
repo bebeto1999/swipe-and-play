@@ -50,7 +50,7 @@ namespace Sap
             var at = In(waveAt.x - .5f, waveAt.y - .5f, -.6f); Fx.Burst(at, 12 + into.Length, JELLY[c], 5.5f * s * 2, .17f * s * 2, .6f, 4, 9, 0, Vector3.back * .3f, 1, 1.2f); Fx.Ring(at, Color.Lerp(JELLY[c], Color.white, .5f), .2f * s, waveTo * s, .35f);
             if (joined >= 3) Say(joined == 3 ? "NICE!" : joined == 4 ? "GREAT!" : "WOW!", .1f * joined);
         }
-        void Sad() { sad = 1.1f; Say("OUT OF PAINT", 0); Hud.PopHud("-" + LOST + "S", 62, TopY + 32, 20, JELLY[0], Ink, 1.2f, -10); Snd.Play((int)Sfx.Wash, .7f); }
+        void Sad() { sad = 1.1f; Say(splashes > 0 ? "TOO FEW DROPS" : "OUT OF PAINT", -.3f); wordsUp = true; Hud.PopHud("-" + LOST + "S", 62, TopY + 32, 20, JELLY[0], Ink, 1.2f, -10); Snd.Play((int)Sfx.Wash, .7f); }
         void Washed() { System.Array.Copy(front, back, back.Length); System.Array.Copy(first, front, front.Length); waveAt = new Vector2(W * .5f, H + .5f); waveR = 0; waveTo = H + 2; waveAmp = .6f; sqy.v -= 1; }
         void Happy(int points, float more, int c)
         {
@@ -59,8 +59,8 @@ namespace Sap
             for (int i = 0; i < (wished ? 46 : 24); i++) Fx.Add(new Fx.P { pos = In(Random.Range(-.5f, W - .5f), Random.Range(0f, H), -1), vel = new Vector3(Random.Range(-3f, 3f), Random.Range(1f, 6f), 0), grav = 7, drag = .8f, life = 1.3f, s0 = .13f, s1 = .08f, spin = Random.Range(-8f, 8f), col = wished ? Color.Lerp(JELLY[i % 5], Color.white, .15f) : Color.Lerp(JELLY[c], Color.white, .3f), kind = wished ? 6 : 4, add = 0, floor = -9999 });
         }
         void Tick() => Snd.Play((int)Sfx.Tick, .6f, left < 2 ? 1.25f : 1);
-        void Finish() { sad = 9; Snd.Play((int)Sfx.Up, .8f); Snd.Duck(.35f, 1, .3f); mine.on = other.on = false; }
-        void Say(string s, float big) { words = s; wordsT = 0; wordsBig = big; }
+        void Finish() { sad = wordsT = 9; Snd.Play((int)Sfx.Up, .8f); Snd.Duck(.35f, 1, .3f); mine.on = other.on = false; }
+        void Say(string s, float big) { words = s; wordsT = 0; wordsBig = big; wordsUp = false; } bool wordsUp;
 
         void Lively(float dt)
         {
@@ -73,7 +73,7 @@ namespace Sap
         // ------------------------------------------------------------------ drawing
         protected override void Draw()
         {
-            float s = cellPx / U; Shader.SetGlobalFloat(ClockId, Real); Shader.SetGlobalVector(BodyId, new Vector4(W, H, level, phase == Phase.Glad || phase == Phase.Goes ? 1 : 0)); var bg = Mathf.Max(20, 30f); Gfx.Mesh(quad, Matrix4x4.TRS(new Vector3(0, 0, 6), Quaternion.identity, new Vector3(bg, bg, 1)), JELLY[wish], new Vector4(0, 0, 0, 0), art.extra, false);
+            float s = cellPx / U; bool whole = phase == Phase.Glad || phase == Phase.Goes && tries < 2; Shader.SetGlobalFloat(ClockId, Real); Shader.SetGlobalVector(BodyId, new Vector4(W, H, level, whole ? 1 : 0)); var bg = Mathf.Max(20, 30f); Gfx.Mesh(quad, Matrix4x4.TRS(new Vector3(0, 0, 6), Quaternion.identity, new Vector3(bg, bg, 1)), JELLY[wish], new Vector4(0, 0, 0, 0), art.extra, false);
             // the picture of cells: where the paint has been already, and where it is on its way
             var hand = mine.on ? mine : other; int src = bot.on ? bot.from : hand.on && hand.looked ? hand.src : -1, to = bot.on ? (bot.t > .2f ? bot.to : -1) : hand.on ? hand.cur : -1; for (int i = 0; i < px.Length; i++) px[i] = default;
             for (int i = 0; i < col.Length; i++) if (on[i]) px[i % W + 2 + (i / W + 2) * 12] = new Color32((byte)(back[i] + 1), (byte)(front[i] + 1), 0, 255);
@@ -82,9 +82,10 @@ namespace Sap
             float sx = sqx.x * s, sy = sqy.x * s; var mid = root + new Vector3(0, H * .5f * s * (sqy.x - 1), 0);
             Gfx.Mesh(quad, Matrix4x4.TRS(mid, Quaternion.identity, new Vector3((W + 2) * sx, (H + 2) * sy, 1)), Color.white, new Vector4(1, 0, 0, 0), art.extra, false);
             // ears, feet and eyelids have the colour it wishes for; once it is whole they have its own
-            bool whole = phase == Phase.Glad || phase == Phase.Goes; int me = whole ? col[eyeA.x + eyeA.y * W] : wish; Color own = JELLY[me]; Quaternion q0 = Quaternion.identity, flip = Quaternion.Euler(0, 180, 0), back180 = Quaternion.Euler(0, 60, 0); var sc = Vector3.one * s;
+            int me = whole ? col[eyeA.x + eyeA.y * W] : wish; Color own = JELLY[me]; Quaternion q0 = Quaternion.identity, flip = Quaternion.Euler(0, 180, 0), back180 = Quaternion.Euler(0, 60, 0); var sc = Vector3.one * s;
             string ear = "ear" + (level + body) % 4; float wag = Mathf.Sin(Real * 3) * 5 + (sqy.x - 1) * 60; int l = 0, r = W - 1; for (int c = 0; c < W; c++) if (on[c + (H - 1) * W]) { l = c; break; } for (int c = W - 1; c >= 0; c--) if (on[c + (H - 1) * W]) { r = c; break; }
             bool tight = eyeA.x == l; float ex = tight ? .48f : .10f, ey = tight ? .95f : .62f, ez = tight ? 58 : 22; Gfx.Mesh(ear, In(l - ex, H - ey, .12f), Quaternion.Euler(0, 0, ez + wag) * flip, sc, own); Gfx.Mesh(ear, In(r + ex, H - ey, .12f), Quaternion.Euler(0, 0, -ez - wag), sc, own);
+            { var at = ((level + body) % 4) switch { 0 => new Vector3(0, .24f, -.34f), 1 => new Vector3(0, .33f, -.34f), 2 => new Vector3(.10f, .72f, -.34f), _ => new Vector3(.02f, .20f, -.34f) }; float big = ((level + body) % 4 == 2 ? .46f : .58f) * s; for (int side = -1; side <= 1; side += 2) { var tilt = Quaternion.Euler(0, 0, side < 0 ? ez + wag : -ez - wag); var o = tilt * new Vector3(at.x * side, at.y, 0); Gfx.Mesh(quad, Matrix4x4.TRS((side < 0 ? In(l - ex, H - ey, .12f) : In(r + ex, H - ey, .12f)) + (o + Vector3.forward * at.z) * s, Quaternion.identity, new Vector3(big, big, 1)), Color.white, new Vector4(2, me + 1, 0, 0), art.extra, false); } }
             int fl = 9, fr = 0; for (int c = 0; c < W; c++) if (on[c]) { fl = Mathf.Min(fl, c); fr = Mathf.Max(fr, c); } float step = phase == Phase.Comes ? Mathf.Sin(phaseT * 40) * 24 : 0; Gfx.Mesh("foot", In(fl + .15f, -.62f, -.05f), Quaternion.Euler(step, 0, 0) * back180, sc, own); Gfx.Mesh("foot", In(fr - .15f, -.62f, -.05f), Quaternion.Euler(-step, 0, 0), sc, own);
             foreach (var e in new[] { eyeA, eyeB })
             {
@@ -107,7 +108,7 @@ namespace Sap
             bool hot = left < 6 && phase == Phase.Play; float beat = hot ? 1 + .16f * (1 - Mathf.Repeat(left, 1)) : 1; Hud.Box(54, y, 76 * beat, 34 * beat, 17 * beat, hot ? JELLY[0] : Ink, Color.clear); Hud.Text(Mathf.CeilToInt(left).ToString(), 54, y, 25 * beat, Color.white, Ink.A(0));
             // splashes left, as drops under the monster
             if (phase != Phase.Ended && phase != Phase.Goes) { int all = need + spare; float w = Mathf.Min(30, 250f / all), py = Mathf.Min(BodyLow + 14, Hud.H - 74); for (int i = 0; i < all; i++) { bool full = i < splashes; Gfx.Mesh(full ? "drop" : "spent", Spot(181 + (i - (all - 1) * .5f) * w, py, -.8f), Quaternion.Euler(0, 0, full ? Mathf.Sin(Real * 3 + i) * 6 : 0), Vector3.one * (full ? 13.5f : 11) / U, src >= 0 && col[src] >= 0 ? JELLY[col[src]] : Color.white); } }
-            if (wordsT < 1.1f) { float a = Ease.Elastic(wordsT * 2.2f) * Mathf.Min(1, (1.1f - wordsT) * 6), z = 25 + 14 * wordsBig; z = Mathf.Min(z, 322 / Mathf.Max(.1f, Hud.Width(words, 1))); Hud.Text(words, 181, centre.y + cellPx * .2f, z * Mathf.Min(1.08f, a), wished && phase == Phase.Glad ? Gold : Color.white, Ink); }
+            if (Hud.quiet) { } else if (wordsT < 1.1f) { float a = Ease.Elastic(wordsT * 2.2f) * Mathf.Min(1, (1.1f - wordsT) * 6), z = 25 + 14 * wordsBig; z = Mathf.Min(z, 322 / Mathf.Max(.1f, Hud.Width(words, 1))); Hud.Text(words, !wordsUp ? 181 : 244, !wordsUp ? centre.y + cellPx * .2f : Mathf.Max(148, centre.y - (H * .5f + 1.15f) * cellPx), z * Mathf.Min(1.08f, a), wished && phase == Phase.Glad ? Gold : Color.white, Ink); }
             else if (!Bot && level == 0 && phase == Phase.Play) Hud.Text("SLIDE TO PAINT", 181, BodyTop - 14, 24, Color.white, Ink);
             else if (!Bot && level == 1 && phase == Phase.Play && splashes == need + spare) Hud.Text("MATCH ITS EARS: X2", 181, BodyTop - 14, 22, Color.white, Ink);
             if (phase == Phase.Ended && endT > .3f) { float a = Ease.Back((endT - .3f) * 3); Hud.Box(181, centre.y, 326, 122, 26, Ink.A(.88f * Mathf.Min(1, a)), Color.clear); Hud.Text("TIME IS UP!", 181, centre.y - 22, 32 * a, Color.white, Ink.A(0)); Hud.Text(done + (done == 1 ? " MONSTER" : " MONSTERS") + (twice > 0 ? ", " + twice + " AS WISHED" : ""), 181, centre.y + 20, Mathf.Min(19, 296 / Hud.Width(done + " MONSTERS, " + twice + " AS WISHED", 1)) * a, Gold, Ink.A(0)); }
