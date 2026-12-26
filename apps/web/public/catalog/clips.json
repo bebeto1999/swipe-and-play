@@ -764,29 +764,29 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/tankbrawl/preview.mp4",
-          "bytes": 564239,
-          "sha256": "74c29e9af5dffa3cca8a7fecb3be09310bf5a76b77ffe9dada50aa0b054b8656"
+          "bytes": 613354,
+          "sha256": "dc302c7e685cb88959b43d3a72c54b07d3a24787349e57f747f319cfd052e4de"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/tankbrawl/preview.webm",
-          "bytes": 596377,
-          "sha256": "962c62fdcd887bbffea52e0eada08568d6f731a3fddf6a236bc990db4bbde36f"
+          "bytes": 612945,
+          "sha256": "4523dbacfaab4886fad15b837232d30cc32bc02b7e45af4aa252293d9c31b452"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/tankbrawl/preview.webp",
-        "bytes": 47586,
-        "sha256": "a9e4c3bb0c65a59b8527d2f26ef3924d73aceb554ee72c48d7540d0d169f79fd"
+        "bytes": 41784,
+        "sha256": "453daf3aeff1002507b63ddabd024cafafbd37fb30023b6836a6c98b6bb22da0"
       },
       "seconds": 7,
       "window": {
-        "from": 11.44,
-        "to": 18.44
+        "from": 0.12,
+        "to": 7.12
       },
-      "liveliness": 0.641,
-      "recordedAt": "2026-12-26T06:45:13.764Z",
+      "liveliness": 0.571,
+      "recordedAt": "2026-12-26T07:36:18.244Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,

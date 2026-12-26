@@ -21,8 +21,12 @@ namespace Sap
         void View()
         {
             float tall = Mathf.InverseLerp(500, 880, Hud.H); Rig.hfov = 26; var q = Quaternion.Euler(Mathf.Lerp(57, 72, tall), 0, 0); float x = HX + .42f, y = HY + .42f; for (int i = 0; i < 8; i++) corners[i] = new Vector3(i % 2 == 0 ? -x : x, i < 4 ? 0 : .7f, (i & 2) == 0 ? -y : y);
-            float top = Hud.Top + 46, low = Mathf.Lerp(16, 150, tall); Rig.rot = q; Rig.pos = Rig.Fit(corners, 8, q, Rig.hfov, 412 / Hud.H, .985f, 1 - 2 * low / Hud.H, 1 - 2 * top / Hud.H);
+            float top = Hud.Top + 46, low = Mathf.Lerp(16, 150, tall); Rig.rot = q; Rig.pos = Rig.Fit(corners, 8, q, Rig.hfov, 412 / Hud.H, .913f, 1 - 2 * low / Hud.H, 1 - 2 * top / Hud.H);
+            // the app's Skip tab stands over the right edge: the table's right wall stays clear of it (352 is where the tab begins on the narrowest phone)
+            var near = Quaternion.Inverse(q) * (new Vector3(HX, 0, -HY) - Rig.pos); float px = near.z * PerPixel(), wall = 206 + near.x / px; if (wall > 350) Rig.pos += q * new Vector3((wall - 350) * px, 0, 0);
         }
+        /// <summary>World units to a pixel of the 412 wide screen, at a distance of one.</summary>
+        static float PerPixel() { float asp = 412 / Hud.H; return Mathf.Tan(Rig.hfov * .5f * Mathf.Deg2Rad) * asp / Mathf.Min(asp, .72f) * 2 / 412; }
         static Vector3 V(Vector2 p, float h = 0) => new(p.x, h, p.y); static float Yaw(Vector2 d) => Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
 
         // ------------------------------------------------------------------ what the rules tell the picture
@@ -33,7 +37,7 @@ namespace Sap
         void Bang(Vector2 p, Vector2 d, bool mine) { Snd.Play(mine ? (int)Sfx.Bang : (int)Sfx.Pop, mine ? .55f : .4f, mine ? 1 + .06f * Random.value : .8f); var at = V(p, .45f); Fx.Burst(at, 6, mine ? Cream : Gold, 2.6f, .20f, .3f, 7, 0, 0, V(d), .5f); Fx.Glow(at, Gold, .5f, .10f); if (mine) { kickS.v += 9; Rig.Kick(-V(d) * .25f); } }
         void Ping(Vector2 p, Vector2 n) { Snd.Play((int)Sfx.Ping, .4f, 1 + .12f * Random.value); Fx.Burst(V(p, .42f), 5, Gold, 3, .10f, .25f, 3, 4, 1, V(n)); }
         void Puff(Vector2 p) { Fx.Burst(V(p, .42f), 5, Color.white, 1.4f, .22f, .35f, 7, 0, 0); }
-        void Parry(Vector2 p) { Snd.Play((int)Sfx.Parry, .6f); var at = V(p, .45f); Fx.Burst(at, 12, Gold, 4, .13f, .4f, 3, 3); Hoop(at, Color.white, .2f, 1.3f, .25f); Hud.PopWorld("+25", at, .45f, Color.white, Ink, .8f); }
+        void Parry(Vector2 p, int pay) { Snd.Play((int)Sfx.Parry, .6f); var at = V(p, .45f); Fx.Burst(at, 12, Gold, 4, .13f, .4f, 3, 3); Hoop(at, Color.white, .2f, 1.3f, .25f); if (pay > 0) Hud.PopWorld("+" + pay, at, .45f, Color.white, Ink, .8f); }
         void Clang(Tank f) { Snd.Play((int)Sfx.Clang, .7f); Fx.Burst(V(f.p, .5f), 9, Gold, 3.4f, .12f, .35f, 3, 5); Rig.Shake(.15f); }
         void Wrecked(Tank f, int k, int pay, bool blown)
         {
@@ -44,6 +48,7 @@ namespace Sap
         void Boom(Vector2 p) { Snd.Play((int)Sfx.Boom, .9f); var at = V(p, .4f); Rig.Shake(.5f); flash = .5f; Fx.Burst(at, 26, Gfx.Hex("#ff9ac0"), 6, .30f, .7f, 4, 8, 0, Vector3.up * .5f); Fx.Burst(at, 20, Color.white, 4, .4f, .55f, 7, 0, 0); Hoop(at, Gfx.Hex("#ffd0e4"), .4f, 3.3f, .35f); Toss("can", at, Color.white, 1, 3.6f, 1.2f); }
         /// <summary>Kept away from the sides, so that a text does not run off the screen.</summary>
         static Vector2 Inside(Vector2 p, float x) => new(Mathf.Clamp(p.x, -x, x), p.y);
+        void Late() => Say("HURRY UP!", "LATE TANKS PAY NOTHING", Color.white);
         void Winds(Tank f) => Snd.Play((int)Sfx.Wind, .4f, f.k == K.Banker ? .8f : 1);
         void Hit() { Snd.Play((int)Sfx.Hurt, .9f); Snd.Duck(.4f, .92f, .1f); tune = .6f; Rig.Shake(.6f); Freeze(.09f); Slow(.3f, 1.6f); flash = 1; var at = V(me, .5f); Fx.Burst(at, 16, Blue, 4.5f, .16f, .5f, 3, 6); Hoop(at, Color.white, .3f, 2.6f, .35f); } float tune;
         void Lost() { Snd.Play((int)Sfx.Out, .9f); Snd.Duck(.18f, .8f, .5f); var at = V(me, .4f); Toss("hero", at, Blue, ME * 1.2f, 2.4f, 2); Toss("key", at, Gold, .5f, 3, 2); for (int i = 0; i < 6; i++) Toss("cog", at, i % 2 == 0 ? Blue : Cream, .15f, 3, 1.6f); }
