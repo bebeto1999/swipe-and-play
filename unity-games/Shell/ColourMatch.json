@@ -1,0 +1,26 @@
+{
+  "background": "#cfe6ff",
+  "volume": 0.6,
+  "accent": "#a452f5",
+  "manifest": {
+    "id": "puzzle",
+    "title": "Colour Match",
+    "length": "medium",
+    "moods": [
+      "brainy",
+      "quick-reflex"
+    ],
+    "category": "quiz",
+    "palette": [
+      "#cfe6ff",
+      "#a452f5",
+      "#ff4560",
+      "#35c866",
+      "#ffc21f",
+      "#ffffff"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

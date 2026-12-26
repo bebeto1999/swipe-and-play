@@ -51,6 +51,30 @@ Each sweet in a match is worth 10 points. When falling sweets make more matches,
 - Keep two specials side by side for a hard moment.
 - Once the goal is close, take the plain move. Moves you save are worth points.
 
+=== puzzle | puzzle | Colour Match
+short: Slide paint from patch to patch until the whole monster is one colour.
+desc: How to play Colour Match: slide paint from patch to patch until the monster is one colour. Splashes, the clock, wishes, scoring and tips.
+alt: Colour Match: a patchwork monster in blue, pink and striped purple with blue ears and feet, and a row of five tiny monsters below
+lead: These patchwork monsters all want to be one single colour. You have a few splashes of paint for each of them, and one clock for the whole run.
+fact: Controls | Slide from a colour into the patch beside it
+fact: A run ends | When the clock runs out, from 40 seconds
+fact: Score | 100 a splash needed, double for the wish
+more: blockburst, crownswap, numberplace
+## How to play Colour Match
+Put your finger on a colour and slide into a patch that touches it. The paint runs through that whole patch, and patches of the same colour that touch become one. Get the monster down to one colour before your splashes are gone.
+The first monster has two colours and needs one splash. Later ones are bigger, and from the tenth on they can have five colours. Many of the early monsters give you one spare splash. From the tenth there is no spare.
+## The clock
+You start with 40 seconds. Every finished monster gives some time back, and harder ones give more, but the clock never goes above 60. From the fifth monster on, these gifts slowly shrink.
+If you have too little paint left for the colours on the monster, it is washed clean. That costs 3 seconds and you try the same one again. After a second wash a new monster comes instead, usually an easier one.
+## How the score works
+A monster is worth 100 points for each splash it needs. Two finished in a row double your points, four make them triple and six make them four times as much. A wash sets this back to the start.
+Look at the ears and feet: they show the colour the monster wishes for. End in that colour and you get double points and a quarter more time.
+## Tips
+- Look for a patch that lies between two patches of the same colour. Paint it in that colour and all three become one.
+- Keep a bit of the wished colour on the monster. Once it is painted over, you can't bring it back.
+- Count the colours. With four colours left you need at least three splashes.
+- When the clock is low, any colour will do. A finished monster gives time even without its wish.
+
 === chessclub | puzzle | Chess Club
 short: A quick game of real chess: twenty moves, four minutes, one rival.
 desc: How to play Chess Club: twenty moves and four minutes against Pip. How pieces score, the checkmate bonus, and a simple plan to win quickly.
@@ -499,6 +523,65 @@ You start with Twinkle, Twinkle, an old French tune. Then come the Minuet in G b
 - Aim for the middle. Only perfect landings raise the multiplier.
 - Without a cloud, take the wide side of a fork.
 - Leave a star that pulls you too far from the next drum.
+
+=== nightswarm | reflex | Night Swarm
+short: Walk a little sprout through a dark garden while its lantern fights the swarm.
+desc: How to play Night Swarm: walk a sprout with a lantern through a dark garden, collect dew and pick flower gifts. Night creatures, scoring and tips.
+alt: Night Swarm: a small sprout with a lantern in a circle of lit grass, with three bees around it and pink moths and blue frogs in the dark
+lead: A small sprout stands in a dark garden with a lantern, and everything out there wants to reach the light. You do the walking. The lantern does the fighting.
+fact: Controls | Drag to walk, the lantern fires by itself
+fact: One night | 45 seconds, then dawn
+fact: Lives | Three hearts to start, five at most
+more: slippyderby, glowcoil, kingdomguard
+## How to play Night Swarm
+Put your thumb anywhere and drag to walk. The lantern throws sparks at the nearest creatures inside its light, so you never have to aim. If a creature touches you, you lose a heart, and nothing can hurt you for a moment after that. With no hearts left, the run is over.
+Stay alive until dawn and the whole swarm goes up in petals. You gain a heart, up to five, and then a harder night begins.
+## Dew and flowers
+Beaten creatures leave drops of dew. Walk near the drops to collect them. After the first 5 drops two flowers open, and you walk into the one you want. The next pair needs 10 drops, then 15, and so on. Time slows down for a moment while you choose.
+- **Sparks:** one more spark each time, and stronger ones.
+- **Bees:** they circle around you and sting what they touch.
+- **Thorns:** a ring that hits everything close to you, again and again.
+- **Seeds:** you drop them as you walk, and they burst when a creature comes near.
+- **Light:** the lantern reaches further, dew comes from further away and you walk a little faster.
+A flower with a heart can also open when you have fewer than three.
+## Who comes out of the dark
+Pink moths flutter towards you. Blue frogs rest, then leap. Orange beetles stop first and then rush in a straight line. Purple puffballs are slow, but split into three moths. Later in each night the Moth Queen arrives, and she rushes too.
+## How the score works
+A moth is worth 10 points, a frog 20, a beetle 30, a puffball 50 and the queen 500, multiplied by the number of the night. Each drop of dew gives 5. The first dawn is worth 1,000 points, the second 2,000, and so on.
+## Tips
+- Keep moving, and walk in wide curves so that the swarm stays behind you.
+- When a beetle stops, get ready to step to the side.
+- Go back for the dew once the way is clear. More dew means more gifts.
+
+=== tankbrawl | reflex | Tank Brawl
+short: Drive a wind-up tank around a table and bounce your shells into the others.
+desc: How to play Tank Brawl: drag to drive a wind-up tank, let go to fire and bounce shells off wooden blocks. Enemy tanks, scoring, gifts and tips.
+alt: Tank Brawl: a blue and a green toy tank among wooden blocks and biscuits on a blue mat edged with pencils, with the words Table 5
+lead: Small wind-up tanks fight it out on a table full of toy blocks and biscuits. Your shells bounce, so the best shot is often not the straight one.
+fact: Controls | Drag to drive and aim, let go to fire
+fact: A run ends | When you lose your last heart
+fact: Score | 100 to 300 a tank, up to 3 times for bounces
+more: minigolf, poolbreak, slippyderby
+## How to play Tank Brawl
+You drive the blue tank. Drag your finger and it rolls that way, with the barrel pointing where you drive. A dotted line shows where the shell will go. Let go to fire. If a tank is close to your line, the barrel turns a little to help you.
+Your shells bounce off the edge and the wooden blocks up to twice. Biscuits crumble when hit, and cans blow up. Clear every tank and the next table is laid.
+You start with three hearts. A hit costs one, and then you are safe for a moment.
+## The other tanks
+- **Red:** slow, and its shell bounces once.
+- **Orange:** faster, and it aims ahead of you while you move.
+- **Purple:** stands still, but its shells bounce twice.
+- **Green:** takes three hits and fires three shells at a time.
+Each one stops and shows a dotted line before it fires.
+## How the score works
+Red pays 100 points, orange 150, purple 200 and green 300. One bounce before the hit doubles that, and two bounces triple it. A tank blown up by a can pays double. Hitting an enemy shell with yours gives 25, up to six times a table.
+Clearing a table pays 100 points times its number, plus a bonus if you need less than 20 seconds.
+## Gifts and hearts
+A green tank always leaves a gift, and others sometimes do. It is a heart if you have lost one. If not, you fire three shells at once for nine seconds. Gifts vanish after about 11 seconds. Every fourth table you clear also gives back a lost heart.
+## Tips
+- When a dotted line points at you, drive out of it to the side.
+- Stay away from cans. The blast can hurt you too, even when you fired the shell.
+- Shoot from behind a block with a bounce. It is safer and pays more.
+- Don't wait too long. After 22 seconds another tank joins, and more follow. Only the first two of these late tanks pay.
 
 === meldrop | physics | Meldrop
 short: Drop soft blobs, merge the twins and climb to Mega Meld.

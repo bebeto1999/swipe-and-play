@@ -562,6 +562,96 @@
       "clipSound": true
     },
     {
+      "id": "puzzle",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Colour Match",
+      "description": "Slide paint into the patches next door until each jelly monster is one colour, before time runs out.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/puzzle.json",
+      "build": "/builds/puzzle/",
+      "preview": {
+        "poster": "/catalog/assets/puzzle/poster.svg",
+        "clip": "/catalog/assets/puzzle/preview.webm",
+        "clips": [
+          "/catalog/assets/puzzle/preview.mp4",
+          "/catalog/assets/puzzle/preview.webm"
+        ],
+        "still": "/catalog/assets/puzzle/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "nightswarm",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Night Swarm",
+      "description": "Carry the lantern through the garden, gather dew, pick a flower’s gift and hold out until dawn.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "aim"
+      ],
+      "length": "medium",
+      "url": "/catalog/nightswarm.json",
+      "build": "/builds/nightswarm/",
+      "preview": {
+        "poster": "/catalog/assets/nightswarm/poster.svg",
+        "clip": "/catalog/assets/nightswarm/preview.webm",
+        "clips": [
+          "/catalog/assets/nightswarm/preview.mp4",
+          "/catalog/assets/nightswarm/preview.webm"
+        ],
+        "still": "/catalog/assets/nightswarm/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
+      "id": "tankbrawl",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Tank Brawl",
+      "description": "Drag to drive your toy tank, let go to fire. Shells that bounce first pay double or triple.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/tankbrawl.json",
+      "build": "/builds/tankbrawl/",
+      "preview": {
+        "poster": "/catalog/assets/tankbrawl/poster.svg",
+        "clip": "/catalog/assets/tankbrawl/preview.webm",
+        "clips": [
+          "/catalog/assets/tankbrawl/preview.mp4",
+          "/catalog/assets/tankbrawl/preview.webm"
+        ],
+        "still": "/catalog/assets/tankbrawl/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1714,34 +1804,6 @@
       "handleMode": true
     },
     {
-      "id": "nightswarm",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Night Swarm",
-      "description": "Your weapons fire on their own: grab the gems, level up and last until dawn.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill",
-        "aim"
-      ],
-      "length": "medium",
-      "url": "/catalog/nightswarm.json",
-      "build": "/builds/nightswarm/",
-      "preview": {
-        "poster": "/catalog/assets/nightswarm/poster.svg",
-        "clip": "/catalog/assets/nightswarm/preview.webm",
-        "clips": [
-          "/catalog/assets/nightswarm/preview.mp4",
-          "/catalog/assets/nightswarm/preview.webm"
-        ],
-        "still": "/catalog/assets/nightswarm/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
       "id": "numberplace",
       "source": "submitted",
       "template": "html5",
@@ -1932,33 +1994,6 @@
           "/catalog/assets/poursort/preview.webm"
         ],
         "still": "/catalog/assets/poursort/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "puzzle",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Colour Match",
-      "description": "Tap the tiles until they all match.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "quick-reflex"
-      ],
-      "length": "short",
-      "url": "/catalog/puzzle.json",
-      "build": "/builds/puzzle/",
-      "preview": {
-        "poster": "/catalog/assets/puzzle/poster.svg",
-        "clip": "/catalog/assets/puzzle/preview.webm",
-        "clips": [
-          "/catalog/assets/puzzle/preview.mp4",
-          "/catalog/assets/puzzle/preview.webm"
-        ],
-        "still": "/catalog/assets/puzzle/preview.webp",
         "seconds": 7
       }
     },
@@ -2288,34 +2323,6 @@
         "still": "/catalog/assets/swinghook/preview.webp",
         "seconds": 7
       }
-    },
-    {
-      "id": "tankbrawl",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Tank Brawl",
-      "description": "Drive, aim and fire in maze arenas where every shell bounces off the walls.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "aim",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/tankbrawl.json",
-      "build": "/builds/tankbrawl/",
-      "preview": {
-        "poster": "/catalog/assets/tankbrawl/poster.svg",
-        "clip": "/catalog/assets/tankbrawl/preview.webm",
-        "clips": [
-          "/catalog/assets/tankbrawl/preview.mp4",
-          "/catalog/assets/tankbrawl/preview.webm"
-        ],
-        "still": "/catalog/assets/tankbrawl/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
     },
     {
       "id": "tiletrio",

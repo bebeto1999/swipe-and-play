@@ -687,6 +687,114 @@
       }
     },
     {
+      "id": "puzzle",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/puzzle/preview.mp4",
+          "bytes": 586264,
+          "sha256": "d819e3a86f671fe2f69baa4480a25e297edf8885073efc622be0537ea4334d53"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/puzzle/preview.webm",
+          "bytes": 604553,
+          "sha256": "75ea5f5c0a06cae58491a378e1769790c6ed0d938c028b4b0ea798f0b799d23d"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/puzzle/preview.webp",
+        "bytes": 27822,
+        "sha256": "0e70049ad41b9423f921deb84bc2c56f1c5a9b60c06da4567e196b1c95f9f687"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 5.84,
+        "to": 12.84
+      },
+      "liveliness": 0.987,
+      "recordedAt": "2026-12-26T07:11:02.449Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "nightswarm",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/nightswarm/preview.mp4",
+          "bytes": 564368,
+          "sha256": "eef7fcd3358d4b012fd22f3d86853c6d9b9226c9ee64ca64eb0c2f1f1920aa1e"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/nightswarm/preview.webm",
+          "bytes": 575413,
+          "sha256": "e49ff35f20a2da0f4efcafbc8713f5b4939fa3187bad21c538d518068bb31ea6"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/nightswarm/preview.webp",
+        "bytes": 34498,
+        "sha256": "2989d35f86009deaa1d8be662705289f2a62ae345e2d0c4b10d5792f4867ad65"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 0,
+        "to": 7
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-26T07:15:11.317Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "tankbrawl",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/tankbrawl/preview.mp4",
+          "bytes": 613354,
+          "sha256": "dc302c7e685cb88959b43d3a72c54b07d3a24787349e57f747f319cfd052e4de"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/tankbrawl/preview.webm",
+          "bytes": 612945,
+          "sha256": "4523dbacfaab4886fad15b837232d30cc32bc02b7e45af4aa252293d9c31b452"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/tankbrawl/preview.webp",
+        "bytes": 41784,
+        "sha256": "453daf3aeff1002507b63ddabd024cafafbd37fb30023b6836a6c98b6bb22da0"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 0.12,
+        "to": 7.12
+      },
+      "liveliness": 0.571,
+      "recordedAt": "2026-12-26T07:36:18.244Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -2199,42 +2307,6 @@
       }
     },
     {
-      "id": "nightswarm",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/nightswarm/preview.mp4",
-          "bytes": 312515,
-          "sha256": "9d0a589965c871fb6ed9da3b1bfae4fd8bd9632a791f9feef721596501713273"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/nightswarm/preview.webm",
-          "bytes": 279127,
-          "sha256": "76a4e8ed99bf13997fd55374119af2a254f8555811aeb5aaa2133affd0eb0b7e"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/nightswarm/preview.webp",
-        "bytes": 9152,
-        "sha256": "dd2735b923082e7c2136bb2449a6c6abe29be9ff5c67c7b4bfc67356bb571751"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 11.36,
-        "to": 18.36
-      },
-      "liveliness": 0.55,
-      "recordedAt": "2026-12-08T05:28:24.556Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
       "id": "numberplace",
       "files": [
         {
@@ -2479,42 +2551,6 @@
       },
       "liveliness": 0.26,
       "recordedAt": "2026-12-08T05:46:06.867Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "puzzle",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/puzzle/preview.mp4",
-          "bytes": 44418,
-          "sha256": "2db13c5c2682d93755b2511e8ca63572e2867791fc09876d64e65ed9cb62f9d4"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/puzzle/preview.webm",
-          "bytes": 51884,
-          "sha256": "83a65b043936d75ff08d8a47cb16b80fd1bc7354ca17a71608674a8dc3560934"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/puzzle/preview.webp",
-        "bytes": 4850,
-        "sha256": "62dc2067ab70c304c733f2daa13c60d8e0965ec14749c40bcf8ace24744ed427"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 3.76,
-        "to": 10.76
-      },
-      "liveliness": 0.22,
-      "recordedAt": "2026-12-08T05:48:48.130Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
@@ -2947,42 +2983,6 @@
       },
       "liveliness": 0.635,
       "recordedAt": "2026-12-08T06:23:22.132Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "tankbrawl",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/tankbrawl/preview.mp4",
-          "bytes": 371006,
-          "sha256": "b22f96857842db28521eded1e12b57f038302900ee5ff43a9f0095439281a793"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/tankbrawl/preview.webm",
-          "bytes": 321157,
-          "sha256": "a09987ead69a1c216cabc828e55072612f1b2e39fc3da7cf66ea6fbbb8ba1516"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/tankbrawl/preview.webp",
-        "bytes": 26852,
-        "sha256": "aed8b3cddce4db268bbc4b40278ce3e2458e1368e221ec67dc926b8be18ca326"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 0.88,
-        "to": 7.88
-      },
-      "liveliness": 0.435,
-      "recordedAt": "2026-12-08T06:29:00.521Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

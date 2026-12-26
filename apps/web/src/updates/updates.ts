@@ -30,6 +30,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-26-zzz-three-remakes',
+    date: '2026-12-26',
+    title: t('Three old games, made new'),
+    lines: [
+      t('Colour Match: paint patchwork monsters until each one is a single colour. Its scores start again from zero.'),
+      t('Night Swarm: walk through a dark garden with a lantern, and stay alive until dawn.'),
+      t('Tank Brawl: wind-up tanks on a toy table. Bounce your shells for double points.'),
+    ],
+  },
+  {
     id: '2026-12-26-zz-crown-swap-quartetto-bopalong',
     date: '2026-12-26',
     title: t('Sweets, songs and a hopping ball'),

@@ -754,6 +754,10 @@ const FR_APP: Words = {
 
   // What's new.
   'What’s new': 'Nouveautés',
+  'Three old games, made new': 'Trois anciens jeux, refaits à neuf',
+  'Colour Match: paint patchwork monsters until each one is a single colour. Its scores start again from zero.': 'Colour Match : peins des monstres en patchwork jusqu’à ce qu’ils soient d’une seule couleur. Ses scores repartent de zéro.',
+  'Night Swarm: walk through a dark garden with a lantern, and stay alive until dawn.': 'Night Swarm : traverse un jardin sombre avec une lanterne et reste en vie jusqu’à l’aube.',
+  'Tank Brawl: wind-up tanks on a toy table. Bounce your shells for double points.': 'Tank Brawl : des tanks à remonter sur une table de jeu. Fais rebondir tes obus pour doubler tes points.',
   'Sweets, songs and a hopping ball': 'Des bonbons, des airs et une balle qui saute',
   'Crown Swap is remade: royal sweets, big chain reactions and a hungry pudding king. Your best score stays.': 'Crown Swap est refait : bonbons royaux, grandes réactions en chaîne et un roi pudding affamé. Ton record reste.',
   'Quartetto: tap falling tiles and four animals sing famous old tunes.': 'Quartetto : touche les tuiles qui tombent, et quatre animaux chantent de grands airs classiques.',

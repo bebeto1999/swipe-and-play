@@ -2,14 +2,14 @@
   "id": "puzzle",
   "source": "submitted",
   "title": "Colour Match",
-  "description": "Tap the tiles until they all match.",
+  "description": "Slide paint into the patches next door until each jelly monster is one colour, before time runs out.",
   "creator": "Swipe And Play",
   "category": "quiz",
   "tags": [
     "brainy",
     "quick-reflex"
   ],
-  "length": "short",
+  "length": "medium",
   "build": "/builds/puzzle/",
   "preview": {
     "poster": "/catalog/assets/puzzle/poster.svg",
@@ -20,5 +20,8 @@
     ],
     "still": "/catalog/assets/puzzle/preview.webp",
     "seconds": 7
-  }
+  },
+  "handleMode": true,
+  "added": "2026-12-26",
+  "clipSound": true
 }
