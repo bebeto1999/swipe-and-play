@@ -1,22 +1,21 @@
 {
   "id": "puzzle",
   "title": "Colour Match",
-  "length": "short",
+  "length": "medium",
   "moods": [
     "brainy",
     "quick-reflex"
   ],
   "category": "quiz",
   "palette": [
-    "#1B1530",
-    "#2A2340",
-    "#8B6FE8",
-    "#58A77D",
-    "#F2B33D",
-    "#FFFFFF"
+    "#cfe6ff",
+    "#a452f5",
+    "#ff4560",
+    "#35c866",
+    "#ffc21f",
+    "#ffffff"
   ],
-  "needsVerticalInput": false,
-  "engine": "mMiner 0.1.0",
-  "sdk": "1.1.0",
-  "runtime": "/assets/mminer-runtime-a3465215.js"
+  "needsVerticalInput": true,
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
 }

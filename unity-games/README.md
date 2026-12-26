@@ -1,6 +1,6 @@
 # The Unity games
 
-`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal`, `ropetroop`, `snowplop`, `toppletrain`, `clatterline`, `snugpot`, `whooshfish`, `zestyloop`, `ticktrot`, `crownswap` (a remake: same id as the old studio game) `quartetto` and `bopalong` are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
+`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal`, `ropetroop`, `snowplop`, `toppletrain`, `clatterline`, `snugpot`, `whooshfish`, `zestyloop`, `ticktrot`, `crownswap` (a remake: same id as the old studio game) `quartetto` and `bopalong`, `puzzle` (a remake) are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
 build: `apps/games/public/builds/<id>/`. This folder holds their whole source. There are no hand-made assets: meshes, colours,
 letters, sounds, music, scenes and settings are all made by code.
 
@@ -63,6 +63,7 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=CrownSwap check=Stagewise" "shot game=CrownSwap check=Sound"   # how often each stage is won; does the board always settle with a move left? "set.from=4" starts at stage 4
 ./go.sh "shot game=Quartetto check=Tunes" "shot game=Quartetto sim=40 who=human,novice,poor,late,mash,cycle"   # the tiles of every tune; players with their own spread and habit
 ./go.sh "shot game=Bopalong check=Road" "shot game=Bopalong check=Quick" "shot game=Bopalong check=Cloud" "shot game=Bopalong check=Still" "shot game=Bopalong sim=40 who=good,human,novice,poor,idle,sweep"   # is every drum in reach of a thumb; quick slides, two thumbs and pauses; landings after a rescue; a thumb that never moves; players
+./go.sh "shot game=ColourMatch check=Bodies" "shot game=ColourMatch check=Quick" "shot game=ColourMatch sim=30 who=good,human,novice,poor,random,scrub,same,idle"   # can every monster be done, and how often by luck; quick strokes; players
 # "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.
 # A game plays these itself: `Game.Plays`. "set.from=94" starts Clatterline 94 s into a run, to look at the finale.
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
@@ -172,6 +173,8 @@ the page 11 ms after its time (middle value; mostly 5 to 15), and the tile is on
 - **Bopalong.** The tunes are old too (an old French tune, Petzold, Grieg, Joplin, Beethoven, Mozart, Rossini), written down in `Bopalong.Music.cs`. A drum stands on every note that
   leaves the thumb enough time; the notes between them play by themselves. The road goes right when the tune goes up. The ball is judged where it is seen at the
   moment it lands, and three landings ahead are always on the glass (at most 2.9 of 3.1 s). A fork's two sides carry two instruments; one side is narrow and full of stars.
+
+- **Colour Match.** A monster is painted backwards from one colour, one piece at a time, so it can always be done with the splashes it gets, also in the colour of its ears (double points). A short look ahead takes splashes away again where fewer do. The body is one square: its shader measures the distance to cells of another colour. A finished monster gives time back, a failed one costs 3 s, and what it gives shrinks, so every run ends.
 
 ## Sources and licences
 

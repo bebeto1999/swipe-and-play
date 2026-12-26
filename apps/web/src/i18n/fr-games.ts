@@ -58,7 +58,7 @@ export const FR_GAMES: Words = {
   'Bake, serve and collect the cash, then grow your little pizza shop.': 'Cuis, sers et encaisse, puis agrandis ta petite pizzeria.',
   'Line up your shot and pot your balls before the computer pots its own.': 'Vise bien et rentre tes billes avant que l’ordinateur ne rentre les siennes.',
   'Tap and pour until every tube holds a single colour.': 'Touche et verse jusqu’à ce que chaque tube n’ait qu’une seule couleur.',
-  'Tap the tiles until they all match.': 'Touche les tuiles jusqu’à ce qu’elles soient toutes pareilles.',
+  'Slide paint into the patches next door until each jelly monster is one colour, before time runs out.': 'Glisse la peinture d’une pièce à l’autre jusqu’à ce que chaque monstre de gelée soit d’une seule couleur, avant la fin.',
   'Pick a category, beat the ten-second clock and out-score your rivals.': 'Choisis une catégorie, bats le chrono de dix secondes et dépasse tes rivaux.',
   'Swipe to switch tracks, jump and roll past the trains in a sunny rail yard.': 'Glisse pour changer de voie, sauter et rouler entre les trains sous le soleil.',
   'Step out between the cars and sweep the road clean without getting squashed.': 'Avance entre les voitures et balaie la route sans te faire écraser.',

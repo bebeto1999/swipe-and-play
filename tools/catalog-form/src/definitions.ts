@@ -408,6 +408,24 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'puzzle',
+    source: 'submitted',
+    title: 'Colour Match',
+    description: 'Slide paint into the patches next door until each jelly monster is one colour, before time runs out.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'quiz',
+    tags: ['brainy', 'quick-reflex'],
+    length: 'medium',
+    build: '/builds/puzzle/',
+    palette: { bg: '#cfe6ff', bg2: '#2f8dff', primary: '#a452f5', secondary: '#ff4560', accent: '#ffc21f', ink: '#ffffff' },
+    preview: CLIP_PREVIEW,
+    handleMode: true,
+    added: '2026-12-26',
+    clipSound: true,
+  },
 ];
 
 /**

@@ -687,6 +687,42 @@
       }
     },
     {
+      "id": "puzzle",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/puzzle/preview.mp4",
+          "bytes": 576674,
+          "sha256": "9c66cfe5c8a4b7b20ce3f8b52901006e11aebf9614a20f1df357fe056235ff66"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/puzzle/preview.webm",
+          "bytes": 591854,
+          "sha256": "82fd4f00382e2eb216ad0fc19dc623c6455e23bde4bbd9e3cf575c7f48d06d48"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/puzzle/preview.webp",
+        "bytes": 27436,
+        "sha256": "69760f5237508d9c2f569753fde9a57aca522b89702b52164ac20afec4c0d676"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 5.84,
+        "to": 12.84
+      },
+      "liveliness": 0.987,
+      "recordedAt": "2026-12-26T05:55:44.323Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -2479,42 +2515,6 @@
       },
       "liveliness": 0.26,
       "recordedAt": "2026-12-08T05:46:06.867Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "puzzle",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/puzzle/preview.mp4",
-          "bytes": 44418,
-          "sha256": "2db13c5c2682d93755b2511e8ca63572e2867791fc09876d64e65ed9cb62f9d4"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/puzzle/preview.webm",
-          "bytes": 51884,
-          "sha256": "83a65b043936d75ff08d8a47cb16b80fd1bc7354ca17a71608674a8dc3560934"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/puzzle/preview.webp",
-        "bytes": 4850,
-        "sha256": "62dc2067ab70c304c733f2daa13c60d8e0965ec14749c40bcf8ace24744ed427"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 3.76,
-        "to": 10.76
-      },
-      "liveliness": 0.22,
-      "recordedAt": "2026-12-08T05:48:48.130Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
