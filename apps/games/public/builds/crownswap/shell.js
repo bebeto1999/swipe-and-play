@@ -109,8 +109,10 @@
     function bus(n) { var g = sound.graph(); if (!n) return g.master; if (!buses[n]) { buses[n] = g.ctx.createGain(); buses[n].connect(g.master); } return buses[n]; }
     return {
       now: now,
+      // while the clock does not run yet (the first frame after a pause) at() refuses every note: a lag of -1 tells the game to keep them
+      lag: function () { var ctx = sound.graph().ctx; return !ctx ? 0 : moving ? way(ctx) : -1; },
       at: function (id, t, vol, pitch, n, pan) {
-        var ctx = sound.graph().ctx, b = sound.get(id); if (!moving || !b || SAP.mode !== 'play' || held || played.length > 60) return; var c = t + off; if (c < ctx.currentTime - .06) return;
+        var ctx = sound.graph().ctx, b = sound.get(id); if (!moving || !b || SAP.mode !== 'play' || held || played.length > 120) return; var c = t + off; if (c < ctx.currentTime - .06) return;
         var src = ctx.createBufferSource(), g = ctx.createGain(), me = { src: src, g: g }; src.buffer = b; src.playbackRate.value = pitch; g.gain.value = vol; src.connect(g);
         if (pan && ctx.createStereoPanner) { var p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(bus(n)); } else g.connect(bus(n));
         played.push(me); src.onended = function () { played = played.filter(function (x) { return x !== me; }); }; src.start(Math.max(c, ctx.currentTime));
@@ -147,7 +149,7 @@
     firstFrame: function () { requestAnimationFrame(function () { SAP.firstFrame(); }); },
     safeTop: function () { return SAP.safeArea().top * 412 / (touch.clientWidth || 412); },
     sndLoad: sound.load, sndPlay: sound.play, sndLoop: sound.loop, sndFade: sound.fade,
-    songNow: song.now, songAt: song.at, songBus: song.bus, songCut: song.cut
+    songNow: song.now, songAt: song.at, songBus: song.bus, songCut: song.cut, songLag: song.lag
   };
 
   // ---- start
