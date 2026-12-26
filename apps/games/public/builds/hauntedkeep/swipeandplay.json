@@ -3,20 +3,19 @@
   "title": "Haunted Keep",
   "length": "medium",
   "moods": [
-    "brainy",
-    "chill"
+    "quick-reflex",
+    "brainy"
   ],
   "category": "timing",
   "palette": [
-    "#05040A",
-    "#3A3A5E",
-    "#6B4FA0",
-    "#E0A050",
-    "#FFD54A",
-    "#E8D9FF"
+    "#1c1f4a",
+    "#6a5aa8",
+    "#ffb347",
+    "#7de0d0",
+    "#ff5a4a",
+    "#fff3da"
   ],
-  "needsVerticalInput": false,
-  "engine": "mMiner 0.1.0",
-  "sdk": "1.1.0",
-  "runtime": "/assets/mminer-runtime-a3465215.js"
+  "needsVerticalInput": true,
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
 }

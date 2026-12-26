@@ -712,6 +712,36 @@
       "clipSound": true
     },
     {
+      "id": "hauntedkeep",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Haunted Keep",
+      "description": "Drag the light to melt the ghosts, but let the king sleep. Every morning, choose a gift.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/hauntedkeep.json",
+      "build": "/builds/hauntedkeep/",
+      "preview": {
+        "poster": "/catalog/assets/hauntedkeep/poster.svg",
+        "clip": "/catalog/assets/hauntedkeep/preview.webm",
+        "clips": [
+          "/catalog/assets/hauntedkeep/preview.mp4",
+          "/catalog/assets/hauntedkeep/preview.webm"
+        ],
+        "still": "/catalog/assets/hauntedkeep/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1449,33 +1479,6 @@
         "seconds": 7
       },
       "handleMode": true
-    },
-    {
-      "id": "hauntedkeep",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Haunted Keep",
-      "description": "Hide in a torch-lit room, build crossbows and keep the door shut for ten nights.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/hauntedkeep.json",
-      "build": "/builds/hauntedkeep/",
-      "preview": {
-        "poster": "/catalog/assets/hauntedkeep/poster.svg",
-        "clip": "/catalog/assets/hauntedkeep/preview.webm",
-        "clips": [
-          "/catalog/assets/hauntedkeep/preview.mp4",
-          "/catalog/assets/hauntedkeep/preview.webm"
-        ],
-        "still": "/catalog/assets/hauntedkeep/preview.webp",
-        "seconds": 7
-      }
     },
     {
       "id": "heartmaze",

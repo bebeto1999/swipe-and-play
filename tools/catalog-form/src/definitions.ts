@@ -498,6 +498,24 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'hauntedkeep',
+    source: 'submitted',
+    title: 'Haunted Keep',
+    description: 'Drag the light to melt the ghosts, but let the king sleep. Every morning, choose a gift.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'timing',
+    tags: ['quick-reflex', 'brainy'],
+    length: 'medium',
+    build: '/builds/hauntedkeep/',
+    palette: { bg: '#1c1f4a', bg2: '#6a5aa8', primary: '#ffb347', secondary: '#7de0d0', accent: '#ff5a4a', ink: '#ffffff' },
+    preview: CLIP_PREVIEW,
+    handleMode: true,
+    added: '2026-12-26',
+    clipSound: true,
+  },
 ];
 
 /**

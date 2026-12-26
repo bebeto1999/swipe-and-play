@@ -867,6 +867,42 @@
       }
     },
     {
+      "id": "hauntedkeep",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/hauntedkeep/preview.mp4",
+          "bytes": 566339,
+          "sha256": "c58bb6c9a768ae34c04364acf0187757dd37e8d8081b93583d9ab819e98dbbb4"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/hauntedkeep/preview.webm",
+          "bytes": 592408,
+          "sha256": "b4c173e6e25156c2902496f80338c59880c9691300388bfc579a10de206146ab"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/hauntedkeep/preview.webp",
+        "bytes": 33204,
+        "sha256": "4300420d5eeaf4bdee2107210d13086479b02d2c27e12bd18d55def57b713e9f"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 2.76,
+        "to": 9.76
+      },
+      "liveliness": 0.675,
+      "recordedAt": "2026-12-26T09:15:54.284Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -1831,42 +1867,6 @@
       },
       "liveliness": 0.501,
       "recordedAt": "2026-12-08T04:26:26.005Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "hauntedkeep",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/hauntedkeep/preview.mp4",
-          "bytes": 439801,
-          "sha256": "2fdc751330c889640d15d9a8eb684a223a845a4a5ad3d523ec76c7cc85a2dedd"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/hauntedkeep/preview.webm",
-          "bytes": 609282,
-          "sha256": "2e6cb0c12c09ff83733003bd46131eb74254d298183c3f5706960ca206c61f7c"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/hauntedkeep/preview.webp",
-        "bytes": 39464,
-        "sha256": "a020c06147dc8c85bc1f04313ab1af7765f33716f6857f7ee4b27625b826739b"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 12.64,
-        "to": 19.64
-      },
-      "liveliness": 0.489,
-      "recordedAt": "2026-12-08T04:34:25.783Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
