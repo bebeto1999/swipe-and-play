@@ -584,6 +584,23 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'beatcube',
+    source: 'submitted',
+    title: 'Beat Cube',
+    description: 'Tap to the beat and your cube jumps through a printed poster. Every good tap plays the tune.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'timing',
+    tags: ['rhythm', 'quick-reflex'],
+    length: 'medium',
+    build: '/builds/beatcube/',
+    palette: { bg: '#f8ecd2', bg2: '#ffd53d', primary: '#f6503a', secondary: '#2a58d8', accent: '#1c7d68', ink: '#2a1230' },
+    preview: CLIP_PREVIEW,
+    added: '2026-12-26',
+    clipSound: true,
+  },
 ];
 
 /**

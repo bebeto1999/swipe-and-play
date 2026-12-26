@@ -1,0 +1,1 @@
+{ "name": "Sap.BeatCube", "rootNamespace": "Sap", "references": ["Sap.Core"], "autoReferenced": true }

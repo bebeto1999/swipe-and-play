@@ -858,6 +858,35 @@
       "clipSound": true
     },
     {
+      "id": "beatcube",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Beat Cube",
+      "description": "Tap to the beat and your cube jumps through a printed poster. Every good tap plays the tune.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "rhythm",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/beatcube.json",
+      "build": "/builds/beatcube/",
+      "preview": {
+        "poster": "/catalog/assets/beatcube/poster.svg",
+        "clip": "/catalog/assets/beatcube/preview.webm",
+        "clips": [
+          "/catalog/assets/beatcube/preview.mp4",
+          "/catalog/assets/beatcube/preview.webm"
+        ],
+        "still": "/catalog/assets/beatcube/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-26",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1050,33 +1079,6 @@
         "seconds": 7
       },
       "handleMode": true
-    },
-    {
-      "id": "beatcube",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Beat Cube",
-      "description": "Tap to jump your cube to the beat over spikes, pads and gravity portals.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "rhythm",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/beatcube.json",
-      "build": "/builds/beatcube/",
-      "preview": {
-        "poster": "/catalog/assets/beatcube/poster.svg",
-        "clip": "/catalog/assets/beatcube/preview.webm",
-        "clips": [
-          "/catalog/assets/beatcube/preview.mp4",
-          "/catalog/assets/beatcube/preview.webm"
-        ],
-        "still": "/catalog/assets/beatcube/preview.webp",
-        "seconds": 7
-      }
     },
     {
       "id": "blockburst",

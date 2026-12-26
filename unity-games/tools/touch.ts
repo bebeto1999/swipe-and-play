@@ -123,6 +123,18 @@ const checks: Record<string, () => Promise<void>> = {
     }
     say(places > 11 && !stuck, `let go until it stands and held again at ${places} places: stuck at ${stuck}, the slowest start took ${(slowest / 1000).toFixed(1)} s`);
   },
+  async beatcube() {
+    // The cube is the only blue thing of its size over the ground. A tap lifts it, wherever the thumb is; the first eight notes come every two beats.
+    const blue: Colour = (r, g, b) => b > 140 && r < 90 && g < 130, cube = async (name?: string) => patches(await picture(name), blue, [26, 70], [26, 70]).filter((s) => s.x < w * 0.45 && s.y > h * 0.3)[0];
+    for (const [name, x, y] of [['low on the right', 0.8, 0.85], ['high in the middle', 0.5, 0.35]] as const) {
+      await run(); await wait(900); const a = await cube(); await tap({ x: w * x, y: h * y }); await wait(60); const b = await cube(); await wait(600); const c = await cube(); say(!!a && !!b && !!c && b.y < a.y - 12 * u && Math.abs(c.y - a.y) < 14 * u, `tap ${name}: up from ${a?.y.toFixed(0)} to ${b?.y.toFixed(0)} and back to ${c?.y.toFixed(0)}`);
+    }
+    let from = 0, top = 0, late = 0; for (const off of [0, -120, 120, -240, 240]) {
+      from = await run(); const t0 = Date.now(); for (let n = 0; n < 8; n++) { await wait(Math.max(0, t0 + off + 2600 + n * 1071 - Date.now())); await tap({ x: w / 2, y: h * 0.8 }); } await wait(700);
+      const got = (await messages()).slice(from).reduce((m, q) => (q.type === 'sap:score' ? Math.max(m, q.score ?? 0) : m), 0); if (got > top) { top = got; late = off; } if (top >= 100) break;
+    }
+    await picture('played'); say(top >= 100, `eight taps on the beat (${late} ms): ${top} points`);
+  },
   async neonwave() {
     // The spark is the upper end of its white trail, in the lower half. Held it slants to the right, let go to the left; steered from the picture it gets on.
     const white: Colour = (r, g, b) => r > 225 && g > 225 && b > 225, look = async () => patches(await picture(), white, [8, 400], [14, 500]).map((q) => q.top!).filter((q) => q.y > h * 0.6 && q.y < h * 0.85).sort((a, b) => a.y - b.y)[0];
