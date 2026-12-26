@@ -1,0 +1,26 @@
+{
+  "background": "#5a1c3c",
+  "volume": 0.6,
+  "accent": "#e8344e",
+  "manifest": {
+    "id": "sneakylevel",
+    "title": "Sneaky Level",
+    "length": "medium",
+    "moods": [
+      "quick-reflex",
+      "silly"
+    ],
+    "category": "runner",
+    "palette": [
+      "#5a1c3c",
+      "#e8344e",
+      "#ffd348",
+      "#1fa7a0",
+      "#eab679",
+      "#ffffff"
+    ],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

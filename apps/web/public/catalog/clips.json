@@ -795,6 +795,42 @@
       }
     },
     {
+      "id": "sneakylevel",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/sneakylevel/preview.mp4",
+          "bytes": 558669,
+          "sha256": "7f0bb04e9046663e9fe9619b10b7f7bf6b3b05593d300660e07217aed6a31aae"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/sneakylevel/preview.webm",
+          "bytes": 589151,
+          "sha256": "f8b6b8f8df9d7289c44a49ae3b793425f858c3d3869e50890068cb2d9f58840e"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/sneakylevel/preview.webp",
+        "bytes": 35318,
+        "sha256": "846be943ffa0e23721266b7bf51d4718bd9a91f81c9b0ddb2ebc9cf113001ec4"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 12.68,
+        "to": 19.68
+      },
+      "liveliness": 0.298,
+      "recordedAt": "2026-12-26T08:23:42.448Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -2803,42 +2839,6 @@
       },
       "liveliness": 1,
       "recordedAt": "2026-12-08T06:07:55.977Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "sneakylevel",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/sneakylevel/preview.mp4",
-          "bytes": 260473,
-          "sha256": "e8be718e201b19f97882bc834a6937873baf71bbb4e2981ddd18665894e65be0"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/sneakylevel/preview.webm",
-          "bytes": 291145,
-          "sha256": "a21dd42499f8a461417fe313bccff15d659f5205e15555687132d4d9952db558"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/sneakylevel/preview.webp",
-        "bytes": 19990,
-        "sha256": "77813986a14452a6e307a9ff9de7976733686a4368f44321ba8e31225c7b8428"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 0.12,
-        "to": 7.12
-      },
-      "liveliness": 0.657,
-      "recordedAt": "2026-12-08T06:09:10.763Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

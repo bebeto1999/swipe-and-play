@@ -462,6 +462,24 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     added: '2026-12-26',
     clipSound: true,
   },
+  {
+    kind: 'external',
+    id: 'sneakylevel',
+    source: 'submitted',
+    title: 'Sneaky Level',
+    description: 'A toy theatre full of tricks. The puppet runs by itself: tap to jump, and do not be fooled.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'runner',
+    tags: ['quick-reflex', 'silly'],
+    length: 'medium',
+    build: '/builds/sneakylevel/',
+    palette: { bg: '#5a1c3c', bg2: '#e8344e', primary: '#ffd348', secondary: '#1fa7a0', accent: '#eab679', ink: '#ffffff' },
+    preview: CLIP_PREVIEW,
+    handleMode: true,
+    added: '2026-12-26',
+    clipSound: true,
+  },
 ];
 
 /**

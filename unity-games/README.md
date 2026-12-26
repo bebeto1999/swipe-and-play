@@ -1,6 +1,6 @@
 # The Unity games
 
-`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal`, `ropetroop`, `snowplop`, `toppletrain`, `clatterline`, `snugpot`, `whooshfish`, `zestyloop`, `ticktrot`, `crownswap` (a remake: same id as the old studio game) `quartetto` and `bopalong`, `puzzle` (a remake), `nightswarm` (a remake), `tankbrawl` (a remake) are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
+`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal`, `ropetroop`, `snowplop`, `toppletrain`, `clatterline`, `snugpot`, `whooshfish`, `zestyloop`, `ticktrot`, `crownswap` (a remake: same id as the old studio game) `quartetto` and `bopalong`, `puzzle` (a remake), `nightswarm` (a remake), `tankbrawl` (a remake), `sneakylevel` (a remake) are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
 build: `apps/games/public/builds/<id>/`. This folder holds their whole source. There are no hand-made assets: meshes, colours,
 letters, sounds, music, scenes and settings are all made by code.
 
@@ -66,6 +66,7 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=ColourMatch check=Bodies" "shot game=ColourMatch check=Quick" "shot game=ColourMatch sim=30 who=good,human,novice,poor,random,scrub,same,idle"   # can every monster be done, and how often by luck; quick strokes; players
 ./go.sh "shot game=NightSwarm check=Fingers" "shot game=NightSwarm sim=20 who=good,human,novice,poor,random,circle,line,zigzag,idle"   # touches and changing hands, hits in the safe time; players
 ./go.sh "shot game=TankBrawl check=Line" "shot game=TankBrawl sim=20 who=good,human,novice,poor,random,spin,swipe,tap,idle"   # does the shell end where the dotted line does, tables, touches; players
+./go.sh "shot game=SneakyLevel check=Rooms" "shot game=SneakyLevel sim=20 who=good,human,novice,poor,random,mash,beat,idle"   # can every room be done, how wide is the window of each trick, touches, the pause; players
 # "hz=30" plays the simulated runs at 30 frames a second. "pause=5" pauses and resumes a picture run after 5 s.
 # A game plays these itself: `Game.Plays`. "set.from=94" starts Clatterline 94 s into a run, to look at the finale.
 ./do.sh "shot game=ChopHop mode=play seed=11 secs=25 all=1 over=1 tap=0.2 out=mash"               # pictures of a careless run
@@ -181,6 +182,8 @@ the page 11 ms after its time (middle value; mostly 5 to 15), and the tile is on
 - **Night Swarm.** The edge of the lantern's light is how far the sparks reach. Creatures come from just outside a fixed frame, so every phone has the same game, and more often on the side one walks to, so walking in circles does not help. Gifts are flowers in the grass; time almost stands still until one is taken (2.6 s at most). Each night the swarm has 1.95 times the strength, so every run ends.
 
 - **Tank Brawl.** The dotted line and the flying shell use the same sum (Cast), so what is shown is what counts, bounces too. The barrel helps by up to nine degrees when that meets a tank. Tables are eight half layouts, mirrored; tanks are only laid on squares that can be reached. A table that takes longer than 22 s gets another tank, and the others get quicker with every table, so every run ends.
+
+- **Sneaky Level.** The puppet walks by itself, a tap jumps. Pins, a cart and a cardboard door need a jump; a duck under a lamp must be walked into, a spring stepped on; the real door may run off once. A room keeps its size and only runs faster (Pace), so every room can be done and every run ends. A trick pays once, also after a fall.
 
 ## Sources and licences
 

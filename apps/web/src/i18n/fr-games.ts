@@ -66,7 +66,7 @@ export const FR_GAMES: Words = {
   'Sort the goods into threes on the shop shelves before closing time.': 'Range les produits par trois sur les étagères avant la fermeture.',
   'Drag to fly, power up and take down six giant motherships.': 'Glisse pour voler, renforce-toi et abats six vaisseaux géants.',
   'Eat glowing orbs to grow, boost past rivals and cut them off.': 'Mange les orbes lumineux pour grandir, accélère et coupe la route à tes rivaux.',
-  'Reach the door, if you can: every level is out to trick you.': 'Atteins la porte, si tu peux : chaque niveau cherche à te piéger.',
+  'A toy theatre full of tricks. The puppet runs by itself: tap to jump, and do not be fooled.': 'Un petit théâtre plein de pièges. La marionnette court seule : touche pour sauter !',
   'Keep the furnace burning, gather wood and coal, and stay warm through the cold.': 'Garde le fourneau allumé, ramasse bois et charbon, et reste au chaud malgré le froid.',
   'Lean, gas and brake over ramps and loops: every landed flip saves you time.': 'Penche-toi, accélère et freine sur rampes et loopings : chaque salto réussi te fait gagner du temps.',
   'Sow, grow and harvest, feed your animals and fill the orders on the board.': 'Sème, cultive et récolte, nourris tes animaux et remplis les commandes du tableau.',
