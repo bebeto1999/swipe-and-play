@@ -754,6 +754,10 @@ const FR_APP: Words = {
 
   // What's new.
   'What’s new': 'Nouveautés',
+  'Three more old games, made new': 'Trois autres anciens jeux, refaits à neuf',
+  'Sneaky Level: a puppet walks through a toy theatre full of tricks. One tap jumps.': 'Sneaky Level : une marionnette traverse un petit théâtre plein de pièges. Touche pour sauter.',
+  'Gridiron Drive: throw to a free catcher, then dodge your way to a touchdown.': 'Gridiron Drive : lance à un joueur libre, puis esquive la défense jusqu’au touchdown.',
+  'Haunted Keep: melt ghosts with one warm light, but do not wake the little king.': 'Haunted Keep : fais fondre les fantômes avec une douce lumière, sans réveiller le petit roi.',
   'Three old games, made new': 'Trois anciens jeux, refaits à neuf',
   'Colour Match: paint patchwork monsters until each one is a single colour. Its scores start again from zero.': 'Colour Match : peins des monstres en patchwork jusqu’à ce qu’ils soient d’une seule couleur. Ses scores repartent de zéro.',
   'Night Swarm: walk through a dark garden with a lantern, and stay alive until dawn.': 'Night Swarm : traverse un jardin sombre avec une lanterne et reste en vie jusqu’à l’aube.',

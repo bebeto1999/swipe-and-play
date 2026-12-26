@@ -583,6 +583,34 @@ A green tank always leaves a gift, and others sometimes do. It is a heart if you
 - Shoot from behind a block with a bounce. It is safer and pays more.
 - Don't wait too long. After 22 seconds another tank joins, and more follow. Only the first two of these late tanks pay.
 
+=== sneakylevel | reflex | Sneaky Level
+short: Walk a toy puppet through a theatre where every room tries to trick you.
+desc: How to play Sneaky Level: tap to make a toy puppet jump past pins, balls, false doors and a real door that runs away. Tricks, hearts, scoring and tips.
+alt: Sneaky Level: a puppet in a striped party hat on the wooden boards of a toy theatre, with two cardboard doors, a rubber duck under a lamp and red curtains
+lead: A small puppet walks across a toy stage, and the stage does not play fair. Some things need a jump, some must be walked into, and you have to spot which is which.
+fact: Controls | Tap to jump
+fact: A run ends | When you lose your third heart
+fact: Score | 100 for the first door, 100 more for each door after
+more: hoproad, ticktrot, chophop
+## How to play Sneaky Level
+The puppet walks by itself, down four boards to the door at the bottom. You only choose when it jumps. Go through the door and the next room begins, a little faster than the last.
+The first time a new trick gets you, it costs nothing, and a line tells you what to do. After that, every fall costs one of your three hearts. The strings then pull the puppet back to the start of that board, not to the start of the room.
+## The tricks
+- **Pins:** they pop up from the floor just ahead. Jump over them.
+- **Rubber duck:** a lamp hangs above it. Walk straight into the duck, because a jump hits the lamp.
+- **Ball:** it rolls towards you, so jump sooner than you would for pins.
+- **Cardboard door:** it is pale and it wobbles. Jump over it.
+- **Spring:** step on it and it throws you over a long row of pins. Jump too early and you land in them.
+- **Cart:** pins on wheels that roll away from you, then stop. Wait, then jump.
+A new trick arrives in each of rooms two to five, and the cart comes in room seven. In room six the lights go out. In room eight the real door runs to the other end of the board.
+## How the score works
+Getting past a trick is worth 10 points in the first room and 5 more in each new room. A ticket gives 50. A room without a mistake adds a bonus, which grows for up to five clean rooms in a row. Every fifth door gives back a heart if you have lost one.
+## Tips
+- Look at the whole board before you tap. Ducks and springs want you to do nothing.
+- With the cart, hold your jump until the wheels stop.
+- When the real door runs off, the puppet turns round at the wall. Be ready to pass the trick on that board a second time.
+- Leave a ticket if the jump for it would land you on a trick. A clean room is worth more.
+
 === meldrop | physics | Meldrop
 short: Drop soft blobs, merge the twins and climb to Mega Meld.
 desc: How to play Meldrop: drop blobs into the jar and merge twins through ten sizes, from Droplet to Mega Meld. Chains, Shake, scoring and tips.
@@ -873,6 +901,31 @@ Goals in a row raise a multiplier too. It goes up after every four, to five time
 - Keep the swipe a comfortable length. A very long one goes over the bar.
 - Early on, five goals in a row win back a lost ball, so play safe when you are one short.
 
+=== gridiron | sport | Gridiron Drive
+short: Throw to a free catcher, then dodge the defenders to a touchdown.
+desc: How to play Gridiron Drive: throw to a free catcher, then dodge the defenders all the way to a touchdown. Rules, tries, points and tips.
+alt: Gridiron Drive: a player in orange behind three team mates, purple defenders, and a catcher under a green badge in a full stadium
+lead: One throw, then one run. Pick the catcher who is free, take the ball past the defenders and cover the 50 yards to a touchdown.
+fact: Controls | Tap a catcher to throw, slide to run
+fact: A run ends | When you have no tries left
+fact: Score | 10 a yard, plus dodges and touchdowns
+more: octogoal, hoopflick, railrush
+## How to play Gridiron Drive
+Three catchers run up the field, and each one wears a badge. Green means that a throw right now will reach him. A red cross means that it will be blocked. Tap a green badge to throw. Don't wait too long: after about four seconds you are tackled with the ball still in your hands.
+After the catch you are the runner. He runs forward by himself, and you slide your finger left and right to steer him. Defenders dive at the place you are heading for, and a red ring shows where each one will land.
+## Tries and the yellow line
+You start with three tries. A tackle, a blocked throw or waiting too long costs one. After a tackle, the next play starts from where you got to. After a blocked throw, it starts from the same place as before.
+The first yellow line is 18 yards up the field. Cross it and you get a try back, but you can never have more than three. A touchdown gives one back too. Then a new drive of 50 yards begins, and everything runs faster.
+## How the score works
+- **Yards:** 10 points each, but only for ground you have not reached before in this drive.
+- **Dodges:** 25 points for a defender who dives and misses. More dodges in the same run pay up to four times as much, and the points also grow with every drive.
+- **Touchdowns:** 300 points for the first one, and 200 more for each one after that.
+## Tips
+- Look at the number on a green badge. It shows the yards, so a higher one takes you further.
+- Wait for the dive, then move away from the red ring. Defenders aim at where you are heading when they jump.
+- Don't weave all the time. Running sideways slows you down, and defenders behind you can catch up.
+- On your last try, take a safe catch that gets you over the yellow line.
+
 === kingdomguard | plan | Kingdom Guard
 short: Build towers along the road and keep the raiders out.
 desc: How to play Kingdom Guard: spend 260 gold on four kinds of tower and hold Meadow Road for six waves. Tower prices, scoring and tips.
@@ -924,30 +977,31 @@ The clock runs four times faster in the feed. Wheat is ready in about 11 seconds
 - In the last ten seconds, stop sowing. Collect, deliver and feed instead.
 
 === hauntedkeep | plan | Haunted Keep
-short: Lock the door, build crossbows and last until dawn.
-desc: How to play Haunted Keep: survive five nights behind one door. Crossbow prices, when to upgrade and when to repair, with the numbers explained.
-alt: Haunted Keep: a dark stone room lit by torches, with a red door and two crossbows
-lead: You are in a torch-lit room with one door, and something is walking down the corridor. You can't fight it yourself. You can only spend your coins well.
-fact: Controls | Tap the floor, a crossbow or the door
-fact: A run | Five nights
-fact: Score | The nights you survive
-more: kingdomguard, sunnyfarm, hoproad
+short: Melt ghosts with one warm light and let the little king sleep.
+desc: How to play Haunted Keep: move a warm light to melt ghosts, but keep it off the sleeping king. Ghost types, scoring, morning gifts and tips.
+alt: Haunted Keep: a castle cut open at night, with a king asleep in the middle room, a glowing circle of light, a red pumpkin and an armoured ghost
+lead: A little king sleeps in the middle of a haunted castle, and you hold the only light. Ghosts melt in it, but if it shines on his bed, he wakes up too.
+fact: Controls | Drag anywhere to move the light
+fact: A run ends | When you lose your third heart
+fact: Score | 15 to 40 a ghost, times the night and your combo
+more: kingdomguard, nightswarm, tankbrawl
 ## How to play Haunted Keep
-You start with 60 coins and earn 3 more every second. Tap a floor tile to build a crossbow, and tap a crossbow to make it stronger. They aim and shoot by themselves.
-Each night one fiend comes to the door and hits it until it falls. The door starts with 100 health. Tap it to repair 40% of it, or, when it is whole, to reinforce it: that adds 60 health for good.
-## What things cost
-- **A new crossbow:** 30 coins, then 12 more each time (42, 54, 66).
-- **An upgrade:** 35 coins for the second star, 70 for the third, and 35 more each time after that.
-- **A repair:** 20 coins, and 5 more each time.
-- **Reinforcing the door:** 60 coins, then 60% more each time.
-Beating a fiend pays you too: 45 coins on the first night, and 15 more every night after that.
-## Build or upgrade?
-A new crossbow does 10 damage a shot. The first upgrade adds only 6, and it costs 35. So your first three crossbows are better value than any upgrade. After that the prices meet, and stronger crossbows start to win.
+Ghosts come from every side and float towards the bed. Drag to move the light onto one and hold it there until it melts. A ghost in the light also moves more slowly. If the light leaves too soon, the ghost grows whole again in about a second.
+You have three hearts. You lose one when a ghost reaches the king, or when your light touches his bed for about a second. When every ghost is gone, morning comes and the next night is harder.
+## Who comes at night
+- **Ghosts:** there from the first night, and worth 20 points.
+- **Bats:** from night two. They are quick and swing from side to side, but melt fast. Worth 15.
+- **Suits of armour:** from night four. They are slow and take two and a half times as long to melt as a ghost. Worth 40.
+- **Red pumpkins:** from night three. Leave them in the dark and they go away. Light one for a third of a second and it rushes at the king. Worth 30 if you still melt it.
+## How the score works
+The points for each ghost are multiplied by the number of the night. Melt the next one within about a second and the combo grows, up to four times. Each morning pays 100 points times the night, and double if the king never woke.
+## Morning gifts
+Every morning you choose one of two gifts, and you have seven seconds. There is a wider light, a hotter light, a candle beside the bed, a fog that slows ghosts, and a cat that catches them. A new heart can come up when you have lost one. On your last heart, it is always one of the two.
 ## Tips
-- Build close to the door. That is where the fiend stops.
-- Each fiend has about a third more health than the one before, and the last has half as much again. Save for the fifth night.
-- Repair late, not early. A repair gives back 40% of the whole door, so using one on a scratch wastes it.
-- Reinforce in the quiet seconds between two nights, when the door is whole.
+- Go for the ghost that will reach the bed first, not the one nearest to your light.
+- Keep the light on the far side of a ghost, away from the bed.
+- Move around the bed, not across it.
+- A wider light also touches the bed and the pumpkins sooner, so leave more room.
 
 === mergecafe | plan | Merge Café
 short: Merge treats into better ones and serve your animal guests.
