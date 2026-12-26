@@ -17,7 +17,7 @@ namespace Sap
 
         public const float LEN = 50, SIDE = 9.2f; const int TRIES = 3, N = 240; const float FIRST = 18, SACK = 4.4f, FAST = 7.5f, ACROSS = 8.4f, REACH = 1.35f, DIVE = .68f, NEAR = 6.4f, WIDEST = 2.3f, GAIN = .072f, TICK = 1 / 30f;
 
-        readonly Vector2[][] path = { new Vector2[N], new Vector2[N], new Vector2[N] }, guard = { new Vector2[N], new Vector2[N], new Vector2[N] }; readonly List<Def> defs = new(); readonly bool[] open = new bool[3];
+        readonly Vector2[][] path = { new Vector2[N], new Vector2[N], new Vector2[N] }, guard = { new Vector2[N], new Vector2[N], new Vector2[N] }; readonly List<Def> defs = new(); readonly bool[] open = new bool[3]; readonly float[] red = { 9, 9, 9 }; const float LATE = .1f;
         Phase phase; float phaseT, playT, line, first, best, aim, vx, flyT, flyFor, hintT; Vector2 me, ballFrom, ballTo; int level, tries, plays, throws, target, touchdowns, chain, steered; End end; bool willCatch, passedLine;
         Vector2 last1, last2; bool on1, on2; int tapped; Vector2 tapAt;
         /// <summary>For the harness: `set.from=6` starts with that drive.</summary>
@@ -35,7 +35,7 @@ namespace Sap
         // ------------------------------------------------------------------ a play: routes, guards and the men further back
         void NewPlay()
         {
-            phase = Phase.Set; phaseT = playT = 0; me = new Vector2(0, line - 5); vx = 0; passedLine = false; target = -1; int bestRoll = -1, chosen = 1;
+            phase = Phase.Set; phaseT = playT = 0; red[0] = red[1] = red[2] = 9; me = new Vector2(0, line - 5); vx = 0; passedLine = false; target = -1; int bestRoll = -1, chosen = 1;
             for (int roll = 0; roll < 24; roll++) { int seed = 1 + rng.I(1 << 20); Routes(new Rng(seed)); int s = Worth(); if (s > bestRoll) { bestRoll = s; chosen = seed; } if (s >= 3) break; }
             Routes(new Rng(chosen)); defs.Clear(); for (int i = 0; i < 3; i++) defs.Add(new Def { m = Mode.Cover, who = i, p = guard[i][0], v = Vector2.down });
             float step = Mathf.Max(7.5f, 12f - level * 1.1f), z = line + 14.5f; int side = rng.Chance(.5f) ? 1 : -1; for (int i = 0; i < 6 && z < LEN + 2; i++, z += step + rng.R(-1f, 1f)) { defs.Add(new Def { m = Mode.Stand, who = -1, p = new Vector2(side * rng.R(.5f, 5.5f), z), v = Vector2.down }); side = -side; } SetUp();
@@ -68,7 +68,7 @@ namespace Sap
             {
                 var p = new Vector2(e.x, e.y); switch (e.type)
                 {
-                    case Bridge.Ev.Down: on1 = true; last1 = p; tapped = 1; tapAt = p; break; case Bridge.Ev.Down2: on2 = true; last2 = p; tapped = 1; tapAt = p; break;
+                    case Bridge.Ev.Down: on1 = true; last1 = p; tapped = 1; tapAt = new Vector2(p.x, Hud.H - p.y); break; case Bridge.Ev.Down2: on2 = true; last2 = p; tapped = 1; tapAt = new Vector2(p.x, Hud.H - p.y); break;
                     case Bridge.Ev.Move: if (on1) Steer(p.x - last1.x); last1 = p; break; case Bridge.Ev.Move2: if (on2) Steer(p.x - last2.x); last2 = p; break;
                     case Bridge.Ev.Up: case Bridge.Ev.Cancel: on1 = false; break; case Bridge.Ev.Up2: case Bridge.Ev.Cancel2: on2 = false; break;
                 }
@@ -76,8 +76,10 @@ namespace Sap
         }
         void Steer(float px) { if (phase != Phase.Run) return; aim = Mathf.Clamp(aim + px * GAIN, -SIDE + .4f, SIDE - .4f); if (Mathf.Abs(px) > .5f) steered++; }
         Vector2 Badge(int i) { var p = On(path[i], playT); var v = cam.WorldToViewportPoint(new Vector3(p.x, 3.1f, p.y)); return new Vector2(Mathf.Clamp(v.x * 412, 26, 386), (1 - v.y) * Hud.H); }
-        int Nearest(Vector2 at, float within) { int k = -1; for (int i = 0; i < 3; i++) { var b = Badge(i); float d = Mathf.Min((b - at).magnitude, (b + new Vector2(0, 40) - at).magnitude) + (open[i] ? 0 : 20); if (d < within) { within = d; k = i; } } return k; }
-        void Throw(int i) { willCatch = Free(i, playT, out flyFor); target = i; throws++; ballFrom = new Vector2(.5f, line - 5); ballTo = On(path[i], playT + flyFor); flyT = 0; phase = Phase.Flight; phaseT = 0; Thrown(); }
+        int Nearest(Vector2 at, float within) { int k = -1; for (int i = 0; i < 3; i++) { var b = Badge(i); float d = Mathf.Min((b - at).magnitude, (b + new Vector2(0, 40) - at).magnitude) + (Ok(i) ? 0 : 20); if (d < within) { within = d; k = i; } } return k; }
+        /// <summary>Green as it was drawn, or until a moment ago: a thumb is always a little late.</summary>
+        bool Ok(int i) => open[i] || red[i] < LATE;
+        void Throw(int i) { willCatch = Free(i, playT, out flyFor) || Ok(i); target = i; throws++; ballFrom = new Vector2(.5f, line - 5); ballTo = On(path[i], playT + flyFor); flyT = 0; phase = Phase.Flight; phaseT = 0; Thrown(); }
 
         protected override void Step(float dt)
         {
@@ -87,8 +89,8 @@ namespace Sap
             float h = dt * k; switch (phase)
             {
                 case Phase.Set: tapped = 0; if (phaseT > .55f) { phase = Phase.Pocket; phaseT = playT = 0; Hike(); } return;
-                case Phase.Pocket: playT += h; Follow(); if (tapped > 0) { tapped = 0; int i = Nearest(tapAt, 62); if (i >= 0) { Throw(i); return; } Miss(); } if (playT > SACK) Finish(End.Sacked); return;
-                case Phase.Flight: tapped = 0; playT += h; Follow(); flyT += h; if (flyT < flyFor) return; if (!willCatch) { Finish(End.Blocked); return; } Catch(); return;
+                case Phase.Pocket: if (tapped > 0) { tapped = 0; int i = Nearest(tapAt, 62); if (i >= 0) { Throw(i); return; } Miss(); } playT += h; Follow(dt); if (playT > SACK) Finish(End.Sacked); return;
+                case Phase.Flight: tapped = 0; playT += h; Follow(dt); flyT += h; if (flyT < flyFor) return; if (!willCatch) { Finish(End.Blocked); return; } Catch(); return;
                 case Phase.Run: tapped = 0; playT += h; int n = Mathf.Max(1, Mathf.CeilToInt(h / .0125f)); for (int i = 0; i < n && phase == Phase.Run; i++) Go(h / n); return;
                 case Phase.Down: tapped = 0; if (phaseT > 1.05f) { if (tries <= 0) { phase = Phase.Out; phaseT = 0; Lost(); EndRun(); return; } NewPlay(); } return;
                 case Phase.Touch: tapped = 0; if (phaseT > 2.3f) { level++; Drive(); NewPlay(); } return;
@@ -96,7 +98,7 @@ namespace Sap
         }
         int Hint() { int k = -1; for (int i = 0; i < 3; i++) if (open[i] && playT > .8f && (k < 0 || On(path[i], playT).y > On(path[k], playT).y)) k = i; return k; }
         Def Diver() { foreach (var d in defs) if (d.m == Mode.Dive || d.m == Mode.Track && d.p.y - me.y is > 0 and < NEAR + 1.5f) return d; return null; }
-        void Follow() { for (int i = 0; i < 3; i++) { open[i] = playT > .35f && Free(i, playT, out _); var d = defs[i]; var p = On(guard[i], playT); d.v = (p - d.p) * 20; d.p = p; } }
+        void Follow(float dt) { for (int i = 0; i < 3; i++) { open[i] = playT > .35f && Free(i, playT, out _); red[i] = open[i] ? 0 : red[i] + dt; var d = defs[i]; var p = On(guard[i], playT); d.v = (p - d.p) * 20; d.p = p; } }
         void Catch()
         {
             me = ballTo; aim = me.x; vx = 0; phase = Phase.Run; phaseT = 0; for (int i = 0; i < 3; i++) { var d = defs[i]; if (i == target) { d.m = Mode.Lie; d.t = 0; } else d.m = d.p.y > me.y + 1 ? Mode.Track : Mode.Chase; } Caught(); Gain(); if (me.y >= LEN) Score_();
