@@ -32,6 +32,10 @@ namespace Sap
         [DllImport("__Internal")] static extern float SapSongLag();
         [DllImport("__Internal")] static extern int SapSongFile();
         [DllImport("__Internal")] static extern void SapSongTrack(double at, float from, float vol, int bus);
+        [DllImport("__Internal")] static extern int SapSongState(int i);
+        [DllImport("__Internal")] static extern void SapSongWant(int i);
+        [DllImport("__Internal")] static extern void SapSongAdd(int i, double at, float from, float vol);
+        [DllImport("__Internal")] static extern void SapSongEnd(double at, float fade);
         static readonly float[] buf = new float[3 * 64], old = new float[64];
         public static void Poll()
         {
@@ -55,6 +59,10 @@ namespace Sap
         public static float SongLag() => SapSongLag();
         public static int SongFile() => SapSongFile();
         public static void SongTrack(double at, float from, float vol, int bus) => SapSongTrack(at, from, vol, bus);
+        public static int SongState(int i) => SapSongState(i);
+        public static void SongWant(int i) => SapSongWant(i);
+        public static void SongAdd(int i, double at, float from, float vol) => SapSongAdd(i, at, from, vol);
+        public static void SongEnd(double at, float fade) => SapSongEnd(at, fade);
 #else
         public static Action<int> onOver;
         public static Action<int, float[], int> onLoad;
@@ -82,6 +90,12 @@ namespace Sap
         public static void SongTrack(double at, float from, float vol, int bus) => onTrack?.Invoke((float)(at - Snd.Time), from, vol);
         public static void SongCut() => onTrack?.Invoke(0, 0, 0);
         public static float SongLag() => 0;
+        /// <summary>A list of songs: how each stands (all as songFile says when nobody tells), and who hears of it: "want", "add" (seconds until then, second of the file, volume) and "end" (seconds until then, fade).</summary>
+        public static Func<int, int> songState; public static Action<string, int, float, float, float> onSongs;
+        public static int SongState(int i) => songState?.Invoke(i) ?? songFile;
+        public static void SongWant(int i) => onSongs?.Invoke("want", i, 0, 0, 0);
+        public static void SongAdd(int i, double at, float from, float vol) => onSongs?.Invoke("add", i, (float)(at - Snd.Time), from, vol);
+        public static void SongEnd(double at, float fade) => onSongs?.Invoke("end", -1, (float)(at - Snd.Time), fade, 0);
 #endif
     }
 

@@ -18,6 +18,7 @@ for (const game of games) {
     if (kind === 'code') html = html.replace(/href="[^"]*code[^"]*\.bin"/, `href="${url}"`);
   }
   const song = path.join(dir, 'song.mp3'); if (fs.existsSync(song)) { const bytes = fs.readFileSync(song), url = `/assets/song-${game}-${crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 8)}.mp3`; fs.writeFileSync(path.join(root, url), bytes); fs.rmSync(song); html = html.replace(/ data-song="[^"]*"/, ` data-song="${url}"`); }
+  html = html.replace(/ data-songs="([^"]*)"/, (all, list) => ` data-songs="${list.split(',').map((s) => { const [name, file] = s.split(':'), at = path.join(dir, file); if (file.startsWith('/')) return s; const bytes = fs.readFileSync(at), url = `/assets/song-${game}-${name}-${crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 8)}.mp3`; fs.writeFileSync(path.join(root, url), bytes); fs.rmSync(at); return `${name}:${url}`; }).join(',')}"`);
   fs.writeFileSync(page, html);
   fs.writeFileSync(path.join(dir, 'shell.js'), shell);
   console.log(game, html.match(/<div id="load"[^>]*>/)[0]);

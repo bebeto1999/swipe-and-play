@@ -113,6 +113,15 @@ namespace Sap
         public static int Track => muted ? 0 : Bridge.SongFile();
         /// <summary>Plays it so that its second `from` is heard when Song says `at`. The page joins it late, from inside, if the sound is not awake yet. Cut stops it: start it again after a pause.</summary>
         public static void PlayTrack(double at, float from, float vol, int bus = 0) { if (!muted) Bridge.SongTrack(at, from, vol, bus); }
+        // ---- a list of recorded songs ("songs" in Shell/<Game>.json), one after another without a gap
+        /// <summary>How song i stands: 0 none for now (no file, sound or data off), 1 on its way, 2 ready, 3 it did not come (asking again tries once more).</summary>
+        public static int State(int i) => muted ? 0 : Bridge.SongState(i);
+        /// <summary>Asks for song i. Only the last one asked for and those that still sound stay unpacked.</summary>
+        public static void Want(int i) { if (!muted) Bridge.SongWant(i); }
+        /// <summary>Song i joins what is planned: its second `from` is heard when Song says `at`. It plays to its end, or until EndSong. Cut stops all.</summary>
+        public static void AddSong(int i, double at, float from, float vol) { if (!muted) Bridge.SongAdd(i, at, from, vol); }
+        /// <summary>The song added last fades away from then on.</summary>
+        public static void EndSong(double at, float fade) { if (!muted) Bridge.SongEnd(at, fade); }
         /// <summary>How far ahead of the heard time notes are handed over: a third of a second, and the way to the ear on top (slow headphones, cars, televisions).</summary>
         public static float Ahead => .35f + Bridge.SongLag();
         public static void Play(int id, float vol = 1, float pitch = 1, float gap = .03f, float pan = 0)

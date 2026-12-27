@@ -537,25 +537,25 @@ The show opens with Ode to Joy by Beethoven. Then come Swan Lake by Tchaikovsky,
 - Leave the gold if it puts your next note at risk.
 
 === bopalong | reflex | Bopalong
-short: Steer a bouncing ball from drum to drum, in time with a pop song and old tunes.
-desc: How to play Bopalong: steer a hopping ball along drums in the sky, in time with a song. Landings, forks in the road, stars, clouds and tips.
+short: Steer a bouncing ball from drum to drum, from one pop song into the next.
+desc: How to play Bopalong: steer a hopping ball along drums in the sky through seven songs. Landings, forks in the road, stars, clouds and tips.
 alt: Bopalong: an orange and white ball on a purple drum high above the clouds, with drums, stars and a pink xylophone ahead
-lead: A striped ball hops along a road of drums in the sky, in time with a pop song. It jumps by itself, and you make sure there is a drum under it.
+lead: A striped ball hops along a road of drums in the sky, and each landing falls on something you hear in the song. It jumps by itself, and you make sure there is a drum under it.
 fact: Controls | Slide left and right to steer
 fact: A run ends | When you miss a drum with no cloud to save you
 fact: Score | 10 or more for a perfect landing, up to 4 times
 more: hoproad, quartetto, beatcube
 ## How to play Bopalong
-Slide your thumb anywhere to move the ball left or right. It lands on the beat, so you only have to be in the right place. The road often goes right when the tune goes up and left when it goes down.
+Slide your thumb anywhere to move the ball left or right. It lands in time with the song, so you only have to be in the right place. The road often goes right when the singer goes up and left when the voice goes down.
 Long drums slide sideways, and you have to stay on them. Springs throw the ball high, with three stars in the air. Later you meet smaller drums and drums that move, but a moving drum always stops just as the ball arrives.
 ## Forks in the road
-When the road splits, one side has wider drums. The other is narrow but has more stars. During the old tunes each side also has its own instrument, such as a trumpet, a harp or a music box, and the side you land on plays the melody from then on.
+When the road splits, one side has wider drums. The other is narrow but has more stars. Forks often come where the chorus begins, so listen for it.
 ## Stars and clouds
 A star is worth 15 points. Collect 20 and you get a cloud, which catches the ball once and carries it over the next drum. Each new cloud costs ten more stars than the last, and you can only keep one. In the first 20 seconds, one miss is forgiven anyway.
 ## How the score works
 A perfect landing is worth 10 points, plus up to 20 more for a row of them. A good one gives 10 and one on the edge 5. Perfect landings also fill the multiplier, up to four times, while the others lower it a little.
-## The tunes
-You start with a new pop song of about 45 seconds. Then come old tunes, starting with Morning Mood by Grieg, and they get faster. If your sound is off, the run starts with Twinkle, Twinkle instead.
+## The songs
+There are seven pop songs of about 45 seconds each, and one runs straight into the next. At the end of a song the ball flies in one long jump into a new sky. After the seventh song the music goes round again, and the road keeps getting harder. With the sound off you can still play the same road.
 ## Tips
 - Look at the next drum, not at the ball.
 - Aim for the middle. Only perfect landings raise the multiplier.
