@@ -620,32 +620,32 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/quartetto/preview.mp4",
-          "bytes": 595497,
-          "sha256": "0501f89442efd2beb8f0715fed4da99631e7e86e0cb5c821c498012d910ce44c"
+          "bytes": 578356,
+          "sha256": "f41c8ca1cdd334c3fa9efcf89049cd1e1a5d3512f8b75adf23b4ff9057881574"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/quartetto/preview.webm",
-          "bytes": 612610,
-          "sha256": "f330b10d25aa002450a895a8a76c9bf60694f3c8f2b5b0eaca00b7b4a06e3014"
+          "bytes": 594545,
+          "sha256": "909de5a7b7751876d8c9db6bfa98efabe0286f0efdd12f67718e7e40588952b3"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/quartetto/preview.webp",
-        "bytes": 39118,
-        "sha256": "b30c7ef33af097c8d79e4a961ae51557708272d80077be8d4b589fe4203273eb"
+        "bytes": 41482,
+        "sha256": "bdc6c0e2e8aab0ddb4e51fc356ebad2b4a8c2d1f1f60a133a18af748ea1b4cb0"
       },
       "seconds": 7,
       "window": {
-        "from": 2.84,
-        "to": 9.84
+        "from": 62,
+        "to": 69
       },
-      "liveliness": 1,
-      "recordedAt": "2026-12-26T03:39:54.806Z",
+      "liveliness": 0.949,
+      "recordedAt": "2026-12-27T00:06:21.521Z",
       "from": "real-play",
       "take": {
-        "seconds": 20.04,
+        "seconds": 76.04,
         "fps": 25,
         "firstFrame": true
       }
@@ -656,32 +656,32 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/bopalong/preview.mp4",
-          "bytes": 582230,
-          "sha256": "eac2a1c3a80c4c943eb5b4192adfa60a7cf01cd92961813fe0bc4938931725b9"
+          "bytes": 597567,
+          "sha256": "ba2840e520681487a2e5e1d0269bbbf6ea0ef99ded79b4c0615648f543389bf1"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/bopalong/preview.webm",
-          "bytes": 590168,
-          "sha256": "d71519a09fdb662ab26431e9bd63b5b91e0d233f30d36fcd088737d0c6c28a93"
+          "bytes": 586341,
+          "sha256": "b4fdd9af8583b812a067dbaa03bb3568812824d044be4e88ef55dbe42f662a2b"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/bopalong/preview.webp",
-        "bytes": 27338,
-        "sha256": "22c0d83a230050c54de33892bb2cf18014b0832a403a610854646cb099bb152e"
+        "bytes": 28990,
+        "sha256": "276dfc3c6d12ae4233a6869b9106a879808649407b603eb7bf99f11cb2295bc5"
       },
       "seconds": 7,
       "window": {
-        "from": 8.44,
-        "to": 15.44
+        "from": 30,
+        "to": 37
       },
       "liveliness": 1,
-      "recordedAt": "2026-12-26T05:10:33.611Z",
+      "recordedAt": "2026-12-27T00:07:16.063Z",
       "from": "real-play",
       "take": {
-        "seconds": 20.04,
+        "seconds": 44.04,
         "fps": 25,
         "firstFrame": true
       }

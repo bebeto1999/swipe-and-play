@@ -31,7 +31,7 @@ namespace Sap
         void Say(string s, Color c) { word = s; wordCol = c; wordT = 0; }
         void Hit(int lane, int q)
         {
-            sing[lane] = 1; sulk[lane] = 0; hop[lane].v += 5 + 2 * q; scoreBump = 1; flies.Add(new Fly { lane = lane }); var at = new Vector3(lane - 1.5f, .15f, 0); var c = q == 3 ? Gold : LANE[lane];
+            if (q < 3 && InSong(song)) Snd.Play(TICK, .3f); sing[lane] = 1; sulk[lane] = 0; hop[lane].v += 5 + 2 * q; scoreBump = 1; flies.Add(new Fly { lane = lane }); var at = new Vector3(lane - 1.5f, .15f, 0); var c = q == 3 ? Gold : LANE[lane];
             // the better the touch, the more there is to see
             Fx.Ring(at, c, .3f, q >= 2 ? 1.5f : .9f, .28f); if (q >= 1) Fx.Burst(at, q >= 2 ? 12 : 5, c, q >= 2 ? 4.5f : 3, .14f, .45f, 3, 6); if (q >= 2) Fx.Glow(at, Color.Lerp(c, Color.white, .5f), 1.3f, .2f);
             Say(q == 3 ? "GOLD!" : q == 2 ? "PERFECT" : q == 1 ? "GREAT" : "OK", q >= 2 ? Gold : q == 1 ? Color.white : Gfx.Hex("#b9a8e0")); if (q == 3) Snd.Play(GOLD, .5f);
@@ -100,9 +100,10 @@ namespace Sap
             Hud.Text("X" + Mult, 368, top, 30 + (warmT < .4f ? 12 * Mathf.Sin(warmT * 7.8f) : 0), Mult == 4 ? Gold : Color.white, Ink); Hud.Box(368, top + 25, 54, 9, 4.5f, Ink.A(.75f), Color.clear); float part = level >= 3 ? 1 : (energy - level * 12) / 12; if (part > .04f) Hud.Box(342 + 25 * part, top + 25, 50 * part, 6, 3, Mult == 4 ? Gold : LANE[1], Color.clear);
             float since = song - v.from + 2 * v.spb; if (Over)
             {
-                int done = Mathf.Max(0, VerseAt(song)); Hud.Box(206, H * .53f, 440, 104, 1, Ink.A(.86f), Color.clear); Hud.Text("THE SHOW IS OVER", 206, H * .53f - 20, 32, Color.white, Ink); Hud.Text(done == 0 ? $"{hits} NOTES SUNG" : done == 1 ? $"1 TUNE, {hits} NOTES" : $"{done} TUNES, {hits} NOTES", 206, H * .53f + 22, 22, Gold, Ink); return;
+                int done = Mathf.Max(0, VerseAt(song)); if (sung_) done = Mathf.Max(0, done - SONG.Length + 1); Hud.Box(206, H * .53f, 440, 104, 1, Ink.A(.86f), Color.clear); Hud.Text("THE SHOW IS OVER", 206, H * .53f - 20, 32, Color.white, Ink); Hud.Text(done == 0 ? $"{hits} NOTES SUNG" : done == 1 ? $"1 TUNE, {hits} NOTES" : $"{done} TUNES, {hits} NOTES", 206, H * .53f + 22, 22, Gold, Ink); return;
             }
-            if (since < 1.9f) { float a = Mathf.Clamp01(Mathf.Min(since * 5, (1.9f - since) * 4)); if (v.n >= TUNES.Length && v.n % TUNES.Length == 0) Hud.Text("ENCORE!", 206, H * .47f - 34, 22, Color.white.A(a), Ink.A(a)); Hud.Text(v.u.name, 206, H * .47f, 30, Gold.A(a), Ink.A(a)); Hud.Text(v.u.by, 206, H * .47f + 28, 17, Color.white.A(a), Ink.A(a)); }
+            if (Waits) { if (waitTo - Snd.Song < WAIT - .4f) { Hud.Text("READY", 206, H * .47f, 30, Gold, Ink); for (int i = 0; i < 4; i++) { float d = 8 + 4 * Mathf.Max(0, Mathf.Sin(Real * 3 - i * .8f)); Hud.Box(170 + 24 * i, H * .47f + 32, d, d, d / 2, LANE[i], Color.clear); } } return; }
+            if (since < 1.9f && (!InSong(song) || v.n == 0)) { float a = Mathf.Clamp01(Mathf.Min(since * 5, (1.9f - since) * 4)); if (v.n >= TUNES.Length && v.n % TUNES.Length == 0) Hud.Text("ENCORE!", 206, H * .47f - 34, 22, Color.white.A(a), Ink.A(a)); Hud.Text(v.u.name, 206, H * .47f, 30, Gold.A(a), Ink.A(a)); Hud.Text(v.u.by, 206, H * .47f + 28, 17, Color.white.A(a), Ink.A(a)); }
             else if (wordT < .55f) { float a = Mathf.Clamp01((.55f - wordT) * 6); Hud.Text(word, 206, H * .475f - 8 * Ease.Out(wordT * 4), (word == "PERFECT" || word == "GOLD!" ? 27 : 23) + 6 * Mathf.Exp(-wordT * 14), wordCol.A(a), Ink.A(a)); if (clean >= 8 && wordCol != Red_) Hud.Text(clean.ToString(), 206, H * .475f + 21, 18, Color.white.A(a), Ink.A(a)); }
             foreach (var x in tiles) { if (x.t > song + .9f) break; if (x.kind == Kind.Tap) { int s = preview ? 9 : hits; Tip("TAP", x, ref s, 3); } else if (x.kind == Kind.Hold) Tip("HOLD", x, ref holdsSeen, 2); else if (x.kind == Kind.Slide) Tip("GLIDE", x, ref slidesSeen, 2); else Tip("BONUS", x, ref goldSeen, 2); if (x.state >= DONE && song - x.doneAt < .02f) { if (x.kind == Kind.Hold) holdsSeen++; else if (x.kind == Kind.Slide) slidesSeen++; else if (x.kind == Kind.Gold) goldSeen++; } }
         }

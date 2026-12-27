@@ -41,6 +41,18 @@ namespace Sap
                 chords = "C C C C G C C G C C C C G C C G C" },
         };
 
+        // The sung song (Shell/songs/bopalong.mp3, our own words): exactly 130 beats a minute, beat 0 at this second of the file. Its drums hit as strongly between
+        // the beats as on them, so a hop may take one, one and a half or two beats. The notes are only the way of the road (up is right): a path of our own,
+        // calm for eight bars, in two sections as hard as the old tunes that would play at that time. No band and no melody of ours sounds with it.
+        const float BEAT0 = .529f, SONG_END = 44.1f, LOUD = 1.5f; static readonly int[] SONG_FROM = { 0, 52 };
+        static readonly Tune[] SUNG =
+        {
+            new() { name = "FRIDAY CAME", by = "OUR OWN SONG", bpm = 130, chords = "C", melody =
+                "C5:2 C5:2 | D5:2 E5 E5 | F5:2 E5:2 | D5:2 D5 C5 | C5 D5 E5:2 | E5 F5 G5:2 | G5 G5 F5 E5 | E5:2 D5:2 | D5:1.5 E5:1.5 E5 | F5 G5 G5:2 | F5:1.5 E5:1.5 E5 | D5 D5 E5 F5 | E5 D5:3" },
+            new() { name = "", by = "", bpm = 130, chords = "C", melody =
+                "E5 G5 A5 G5 | C6:1.5 A5:1.5 G5 | E5 F5 G5:2 | D5 F5 A5 F5 | E5:1.5 G5:1.5 E5 | C5 D5 E5 G5 | A5:2 G5 E5 | F5:1.5 A5:1.5 C6 | B5 G5 E5 D5 | C5 E5 G5:2 | A5 G5:1.5 E5:1.5" },
+        };
+
         static int Midi(string s) { int i = 1, n = "C D EF G A B".IndexOf(s[0]); if (s[i] == '#') { n++; i++; } else if (s[i] == 'b') { n--; i++; } return n + 12 * (s[i] - '0' + 1); }
         static void Read(Tune u)
         {

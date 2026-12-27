@@ -24,6 +24,18 @@ namespace Sap
             new() { name = "TURKISH MARCH", by = "MOZART", bpm = 122, bar = 2, melody = "B4:.25 A4:.25 G#4:.25 A4:.25 C5 | D5:.25 C5:.25 B4:.25 C5:.25 E5 | F5:.25 E5:.25 D#5:.25 E5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 | B5:.25 A5:.25 G#5:.25 A5:.25 C6 | A5:.5 C6:.5 B5:.5 A5:.5 | G5:.5 A5:.5 B5:.5 A5:.5 | G5:.5 A5:.5 B5:.5 A5:.5 | G5:.5 F#5:.5 E5 | B4:.25 A4:.25 G#4:.25 A4:.25 C5 | D5:.25 C5:.25 B4:.25 C5:.25 E5 | F5:.25 E5:.25 D#5:.25 E5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 | B5:.25 A5:.25 G#5:.25 A5:.25 C6 | A5:.5 B5:.5 C6:.5 B5:.5 | A5:.5 G#5:.5 A5:.5 E5:.5 | F5:.5 D5:.5 C5 | B4:.75 A4:.25 A4", chords = "Am Am Am Am Am Em Em Em Am Am Am Am Am Am Dm Am" },
         };
 
+        // The sung song (Shell/songs/quartetto.mp3, our own words): exactly 100 beats a minute, beat 0 at this second of the file. Every tile is
+        // beat / how many milliseconds later it is really heard (the players of the recording are free) / how high, 0 to 3 / how long in seconds, when it is long.
+        // Four sections, each as hard as the old tune that would play at that time.
+        const float BEAT0 = .1f, SONG_END = 78, LOUD = 1.7f; static readonly Tune SUNG = new() { name = "COMING HOME", by = "OUR OWN SONG", bpm = 100 }; static readonly int[] SONG_FROM = { 1, 33, 65, 93 };
+        static readonly string[] SONG =
+        {
+            "1/0/3 4.5/11/0 6/-25/2 7/11/2 8.5/0/1 12/-24/2 13.75/0/2/0.75 15.5/21/1 17/0/0 18.5/7/0 20.5/-5/2 21.25/0/2 22.5/0/1 23.75/0/2 28.25/24/2/1.03 30/0/2 31/0/1 32.75/0/0",
+            "33.75/-38/1 34.75/60/2 36.25/-47/2 37/0/1 38/0/2 39.5/-8/0 42/-10/3 43.75/-7/0 45/-20/1 46/-20/0/0.89 47.5/-34/1 49/-34/3 50/-35/3 52/-33/2 53/-33/2 54/-33/2 55.25/-32/0 56.75/-20/1/0.75 58/-13/3 59/-13/1 60/-9/0",
+            "65.75/23/1 67/-64/1 68.75/-23/2/0.90 70.5/-23/0 71.25/-9/2 72/-6/1 72.75/-2/0 73.75/2/1/0.75 75/5/2 76/4/1 77/3/1 78/1/2 79/-55/3 80/4/3 80.75/-12/2 81.5/3/3 82.5/0/2 84/3/0 86/0/2 87/4/3 88/-17/2 89/-4/3 90/-5/1 91/-6/0 92/-8/0",
+            "93/-9/1 93.75/0/2 94.5/-6/3 95.75/-7/1 97/-10/0 97.75/-26/1 98.5/-5/1/0.75 100/-49/3 100.75/0/3 101.5/1/2/0.90 104/1/2 104.75/2/1/0.75 106/-2/1 107/2/0 107.75/2/1/0.75 109/4/2 110/8/1/0.74 111.25/1/2 112/0/0 113/-1/3 114/2/3 116/4/2 117/-2/1 118/4/2 119.25/-2/1 120/4/3 120.75/5/2/1.05 122.5/1/1 124/-1/2 124.75/0/1/0.90",
+        };
+
         static int Midi(string s) { int i = 1, n = "C D EF G A B".IndexOf(s[0]); if (s[i] == '#') { n++; i++; } else if (s[i] == 'b') { n--; i++; } return n + 12 * (s[i] - '0' + 1); }
         static void Read(Tune u)
         {

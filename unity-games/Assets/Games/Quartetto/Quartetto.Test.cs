@@ -29,6 +29,25 @@ namespace Sap
             if (wantHow == 0 && song + .016f >= n.t + wantErr) { wantDown = true; wantHow = 2; wantUntil = who != "taponly" && n.kind == Kind.Hold ? n.End + wantErr * .5f : n.kind == Kind.Slide && who != "taponly" ? 1e9f : song + .08f; var p = Spot(wantX); Send(Bridge.Ev.Down, p.x, p.y + 20 * who1.G()); }
             return true;
         }
+        /// <summary>`check=Script`: the way through the song, for the listening check in the real page (tools/song.ts): second, lane, seconds held, lanes to glide to.</summary>
+        public void Script(System.Action<string> log)
+        {
+            Bridge.songFile = 2; string first = ""; foreach (int seed in new[] { 3, 77 }) { seedOverride = seed; Restart(false); while (verses.Count < SONG.Length) AddVerse(); string o = string.Join(";", tiles.Where(x => x.kind != Kind.Gold).Select(x => System.FormattableString.Invariant($"{x.t:0.000},{x.lane},{x.End - x.t:0.00}") + (x.kind == Kind.Slide ? "," + string.Join(",", x.way.Skip(1).Select((l, i) => System.FormattableString.Invariant($"{x.at[i + 1]:0.000}:{l}"))) : ""))); if (first == "") first = o; else log("SCRIPT same for another seed: " + (o == first)); }
+            for (int i = 0; i < first.Length; i += 800) log("SCRIPT|" + first.Substring(i, Mathf.Min(800, first.Length - i))); Bridge.songFile = 0; seedOverride = 0;
+        }
+        /// <summary>`check=Sung`: the tiles of the song, the wait for it, the pause, and what follows it.</summary>
+        public void Sung(System.Action<string> log)
+        {
+            autoplay = false; Snd.ready = true; int starts = 0, cuts = 0, tones = 0; float at = 0, from_ = 0; Bridge.onSong = (i, w, v, p, x) => { if (i != TICK && InSong(song + w)) tones++; }; Bridge.onTrack = (w, f, v) => { if (v > 0) { starts++; at = w; from_ = f; } else cuts++; }; string o = "";
+            Bridge.songFile = 2; seedOverride = 5; Restart(false); log($"SUNG start: song started {starts} time, second {from_:0.000} of the file at run {song:0.000}, so beat 0 at {from_ - song:0.000}"); while (verses.Count < SONG.Length + 2) AddVerse();
+            foreach (var v in verses) { var ts = tiles.Where(x => x.kind != Kind.Gold && x.t >= v.from - .1f && x.t < v.to).ToList(); float gap = 9, most = 0; for (int i = 1; i < ts.Count; i++) { gap = Mathf.Min(gap, ts[i].t - ts[i - 1].End); most = Mathf.Max(most, ts[i].t - ts[i - 1].End); } o += $"\n  {v.n + 1} {v.u.name} {v.from:0.0}-{v.to:0.0}: {ts.Count} tiles, {ts.Count(x => x.kind == Kind.Hold)} long, {ts.Count(x => x.kind == Kind.Slide)} bent, first at {ts[0].t:0.00}, last ends {ts[^1].End:0.00}, gaps {gap:0.00} to {most:0.00}, lanes {string.Join(" ", ts.GroupBy(x => x.lane).OrderBy(g => g.Key).Select(g => g.Count()))}, times {string.Join(" ", ts.Take(4).Select(x => x.t.ToString("0.00")))}"; }
+            log("SUNG" + o); o = "";
+            Bridge.songFile = 1; starts = 0; Restart(false); for (int i = 0; i < 90; i++) Sim(1 / 60f); log($"SUNG waits {Waits} after 1.5 s, started {starts}, tiles there {tiles.Count}"); Bridge.songFile = 2; Sim(1 / 60f); log($"SUNG it came: waits {Waits}, in the song {InSong(song)}, started {starts}, run at {song:0.00}, tiles {tiles.Count}");
+            Bridge.songFile = 1; starts = 0; Restart(false); float w0 = 0; while (Waits && w0 < 9) { Sim(1 / 60f); w0 += 1 / 60f; } log($"SUNG it never came: goes on after {w0:0.00} s with {verses[0].u.name}, song started {starts}, tiles {tiles.Count}");
+            Bridge.songFile = 1; Restart(false); for (int i = 0; i < 30; i++) Sim(1 / 60f); Send(Bridge.Ev.Pause, 0, 0); Sim(1 / 60f); Send(Bridge.Ev.Resume, 0, 0); Sim(1 / 60f); Bridge.songFile = 2; starts = 0; Tap(new Vector2(206, Hud.H * .8f)); for (int i = 0; i < 20; i++) Sim(1 / 60f); log($"SUNG a pause in the wait: waits {Waits}, started {starts}, run at {song:0.00}");
+            autoplay = true; foreach (float when in new[] { 2f, 25f, SONG_END - 3f, SONG_END + .6f, SONG_END + 6f }) { Restart(false); tones = 0; int guard = 0; while (song < when && !Over && guard++ < 9000) Sim(1 / 60f); float s0 = song; starts = cuts = 0; int t0 = tones; Send(Bridge.Ev.Pause, 0, 0); Sim(1 / 60f); int c0 = cuts; Send(Bridge.Ev.Resume, 0, 0); for (int i = 0; i < 40; i++) Sim(1 / 60f); int early = starts; autoplay = false; Tap(new Vector2(206, Hud.H * .8f)); Sim(1 / 60f); Sim(1 / 60f); autoplay = true; log($"SUNG a pause at {s0:0.00}{(Over ? " (over!)" : "")}: cut {c0}, silent until the touch {early == 0}, song started {starts} time{(starts > 0 ? $" from second {from_:0.00}, {s0 - from_ + BEAT0:0.00} s back" : "")}; our own notes in the song so far {t0}"); }
+            autoplay = false; Bridge.songFile = 0; Bridge.onSong = null; Bridge.onTrack = null; seedOverride = 0;
+        }
         /// <summary>`check=Quick`: a whole tap within one frame, a lift that comes together with the next tap, and a glide whose moves come as one: does each tile count as with slow fingers?</summary>
         public void Quick(System.Action<string> log)
         {

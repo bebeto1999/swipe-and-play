@@ -23,7 +23,7 @@ namespace Sap
 
         public const float PERFECT = .065f, GREAT = .120f, EARLY = .300f;
         /// <summary>How late a touch may come: kind at first, less so once the hand has shown its habit.</summary>
-        float LATE => Mathf.Max(.13f, .22f - .012f * (verses.Count - 1));
+        float LATE => InSong(song) ? .22f : Mathf.Max(.13f, .22f - .012f * (verses.Count - 1));
         /// <summary>How early: never less than EARLY, also for a hand that is used to being late.</summary>
         bool Soon(Tile x, float t) => t - x.t - habit > -EARLY - Mathf.Max(0, habit);
         const float SEE = .02f, FIRST = 2.4f;
@@ -35,20 +35,27 @@ namespace Sap
         public override string Hand => "tap";
         protected override bool DragMode => true;
 
+        // ---- the sung song: it is the first thing one hears in a run, once and at its own speed; the old tunes follow as if its time had passed in them
+        bool sung_, late; double waitTo; const float WAIT = 4;
+        /// <summary>The run waits for the song, but not for long: then it begins with the old tunes.</summary>
+        bool Waits => waitTo > 0;
+        /// <summary>Is the sung song what plays then?</summary>
+        bool InSong(float t) => sung_ && t < SONG_END;
+
         // ---- the song's time
-        void SetSong(float to) { origin = Snd.Song - to; song = to; nextNote = 0; while (nextNote < notes.Count && notes[nextNote].t < to) nextNote++; }
+        void SetSong(float to) { origin = Snd.Song - to; song = to; if (InSong(to) && !Waits) Snd.PlayTrack(origin + to, to + BEAT0, LOUD); nextNote = 0; while (nextNote < notes.Count && notes[nextNote].t < to) nextNote++; }
         protected override void Halted() { Snd.Cut(); foreach (var x in tiles) if (x.state == HELD) Finish(x); thumbs[0] = thumbs[1] = default; }
         /// <summary>After a pause the tune begins a little earlier than it stopped, so that one is back in it before the next tile. What was due just then is let off.</summary>
         protected override void GoesOn()
         {
-            if (Over) return; float stop = song; foreach (var x in tiles) if (x.state == WAITS && x.t < stop + .12f) { x.state = DONE; x.doneAt = -9; }
+            if (Over || Waits) return; float stop = song; foreach (var x in tiles) if (x.state == WAITS && x.t < stop + .12f) { x.state = DONE; x.doneAt = -9; }
             SetSong(Mathf.Max(-FIRST, stop - 1.6f)); quietUntil = song + .5f; Snd.Bus(MELODY, 1, .02f);
         }
 
         protected override void Begin()
         {
             Snd.Cut(); tiles.Clear(); verses.Clear(); notes.Clear(); thumbs[0] = thumbs[1] = default; hearts = 3; clean = level = hits = misses = perfects = wrongs = sung = 0; energy = preview ? 26 : 0; level = (int)(energy / 12); stopped = false; quietUntil = -99; ducked = -9; mercy = 0; habit = 0; nextVerse = 0;
-            hand = default; AddVerse(); SetSong(-FIRST); Snd.Bus(MELODY, 1, .01f); Dress();
+            hand = default; int file = Snd.Track; sung_ = file == 2; waitTo = file == 1 && !late ? Snd.Song + WAIT : 0; AddVerse(); if (Waits) { tiles.Clear(); notes.Clear(); } SetSong(sung_ ? -1.95f : -FIRST); Snd.Bus(MELODY, 1, .01f); Dress();
         }
 
         // ---- from tune to tiles
@@ -56,7 +63,8 @@ namespace Sap
         static float Lead(int n) => Mathf.Max(1.0f, 1.9f - .10f * n);
         void AddVerse()
         {
-            int n = verses.Count + (preview ? 4 : 0), lap = n / TUNES.Length; var u = TUNES[n % TUNES.Length]; Read(u); float spb = 60 / (u.bpm * Mathf.Min(2.4f, 1 + .045f * n)), t0 = nextVerse, gap = Gap(n), lead = Lead(n); var mix = new Rng(500 + n);
+            if (sung_ && verses.Count < SONG.Length) { AddSong(); return; }
+            int n = verses.Count + (preview && !sung_ ? 4 : 0), lap = n / TUNES.Length; var u = TUNES[n % TUNES.Length]; Read(u); float spb = 60 / (u.bpm * Mathf.Min(2.4f, 1 + .045f * n)), t0 = nextVerse, gap = Gap(n), lead = Lead(n); var mix = new Rng(500 + n);
             var v = new Verse { u = u, from = t0, to = t0 + u.beats * spb, spb = spb, lead = lead, n = n }; verses.Add(v); nextVerse = v.to + 2 * spb; int first = notes.Count;
             for (int i = 0; i < 4 && verses.Count == 1; i++) Play(t0 - (4 - i) * spb, TICK, .5f, i == 0 ? 1.3f : 1);
             if (verses.Count > 1) for (int i = 0; i < 4; i++) Play(t0 - (4 - i) * spb / 2, SNARE, .18f + .05f * i, 1 + .05f * i);
@@ -65,17 +73,35 @@ namespace Sap
             var pick = new List<(float t, float len, int midi, int from)>(); float free = -9;
             for (int i = 0; i < u.notes.Count; i++) { var (at, len, midi) = u.notes[i]; float t = t0 + at * spb; if (t < free - .01f) continue; float l = len * spb; bool hold = n > 0 && l >= .8f; pick.Add((t, hold ? Mathf.Min(l - .32f, 2.2f) : 0, midi, i)); free = t + (hold ? Mathf.Min(l - .32f, 2.2f) + Mathf.Max(.22f, .46f - .06f * n) : gap); }
             // the higher the note, the further right; the same note always in the same lane, unless that is too far for the time
-            var rank = pick.Select(p => p.midi).OrderBy(x => x).ToList(); var mine = new List<Tile>(); int last = -1, same = 0;
-            for (int i = 0; i < pick.Count; i++)
-            {
-                var p = pick[i]; int lane = Mathf.Clamp((rank.IndexOf(p.midi) + rank.LastIndexOf(p.midi) + 1) * 2 / rank.Count, 0, 3); if (lap % 2 == 1) lane = 3 - lane;
-                if (last >= 0) { float dt = p.t - pick[i - 1].t - pick[i - 1].len; int far = dt < .42f ? 1 : dt < .62f ? 2 : 3; lane = Mathf.Clamp(lane, last - far, last + far); if (lane == last && ++same >= 3) { lane = last == 3 ? 2 : last == 0 ? 1 : last + (i % 2 == 0 ? 1 : -1); same = 0; } else if (lane != last) same = 0; }
-                last = lane; mine.Add(new Tile { kind = p.len > 0 ? Kind.Hold : Kind.Tap, t = p.t, len = p.len, lane = lane, lead = lead, free = n == 0 && i < 10 });
-            }
+            var rank = pick.Select(p => p.midi).OrderBy(x => x).ToList(); var mine = Lanes(pick, p => { int lane = Mathf.Clamp((rank.IndexOf(p) + rank.LastIndexOf(p) + 1) * 2 / rank.Count, 0, 3); return lap % 2 == 1 ? 3 - lane : lane; }, n, lead);
             // the melody itself: a piano plays every note, the singer of the lane sings the ones that are tiles
             for (int i = 0; i < u.notes.Count; i++) { var (at, len, midi) = u.notes[i]; int k = pick.FindIndex(p => p.from == i); float t = t0 + at * spb; Play(t, PIANO, k < 0 ? .30f : .36f, Up(midi - 72), 0, MELODY); if (k >= 0) Play(t, (len * spb >= .75f ? LONG : VOICE) + mine[k].lane, .55f, Up(midi - 72), 0, MELODY, (mine[k].lane - 1.5f) * .3f); }
             Backing(u, t0, spb); notes.Sort(first, notes.Count - first, Comparer<Note>.Create((a, b) => a.t.CompareTo(b.t)));
 
+            Grow(mine, n, spb, lead, mix);
+        }
+        /// <summary>One section of the sung song. Its tiles stand where the notes are heard in the recording, not on the beat; there is no band and no melody of ours.</summary>
+        void AddSong()
+        {
+            int n = verses.Count; const float spb = .6f; float lead = Lead(n), t0 = SONG_FROM[n] * spb; verses.Add(new Verse { u = SUNG, from = t0, to = n + 1 < SONG.Length ? SONG_FROM[n + 1] * spb : SONG_END, spb = spb, lead = lead, n = n }); nextVerse = verses[n].to;
+            if (n == 0) for (int i = 0; i < 4; i++) Play(t0 - (4 - i) * spb, TICK, .4f, i == 0 ? 1.3f : 1);
+            var pick = new List<(float t, float len, int midi, int from)>(); foreach (var w in SONG[n].Split(' ')) { var p = w.Split('/').Select(q => float.Parse(q, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); pick.Add((p[0] * spb + p[1] / 1000, n > 0 && p.Length > 3 ? p[3] - .32f : 0, (int)p[2], 0)); }
+            Grow(Lanes(pick, high => high, n, lead), n, spb, lead, new Rng(500 + n));
+        }
+        /// <summary>A tile for every note picked, in the lane its height asks for, as far as a thumb gets there in time.</summary>
+        List<Tile> Lanes(List<(float t, float len, int midi, int from)> pick, Func<int, int> laneOf, int n, float lead)
+        {
+            var mine = new List<Tile>(); int last = -1, same = 0;
+            for (int i = 0; i < pick.Count; i++)
+            {
+                var p = pick[i]; int lane = laneOf(p.midi);
+                if (last >= 0) { float dt = p.t - pick[i - 1].t - pick[i - 1].len; int far = dt < .42f ? 1 : dt < .62f ? 2 : 3; lane = Mathf.Clamp(lane, last - far, last + far); if (lane == last && ++same >= 3) { lane = last == 3 ? 2 : last == 0 ? 1 : last + (i % 2 == 0 ? 1 : -1); same = 0; } else if (lane != last) same = 0; }
+                last = lane; mine.Add(new Tile { kind = p.len > 0 ? Kind.Hold : Kind.Tap, t = p.t, len = p.len, lane = lane, lead = lead, free = n == 0 && i < 10 });
+            }
+            return mine;
+        }
+        void Grow(List<Tile> mine, int n, float spb, float lead, Rng mix)
+        {
             // our own touch: now and then two or three taps grow together into one bent tile to glide along
             if (n >= 3) for (int i = 0, since = 0; i + 1 < mine.Count; i++)
             {
@@ -92,6 +118,7 @@ namespace Sap
         // ---- the run
         protected override void Step(float dt)
         {
+            if (Waits) { int file = Snd.Track; if (file == 1 && Snd.Song < waitTo) return; late = file == 1; Begin(); late = false; return; }
             Place(); if (!stopped) song = (float)(Snd.Song - origin); if (Over) { Dance(dt); return; }
             if (song > nextVerse - 5) AddVerse(); mercy -= dt;
             while (nextNote < notes.Count && notes[nextNote].t < song + Snd.Ahead) { var x = notes[nextNote++]; if (x.layer <= level && x.t > song - .05f) Snd.At(x.id, origin + x.t, x.vol, x.pitch, x.bus, x.pan); }
