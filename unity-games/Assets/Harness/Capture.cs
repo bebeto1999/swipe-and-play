@@ -22,6 +22,7 @@ namespace Sap
             at = new HashSet<int>(G("at", "").Split(',').Where(x => x != "").Select(x => Mathf.RoundToInt(float.Parse(x) * fps))); dir = Path.GetFullPath("Shots/" + G("out", "test")); if (Directory.Exists(dir)) Directory.Delete(dir, true); Directory.CreateDirectory(dir);
             rt = new RenderTexture(w * ss, h * ss, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 }; tex = new Texture2D(w * ss, h * ss, TextureFormat.RGB24, false); g = Game.I; g.cam.targetTexture = rt; g.cam.aspect = (float)w / h; UnityEngine.Random.InitState(5);
             foreach (var kv in a) if (kv.Key.StartsWith("set.")) g.GetType().GetField(kv.Key.Substring(4), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic).SetValue(null, float.Parse(kv.Value)); // set.YAW=50 tries a number
+            Bridge.songFile = G("song", "0") switch { "1" => 2, "wait" => 1, _ => 0 }; // song=1: with the recorded song; song=wait: it is on its way
             if (G("sound", "0") == "1") Record();
             if (a.ContainsKey("check")) { Checks.Go(a["check"], log); Quit(); return; }
             if (a.ContainsKey("fresh")) { gameObject.AddComponent<Fresh>().Go(int.Parse(a["fresh"]), rt, tex, log, Quit); enabled = false; return; }
@@ -47,11 +48,12 @@ namespace Sap
             Bridge.onLoad = (id, d, rate) => { var b = new byte[d.Length * 4]; Buffer.BlockCopy(d, 0, b, 0, b.Length); File.WriteAllBytes($"{dir}/s{id}.f32", b); };
             Bridge.onSound = (kind, id, v, p, x) => heard.Append(sounds++ == 0 ? "\n" : ",\n").Append($"{{\"t\":{(double)Mathf.Max(0, frame) / fps:0.####},\"kind\":\"{kind}\",\"id\":{id},\"vol\":{v:0.#####},\"pitch\":{p:0.#####},\"{(kind == "fade" ? "secs" : "pan")}\":{x:0.#####}").Append('}');
             Bridge.onSong = (id, wait, v, p, x) => heard.Append(sounds++ == 0 ? "\n" : ",\n").Append($"{{\"t\":{(double)Mathf.Max(0, frame) / fps + wait:0.####},\"kind\":\"play\",\"song\":1,\"id\":{id},\"vol\":{v:0.#####},\"pitch\":{p:0.#####},\"pan\":{x:0.#####}").Append('}');
+            Bridge.onTrack = (wait, from, v) => heard.Append(sounds++ == 0 ? "\n" : ",\n").Append($"{{\"t\":{(double)Mathf.Max(0, frame) / fps + wait:0.####},\"kind\":\"{(v > 0 ? "track" : "cut")}\",\"id\":-1,\"vol\":{v:0.#####},\"pitch\":1,\"from\":{from:0.#####}").Append('}');
             g.SoundsNow();
         }
         void Recorded() { if (heard == null) return; File.WriteAllText($"{dir}/sound.json", $"{{\"game\":\"{G("game", "")}\",\"fps\":{fps},\"frames\":{saved},\"rate\":{Synth.RATE},\"events\":[{heard}]}}\n"); log($"  {sounds} sounds"); }
         int errors; void Trap(string s, string st, LogType t) { if ((t == LogType.Exception || t == LogType.Error) && ++errors > 3) Quit(); }
-        void Quit() { Game.clumsy = 0; Application.logMessageReceived -= Trap; Bridge.onOver = null; Bridge.onLoad = null; Bridge.onSound = null; Bridge.onSong = null; Snd.recorded = false; if (g && g.cam) g.cam.targetTexture = null; UnityEditor.EditorApplication.isPlaying = false; enabled = false; }
+        void Quit() { Game.clumsy = 0; Application.logMessageReceived -= Trap; Bridge.onOver = null; Bridge.onLoad = null; Bridge.onSound = null; Bridge.onSong = null; Bridge.onTrack = null; Bridge.songFile = 0; Snd.recorded = false; if (g && g.cam) g.cam.targetTexture = null; UnityEditor.EditorApplication.isPlaying = false; enabled = false; }
         void LateUpdate()
         {
             frame++; if (frame < 0) return; if (frame == 0) { if (G("hands", "") == "off") Game.autoplay = false; Game.clumsy = float.Parse(G("clumsy", "0")); g.Restart(!play); return; }

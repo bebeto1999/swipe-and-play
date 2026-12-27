@@ -21,16 +21,20 @@ namespace Sap
         public override string Hand => "tap"; protected override bool DragMode => false; protected override float OverDelay => 1.7f;
         static float At(float beat) => beat * B;
 
-        void SetSong(float to) { origin = Snd.Song - to; song = before = to; Rewind(to); }
+        // The sung song: beat 0 is heard at this second of the file, and its tempo is BPM exactly, so everything else of a run is the same with it and without it.
+        const float FIRST = 2.607f, WAIT = 4; float loud = SUNG; bool sung; double waitTo;
+        /// <summary>The run waits for the song, but not for long: then the band plays instead.</summary>
+        bool Waits => waitTo > 0;
+        void SetSong(float to) { origin = Snd.Song - to; song = before = to; Rewind(to); if (sung) Snd.PlayTrack(origin + to, to + FIRST, loud); }
         protected override void Halted() { Snd.Cut(); }
         protected override void GoesOn()
         {
             // the tune goes back two beats and the cube runs them by itself
-            if (Over || over) return; float stop = Mathf.Max(song, autoTo); SetSong(stop - 2 * B); autoTo = stop; safe = stop - song + .3f; y = Ground(song, true); vy = 0; air = false; wish = fell = landedAt = -9; nextNote = 0; while (nextNote < notes.Count && notes[nextNote].t < song) nextNote++;
+            if (Over || over || Waits) return; float stop = Mathf.Max(song, autoTo); SetSong(stop - 2 * B); autoTo = stop; safe = stop - song + .3f; y = Ground(song, true); vy = 0; air = false; wish = fell = landedAt = -9; nextNote = 0; while (nextNote < notes.Count && notes[nextNote].t < song) nextNote++;
         }
         protected override void Begin()
         {
-            Snd.Cut(); notes.Clear(); segs.Clear(); things.Clear(); part = level = laid = preview ? 1 : Mathf.Clamp((int)from - 1, 0, PARTS - 1); y = vy = turn = turnTo = safe = lone = lastH = 0; wish = autoTo = landedAt = -9; fell = -9; lastWhy = ""; layers = 3; streak = best = spot = nextNote = hits = 0; air = over = all = false; how = ""; float t0 = At(part * BEATS) - (preview ? 1.5f * B : LEAD); laidTo = t0 - 3; song = t0; Flat(At(part * BEATS), 0); Lay(); LookBegin(); SetSong(t0);
+            Snd.Cut(); notes.Clear(); segs.Clear(); things.Clear(); part = level = laid = preview ? 1 : Mathf.Clamp((int)from - 1, 0, PARTS - 1); y = vy = turn = turnTo = safe = lone = lastH = 0; wish = autoTo = landedAt = -9; fell = -9; lastWhy = ""; layers = 3; streak = best = spot = nextNote = hits = 0; air = over = all = false; how = ""; float t0 = At(part * BEATS) - (preview ? 1.5f * B : LEAD); laidTo = t0 - 3; song = t0; Flat(At(part * BEATS), 0); Lay(); LookBegin(); int file = Snd.Track; sung = file == 2; waitTo = file == 1 ? Snd.Song + WAIT : 0; SetSong(t0);
         }
 
         // ------------------------------------------------------------------ the poster: laid part by part, on the tune
@@ -87,6 +91,7 @@ namespace Sap
         bool Mine(float at) { foreach (var n in notes) if (n.t >= autoTo - .01f && n.t - at < EARLY) return n.t > at - EARLY; return false; }
         protected override void Step(float dt)
         {
+            if (Waits) { int file = Snd.Track; if (file == 1 && Snd.Song < waitTo) return; waitTo = 0; sung = file == 2; SetSong(song); return; }
             if (!Bot && !over) Taps(); Lively(dt); if (over) { lone += dt; if (preview && lone > 2.4f) Restart(true); return; } if (dt <= 0) return;
             before = song; song = (float)(Snd.Song - origin); if (song < before) song = before; Lay(); Play(); float t = before; int guard = 0; while (t < song && guard++ < 200) { float h = Mathf.Min(H, song - t); t += h; Small(t, h); if (over) return; }
             while (segs.Count > 0 && segs[0].b < song - 3) segs.RemoveAt(0); things.RemoveAll(q => q.t < song - 3);

@@ -109,6 +109,10 @@ namespace Sap
         public static void At(int id, double when, float vol, float pitch, int bus = 0, float pan = 0) { if (ready && !muted) Bridge.SongAt(id, when, vol, pitch, bus, pan); }
         public static void Bus(int bus, float vol, float secs) { if (ready && !muted) Bridge.SongBus(bus, vol, secs); }
         public static void Cut() => Bridge.SongCut();
+        /// <summary>The game's recorded song, a file beside the build ("song" in Shell/<Game>.json): 0 there is none for this run (also with the sound or the phone's data off: play the synth's), 1 on its way, 2 ready.</summary>
+        public static int Track => muted ? 0 : Bridge.SongFile();
+        /// <summary>Plays it so that its second `from` is heard when Song says `at`. The page joins it late, from inside, if the sound is not awake yet. Cut stops it: start it again after a pause.</summary>
+        public static void PlayTrack(double at, float from, float vol, int bus = 0) { if (!muted) Bridge.SongTrack(at, from, vol, bus); }
         /// <summary>How far ahead of the heard time notes are handed over: a third of a second, and the way to the ear on top (slow headphones, cars, televisions).</summary>
         public static float Ahead => .35f + Bridge.SongLag();
         public static void Play(int id, float vol = 1, float pitch = 1, float gap = .03f, float pan = 0)

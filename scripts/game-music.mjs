@@ -1,0 +1,39 @@
+// Background music for house games (2026-12-27): one looped file beside each game of apps/games/music/tracks.json (seconds: start, from, to).
+//   node scripts/game-music.mjs          puts tracks and player under hashed names in apps/games/public/assets/ and names them in each game's page
+// A game of our own engine gets the small player apps/games/music/sap-music.js after sap-sdk.js. A Unity game plays the track itself (unity-games/Shell/shell.js:
+// data-music, data-loop). Running it twice changes nothing. Files that a live page may still name are never deleted here.
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MUSIC = path.join(ROOT, 'apps', 'games', 'music');
+const PUBLIC = path.join(ROOT, 'apps', 'games', 'public');
+const VOLUME = 0.35; // the tracks are all at -16 LUFS; the games' effects stay in front
+
+const host = (bytes, name, ext) => {
+  const url = `/assets/${name}-${createHash('sha256').update(bytes).digest('hex').slice(0, 8)}.${ext}`;
+  if (!existsSync(path.join(PUBLIC, url))) writeFileSync(path.join(PUBLIC, url), bytes);
+  return url;
+};
+const player = host(readFileSync(path.join(MUSIC, 'sap-music.js')), 'sap-music', 'js');
+const shell = readFileSync(path.join(ROOT, 'unity-games', 'Shell', 'shell.js'));
+
+for (const [id, t] of Object.entries(JSON.parse(readFileSync(path.join(MUSIC, 'tracks.json'), 'utf8')))) {
+  const dir = path.join(PUBLIC, 'builds', id);
+  const page = path.join(dir, 'index.html');
+  const track = host(readFileSync(path.join(MUSIC, 'tracks', `${id}.mp3`)), `music-${id}`, 'mp3');
+  let html = readFileSync(page, 'utf8');
+  if (html.includes('<div id="load"')) {
+    html = html.replace(/ data-(music|loop)="[^"]*"/g, '').replace('<div id="load"', `<div id="load" data-music="${track}" data-loop="${t.start},${t.from},${t.to}"`);
+    writeFileSync(path.join(dir, 'shell.js'), shell);
+  } else {
+    html = html.replace(/<script src="\/assets\/sap-music-[^>]*><\/script>\r?\n?/g, '');
+    const sdk = '<script src="sap-sdk.js"></script>';
+    if (html.split(sdk).length !== 2) throw new Error(`${id}: no single ${sdk}`);
+    html = html.replace(sdk, `${sdk}\n<script src="${player}" data-src="${track}" data-start="${t.start}" data-from="${t.from}" data-to="${t.to}" data-volume="${VOLUME}"></script>`);
+  }
+  writeFileSync(page, html);
+  console.log(id, track);
+}

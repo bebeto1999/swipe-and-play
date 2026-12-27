@@ -38,7 +38,7 @@
   // ---- the feed
   SAP.onMode(function (mode) {
     clock.start(mode === 'play'); queue.length = 0; held = false; idle = false; finger = second = null; song.cut();
-    push(mode === 'play' ? EV.play : EV.preview); if (mode === 'play') sound.wake(); else sound.hush(); run(true);
+    push(mode === 'play' ? EV.play : EV.preview); if (mode === 'play') { sound.wake(); tune.fetch(); sound.record(); } else { sound.hush(); tune.drop(); sound.bare(); } run(true);
   });
   SAP.onPause(function () { held = true; clock.hold(true); finger = second = null; song.cut(); push(EV.pause); sound.hold(true); setTimeout(function () { if (held) run(false); }, 40); });
   SAP.onResume(function () { held = false; clock.hold(false); push(EV.resume); sound.hold(false); run(true); });
@@ -71,16 +71,34 @@
     }
     function start(id, w) {
       var l = loops[id]; if (!ctx || !bufs[id]) return; if (l) l.src.stop();
-      var src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = bufs[id].b; src.loop = true; src.playbackRate.value = w.pitch; g.gain.value = 0; g.gain.linearRampToValueAtTime(w.vol, ctx.currentTime + .25); src.connect(g); g.connect(master); src.start(); loops[id] = { src: src, g: g };
+      var src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = bufs[id].b; src.loop = true; if (bufs[id].to) { src.loopStart = bufs[id].from; src.loopEnd = bufs[id].to; } src.playbackRate.value = w.pitch; g.gain.value = 0; g.gain.linearRampToValueAtTime(w.vol, ctx.currentTime + .25); src.connect(g); g.connect(master); src.start(0, bufs[id].start || 0); loops[id] = { src: src, g: g };
+    }
+    // data-music: a recorded track beside the game (data-loop="start,from,to" in seconds). It takes the place of the loop the game computes (id 0), about as loud
+    // as that one, so volume, speed, pause and mute go on as the game asks. Fetched with a run, never for a preview, with the sound off or the phone's data saver on.
+    // Without it, or until it is there, the computed loop plays.
+    var own = null, file = null, coming = null, raw = null, music = load.dataset.music, at = (load.dataset.loop || '').split(',').map(Number);
+    function power(b, from, to) { var d = b.getChannelData(0), s = 0, n = 0; for (var i = Math.floor(from * b.sampleRate), e = Math.min(d.length, Math.floor(to * b.sampleRate)); i < e; i += 3) { s += d[i] * d[i]; n++; } return Math.sqrt(s / Math.max(1, n)); }
+    function swap() {
+      if (!own || !file) return; var a = power(own.b, 0, own.b.duration), z = power(file, at[1], at[2]), top = 0, d0 = file.getChannelData(0); for (var q = 0; q < d0.length; q += 2) top = Math.max(top, Math.abs(d0[q]));
+      var k = z > 0 ? Math.min(2.2 / Math.max(.1, top), 1.35 * a / z) : 1;
+      if (!(k > 0)) return; for (var c = 0; c < file.numberOfChannels; c++) { var d = file.getChannelData(c); for (var i = 0; i < d.length; i++) d[i] *= k; }
+      bufs[0] = { b: file, start: at[0], from: at[1], to: at[2] }; file = null; if (wanted[0]) start(0, wanted[0]);
+    }
+    function record() {
+      var net = navigator.connection; if (!music || !on || coming || !ctx || (bufs[0] && bufs[0].to) || (net && net.saveData)) return;
+      raw = raw || realFetch(music, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('music ' + r.status); return r.arrayBuffer(); });
+      var me = coming = raw.then(function (b) { return new Promise(function (ok, no) { ctx.decodeAudioData(b.slice(0), ok, no); }); })
+        .then(function (b) { if (coming !== me) return; coming = null; file = b; swap(); }, function () { raw = null; if (coming === me) coming = null; });
     }
     return {
+      record: record, bare: function () { coming = null; file = null; if (own) bufs[0] = own; },
       wake: function () { make(); if (ctx && ctx.state !== 'running' && !held && !document.hidden) ctx.resume().catch(function () {}); },
       hold: function (still) { if (!ctx) return; if (still) ctx.suspend().catch(function () {}); else if (SAP.mode === 'play' && !document.hidden) ctx.resume().catch(function () {}); },
       get: function (id) { return bufs[id] && bufs[id].b; },
       graph: function () { return { ctx: ctx, master: master }; },
       hush: function () { for (var id in loops) { try { loops[id].src.stop(); } catch (_) {} } loops = {}; wanted = {}; if (ctx) ctx.suspend().catch(function () {}); },
-      on: function (v) { on = v; if (ctx) master.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, .03); },
-      load: function (id, data, rate) { var b = new AudioBuffer({ length: data.length, numberOfChannels: 1, sampleRate: rate }); b.copyToChannel(data, 0); bufs[id] = { b: b }; if (wanted[id]) start(id, wanted[id]); },
+      on: function (v) { on = v; if (v && SAP.mode === 'play') record(); if (ctx) master.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, .03); },
+      load: function (id, data, rate) { var b = new AudioBuffer({ length: data.length, numberOfChannels: 1, sampleRate: rate }); b.copyToChannel(data, 0); bufs[id] = { b: b }; if (id === 0) { own = bufs[0]; if (file) swap(); } if (wanted[id]) start(id, wanted[id]); },
       play: function (id, vol, pitch, pan) {
         if (!ctx || !on || !bufs[id] || ctx.state !== 'running' || voices > 22 || SAP.mode !== 'play') return;
         var src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = bufs[id].b; src.playbackRate.value = pitch; g.gain.value = vol; src.connect(g);
@@ -96,12 +114,31 @@
     };
   })();
 
+  // ---- a recorded song in a file of its own (data-song in index.html; most games have none). It is fetched when a run begins, never for a
+  // preview, and not with the sound off or the phone's data saver on. The game asks state(): 0 there is none for this run, 1 on its way, 2 ready.
+  var tune = (function () {
+    var url = load.dataset.song, coming = null, buf = null, state = 0, turn = 0;
+    function saving() { var c = navigator.connection; return !!(c && c.saveData); }
+    return {
+      state: function () { return SAP.mode === 'play' ? state : 0; },
+      get: function () { return buf; },
+      fetch: function () {
+        var me = ++turn, ctx = sound.graph().ctx; state = 0; if (!url || !SAP.sound || !ctx || (saving() && !coming)) return; if (buf) { state = 2; return; } state = 1;
+        coming = coming || realFetch(url, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+        coming.then(function (raw) { return new Promise(function (yes, no) { ctx.decodeAudioData(raw.slice(0), yes, no); }); })
+          .then(function (b) { if (me === turn) { buf = b; state = 2; } }, function (e) { console.warn('The song did not come: ' + e); coming = null; if (me === turn) state = 0; });
+      },
+      drop: function () { turn++; buf = null; state = 0; } // unpacked it is 20 MB: only the small file is kept while the card shows its preview
+    };
+  })();
+
   // ---- a song on the audio clock, for games that are played to the beat. now() is the time of the song that is HEARD at this moment (the
   // context's time less the way to the loudspeaker), smoothed, because a context counts in jumps; a note given to at() for the time t is heard when
   // now() says t. While no sound runs (blocked, or still starting) the time simply goes on, and the sound joins it without a jump.
   var song = (function () {
-    var s = 0, off = 0, last = 0, seen = -1, seenAt = 0, moving = false, buses = {}, played = [];
-    function now() {
+    var s = 0, off = 0, last = 0, seen = -1, seenAt = 0, moving = false, buses = {}, played = [], want = null, line = null;
+    function now() { var t = tick(); if (want) follow(); return t; }
+    function tick() {
       var ctx = sound.graph().ctx, t = performance.now(), dt = Math.min(1, (t - last) / 1000); last = t; if (held) return s;
       var c = ctx && ctx.state === 'running' ? ctx.currentTime : -1; if (c !== seen) { if (c > 0 && seen > 0 && c > seen) { if (!moving) { moving = true; s += Math.min(dt, .1); off = c - way(ctx) - s; seen = c; seenAt = t; return s; } } seen = c; seenAt = t; }
       if (c <= 0 || t - seenAt > 200) moving = false;
@@ -111,8 +148,20 @@
     }
     function way(ctx) { var l = ctx.outputLatency; return l > 0 && l < 1 ? l : (ctx.baseLatency || 0) + .02; }
     function bus(n) { var g = sound.graph(); if (!n) return g.master; if (!buses[n]) { buses[n] = g.ctx.createGain(); buses[n].connect(g.master); } return buses[n]; }
+    // The recorded song: want says which second of it is heard at which time of the clock. It is started as soon as the clock runs, also late and then
+    // from inside, and started again when the clock was put anew (the sound had stopped by itself for a while).
+    function follow() {
+      var ctx = sound.graph().ctx, b = tune.get(); if (!moving || !b || held || SAP.mode !== 'play' || (line && Math.abs(line.off - off) < .008)) return; silence();
+      var from = Math.max(0, want.from), c = want.at + off + from - want.from, late = ctx.currentTime + .01 - c; if (late > 0) { from += late; c += late; } if (from >= b.duration) { want = null; return; }
+      var src = ctx.createBufferSource(), g = ctx.createGain(), me = { src: src, g: g, off: off, c: c, from: from }; src.buffer = b; src.connect(g); g.connect(bus(want.bus));
+      if (from > 0) { g.gain.setValueAtTime(0, c); g.gain.linearRampToValueAtTime(want.vol, c + .015); } else g.gain.value = want.vol;
+      src.onended = function () { if (line === me) line = want = null; }; src.start(c, from); line = me;
+    }
+    function silence() { var ctx = sound.graph().ctx, x = line; line = null; if (x) try { x.g.gain.cancelScheduledValues(0); x.g.gain.setTargetAtTime(0, ctx.currentTime, .012); x.src.stop(ctx.currentTime + .06); } catch (_) {} }
     return {
       now: now,
+      track: function (at, from, vol, n) { silence(); want = { at: at, from: from, vol: vol, bus: n }; follow(); },
+      line: function () { return line; },
       // while the clock does not run yet (the first frame after a pause) at() refuses every note: a lag of -1 tells the game to keep them
       lag: function () { var ctx = sound.graph().ctx; return !ctx ? 0 : moving ? way(ctx) : -1; },
       at: function (id, t, vol, pitch, n, pan) {
@@ -122,7 +171,7 @@
         played.push(me); src.onended = function () { played = played.filter(function (x) { return x !== me; }); }; src.start(Math.max(c, ctx.currentTime));
       },
       bus: function (n, vol, secs) { var ctx = sound.graph().ctx; if (ctx) bus(n).gain.setTargetAtTime(vol, ctx.currentTime, Math.max(.005, secs / 3)); },
-      cut: function () { var ctx = sound.graph().ctx; played.forEach(function (x) { try { x.g.gain.setTargetAtTime(0, ctx.currentTime, .012); x.src.stop(ctx.currentTime + .06); } catch (_) {} }); played = []; moving = false; seen = -1; }
+      cut: function () { var ctx = sound.graph().ctx; want = null; silence(); played.forEach(function (x) { try { x.g.gain.setTargetAtTime(0, ctx.currentTime, .012); x.src.stop(ctx.currentTime + .06); } catch (_) {} }); played = []; moving = false; seen = -1; }
     };
   })();
 
@@ -153,7 +202,7 @@
     firstFrame: function () { requestAnimationFrame(function () { SAP.firstFrame(); }); },
     safeTop: function () { return SAP.safeArea().top * 412 / (touch.clientWidth || 412); },
     sndLoad: sound.load, sndPlay: sound.play, sndLoop: sound.loop, sndFade: sound.fade,
-    songNow: song.now, songAt: song.at, songBus: song.bus, songCut: song.cut, songLag: song.lag
+    songNow: song.now, songAt: song.at, songBus: song.bus, songCut: song.cut, songLag: song.lag, songFile: tune.state, songTrack: song.track, songLine: song.line
   };
 
   // ---- start

@@ -330,13 +330,13 @@ Drop a slab almost exactly on the one below and it snaps into place with a rippl
 short: Tap to the beat and run a cube across a printed poster.
 desc: How to play Beat Cube: tap on the dots, jump gaps and points, and stay low under hanging bars. Six parts, three layers of ink, scoring and tips.
 alt: Beat Cube: a small green cube running up a red slope on a yellow poster, with a black point ahead, dark bars hanging from above and the words Row 16
-lead: A cube runs across a poster while a tune plays, and your taps play the melody. Every jump belongs to a note, so your ears help as much as your eyes.
+lead: A cube runs across a poster while a song plays, and every jump lands on its beat. Your ears help as much as your eyes.
 fact: Controls | Tap to jump
 fact: A run | Six parts, a little under two minutes
 fact: Lives | Three layers of ink, one lost per hit
 more: neonwave, hoproad, quartetto
 ## How to play Beat Cube
-The cube runs by itself. Tap anywhere and it jumps. Dots in the ground show where the notes are, so tap when the cube reaches a dot. Each jump lasts about half a second and plays the note.
+The cube runs by itself. Tap anywhere and it jumps. Dots in the ground show where the beats are, so tap when the cube reaches a dot. Each jump lasts about half a second. The song starts when you press Play, so keep your sound on.
 The cube is printed in three layers of ink. Touch a point, fall into a gap or run into the side of a step and one layer is gone. The third lost layer ends the run. In the first part, your first two mistakes are free. You get a lost layer back when you finish each of the first four parts.
 ## What the poster puts in your way
 - **Points and gaps:** jump over them on the note.
@@ -509,10 +509,10 @@ Elephants are big and easy to hit, but slow to steer. They knock toy blocks away
 - Aim for where a duck is going, not where it is now.
 
 === quartetto | reflex | Quartetto
-short: Tap the falling notes and let four small animals sing famous old tunes.
-desc: How to play Quartetto: tap, hold and glide tiles in four lanes so four small singers can perform old tunes. Timing, points, hearts, gold tiles and tips.
+short: Tap the notes of a song in four lanes, then keep up with famous old tunes.
+desc: How to play Quartetto: tap, hold and glide tiles in four lanes to a sung ballad and famous old tunes. Timing, points, hearts, gold tiles and tips.
 alt: Quartetto: four small animals in bow ties sing on a stage above four lanes of coloured tiles, with the words Can-Can, Offenbach
-lead: Four small singers stand on a stage, and each one has a lane. Touch the tiles in time and they sing the tune for you.
+lead: Four small singers stand on a stage, and each one has a lane. The show starts with a sung ballad, and the tiles follow the voice. Touch them in time.
 fact: Controls | Tap, hold or glide in four lanes
 fact: Lives | Three hearts
 fact: Score | Up to 100 a note, times 4 at most
@@ -522,25 +522,25 @@ Tiles run towards you in four lanes. Touch each one when it reaches the line nea
 A missed tile or a tap in the wrong lane costs a heart, and the show is over when all three are gone. The first ten tiles are for practice and cost nothing.
 ## Four kinds of tile
 - **Short:** tap it once.
-- **Long:** hold it until the end. These start with the second tune.
-- **Bent:** keep your finger down and glide to the next lane. These start with the fourth tune.
+- **Long:** hold it until the end.
+- **Bent:** keep your finger down and glide to the next lane.
 - **Gold:** a bonus worth 150 points, often beside a long tile. You can leave it without losing anything.
 ## Points and hearts
-A perfect touch is worth 100 points, a great one 60 and an OK one 25. A long tile keeps paying while you hold it. Every twelve good notes raise the multiplier by one, up to four times, and more instruments join in. A mistake takes it down a step.
+A perfect touch is worth 100 points, a great one 60 and an OK one 25. A long tile keeps paying while you hold it. Every twelve good notes raise the multiplier by one, up to four times. A mistake takes it down a step.
 Hit enough notes in a row without a mistake and you win back a lost heart. In the first tunes, twelve are enough.
 ## The tunes
-The show opens with Ode to Joy by Beethoven. Then come Swan Lake by Tchaikovsky, A Little Night Music by Mozart, the Canon by Pachelbel, the Can-Can by Offenbach, The Mountain King by Grieg and the Turkish March by Mozart. After that they return as an encore. Each new tune is played a little faster than its normal pace.
+The show opens with a new song, a slow ballad of a little over a minute. Then the famous old tunes follow, starting with the Can-Can by Offenbach, and each new one is played a little faster than its normal pace. If your sound is off, the show opens with Ode to Joy by Beethoven instead.
 ## Tips
-- Listen as well as look. The tiles follow the melody, so a tune you know tells you when to tap.
+- Listen as well as look. The tiles follow the voice and the melody, so the song tells you when to tap.
 - Don't tap in empty lanes. It breaks your row and slows the multiplier.
 - Use a second thumb for gold tiles while the first one holds.
 - Leave the gold if it puts your next note at risk.
 
 === bopalong | reflex | Bopalong
-short: Steer a bouncing ball from drum to drum, in time with famous old tunes.
-desc: How to play Bopalong: steer a hopping ball along drums in the sky, in time with old tunes. Landings, forks in the road, stars, clouds and tips.
+short: Steer a bouncing ball from drum to drum, in time with a pop song and old tunes.
+desc: How to play Bopalong: steer a hopping ball along drums in the sky, in time with a song. Landings, forks in the road, stars, clouds and tips.
 alt: Bopalong: an orange and white ball on a purple drum high above the clouds, with drums, stars and a pink xylophone ahead
-lead: A striped ball hops along a road of drums in the sky, in time with an old tune. It jumps by itself, and you make sure there is a drum under it.
+lead: A striped ball hops along a road of drums in the sky, in time with a pop song. It jumps by itself, and you make sure there is a drum under it.
 fact: Controls | Slide left and right to steer
 fact: A run ends | When you miss a drum with no cloud to save you
 fact: Score | 10 or more for a perfect landing, up to 4 times
@@ -549,13 +549,13 @@ more: hoproad, quartetto, beatcube
 Slide your thumb anywhere to move the ball left or right. It lands on the beat, so you only have to be in the right place. The road often goes right when the tune goes up and left when it goes down.
 Long drums slide sideways, and you have to stay on them. Springs throw the ball high, with three stars in the air. Later you meet smaller drums and drums that move, but a moving drum always stops just as the ball arrives.
 ## Forks in the road
-When the road splits, each side has its own instrument, such as a trumpet, a harp or a music box. The side you land on plays the melody from then on. One side has wider drums. The other is narrow but has more stars.
+When the road splits, one side has wider drums. The other is narrow but has more stars. During the old tunes each side also has its own instrument, such as a trumpet, a harp or a music box, and the side you land on plays the melody from then on.
 ## Stars and clouds
 A star is worth 15 points. Collect 20 and you get a cloud, which catches the ball once and carries it over the next drum. Each new cloud costs ten more stars than the last, and you can only keep one. In the first 20 seconds, one miss is forgiven anyway.
 ## How the score works
 A perfect landing is worth 10 points, plus up to 20 more for a row of them. A good one gives 10 and one on the edge 5. Perfect landings also fill the multiplier, up to four times, while the others lower it a little.
 ## The tunes
-You start with Twinkle, Twinkle, an old French tune. Then come the Minuet in G by Petzold, Morning Mood by Grieg, The Entertainer by Joplin, For Elise by Beethoven, Symphony 40 by Mozart and William Tell by Rossini. After that they come round again, faster.
+You start with a new pop song of about 45 seconds. Then come old tunes, starting with Morning Mood by Grieg, and they get faster. If your sound is off, the run starts with Twinkle, Twinkle instead.
 ## Tips
 - Look at the next drum, not at the ball.
 - Aim for the middle. Only perfect landings raise the multiplier.

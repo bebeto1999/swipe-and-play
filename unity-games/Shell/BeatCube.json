@@ -1,6 +1,7 @@
 {
   "background": "#f8ecd2",
   "volume": 0.6,
+  "song": "songs/beatcube.mp3",
   "accent": "#f6503a",
   "manifest": {
     "id": "beatcube",

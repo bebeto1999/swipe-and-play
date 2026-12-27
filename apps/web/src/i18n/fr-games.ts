@@ -15,7 +15,7 @@ export const FR_GAMES: Words = {
   'Merge soldiers and archers into stronger ranks, then press Fight and watch the clash.': 'Fusionne soldats et archers pour les renforcer, puis touche Combat et regarde la bataille.',
   'Drag to dodge, let go to shoot, and clear room after room of slimes and mages.': 'Glisse pour esquiver, relâche pour tirer, et nettoie salle après salle de slimes et de mages.',
   'A fast badminton rally: chase the shuttle and send it past your opponent.': 'Un échange de badminton rapide : cours après le volant et place-le hors de portée de l’adversaire.',
-  'Tap to the beat and your cube jumps through a printed poster. Every good tap plays the tune.': 'Tape en rythme et ton cube bondit à travers une affiche imprimée. Chaque bon saut joue la mélodie.',
+  'Tap to the beat and your cube jumps through a printed poster. Listen to the song: every jump lands on the beat.': 'Tape en rythme et ton cube bondit à travers une affiche imprimée. Écoute la chanson : chaque saut tombe sur le temps.',
   'Drag the pieces onto the board, burst full lines and chain big combos.': 'Pose les pièces sur la grille, fais éclater les lignes pleines et enchaîne les combos.',
   'Fit three pieces at a time on the board and clear rows and columns until nothing fits.': 'Place trois pièces à la fois et vide lignes et colonnes jusqu’à ce que plus rien ne rentre.',
   'Five quick brain games for focus, maths, memory and speed. Watch your score grow.': 'Cinq petits jeux pour la concentration, le calcul, la mémoire et la vitesse. Regarde ton score monter.',
@@ -92,6 +92,6 @@ export const FR_GAMES: Words = {
   'Hold to puff up, let go to whoosh, and climb the reef before the pink foam does.': 'Appuie pour gonfler, lâche pour filer, et grimpe le récif plus vite que la mousse rose.',
   'Hold to peel one long curly ribbon, and lift over every bump before it snaps.': 'Appuie pour peler un long ruban bouclé, et lève la lame à chaque bosse avant qu’il casse.',
   'Steer a wind-up toy, then lift to leap to the next one before the key stops.': 'Dirige un jouet à ressort, puis lâche pour sauter sur le suivant avant que la clé s’arrête.',
-  'Tap, hold and glide old tunes down four lanes while a walrus, frog, cat and bird sing your notes.': 'Touche, tiens et glisse de vieux airs sur quatre voies : morse, grenouille, chat et oiseau chantent tes notes.',
-  'Steer a ball that hops to old tunes from drum to drum. Every fork you take changes the band.': 'Guide une balle qui saute de tambour en tambour sur de vieux airs. À chaque fourche, ton choix change l’orchestre.',
+  'Tap, hold and glide the notes of a sung ballad down four lanes, then keep up as famous old tunes follow.': 'Touche, tiens et glisse les notes d’une ballade chantée sur quatre voies, puis suis le rythme des vieux airs célèbres.',
+  'Steer a ball that hops from drum to drum to a sung pop song, then to old tunes that get faster and faster.': 'Guide une balle qui saute de tambour en tambour sur une chanson pop, puis sur de vieux airs de plus en plus rapides.',
 };

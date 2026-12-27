@@ -1,6 +1,7 @@
 {
   "background": "#5fb4f4",
   "volume": 0.6,
+  "song": "songs/bopalong.mp3",
   "accent": "#ff3f5c",
   "manifest": {
     "id": "bopalong",

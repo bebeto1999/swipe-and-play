@@ -30,6 +30,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-27-a-new-music',
+    date: '2026-12-27',
+    title: t('New songs and new music'),
+    lines: [
+      t('New songs with a voice in Beat Cube, Quartetto and Bopalong. Play to the beat!'),
+      t('New music in 20 more games, from surf rock to café jazz.'),
+      t('Music follows your sound button, and never plays when sound is off.'),
+    ],
+  },
+  {
     id: '2026-12-26-zzzzzzz-glass-gold-mine',
     date: '2026-12-26',
     title: t('Glass, gold and a deep mine'),

@@ -754,6 +754,10 @@ const FR_APP: Words = {
 
   // What's new.
   'What’s new': 'Nouveautés',
+  'New songs and new music': 'Nouvelles chansons, nouvelle musique',
+  'New songs with a voice in Beat Cube, Quartetto and Bopalong. Play to the beat!': 'De nouvelles chansons avec voix dans Beat Cube, Quartetto et Bopalong. Joue en rythme !',
+  'New music in 20 more games, from surf rock to café jazz.': 'Une nouvelle musique dans 20 autres jeux, du surf rock au jazz de café.',
+  'Music follows your sound button, and never plays when sound is off.': 'La musique suit ton bouton de son et ne joue jamais quand le son est coupé.',
   'Glass, gold and a deep mine': 'Du verre, de l’or et une mine profonde',
   'Brick Blitz: keep a ball of light in the air and bring down windows of glass.': 'Brick Blitz : garde une boule de lumière en l’air et fais tomber des vitres de verre.',
   'Pin Pull: tap the pins in the right order to pour the gold, not the lava.': 'Pin Pull : touche les goupilles dans le bon ordre pour verser l’or, pas la lave.',

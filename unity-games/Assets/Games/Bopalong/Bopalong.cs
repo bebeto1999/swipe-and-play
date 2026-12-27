@@ -33,21 +33,28 @@ namespace Sap
         bool Rescue => cloud > 0 || freeCloud && song < FREE;
         int Mult => 1 + level;
 
+        // ---- the sung song: it is the first thing one hears in a run, once and at its own speed; the old tunes follow as if its time had passed in them
+        bool sung_, late; double waitTo; const float WAIT = 4;
+        /// <summary>The run waits for the song, but not for long: then it begins with the old tunes.</summary>
+        bool Waits => waitTo > 0;
+        bool InSong(float t) => sung_ && t < SONG_END;
+
         // ---- the song's time
-        void SetSong(float to) { origin = Snd.Song - to; song = before = to; nextNote = 0; while (nextNote < notes.Count && notes[nextNote].t < to) nextNote++; }
+        void SetSong(float to) { origin = Snd.Song - to; song = before = to; if (InSong(to) && !Waits) Snd.PlayTrack(origin + to, to + BEAT0, LOUD); nextNote = 0; while (nextNote < notes.Count && notes[nextNote].t < to) nextNote++; }
         protected override void Halted() { Snd.Cut(); thumb = thumb2 = false; }
         /// <summary>After a pause the tune begins a little earlier than it stopped. Until then the ball repeats the hops it had made; from the last drum on it is the thumb's again.</summary>
         protected override void GoesOn()
         {
-            if (Over) return; float stop = song; SetSong(Mathf.Max(-FIRST, stop - 1.6f)); autoTo = Mathf.Max(autoTo, cur != null ? cur.t : -FIRST); if (autoTo < song) autoTo = song; Snd.Bus(MELODY, 1, .02f); Find(); bx = bxWas = tx = AutoX(song);
+            if (Over || Waits) return; float stop = song; SetSong(Mathf.Max(-FIRST, stop - 1.6f)); autoTo = Mathf.Max(autoTo, cur != null ? cur.t : -FIRST); if (autoTo < song) autoTo = song; Snd.Bus(MELODY, 1, .02f); Find(); bx = bxWas = tx = AutoX(song);
         }
         protected override void TouchedBack() { thumb = true; last = finger.pos; }
 
         protected override void Begin()
         {
             Snd.Cut(); tiles.Clear(); stars.Clear(); verses.Clear(); notes.Clear(); forks.Clear(); bx = bxWas = tx = by = nextFrom = fallT = 0; autoTo = savedAt = -9; last = last2 = default; thumb = thumb2 = stopped = false; freeCloud = true; price = CLOUD_AT; cloud = starCount = starSum = streak = bestStreak = landed = perfects = 0; voice = preview ? TRUMPET : MARIMBA; energy = preview ? 26 : 0; level = (int)(energy / 12); cur = next = null; aim = default; merge = false; lastVoice = voice;
-            for (int i = 0; i < 5; i++) { float t = -FIRST + .1f + i * .5f; tiles.Add(new Tile { t = t, half = .8f, intro = true, midi = 72 }); if (i > 0) Play(t, HAT, .5f, 1); } if (preview) tiles.RemoveRange(0, 2);
-            AddVerse(); SetSong(preview ? -1.5f : -FIRST); Snd.Bus(MELODY, 1, .01f); Find(); Dress();
+            int file = Snd.Track; sung_ = file == 2; waitTo = file == 1 && !late ? Snd.Song + WAIT : 0;
+            for (int i = 0; i < 5; i++) { float t = sung_ ? (i - 5) * 60 / SUNG[0].bpm : -FIRST + .1f + i * .5f; tiles.Add(new Tile { t = t, half = .8f, intro = true, midi = 72 }); if (i > 0) Play(t, HAT, .5f, 1); } if (preview) tiles.RemoveRange(0, 2);
+            AddVerse(); if (Waits) { tiles.RemoveAll(k => !k.intro); stars.Clear(); forks.Clear(); notes.Clear(); } SetSong(preview ? -1.5f : -FIRST); Snd.Bus(MELODY, 1, .01f); Find(); Dress();
         }
 
         // ---- from tune to road
@@ -56,14 +63,14 @@ namespace Sap
         static float Half(int n) => n == 0 ? .74f : Mathf.Max(.24f, .66f - .036f * n);
         void AddVerse()
         {
-            int n = verses.Count + (preview ? 3 : 0); var u = TUNES[n % TUNES.Length]; Read(u); float spb = 60 / (u.bpm * Mathf.Min(2.8f, 1 + .06f * n)); var mix = new Rng(700 + n * 31 + (preview ? 0 : rng.I(100000))); float gap = Gap(n);
+            int n = verses.Count + (preview && !sung_ ? 3 : 0); bool own = sung_ && n < SUNG.Length; var u = own ? SUNG[n] : TUNES[n % TUNES.Length]; Read(u); float spb = 60 / (own ? u.bpm : u.bpm * Mathf.Min(2.8f, 1 + .06f * n)); var mix = new Rng(700 + n * 31 + (preview ? 0 : rng.I(100000))); float gap = Gap(n);
             // which notes get a drum: a longer note rather than the short one just before it
             var pick = new List<int>(); float lastAt = -9; for (int i = 0; i < u.notes.Count; i++)
             {
                 float at = u.notes[i].at * spb; if (at - lastAt < gap - .001f) continue; if (i + 1 < u.notes.Count && (u.notes[i + 1].at - u.notes[i].at) * spb < gap * .7f && u.notes[i + 1].len > u.notes[i].len + .01f) continue; pick.Add(i); lastAt = at;
             }
-            float first = u.notes[pick[0]].at * spb, prevEnd = verses.Count == 0 ? -.5f : tiles[^1].End, t0 = verses.Count == 0 ? -first + .02f : prevEnd + 1.5f - first; verses.Add(new Verse { u = u, from = t0, to = t0 + u.beats * spb, spb = spb, n = n });
-            Backing(u, t0, spb); foreach (var (at, len, midi) in u.notes) notes.Add(new Note { t = t0 + at * spb, len = len * spb, id = -1, vol = 1, pitch = Up(midi - 72), bus = MELODY });
+            float first = u.notes[pick[0]].at * spb, prevEnd = verses.Count == 0 ? own ? -spb : -.5f : tiles[^1].End, t0 = own ? SONG_FROM[n] * spb : verses.Count == 0 ? -first + .02f : prevEnd + 1.5f - first; verses.Add(new Verse { u = u, from = t0, to = t0 + u.beats * spb, spb = spb, n = n });
+            if (!own) Backing(u, t0, spb); if (!own) foreach (var (at, len, midi) in u.notes) notes.Add(new Note { t = t0 + at * spb, len = len * spb, id = -1, vol = 1, pitch = Up(midi - 72), bus = MELODY });
             float x = 0; int was = u.notes[pick[0]].midi, same = 0, from1 = Mathf.RoundToInt(pick.Count * (n < 2 ? .42f : .24f)), from2 = n < 2 ? 9999 : Mathf.RoundToInt(pick.Count * .64f), long_ = pick.Count > 26 ? 8 : 6, left = 0; int ForkAt(int j) { for (j = Mathf.Max(j, 1); j < pick.Count - long_; j++) { float d = (u.notes[pick[j]].at - u.notes[pick[j - 1]].at) * spb; if (d >= (n < 5 ? .4f : .299f) && d < 1.3f) return j; } return 9999; }
             from1 = ForkAt(from1); from2 = from2 == 9999 ? from2 : ForkAt(Mathf.Max(from2, from1 + long_ + 1)); float xl = 0, xr = 0; Fork fork = null; float half = Half(n), side1 = Sideways(n);
             for (int j = 0; j < pick.Count; j++)
@@ -94,7 +101,7 @@ namespace Sap
                 // stars: now and then beside the straight way, along a glide, and three in the air above a spring
                 if (j > 1 && hop > .4f && hop < 1.2f && mix.Chance(n == 0 ? .16f : .24f)) { float aside = Mathf.Min(.62f, side1 * hop * .28f); float sx = (x + to) / 2 + (mix.Chance(.5f) ? aside : -aside); if (Mathf.Abs(sx) < 2) stars.Add(new Star { t = (prevEnd + t) / 2, x = sx, y = Arc(hop, .5f) }); }
                 if (z.kind == Kind.Glide) for (int q = 1; q <= 2; q++) { float st = t + z.len * q / 2.4f; stars.Add(new Star { t = st, x = z.X(st), y = .34f }); }
-                if (z.kind == Kind.Pad) { float d = lastOne ? 1.5f : until, sw = mix.Chance(.5f) ? 1 : -1; for (int q = 1; q <= 3; q++) stars.Add(new Star { t = t + d * q * .25f, x = to * (1 - q * .25f) + sw * new[] { .3f, .7f, .35f }[q - 1], y = Arc(d, q * .25f, true) }); }
+                if (z.kind == Kind.Pad) { float d = lastOne ? own && n + 1 < SUNG.Length ? SONG_FROM[n + 1] * spb - note.at * spb - t0 : 1.5f : until, sw = mix.Chance(.5f) ? 1 : -1; for (int q = 1; q <= 3; q++) stars.Add(new Star { t = t + d * q * .25f, x = to * (1 - q * .25f) + sw * new[] { .3f, .7f, .35f }[q - 1], y = Arc(d, q * .25f, true) }); }
                 x = z.kind == Kind.Glide ? z.x1 : to; prevEnd = z.End;
             }
             nextFrom = prevEnd; tiles.Sort((a, b) => a.t != b.t ? a.t.CompareTo(b.t) : a.side.CompareTo(b.side)); stars.Sort((a, b) => a.t.CompareTo(b.t)); notes.Sort((a, b) => a.t.CompareTo(b.t));
@@ -118,6 +125,7 @@ namespace Sap
         // ---- the run
         protected override void Step(float dt)
         {
+            if (Waits) { int file = Snd.Track; if (file == 1 && Snd.Song < waitTo) return; late = file == 1; Begin(); late = false; return; }
             Place(); if (stopped) { fallT += dt; Dance(dt); if (preview && fallT > 1.4f) Restart(true); return; }
             before = song; song = (float)(Snd.Song - origin); if (song < before - .2f) before = song; if (song > nextFrom - 5) AddVerse();
             while (nextNote < notes.Count && notes[nextNote].t < song + Snd.Ahead) { var x = notes[nextNote++]; if (x.layer > level || x.t < song - .05f) continue; if (x.id >= 0) { Snd.At(x.id, origin + x.t, x.vol, x.pitch, x.bus, x.pan); continue; } int v = VoiceAt(x.t); bool held = x.len > .5f && (v == TRUMPET || v == WHISTLE || v == ACCORDION); Snd.At((held ? LONG : SHORT) + v, origin + x.t, VOICE_VOL[v], x.pitch, MELODY); }
