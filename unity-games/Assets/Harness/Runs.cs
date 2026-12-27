@@ -17,7 +17,7 @@ namespace Sap
         public void Go(Dictionary<string, string> a, Action<string> log)
         {
             string G(string k, string d) => a.TryGetValue(k, out var v) ? v : d; int runs = int.Parse(G("sim", "20")); float cap = float.Parse(G("cap", "300")), wall = float.Parse(G("wall", "14")); DT = 1f / float.Parse(G("hz", "60")); var g = Game.I; g.StopAllCoroutines();
-            var stage = g.GetType().GetField("level", BindingFlags.NonPublic | BindingFlags.Instance) ?? g.GetType().GetField("race", BindingFlags.NonPublic | BindingFlags.Instance) ?? g.GetType().GetField("world", BindingFlags.NonPublic | BindingFlags.Instance);
+            var stage = g.GetType().GetField("level", BindingFlags.NonPublic | BindingFlags.Instance) ?? g.GetType().GetField("race", BindingFlags.NonPublic | BindingFlags.Instance) ?? g.GetType().GetField("world", BindingFlags.NonPublic | BindingFlags.Instance) ?? g.GetType().GetField("leg", BindingFlags.NonPublic | BindingFlags.Instance);
             var knife = g.GetType().GetField("k", BindingFlags.NonPublic | BindingFlags.Instance); var how = g.GetType().GetField("how", BindingFlags.NonPublic | BindingFlags.Instance);
             foreach (var who in G("who", "demo,mash,idle").Split(','))
             {

@@ -158,6 +158,7 @@ namespace Sap
                 var e = Bridge.queue.Dequeue(); if (e.type is Bridge.Ev.Down or Bridge.Ev.Down2) TouchedYet = true; if (e.type >= Bridge.Ev.Down) { if (AnyThumb && !OneThumb(ref e)) continue; touches.Add(e); }
                 switch (e.type)
                 {
+                    case Bridge.Ev.Calm: Bridge.calm = e.x > .5f; break;
                     case Bridge.Ev.ModePreview: Restart(true); break;
                     case Bridge.Ev.ModePlay: Restart(false); break;
                     case Bridge.Ev.Pause: if (!Paused && waitBack <= 0) heldThen = finger.held; if (!Paused) Halted(); Paused = true; finger.held = th1 = th2 = false; touches.Clear(); break;

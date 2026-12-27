@@ -8,9 +8,11 @@ namespace Sap
     /// <summary>The page's side of the platform: modes, pause, sound and the finger come in as events, score and game over go out.</summary>
     public static class Bridge
     {
-        public enum Ev { ModePreview = 1, ModePlay = 2, Pause = 3, Resume = 4, SoundOn = 5, SoundOff = 6, Down = 10, Move = 11, Up = 12, Cancel = 13, Down2 = 20, Move2 = 21, Up2 = 22, Cancel2 = 23 }
+        public enum Ev { ModePreview = 1, ModePlay = 2, Pause = 3, Resume = 4, SoundOn = 5, SoundOff = 6, Calm = 7, Down = 10, Move = 11, Up = 12, Cancel = 13, Down2 = 20, Move2 = 21, Up2 = 22, Cancel2 = 23 }
         public struct Event { public Ev type; public float x, y; /** <summary>How many seconds ago it happened.</summary> */ public float age; }
         public static readonly Queue<Event> queue = new Queue<Event>();
+        /// <summary>The phone asks for less motion (told with every start).</summary>
+        public static bool calm;
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] static extern int SapPoll(float[] buf, int max);

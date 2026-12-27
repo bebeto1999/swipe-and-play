@@ -589,7 +589,7 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     id: 'beatcube',
     source: 'submitted',
     title: 'Beat Cube',
-    description: 'Tap to the song and your cube jumps through a printed poster, every jump on the beat.',
+    description: 'Tap to the song and your cube travels through seven printed worlds, one song after another.',
     creator: HOUSE_NAME,
     creatorHandle: HOUSE_HANDLE,
     category: 'timing',

@@ -1,7 +1,15 @@
 {
   "background": "#f8ecd2",
   "volume": 0.6,
-  "song": "songs/beatcube.mp3",
+  "songs": [
+    "songs/beatcube/morning.mp3",
+    "songs/beatcube/stay.mp3",
+    "songs/beatcube/ghost.mp3",
+    "songs/beatcube/gold.mp3",
+    "songs/beatcube/wolf.mp3",
+    "songs/beatcube/zero.mp3",
+    "songs/beatcube/last.mp3"
+  ],
   "accent": "#f6503a",
   "manifest": {
     "id": "beatcube",

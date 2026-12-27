@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var SAP = window.SAP, canvas = document.getElementById('game'), touch = document.getElementById('touch'), load = document.getElementById('load'), bar = document.getElementById('bar');
-  var EV = { preview: 1, play: 2, pause: 3, resume: 4, soundOn: 5, soundOff: 6, down: 10, move: 11, up: 12, cancel: 13 };
+  var EV = { preview: 1, play: 2, pause: 3, resume: 4, soundOn: 5, soundOff: 6, calm: 7, down: 10, move: 11, up: 12, cancel: 13 };
   var queue = [], ages = [], engine = null, held = false, idle = false, t0 = performance.now();
 
   // ---- files: code and data are gzip files of the build, unpacked here (the host packs neither of them for us)
@@ -38,7 +38,7 @@
   // ---- the feed
   SAP.onMode(function (mode) {
     clock.start(mode === 'play'); queue.length = 0; held = false; idle = false; finger = second = null; song.cut();
-    push(mode === 'play' ? EV.play : EV.preview); if (mode === 'play') { sound.wake(); tune.fetch(); sound.record(); } else { sound.hush(); tune.drop(); sound.bare(); } run(true);
+    push(EV.calm, window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0); push(mode === 'play' ? EV.play : EV.preview); if (mode === 'play') { sound.wake(); tune.fetch(); sound.record(); } else { sound.hush(); tune.drop(); sound.bare(); } run(true);
   });
   SAP.onPause(function () { held = true; clock.hold(true); finger = second = null; song.cut(); push(EV.pause); sound.hold(true); setTimeout(function () { if (held) run(false); }, 40); });
   SAP.onResume(function () { held = false; clock.hold(false); push(EV.resume); sound.hold(false); run(true); });
