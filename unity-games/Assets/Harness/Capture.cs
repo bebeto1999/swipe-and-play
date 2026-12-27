@@ -49,11 +49,12 @@ namespace Sap
             Bridge.onSound = (kind, id, v, p, x) => heard.Append(sounds++ == 0 ? "\n" : ",\n").Append($"{{\"t\":{(double)Mathf.Max(0, frame) / fps:0.####},\"kind\":\"{kind}\",\"id\":{id},\"vol\":{v:0.#####},\"pitch\":{p:0.#####},\"{(kind == "fade" ? "secs" : "pan")}\":{x:0.#####}").Append('}');
             Bridge.onSong = (id, wait, v, p, x) => heard.Append(sounds++ == 0 ? "\n" : ",\n").Append($"{{\"t\":{(double)Mathf.Max(0, frame) / fps + wait:0.####},\"kind\":\"play\",\"song\":1,\"id\":{id},\"vol\":{v:0.#####},\"pitch\":{p:0.#####},\"pan\":{x:0.#####}").Append('}');
             Bridge.onTrack = (wait, from, v) => heard.Append(sounds++ == 0 ? "\n" : ",\n").Append($"{{\"t\":{(double)Mathf.Max(0, frame) / fps + wait:0.####},\"kind\":\"{(v > 0 ? "track" : "cut")}\",\"id\":-1,\"vol\":{v:0.#####},\"pitch\":1,\"from\":{from:0.#####}").Append('}');
+            Bridge.onSongs = (kind, i, wait, x, v) => { if (kind != "want") heard.Append(sounds++ == 0 ? "\n" : ",\n").Append($"{{\"t\":{(double)Mathf.Max(0, frame) / fps + wait:0.####},\"kind\":\"{kind}\",\"id\":{i},\"vol\":{v:0.#####},\"pitch\":1,\"{(kind == "add" ? "from" : "secs")}\":{x:0.#####}").Append('}'); };
             g.SoundsNow();
         }
         void Recorded() { if (heard == null) return; File.WriteAllText($"{dir}/sound.json", $"{{\"game\":\"{G("game", "")}\",\"fps\":{fps},\"frames\":{saved},\"rate\":{Synth.RATE},\"events\":[{heard}]}}\n"); log($"  {sounds} sounds"); }
         int errors; void Trap(string s, string st, LogType t) { if ((t == LogType.Exception || t == LogType.Error) && ++errors > 3) Quit(); }
-        void Quit() { Game.clumsy = 0; Application.logMessageReceived -= Trap; Bridge.onOver = null; Bridge.onLoad = null; Bridge.onSound = null; Bridge.onSong = null; Bridge.onTrack = null; Bridge.songFile = 0; Snd.recorded = false; if (g && g.cam) g.cam.targetTexture = null; UnityEditor.EditorApplication.isPlaying = false; enabled = false; }
+        void Quit() { Game.clumsy = 0; Application.logMessageReceived -= Trap; Bridge.onOver = null; Bridge.onLoad = null; Bridge.onSound = null; Bridge.onSong = null; Bridge.onTrack = null; Bridge.onSongs = null; Bridge.songState = null; Bridge.songFile = 0; Snd.recorded = false; if (g && g.cam) g.cam.targetTexture = null; UnityEditor.EditorApplication.isPlaying = false; enabled = false; }
         void LateUpdate()
         {
             frame++; if (frame < 0) return; if (frame == 0) { if (G("hands", "") == "off") Game.autoplay = false; Game.clumsy = float.Parse(G("clumsy", "0")); g.Restart(!play); return; }

@@ -1,7 +1,15 @@
 {
   "background": "#5fb4f4",
   "volume": 0.6,
-  "song": "songs/bopalong.mp3",
+  "songs": [
+    "songs/bopalong/jump.mp3",
+    "songs/bopalong/postcard.mp3",
+    "songs/bopalong/barefoot.mp3",
+    "songs/bopalong/heartbeat.mp3",
+    "songs/bopalong/parade.mp3",
+    "songs/bopalong/skyline.mp3",
+    "songs/bopalong/wildfire.mp3"
+  ],
   "accent": "#ff3f5c",
   "manifest": {
     "id": "bopalong",

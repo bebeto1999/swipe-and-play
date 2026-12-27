@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 // pan, the same voice limit, the same compressor and the game's own volume) and writes <folder>/take.wav: 48 kHz, stereo, float.
 const RATE = 48000;
 const VOICES = 22;
-interface Heard { t: number; /** track: the recorded song from its second `from` on, until a cut or the next track. */ kind: 'play' | 'loop' | 'fade' | 'track' | 'cut'; from?: number; id: number; vol: number; pitch: number; pan?: number; secs?: number; /** Planned ahead on the song's clock: the page counts these apart. */ song?: number }
+interface Heard { t: number; /** track: the recorded song from its second `from` on, until a cut or the next track. */ kind: 'play' | 'loop' | 'fade' | 'track' | 'cut' | 'add' | 'end'; from?: number; id: number; vol: number; pitch: number; pan?: number; secs?: number; /** Planned ahead on the song's clock: the page counts these apart. */ song?: number }
 interface Take { game: string; fps: number; frames: number; rate: number; events: Heard[] }
 
 /** A buffer read between its samples, as the browser does for another speed or rate. */
@@ -62,7 +62,7 @@ function mix(folder: string, take: Take): [Float32Array, Float32Array] {
   if (ring) { echo(ring[0], left); echo(ring[1], right); }
   // Loops: a loop told to start again starts from its beginning; a fade for a loop that never started changes nothing.
   for (const id of new Set(take.events.filter((x) => x.kind === 'loop' && existsSync(join(folder, `s${x.id}.f32`))).map((x) => x.id))) { // a game without a looped tune asks for one all the same
-    const told = take.events.filter((x) => x.id === id && x.kind !== 'play' && x.kind !== 'track' && x.kind !== 'cut'), data = sound(id);
+    const told = take.events.filter((x) => x.id === id && x.kind !== 'play' && x.kind !== 'track' && x.kind !== 'cut' && x.kind !== 'add' && x.kind !== 'end'), data = sound(id);
     let next = 0, at = -1;
     const vol: Glide = { now: 0, to: 0, tau: 0, ramp: 0 }, pitch: Glide = { now: 1, to: 1, tau: 0, ramp: 0 };
     for (let i = 0; i < length; i++) {
@@ -89,6 +89,17 @@ function mix(folder: string, take: Take): [Float32Array, Float32Array] {
     for (let i = Math.max(0, -start); start + i < length && first + i < data.length; i++) {
       const gone = start + i - stop; if (gone > .06 * RATE) break;
       const v = data[first + i]! * e.vol * (i < ramp ? i / ramp : 1) * (gone > 0 ? Math.exp(-gone / (.012 * RATE)) : 1); left[start + i]! += v; right[start + i]! += v;
+    }
+  });
+  // A list of songs (`songs` in the Shell file): `add` starts song `id` at its second `from`, `end` lets the one added last fade for `secs`, `cut` stops all.
+  const files = new Map<number, Float32Array>(), line = take.events.filter((x) => x.kind === 'add' || x.kind === 'end' || x.kind === 'cut'); // in the order the game said it
+  line.forEach((e, k) => {
+    if (e.kind !== 'add') return; let data = files.get(e.id);
+    if (!data) { const name = shell.songs?.[e.id]; if (!name) throw new Error(`${take.game} played song ${e.id}, but its Shell file has none`); const got = spawnSync(createRequire(import.meta.url)('ffmpeg-static') as string, ['-hide_banner', '-loglevel', 'error', '-i', join(SHELL, name), '-ac', '1', '-ar', String(RATE), '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }); if (got.status !== 0) throw new Error(got.stderr.toString()); data = new Float32Array(got.stdout.buffer.slice(got.stdout.byteOffset, got.stdout.byteOffset + got.stdout.length)); files.set(e.id, data); }
+    const cut = line.slice(k + 1).find((x) => x.kind === 'cut')?.t ?? Infinity, next = line[k + 1], end = next?.kind === 'end' ? next.t : Infinity, fade = Math.max(.01, next?.secs ?? 0), from = Math.max(0, e.from ?? 0), start = e.t + from - (e.from ?? 0);
+    for (let i = Math.max(0, Math.round(-start * RATE)); ; i++) {
+      const at = Math.round(start * RATE) + i, t = at / RATE, j = Math.round(from * RATE) + i; if (at >= length || j >= data.length || t > end + fade || t > cut + .06) break;
+      const v = data[j]! * e.vol * (from > 0 ? Math.min(1, i / (.015 * RATE)) : 1) * (t > end ? 1 - (t - end) / fade : 1) * (t > cut ? Math.exp(-(t - cut) / .012) : 1); left[at]! += v; right[at]! += v;
     }
   });
   if (skipped) console.log(`${skipped} sounds over the page's voice limit left out, as there`);
@@ -156,7 +167,7 @@ const [given] = process.argv.slice(2).filter((a) => a !== '--');
 if (!given) throw new Error('usage: mix.ts <folder of a take recorded with sound=1>');
 const folder = resolve(given), take = JSON.parse(readFileSync(join(folder, 'sound.json'), 'utf8')) as Take;
 const SHELL = fileURLToPath(new URL('../Shell/', import.meta.url));
-const shell = JSON.parse(readFileSync(join(SHELL, `${take.game}.json`), 'utf8')) as { volume?: number; song?: string };
+const shell = JSON.parse(readFileSync(join(SHELL, `${take.game}.json`), 'utf8')) as { volume?: number; song?: string; songs?: string[] };
 const channels = mix(folder, take);
 if (process.env.DRY) writeFileSync(join(folder, 'dry.wav'), wav(...channels));
 compress(channels, { threshold: -10, ratio: 5, attack: .003, release: .18 });

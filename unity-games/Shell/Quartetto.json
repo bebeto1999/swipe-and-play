@@ -1,7 +1,6 @@
 {
   "background": "#1a0f2e",
   "volume": 0.6,
-  "song": "songs/quartetto.mp3",
   "accent": "#ffd348",
   "manifest": {
     "id": "quartetto",
