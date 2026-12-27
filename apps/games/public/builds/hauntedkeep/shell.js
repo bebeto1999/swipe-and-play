@@ -73,6 +73,16 @@
       var l = loops[id]; if (!ctx || !bufs[id]) return; if (l) l.src.stop();
       var src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = bufs[id].b; src.loop = true; if (bufs[id].to) { src.loopStart = bufs[id].from; src.loopEnd = bufs[id].to; } src.playbackRate.value = w.pitch; g.gain.value = 0; g.gain.linearRampToValueAtTime(w.vol, ctx.currentTime + .25); src.connect(g); g.connect(master); src.start(0, bufs[id].start || 0); loops[id] = { src: src, g: g };
     }
+    // data-kit: recorded instruments in one file (data-kit-at="id:start:length,..." in seconds, the first one a sharp hit), each in place of the sound of
+    // that number which the game computes, at the same pitch. A small file: it comes with the page. Without it the computed sounds play.
+    var kit = null;
+    if (load.dataset.kit && (window.OfflineAudioContext || window.webkitOfflineAudioContext)) realFetch(load.dataset.kit, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('kit ' + r.status); return r.arrayBuffer(); })
+      .then(function (raw) { return new Promise(function (ok, no) { new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 48000).decodeAudioData(raw, ok, no); }); })
+      .then(function (b) {
+        var d = b.getChannelData(0), r = b.sampleRate, all = load.dataset.kitAt.split(',').map(function (s) { return s.split(':').map(Number); });
+        var from = Math.floor((all[0][1] - .06) * r), i = from; while (i < from + .2 * r && Math.abs(d[i]) < .02) i++; var late = i < from + .2 * r ? i - Math.round(all[0][1] * r) : 0; // another decoder may start an MP3 later
+        kit = {}; all.forEach(function (k) { var n = Math.round(k[2] * r), s = Math.max(0, Math.round(k[1] * r) + late), one = new AudioBuffer({ length: n, numberOfChannels: 1, sampleRate: r }); one.copyToChannel(d.subarray(s, s + n), 0); kit[k[0]] = { b: one }; if (bufs[k[0]]) bufs[k[0]] = kit[k[0]]; });
+      }).catch(function (e) { console.warn('The instruments did not come: ' + e); });
     // data-music: a recorded track beside the game (data-loop="start,from,to" in seconds). It takes the place of the loop the game computes (id 0), about as loud
     // as that one, so volume, speed, pause and mute go on as the game asks. Fetched with a run, never for a preview, with the sound off or the phone's data saver on.
     // Without it, or until it is there, the computed loop plays.
@@ -98,7 +108,7 @@
       graph: function () { return { ctx: ctx, master: master }; },
       hush: function () { for (var id in loops) { try { loops[id].src.stop(); } catch (_) {} } loops = {}; wanted = {}; if (ctx) ctx.suspend().catch(function () {}); },
       on: function (v) { on = v; if (v && SAP.mode === 'play') record(); if (ctx) master.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, .03); },
-      load: function (id, data, rate) { var b = new AudioBuffer({ length: data.length, numberOfChannels: 1, sampleRate: rate }); b.copyToChannel(data, 0); bufs[id] = { b: b }; if (id === 0) { own = bufs[0]; if (file) swap(); } if (wanted[id]) start(id, wanted[id]); },
+      load: function (id, data, rate) { var b = new AudioBuffer({ length: data.length, numberOfChannels: 1, sampleRate: rate }); b.copyToChannel(data, 0); bufs[id] = { b: b }; if (id === 0) { own = bufs[0]; if (file) swap(); } if (kit && kit[id]) bufs[id] = kit[id]; if (wanted[id]) start(id, wanted[id]); },
       play: function (id, vol, pitch, pan) {
         if (!ctx || !on || !bufs[id] || ctx.state !== 'running' || voices > 22 || SAP.mode !== 'play') return;
         var src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = bufs[id].b; src.playbackRate.value = pitch; g.gain.value = vol; src.connect(g);
@@ -147,7 +157,9 @@
       s = Math.abs(miss) > .3 ? to : Math.max(s + dt * .5, guess + miss * (1 - Math.exp(-dt * 4))); return s;
     }
     function way(ctx) { var l = ctx.outputLatency; return l > 0 && l < 1 ? l : (ctx.baseLatency || 0) + .02; }
-    function bus(n) { var g = sound.graph(); if (!n) return g.master; if (!buses[n]) { buses[n] = g.ctx.createGain(); buses[n].connect(g.master); } return buses[n]; }
+    function bus(n) { var g = sound.graph(); if (!n) return g.master; if (!buses[n]) { buses[n] = g.ctx.createGain(); buses[n].connect(g.master); if (n === 1 && load.dataset.kit) echo(g, buses[n]); } return buses[n]; }
+    // with recorded instruments (data-kit) the melody, bus 1, rings on a little: two soft echoes, each darker
+    function echo(g, from) { var d = g.ctx.createDelay(1), low = g.ctx.createBiquadFilter(), again = g.ctx.createGain(), out = g.ctx.createGain(); d.delayTime.value = .27; low.type = 'lowpass'; low.frequency.value = 2200; again.gain.value = .28; out.gain.value = .2; from.connect(d); d.connect(low); low.connect(out); out.connect(g.master); low.connect(again); again.connect(d); }
     // The recorded song: want says which second of it is heard at which time of the clock. It is started as soon as the clock runs, also late and then
     // from inside, and started again when the clock was put anew (the sound had stopped by itself for a while).
     function follow() {

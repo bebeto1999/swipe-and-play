@@ -2,9 +2,10 @@
 //   node scripts/game-music.mjs          puts tracks and player under hashed names in apps/games/public/assets/ and names them in each game's page
 // A game of our own engine gets the small player apps/games/music/sap-music.js after sap-sdk.js. A Unity game plays the track itself (unity-games/Shell/shell.js:
 // data-music, data-loop). The own-engine games named in apps/games/music/effects.json also get the Bright effects (sap-effects.js, one file for all of them).
+// apps/games/music/kits/<game>.mp3 and .json: recorded instruments in place of the sounds a Unity game computes (shell.js: data-kit).
 // Running it twice changes nothing. Files that a live page may still name are never deleted here.
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -50,4 +51,17 @@ for (const id of fx.games) {
   if (html.split(sdk).length !== 2 || !/mminer-runtime/.test(html)) throw new Error(`${id}: not a page of our own engine`);
   writeFileSync(page, html.replace(sdk, `${sdk}\n<script src="${fxPlayer}" data-src="${fxFile}" data-at="${at}"></script>`));
   console.log(id, fxFile);
+}
+
+const KITS = path.join(MUSIC, 'kits');
+for (const file of existsSync(KITS) ? readdirSync(KITS).filter((name) => name.endsWith('.json')) : []) {
+  const id = path.basename(file, '.json');
+  const kit = host(readFileSync(path.join(KITS, `${id}.mp3`)), `kit-${id}`, 'mp3');
+  const { at: places } = JSON.parse(readFileSync(path.join(KITS, file), 'utf8'));
+  const page = path.join(PUBLIC, 'builds', id, 'index.html');
+  const html = readFileSync(page, 'utf8').replace(/ data-kit(-at)?="[^"]*"/g, '');
+  if (html.split('<div id="load"').length !== 2) throw new Error(`${id}: not a Unity game's page`);
+  writeFileSync(page, html.replace('<div id="load"', `<div id="load" data-kit="${kit}" data-kit-at="${places}"`));
+  writeFileSync(path.join(PUBLIC, 'builds', id, 'shell.js'), shell);
+  console.log(id, kit);
 }

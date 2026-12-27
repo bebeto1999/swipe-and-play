@@ -22,24 +22,44 @@ function sampleAt(data: Float32Array, at: number, loop: boolean): number {
 /** The value of an AudioParam that ramps up once and is then sent towards new targets. */
 interface Glide { now: number; to: number; tau: number; ramp: number }
 
+/** Recorded instruments in place of computed sounds (apps/games/music/kits, `data-kit` in the page), and which of them are the melody: those ring on. */
+function instruments(game: string): { sounds: Map<number, Float32Array>; melody: number[] } | null {
+  const base = fileURLToPath(new URL(`../../apps/games/music/kits/${game.toLowerCase()}`, import.meta.url)); if (!existsSync(`${base}.json`)) return null;
+  const list = JSON.parse(readFileSync(`${base}.json`, 'utf8')) as { at: string; melody: number[] };
+  const got = spawnSync(createRequire(import.meta.url)('ffmpeg-static') as string, ['-hide_banner', '-loglevel', 'error', '-i', `${base}.mp3`, '-ac', '1', '-ar', String(RATE), '-f', 'f32le', '-'], { maxBuffer: 1 << 28 });
+  if (got.status !== 0) throw new Error(got.stderr.toString());
+  const all = new Float32Array(got.stdout.buffer.slice(got.stdout.byteOffset, got.stdout.byteOffset + got.stdout.length));
+  return { melody: list.melody, sounds: new Map(list.at.split(',').map((s) => { const [id, at, secs] = s.split(':').map(Number) as [number, number, number]; return [id, all.slice(Math.round(at * RATE), Math.round((at + secs) * RATE))]; })) };
+}
+
+/** `echo` in shell.js: a delay of .27 s through a low pass at 2200 Hz (WebAudio's: Q of 1 dB), fed back at .28, heard at .2. */
+function echo(from: Float32Array, into: Float32Array): void {
+  const w = 2 * Math.PI * 2200 / RATE, al = Math.sin(w) / (2 * 10 ** (1 / 20)), c = Math.cos(w), a0 = 1 + al, b0 = (1 - c) / 2 / a0, b1 = (1 - c) / a0, a1 = -2 * c / a0, a2 = (1 - al) / a0;
+  const D = Math.round(.27 * RATE), line = new Float32Array(from.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < from.length; i++) { const x = i >= D ? line[i - D]! : 0, y = b0 * x + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; line[i] = from[i]! + .28 * y; into[i]! += .2 * y; }
+}
+
 function mix(folder: string, take: Take): [Float32Array, Float32Array] {
   const length = Math.round((take.frames / take.fps) * RATE), left = new Float32Array(length), right = new Float32Array(length);
-  const made = new Map<number, Float32Array>();
+  const made = new Map<number, Float32Array>(), kit = instruments(take.game);
+  const rateOf = (id: number) => (kit?.sounds.has(id) ? RATE : take.rate);
   const sound = (id: number) => {
+    const recorded = kit?.sounds.get(id); if (recorded) return recorded;
     let data = made.get(id);
     if (!data) { const raw = readFileSync(join(folder, `s${id}.f32`)); data = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)); made.set(id, data); }
     return data;
   };
   let playing: number[] = [], skipped = 0;
-  const speed = take.rate / RATE;
+  const ring = kit ? [new Float32Array(length), new Float32Array(length)] as const : null;
   for (const e of take.events.filter((x) => x.kind === 'play').sort((a, b) => a.t - b.t)) {
     playing = playing.filter((end) => end > e.t);
     if (!e.song && playing.length > VOICES) { skipped++; continue; }
-    const data = sound(e.id), step = speed * e.pitch, from = Math.round(e.t * RATE), n = Math.ceil((data.length - 1) / step);
-    if (!e.song) playing.push(e.t + data.length / take.rate / e.pitch);
+    const data = sound(e.id), step = (rateOf(e.id) / RATE) * e.pitch, rings = ring && e.song && kit!.melody.includes(e.id), from = Math.round(e.t * RATE), n = Math.ceil((data.length - 1) / step);
+    if (!e.song) playing.push(e.t + data.length / rateOf(e.id) / e.pitch);
     const x = (Math.max(-1, Math.min(1, e.pan ?? 0)) + 1) * Math.PI / 4, l = e.pan ? Math.cos(x) : 1, r = e.pan ? Math.sin(x) : 1;
-    for (let i = 0; i < n && from + i < length; i++) { const v = sampleAt(data, i * step, false) * e.vol; left[from + i]! += v * l; right[from + i]! += v * r; }
+    for (let i = 0; i < n && from + i < length; i++) { const v = sampleAt(data, i * step, false) * e.vol; left[from + i]! += v * l; right[from + i]! += v * r; if (rings) { ring[0][from + i]! += v * l; ring[1][from + i]! += v * r; } }
   }
+  if (ring) { echo(ring[0], left); echo(ring[1], right); }
   // Loops: a loop told to start again starts from its beginning; a fade for a loop that never started changes nothing.
   for (const id of new Set(take.events.filter((x) => x.kind === 'loop' && existsSync(join(folder, `s${x.id}.f32`))).map((x) => x.id))) { // a game without a looped tune asks for one all the same
     const told = take.events.filter((x) => x.id === id && x.kind !== 'play' && x.kind !== 'track' && x.kind !== 'cut'), data = sound(id);
@@ -54,7 +74,7 @@ function mix(folder: string, take: Take): [Float32Array, Float32Array] {
       if (vol.ramp) { vol.now = Math.min(vol.to, vol.now + vol.ramp); if (vol.now >= vol.to) vol.ramp = 0; } else if (vol.tau) vol.now += (vol.to - vol.now) / vol.tau;
       if (pitch.tau) pitch.now += (pitch.to - pitch.now) / pitch.tau;
       const v = sampleAt(data, at, true) * vol.now; left[i]! += v; right[i]! += v;
-      at += speed * pitch.now; if (at >= data.length) at -= data.length;
+      at += (rateOf(id) / RATE) * pitch.now; if (at >= data.length) at -= data.length;
     }
   }
   // The recorded song (the game's own file, `song` in Shell/<Game>.json): what shell.js does in follow() and silence().

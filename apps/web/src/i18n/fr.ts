@@ -760,6 +760,8 @@ const FR_APP: Words = {
   'Your connection is slow. The game is on its way.': 'Ta connexion est lente. Le jeu arrive.',
   'This is taking a while. Your connection may be slow.': 'Ça prend du temps. Ta connexion est peut-être lente.',
   'The record, always in sight': 'Le record, toujours visible',
+  'Quartetto has a new band': 'Quartetto a un nouvel orchestre',
+  'The same famous tunes, now with piano, harp, strings and four new singing voices.': 'Les mêmes airs célèbres, maintenant avec piano, harpe, cordes et quatre nouvelles voix.',
   'The best score to beat now shows while you play, in every game.': 'Le meilleur score à battre s’affiche maintenant pendant que tu joues, dans tous les jeux.',
   'A loading ring shows when a game is on its way.': 'Un anneau de chargement s’affiche quand un jeu arrive.',
   'Quartetto plays its famous old tunes again, and every tile is a note.': 'Quartetto rejoue ses vieux airs célèbres, et chaque tuile est une note.',

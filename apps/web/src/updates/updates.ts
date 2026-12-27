@@ -30,6 +30,14 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-27-d-quartetto-band',
+    date: '2026-12-27',
+    title: t('Quartetto has a new band'),
+    lines: [
+      t('The same famous tunes, now with piano, harp, strings and four new singing voices.'),
+    ],
+  },
+  {
     id: '2026-12-27-c-record-in-sight',
     date: '2026-12-27',
     title: t('The record, always in sight'),
