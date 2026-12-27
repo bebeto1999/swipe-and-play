@@ -10,7 +10,7 @@
 -- A made moment keeps its 10 s and its size. HOW: as 20261215010000_picture_quality.sql: each function is read back as it
 -- is now and only these numbers are replaced, each found EXACTLY ONCE; run twice, it changes nothing the second time.
 --
--- NOT APPLIED: it goes up with the owner's go, BEFORE the new server release and before the games site. With this
+-- APPLIED to the live project 2026-12-27, before the server release and the games site. With this
 -- migration and the OLD release everything works as before. The test: supabase/tests/thirty_seconds.sql.
 
 do $migration$
