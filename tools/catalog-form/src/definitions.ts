@@ -395,7 +395,7 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     id: 'bopalong',
     source: 'submitted',
     title: 'Bopalong',
-    description: 'Steer a ball that hops from drum to drum to a pop song, then to old tunes that get faster.',
+    description: 'Steer a ball from drum to drum, from one sung pop song into the next, without an end.',
     creator: HOUSE_NAME,
     creatorHandle: HOUSE_HANDLE,
     category: 'timing',

@@ -24,9 +24,13 @@ namespace Sap
         /// <summary>`check=Script`: the way through the first songs, for the listening check in the real page (tools/song.ts): second, place across the road.</summary>
         public void Script(System.Action<string> log)
         {
-            // the page's clock is held at 1800000000000 ms, which gives this seed
-            seedOverride = 229277696; Bridge.songFile = 2; Restart(false); while (verses.Count < 4) AddVerse(); string o = string.Join(";", tiles.Where(x => x.side <= 0 && !x.intro).SelectMany(k => k.kind == Kind.Glide ? Enumerable.Range(0, 6).Select(i => k.t + (k.End - k.t) * i / 5).Select(t => (t, x: k.X(t))) : new[] { (k.t, x: k.X(k.t)) }).Select(p => System.FormattableString.Invariant($"{p.t:0.000},{p.x:0.00}")));
-            for (int i = 0; i < o.Length; i += 800) log("SCRIPT|" + o.Substring(i, Mathf.Min(800, o.Length - i))); log("SONGS|" + string.Join(";", verses.Select(v => System.FormattableString.Invariant($"{v.u.name},{v.from:0.000},{v.to:0.000}")))); Bridge.songFile = 0; seedOverride = 0;
+            // the page's clock is held at 1800000000000 ms, which gives this seed. Three roads: all songs come, the second is late (the first one's end once more), the second is left out
+            foreach (var way in new[] { "ROAD", "AGAIN", "SKIP" })
+            {
+                seedOverride = 229277696; Bridge.songState = i => way == "AGAIN" && i > 0 ? 1 : 2; Restart(false); if (way == "SKIP") skip = 1; while (verses.Count < (way == "ROAD" ? 4 : 2)) AddVerse(); string o = string.Join(";", tiles.Where(x => x.side <= 0 && !x.intro).SelectMany(k => k.kind == Kind.Glide ? Enumerable.Range(0, 6).Select(i => k.t + (k.End - k.t) * i / 5).Select(t => (t, x: k.X(t))) : new[] { (k.t, x: k.X(k.t)) }).Select(p => System.FormattableString.Invariant($"{p.t:0.000},{p.x:0.00}")));
+                for (int i = 0; i < o.Length; i += 800) log(way + "|" + o.Substring(i, Mathf.Min(800, o.Length - i))); if (way == "ROAD") log("SONGS|" + string.Join(";", verses.Select(v => System.FormattableString.Invariant($"{v.u.name},{v.from:0.000},{v.to:0.000}"))));
+            }
+            Bridge.songState = null; seedOverride = 0;
         }
         /// <summary>`check=Chart`: every landing of every song on something one hears, how close and how far apart they are, and what of the song is not used. Over 12 seeds, in the first round and the second.</summary>
         public void Chart(System.Action<string> log)

@@ -37,7 +37,7 @@ namespace Sap
         // ---- the songs: one after another without a gap, by tempo, and after the last one round again from the second. Never an older tune, never a band.
         // The page fetches the next one from the middle of the present one on. When it is not there in time the last 16 bars come once more; without any sound
         // (switched off, data saver) the road goes on by itself, and a song that comes later is joined from inside.
-        double waitTo; const float WAIT = 4, LOUD = 1.5f; int asked, skip; float askedAt;
+        double waitTo; const float WAIT = 4; static readonly float[] LOUD = { 1.12f, 1.5f, 1.47f, 1.5f, 1.6f, 1.62f, 1.53f }; /* measured in the finished sound: all at the same level */ int asked, skip, lot; float askedAt;
         bool Waits => waitTo > 0;
         static int SongOf(int k) => k < SONGS.Length ? k : 1 + (k - 1) % (SONGS.Length - 1);
         void Ask(int i) { if (i == asked && song - askedAt < 4 && song >= askedAt) return; asked = i; askedAt = song; Snd.Want(i); }
@@ -50,7 +50,7 @@ namespace Sap
         /// <summary>Plans its song on the clock, from its beginning (a word before the first beat is sung over the end of the old one), or from inside when that is past.</summary>
         void Sound(Verse v)
         {
-            if (v.sounding || Waits || Snd.State(v.i) != 2) return; v.sounding = true; float pre = v.again ? .02f : v.u.first; Snd.AddSong(v.i, origin + v.from - pre, v.u.first + v.a * v.u.spb - pre, LOUD); if (v.fade > 0) Snd.EndSong(origin + v.to, v.fade);
+            if (v.sounding || Waits || Snd.State(v.i) != 2) return; v.sounding = true; float pre = v.again ? .02f : v.u.first; Snd.AddSong(v.i, origin + v.from - pre, v.u.first + v.a * v.u.spb - pre, LOUD[v.i]); if (v.fade > 0) Snd.EndSong(origin + v.to, v.fade);
         }
 
         // ---- the song's time
@@ -66,7 +66,7 @@ namespace Sap
         protected override void Begin()
         {
             Snd.Cut(); tiles.Clear(); stars.Clear(); verses.Clear(); notes.Clear(); forks.Clear(); bx = bxWas = tx = by = fallT = 0; autoTo = savedAt = -9; last = last2 = default; thumb = thumb2 = stopped = false; freeCloud = true; price = CLOUD_AT; cloud = starCount = starSum = streak = bestStreak = landed = perfects = 0; voice = preview ? 2 : 0; energy = preview ? 26 : 0; level = (int)(energy / 12); cur = next = null; aim = default; merge = false; lastVoice = voice;
-            asked = -1; skip = 0; askedAt = -99; Ask(0); waitTo = Snd.State(0) == 1 ? Snd.Song + WAIT : 0;
+            lot = rng.I(100000); asked = -1; skip = 0; askedAt = -99; Ask(0); waitTo = Snd.State(0) == 1 ? Snd.Song + WAIT : 0;
             for (int i = 0; i < 5; i++) { float t = (i - 5) * SONGS[0].spb; tiles.Add(new Tile { t = t, half = .8f, intro = true }); if (i > 0) Play(t, HAT, .5f); } if (preview) tiles.RemoveRange(0, 2);
             AddVerse(); SetSong(preview ? -1.5f : -FIRST); Find(); Dress();
         }
@@ -113,7 +113,7 @@ namespace Sap
         }
         void Lay(Verse v)
         {
-            var u = v.u; float spb = u.spb, qs = spb / 4, t0 = v.from - v.a * spb; var mix = new Rng(700 + v.k * 31 + (v.again ? 7 : 0) + (preview ? 0 : rng.I(100000))); float hard = Hard(v.from); var pick = Choose(v, hard, mix); float At(int j) => t0 + pick[j].q * qs; float Energy(int q) => u.parts[u.Part(q / 4f)].energy;
+            var u = v.u; float spb = u.spb, qs = spb / 4, t0 = v.from - v.a * spb; var mix = new Rng(700 + v.k * 31 + (v.again ? 7 : 0) + (preview ? 0 : lot)); float hard = Hard(v.from); var pick = Choose(v, hard, mix); float At(int j) => t0 + pick[j].q * qs; float Energy(int q) => u.parts[u.Part(q / 4f)].energy;
             // a fork where a chorus begins, a second one later on; the thumb must have time to choose, and the two ways must end before the song does
             const int LONG_ = 8; var forkAt = new List<int>(); void Fork_(float beat) { if (forkAt.Count >= (hard < 2 ? 1 : 2) + (hard > 9 ? 1 : 0)) return; for (int j = 6; j < pick.Count - LONG_ - 2; j++) { if (pick[j].q < beat * 4 - .1f || pick[j].quick) continue; float d = At(j) - At(j - 1); if (d < (hard < 5 ? .4f : .299f) || d > 1.3f) continue; foreach (int f in forkAt) if (Mathf.Abs(f - j) < LONG_ + 6) return; forkAt.Add(j); return; } }
             for (int p = 1; p < u.parts.Length; p++) if (u.parts[p].at > v.a && u.parts[p].kind is "drop" or "chorus" && (u.parts[p - 1].kind != u.parts[p].kind || p == u.parts.Length - 2)) Fork_(u.parts[p].at); Fork_(v.a + (u.end - v.a) * .4f); Fork_(v.a + (u.end - v.a) * .7f); forkAt.Sort();

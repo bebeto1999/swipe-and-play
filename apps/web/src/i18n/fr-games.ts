@@ -93,5 +93,5 @@ export const FR_GAMES: Words = {
   'Hold to peel one long curly ribbon, and lift over every bump before it snaps.': 'Appuie pour peler un long ruban bouclé, et lève la lame à chaque bosse avant qu’il casse.',
   'Steer a wind-up toy, then lift to leap to the next one before the key stops.': 'Dirige un jouet à ressort, puis lâche pour sauter sur le suivant avant que la clé s’arrête.',
   'Tap, hold and glide old tunes down four lanes while a walrus, frog, cat and bird sing your notes.': 'Touche, tiens et glisse de vieux airs sur quatre voies : morse, grenouille, chat et oiseau chantent tes notes.',
-  'Steer a ball that hops from drum to drum to a pop song, then to old tunes that get faster.': 'Guide une balle qui saute de tambour en tambour sur une chanson pop, puis de vieux airs plus rapides.',
+  'Steer a ball from drum to drum, from one sung pop song into the next, without an end.': 'Guide une balle de tambour en tambour, d’une chanson pop à la suivante, sans fin.',
 };
