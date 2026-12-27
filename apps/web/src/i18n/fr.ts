@@ -760,6 +760,8 @@ const FR_APP: Words = {
   'Your connection is slow. The game is on its way.': 'Ta connexion est lente. Le jeu arrive.',
   'This is taking a while. Your connection may be slow.': 'Ça prend du temps. Ta connexion est peut-être lente.',
   'The record, always in sight': 'Le record, toujours visible',
+  'New sounds in 42 games': 'De nouveaux sons dans 42 jeux',
+  'Pops, coins, jumps and cheers sound brighter in many of our games. Turn your sound on!': 'Bulles, pièces, sauts et bravos : les sons de beaucoup de nos jeux sont plus éclatants. Monte le son !',
   'Beat Cube is now a journey': 'Beat Cube devient un voyage',
   'Seven songs, seven worlds, no end. Jump on the drums and run over the words of the song.': 'Sept chansons, sept mondes, sans fin. Saute sur les percussions et cours sur les mots de la chanson.',
   'Bopalong never stops': 'Bopalong ne s’arrête plus',
