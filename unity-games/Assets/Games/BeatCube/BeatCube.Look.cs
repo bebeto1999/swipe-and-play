@@ -24,7 +24,7 @@ namespace Sap
 
         // ------------------------------------------------------------------ what happens
         protected override void Build() => q0 = art.extra.renderQueue - 40;
-        void LookBegin() { bits.Clear(); was.Clear(); packIn = 0; slip = bump = flat = wordT = cubeKick = lean = thump = broke = 0; seenHang = 0; word = ""; var p = PAL[Now.i]; tilt = p.tilt; zoom = ZOOM; rise = 0; pathCam = Path(0); anchor = Place(); }
+        void LookBegin() { bits.Clear(); was.Clear(); crossings.Clear(); packIn = 0; slip = bump = flat = wordT = cubeKick = lean = thump = broke = 0; seenHang = 0; word = ""; var p = PAL[Now.i]; tilt = p.tilt; zoom = ZOOM; rise = 0; pathCam = Path(0); anchor = Place(); }
         const float ZOOM = .80f;
         void Lively(float dt)
         {
@@ -38,7 +38,7 @@ namespace Sap
         void Scatter(int n, float speed, int ink = -1) { var at = P(0, y + .45f); for (int i = 0; i < n; i++) { var d = Random.insideUnitCircle; bits.Add(new Bit { p = at, v = d * speed + new Vector2(-1, speed * .45f), rot = Random.value * 6, spin = Random.Range(-14f, 14f), size = Random.Range(.10f, .26f), life = Random.Range(.5f, 1.1f), ink = ink < 0 ? Random.Range(0, 3) : ink, shape = Random.Range(0, 3) }); } }
         void Jumped(Note n, float t) { cubeKick = 1; bool mine = n != null && n.t >= autoTo - .01f; Snd.Play((int)Snds.Dull, mine || n == null ? .5f : .3f); if (mine && Mathf.Abs(n.err) < SPOT) { Snd.Play((int)Snds.Fine, .5f, 1, 0); bump = 1; Scatter(5, 5); } }
         void Landed() { flat = 1; Scatter(3, 2.4f, 0); }
-        void Passed(Note n, bool fine, int pay) { if (fine) Say(streak % 8 == 0 && streak > 0 ? "ROW OF " + streak : "SPOT ON"); else Say(n.err > 0 ? "LATE" : "EARLY"); }
+        void Passed(Note n, bool fine, int pay) { if (fine) Say(streak % 4 == 0 && streak > 0 ? "ROW OF " + streak : "SPOT ON"); else Say(n.err > 0 ? "LATE" : "EARLY"); }
         void Hit(bool free) { Snd.Play((int)Snds.Hit, .9f); slip = 1; Rig.Shake(.25f); Scatter(16, 9, 1); Say(free ? "TAP!" : "MISPRINT"); Freeze(.04f); }
         void Part(string kind) { if (kind == "drop") { lean = PAL[Now.i].tilt < 0 ? -7 : 7; broke = 0; bump = 1.5f; Scatter(26, 12); } }
         void NewPlace() { Snd.Play((int)Snds.Part, .8f); bump = 1.5f; Scatter(30, 12); }
@@ -65,7 +65,11 @@ namespace Sap
         /// <summary>One more sheet through the press: everything drawn since the last one, over what is there.</summary>
         void Flush()
         {
-            if (tri.Count == 0) return; if (used >= pool.Count) { var mesh = new Mesh { name = "ink", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; mesh.MarkDynamic(); pool.Add((mesh, new Material(art.extra) { renderQueue = q0 + pool.Count })); }
+            if (tri.Count == 0) return;
+#if UNITY_EDITOR
+            if (counting) { vv.Clear(); cc.Clear(); uu.Clear(); tri.Clear(); return; }
+#endif
+            if (used >= pool.Count) { var mesh = new Mesh { name = "ink", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 }; mesh.MarkDynamic(); pool.Add((mesh, new Material(art.extra) { renderQueue = q0 + pool.Count })); }
             var (m, mat) = pool[used++]; m.Clear(); m.SetVertices(vv); m.SetColors(cc); m.SetUVs(0, uu); m.SetTriangles(tri, 0); m.bounds = new Bounds(Vector3.zero, Vector3.one * 999); vv.Clear(); cc.Clear(); uu.Clear(); tri.Clear(); mat.SetFloat("_Src", opaque ? 5 : 2); mat.SetFloat("_Dst", opaque ? 10 : 0); mat.SetFloat("_Op", opaque ? 1 : 0); mat.SetFloat("_Turn", (round % 4) switch { 0 => 0, 1 => -.9f + 6.2831853f, 2 => 2.7f, _ => .7f }); mat.SetVector("_Cut", cut); mat.SetVector("_Cut2", cut2); Gfx.One(m, Matrix4x4.identity, mat, false, false);
         }
         void Cut(Vector4 a, Vector4 b) { Flush(); cut = a; cut2 = b; }
@@ -99,7 +103,7 @@ namespace Sap
         void Cube()
         {
             var p = Look_(Now); float squash = air ? 0 : flat * .22f, r = (tilt - turn) * Mathf.Deg2Rad, hw = .46f * zoom * (1 + squash), hh = .46f * zoom * (1 - squash); var c = P(0, y + .46f * (1 - squash)); float a0 = air || Mathf.Abs(Mathf.DeltaAngle(turn, turnTo)) > 1 ? r : tilt * Mathf.Deg2Rad; Vector2 i = new(Mathf.Cos(a0), Mathf.Sin(a0)), j = new(-i.y, i.x); void Sq(float k, Color col, float full = 1) { pen = col; Vector2 I = i * hw * k, J = j * hh * k; Quad(c - I - J, c + I - J, c + I + J, c - I + J, 3, full); }
-            Sq(1.16f, p.light); Sq(1, layers > 2 ? p.dark : Color.Lerp(p.dark, p.light, .72f)); Sq(.78f, p.light); Sq(.64f, layers > 1 ? p.dark : Color.Lerp(p.dark, p.light, .72f)); Sq(.42f, p.a); if (bump > .05f) { float k = 1 + (1 - Mathf.Min(1, bump)) * 1.6f, t = .16f * Mathf.Min(1, bump); pen = p.a; Vector2 I = i * hw, J = j * hh; void Bar(Vector2 u, Vector2 w) => Quad(c + u * k - w * (k + t), c + u * (k + t) - w * (k + t), c + u * (k + t) + w * (k + t), c + u * k + w * (k + t), 3); Bar(I, J); Bar(-I, J); Bar(J, I); Bar(-J, I); }
+            Sq(1.36f, p.light); Sq(1, layers > 2 ? p.dark : Color.Lerp(p.dark, p.light, .72f)); Sq(.78f, p.light); Sq(.64f, layers > 1 ? p.dark : Color.Lerp(p.dark, p.light, .72f)); Sq(.42f, p.a); if (bump > .05f) { float k = 1 + (1 - Mathf.Min(1, bump)) * 1.6f, t = .16f * Mathf.Min(1, bump); pen = p.a; Vector2 I = i * hw, J = j * hh; void Bar(Vector2 u, Vector2 w) => Quad(c + u * k - w * (k + t), c + u * (k + t) - w * (k + t), c + u * (k + t) + w * (k + t), c + u * k + w * (k + t), 3); Bar(I, J); Bar(-I, J); Bar(J, I); Bar(-J, I); }
         }
 
         // ------------------------------------------------------------------ words: the same type as the ground is made of, printed on strips of paper
@@ -132,7 +136,7 @@ namespace Sap
             // where neither the cube nor the way ahead is: on the right when it runs down, on the left on a short screen
             if (down) { wx = 292; most = 206; } else if (small) { wx = 103; most = 178; } if (over) { if (lone > .25f) { float k = Ease.Back(Mathf.Clamp01((lone - .25f) * 3)); Words("TORN DOWN", 206, wy + 14, 62 * k, true); if (lone > .5f) Words(Now.n > 0 ? Now.n + 1 + " PLACES  BEST ROW " + best : "BEST ROW " + best + "  SPOT ON " + spot, 206, wy + 76, 19, true); } return; }
             if (Waits) { if (waitTo - Snd.Song < WAIT - .4f) { Words("READY", wx, wy, 34, true, .5f, 2, most); for (int i = 0; i < 3; i++) Box(wx - 24 + i * 24, wy + 38, 9 + 5 * Mathf.Max(0, Mathf.Sin(Real * 3 - i)), 9 + 5 * Mathf.Max(0, Mathf.Sin(Real * 3 - i)), 1); } return; }
-            if (streak > 2) Words("ROW " + streak, down ? 292 : 206, foot + 17, 15, true); if (Bot) return; float hang = 9; foreach (var q in things) if (q.hang && q.t > song) { hang = q.t - song; break; }
+            if (Bot) return; float hang = 9; foreach (var q in things) if (q.hang && q.t > song) { hang = q.t - song; break; }
             if (hits + streak < 4 && Now.n == 0) { bool near = false; foreach (var n in notes) if (!n.passed && n.t - song is < .22f and > -.12f) near = true; Words("TAP TO THE BEAT", wx, wy, 30, true, .5f, 2, most); if (near) Words("TAP!", wx, wy + (small ? 40 : 58), small ? 34 : 50, true); } else if (Now.n == 0 && hang < 1.2f && seenHang < 2.4f) { seenHang += Time.deltaTime; Words("STAY LOW", wx, wy, 34, true, .5f, 2, most); Words("WHERE IT HANGS DOWN", wx, wy + 40, 18, true, .5f, 2, most); } else if (wordT > 0) Words(word, wx, wy, 30 * Ease.Back(Mathf.Clamp01((.55f - wordT) * 9)), true, .5f, 2, most);
         }
     }

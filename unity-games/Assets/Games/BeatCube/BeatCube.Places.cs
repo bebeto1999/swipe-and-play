@@ -30,6 +30,8 @@ namespace Sap
         void Paper(Color c) { pen = c; Quad(new(-9, -16), new(9, -16), new(9, 16), new(-9, 16), 3); }
         /// <summary>A field of dots that grows denser from y0 to y1.</summary>
         void Glow(Color c, float y0, float y1, float f0, float f1) { pen = c; Quad(new(-9, y0), new(9, y0), new(9, y1), new(-9, y1), 3, f0, f1); Quad(new(-9, -18), new(9, -18), new(9, y0), new(-9, y0), 3, f0); }
+        /// <summary>Light below the hills: what one sees through a gap in the way is always much lighter than the ground.</summary>
+        void Haze(Color c, float yy) { pen = c; Quad(new(-9, yy - 20), new(9, yy - 20), new(9, yy), new(-9, yy), 3); for (int i = 0; i < 4; i++) Quad(new(-9, yy + i * .45f), new(9, yy + i * .45f), new(9, yy + i * .45f + .45f), new(-9, yy + i * .45f + .45f), 3, .72f - i * .2f); }
         /// <summary>A range of hills down to the bottom of the picture.</summary>
         void Range(System.Func<float, float> top, Color c, float full = 1, float down = 24) { pen = c; for (float x = -6; x < 6; x += .4f) { float a = top(x), b = top(x + .4f); Quad(new(x, a - down), new(x + .4f, b - down), new(x + .4f, b), new(x, a), 3, full); } }
 
@@ -37,7 +39,7 @@ namespace Sap
         {
             round = v.k / 7; Listen(v); var p = Look_(v); inkA = p.a; inkB = p.b;
             switch (v.i) { case 1: City(v, p); break; case 3: Desert(v, p); break; case 2: Fog(v, p); break; case 4: Forest(v, p); break; case 5: Machine(v, p); break; case 6: Sky(v, p); break; default: Poster(v, p); break; }
-            Tube(v, p, song); Track(v, p); if (v == Now) Rush(p);
+            Tube(v, p, song); Track(v, p); Front(v, p); if (v == Now) Rush(p);
         }
         /// <summary>From here on only the next place is printed. The way over is the place's own: torn paper, a tunnel, burning fog, a cliff, a hollow tree, a shaft.</summary>
         void Seam(Leg one, float at, float fringe)
@@ -67,7 +69,7 @@ namespace Sap
                 }
                 if (print) { Block(solid, b, -26, s.h, 0); continue; } Ground_(v, p, solid, b, s.h, now);
             }
-            foreach (var n in notes) { if (n.t < a0 || n.t >= v.to) continue; float s = (n.t - now) * V; if (s < -5 || s > 15) continue; float g = GroundAt(n.t), r = n.played && !n.hit ? .30f * Mathf.Clamp01(1 - (now - n.t) * 2) : .15f + .06f * K; if (r <= .02f || g < -50) continue; if (print) Disc(P(s, g - .5f), r * zoom, 1); else { pen = p.a; Disc(P(s, g - .5f), r * zoom, 3); } }
+            foreach (var n in notes) { if (n.t < a0 || n.t >= v.to) continue; float s = (n.t - now) * V; if (s < -5 || s > 15) continue; float g = GroundAt(n.t), r = n.played && !n.hit ? .30f * Mathf.Clamp01(1 - (now - n.t) * 2) : .15f + .06f * K; if (r <= .02f || g < -50) continue; if (print) Disc(P(s, g - .5f), r * zoom, 1); else { pen = v.i is 1 or 5 ? p.light : p.a; Disc(P(s, g - .5f), r * zoom, 3); } }
             foreach (var t in things)
             {
                 if (t.t < a0 || t.t >= v.to) continue; float s = (t.t - now) * V; if (s < -6 || s > 16) continue; if (t.hang) { Hang(p, s, t.h, print, v.i); continue; }
@@ -83,13 +85,13 @@ namespace Sap
         }
         void Spike(Pal p, float m, float h, int place)
         {
-            var (edge, body, shade) = place switch { 2 => (p.light, p.dark, C("#e8597a")), 3 => (p.dark, p.light, C("#ffae2e")), 4 => (p.light, p.a, C("#1d7a5e")), 5 => (p.dark, p.a, C("#b8300f")), 6 => (p.dark, p.light, C("#ffd23c")), _ => (p.light, p.a, C("#c22a63")) };
+            var (edge, body, shade) = place switch { 2 => (p.light, p.dark, C("#e8597a")), 3 => (p.dark, p.light, C("#efc79a")), 4 => (p.light, C("#ff6f61"), C("#c23a4a")), 5 => (p.dark, p.a, C("#b8300f")), 6 => (p.dark, p.light, C("#f0b4d4")), _ => (p.light, p.a, C("#c22a63")) };
             pen = edge; Tri3(P(m - .60f, h), P(m + .60f, h), P(m, h + 1.22f), 3); pen = body; Tri3(P(m - .46f, h), P(m + .46f, h), P(m, h + 1.02f), 3); pen = shade; Tri3(P(m, h), P(m + .46f, h), P(m, h + 1.02f), 3);
         }
         void Letter(Leg v, Pal p, Seg s, float x0, float cw, float lift, bool lit)
         {
             Vector2 At(float x, float yy) => P(x0 + x, s.h - 5.5f + yy + lift); if (v.i == 0) { if (lit) Glyph(s.ch, At, cw, 1.1f, 2); else { Glyph(s.ch, At, cw, 1.1f, 0); Glyph(s.ch, At, cw, 1.1f, 1, .3f); } return; }
-            pen = p.dark; Glyph(s.ch, (x, yy) => At(x + .14f, yy - .14f), cw, 1.1f, 3); pen = lit ? (v.i == 3 ? p.a : p.light) : v.i == 3 ? p.light : Color.Lerp(p.a, p.dark, .25f); Glyph(s.ch, At, cw, 1.1f, 3);
+            pen = p.dark; Glyph(s.ch, (x, yy) => At(x + .14f, yy - .14f), cw, 1.1f, 3); pen = lit ? (v.i == 3 ? p.a : p.light) : v.i switch { 1 => C("#8f78e0"), 3 => C("#d2607a"), 5 => C("#8e8c86"), _ => Color.Lerp(p.a, p.dark, .25f) }; Glyph(s.ch, At, cw, 1.1f, 3);
         }
         /// <summary>Plain ground between two places of the way (in steps from the cube), h high.</summary>
         void Ground_(Leg v, Pal p, float a, float b, float h, float now)
@@ -99,7 +101,7 @@ namespace Sap
                 case 1: // roofs: the windows below them light up as the cube runs over
                     pen = p.b; Block(a, b, -26, h, 3); pen = p.light; Block(a, b, h - .15f, h, 3); for (int c = Mathf.FloorToInt((a + shift) / 1.05f); c * 1.05f - shift < b; c++)
                     {
-                        float x = c * 1.05f - shift; if (x + .3f < a || x + .82f > b) continue; float near = Mathf.Exp(-Mathf.Abs(x + .5f) * .55f); for (int r = 0; r < 9; r++) { float y1 = h - .95f - r * 1.25f, lamp = Hash(c * 31 + r * 7), on = lamp < .30f + .5f * near * (.3f + K) || x < .2f && x > -2.6f && r < 2 ? 1 : 0; pen = on > 0 ? (lamp > .22f ? p.light : p.a) : C("#1c2668"); Block(x + .30f, x + .82f, y1 - .72f, y1, 3); }
+                        float x = c * 1.05f - shift; if (x + .3f < a || x + .82f > b) continue; float near = Mathf.Exp(-Mathf.Abs(x + .5f) * .55f); for (int r = 0; r < 9; r++) { float y1 = h - .95f - r * 1.25f, lamp = Hash(c * 31 + r * 7), on = lamp < .30f + .5f * near * (.3f + K) || x < .2f && x > -2.6f && r < 2 ? 1 : 0; pen = on > 0 ? (lamp > .22f ? p.light : C("#8f78e0")) : C("#1c2668"); Block(x + .30f, x + .82f, y1 - .72f, y1, 3); }
                     }
                     break;
                 case 3: // a dune, cut open: ripples in the sand
@@ -111,7 +113,7 @@ namespace Sap
                     pen = p.b; Block(a, b, -26, h, 3); pen = p.a; Block(a, b, h - .24f, h, 3); for (int c = Mathf.FloorToInt((a + shift) / .5f); c * .5f - shift < b; c++) { float x = c * .5f - shift; if (x < a || x + .42f > b) continue; float l = .3f + .5f * Hash(c + 3); pen = p.a; Tri3(P(x, h - .22f), P(x + .42f, h - .22f), P(x + .2f, h - .22f - l), 3); if (c % 3 == 0) { pen = C("#1b4a5c"); float w = 1.2f + 3.5f * Hash(c * 7), q = .5f * (Hash(c * 5) - .5f); Quad(P(x, h - 1.1f), P(x + .16f, h - 1.1f), P(Mathf.Clamp(x + q + .1f, a, b), h - 1.1f - w), P(Mathf.Clamp(x + q, a, b), h - 1.1f - w), 3); } }
                     break;
                 case 5: // a girder
-                    pen = p.b; Block(a, b, -26, h, 3); pen = p.a; Block(a, b, h - .17f, h, 3); pen = C("#4a4a52"); for (int c = Mathf.FloorToInt((a + shift) / 1.6f); c * 1.6f - shift < b; c++) { float x = c * 1.6f - shift; if (x < a || x + 1.6f > b) continue; for (int r = 0; r < 6; r++) { float t = h - .55f - r * 1.75f; Quad(P(x, t - 1.6f), P(x + .16f, t - 1.6f), P(x + 1.6f, t), P(x + 1.44f, t), 3); Quad(P(x + 1.44f, t - 1.6f), P(x + 1.6f, t - 1.6f), P(x + .16f, t), P(x, t), 3); } }
+                    pen = p.b; Block(a, b, -26, h, 3); pen = C("#8e8c86"); Block(a, b, h - .17f, h, 3); pen = C("#4a4a52"); for (int c = Mathf.FloorToInt((a + shift) / 1.6f); c * 1.6f - shift < b; c++) { float x = c * 1.6f - shift; if (x < a || x + 1.6f > b) continue; for (int r = 0; r < 6; r++) { float t = h - .55f - r * 1.75f; Quad(P(x, t - 1.6f), P(x + .16f, t - 1.6f), P(x + 1.6f, t), P(x + 1.44f, t), 3); Quad(P(x + 1.44f, t - 1.6f), P(x + 1.6f, t - 1.6f), P(x + .16f, t), P(x, t), 3); } }
                     pen = C("#c9c6ba"); for (int r = 0; r < 6; r++) Block(a, b, h - .53f - r * 1.75f, h - .43f - r * 1.75f, 3); break;
                 case 6: // embers
                     pen = p.b; Block(a, b, -26, h, 3); pen = C("#ffd23c"); Block(a, b, h - .18f, h, 3); for (int c = Mathf.FloorToInt((a + shift) / .8f); c * .8f - shift < b; c++) { float x = c * .8f - shift; if (x < a || x + .5f > b) continue; for (int r = 0; r < 8; r++) { float n = Hash(c * 19 + r * 3), l = .12f + .22f * n; if (n < .45f) continue; pen = n > .8f - .3f * K ? C("#ffd23c") : n > .6f ? p.a : C("#6a1fa0"); float t = h - .7f - r * .95f - .5f * Hash(c + r * 11); Quad(P(x + l, t - l * 1.5f), P(x + l * 2, t), P(x + l, t + l * 1.5f), P(x, t), 3); } }
@@ -168,7 +170,7 @@ namespace Sap
             pen = p.b; for (int i = 0; i < 6; i++) { float x = 6 - Mathf.Repeat(song * (.45f + .1f * Hash(i)) + i * 2.1f, 12), yy = Half * (.50f + .28f * Hash(i + 9)) + .2f * Mathf.Sin(song + i), f = .55f - 1.0f * S; Bird(x, yy, .40f + .2f * Hash(i + 4), f); }
             // three dunes that roll like waves
             float swell = .5f + .35f * K; float D(float x, float speed, float len, float high, float up, float ph) { float u = x + far.x * speed; return base_ + up + high * (Mathf.Sin(u / len) + .35f * Mathf.Sin(u / len * 2.3f + 1)) + .16f * swell * Mathf.Sin(u * 1.4f - T0 * Mathf.PI + ph); }
-            Range(x => D(x, .05f, 2.6f, .9f, 2.6f, 0), C("#f98a3f")); Range(x => D(x, .05f, 2.6f, .9f, 2.05f, 0), C("#e0643c"), .5f); Range(x => D(x, .15f, 2.1f, 1.0f, 1.0f, 1), C("#d2493f")); Range(x => D(x, .15f, 2.1f, 1.0f, .5f, 1), C("#a8325a"), .5f); Range(x => D(x, .36f, 1.7f, .9f, -.7f, 2), C("#97305c"));
+            Range(x => D(x, .05f, 2.6f, .9f, 2.6f, 0), C("#f98a3f")); Range(x => D(x, .05f, 2.6f, .9f, 2.05f, 0), C("#e0643c"), .5f); Range(x => D(x, .15f, 2.1f, 1.0f, 1.0f, 1), C("#d2493f")); Range(x => D(x, .15f, 2.1f, 1.0f, .5f, 1), C("#a8325a"), .5f); Range(x => D(x, .36f, 1.7f, .9f, -.7f, 2), C("#97305c")); Haze(C("#ffd98f"), base_ - 2.6f);
         }
     }
 }

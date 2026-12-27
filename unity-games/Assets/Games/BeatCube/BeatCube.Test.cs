@@ -67,17 +67,19 @@ namespace Sap
         {
             Bridge.songState = i => 2; for (int q = 0; q < 7; q++)
             {
-                int frames = 0, away = 0, head = 0, under = 0, second = 0, few = 0; float least = 99, left = 9, low = 99; string at = ""; for (int k = 0; k < 2; k++)
+                int hidden = 0, blocked = 0, tall = 0; int frames = 0, away = 0, head = 0, under = 0, second = 0, few = 0; float least = 99, left = 9, low = 99; string at = ""; for (int k = 0; k < 2; k++)
                 {
                     from = q + 1; seedOverride = 60 + k; autoplay = true; Restart(false); while (leg == 0 && !over)
                     {
                         Sim(1 / 60f); if (leg > 0) break; frames++; HudDraw(); seen.Clear(); Talk(Hud.Top + 40); seen.AddRange(strip); strip.Clear(); texts.Clear(); boxes.Clear(); var c = P(0, y + .46f); float foot = Px(0, Hud.Top + 40).y; left = Mathf.Min(left, c.x + 5); low = Mathf.Min(low, c.y + High / 2); if (Mathf.Abs(c.x) > 4.75f || Mathf.Abs(c.y) > High / 2 - .2f) { away++; if (at == "") at = $" (first at beat {Now.Beat(song):0.0})"; } if (c.y + .4f > foot) head++;
                         foreach (var (a, b) in seen) { Vector2 A = Px(a.x, a.y), Z = Px(b.x, b.y); if (c.x > A.x - .4f && c.x < Z.x + .4f && c.y < A.y + .4f && c.y > Z.y - .4f) { under++; break; } }
+                        // the layer in front: does it lie over the cube (which is printed after it) or over one of the next two obstacles while they matter?
+                        counting = true; close.Clear(); Listen(Now); Front(Now, Look_(Now)); Flush(); counting = false; bool Under(Vector2 z) { foreach (var o in close) if (z.x > o.x && z.x < o.z && z.y > o.y && z.y < o.w) return true; return false; } if (Under(c)) hidden++; { int m = 0; bool bad = false; foreach (var n in notes) { float d = n.t + AIR / 2 - song; if (d < 0) continue; if (++m > 2 || d > 1) break; for (int e = -1; e < 2; e++) if (Under(P((d + e * .06f) * V, Ground(n.t + AIR / 2, true) + .1f))) bad = true; } if (bad) blocked++; } foreach (var o in close) if (o.w >= Half) { tall++; break; }
                         // how much of the way ahead is in the picture, and are the next two obstacles in it when they are close enough to matter
                         float s = 0; while (s < 16) { var g = P(s, Ground(song + s / V, true)); if (g.x > 5 || g.y > foot || g.y < -High / 2) break; s += .25f; } if (Now.Beat(song) < Now.u.end - 6) least = Mathf.Min(least, s / V); int nth = 0; foreach (var n in notes) { float d = n.t + AIR / 2 - song; if (d < 0) continue; if (++nth == 2) { second++; if (d * V > s) few++; break; } }
                     }
                 }
-                log($"SIGHT {Hud.H:0} {SONGS[q].name}: cube out of the picture {away}{at} of {frames} frames, under the header {head}, under words {under}; {left:0.0} from the left, {low:0.0} from the bottom at least; one sees at least {least:0.00} s ahead; the obstacle after the next is not yet in the picture in {100 * few / Mathf.Max(1, second)} %");
+                log($"SIGHT {Hud.H:0} {SONGS[q].name}: cube out of the picture {away}{at} of {frames} frames, under the header {head}, under words {under}; in front: behind the cube {hidden}, over the next two obstacles within a second {blocked}, something tall in the picture {tall}, {Crossings(legs[0]).Count} crossings (beats {string.Join(" ", Crossings(legs[0]).GetRange(0, Mathf.Min(6, Crossings(legs[0]).Count)).ConvertAll(q => legs[0].Beat(q).ToString("0.0")))}); {left:0.0} from the left, {low:0.0} from the bottom at least; one sees at least {least:0.00} s ahead; the obstacle after the next is not yet in the picture in {100 * few / Mathf.Max(1, second)} %");
             }
             from = 0; seedOverride = 0; autoplay = false; Bridge.songState = null;
         }

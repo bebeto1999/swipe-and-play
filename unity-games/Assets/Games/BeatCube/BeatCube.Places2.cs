@@ -50,6 +50,7 @@ namespace Sap
             pen = p.a; Disc(moon + new Vector2(-.13f, -.11f), r, 3); pen = p.light; Disc(moon, r, 3); pen = C("#a9c4e6"); Disc(moon + new Vector2(.9f, .6f), .55f, 3, .7f); Disc(moon + new Vector2(-.6f, -.9f), .75f, 3, .7f); Disc(moon + new Vector2(.2f, 1.4f), .30f, 3, .7f);
             Trees(.05f, 1.15f, C("#1a4a66"), .16f, 3); string kind = Of(v.u, T0); bool run = kind is "chorus" or "drop"; Range(x => base_ + 1.5f + .5f * Mathf.Sin((x + far.x * .12f) * .7f), C("#14385a"));
             Trees(.30f, 3.6f, C("#0c2242"), .32f, 11);
+            Haze(C("#2b7f96"), base_ - 1.6f);
             // the pack: beside the cube in the loud parts
             packIn = Mathf.MoveTowards(packIn, run ? 1 : 0, Time.deltaTime * .8f); if (packIn > 0) for (int i = 0; i < 4; i++) { float x = Mathf.Lerp(-9 - i * 2, -3.4f + i * 2.35f + .4f * Mathf.Sin(song * 1.1f + i * 2), Ease.S(packIn)); Wolf_(new(x, base_ + 2.35f + .5f * Mathf.Sin((x + far.x * .12f) * .7f) + (i & 1) * .55f), .74f + .12f * Hash(i), T0 * Mathf.PI * 2 + i * 1.3f, i == 1 ? p.light : C("#8fb4dc")); }
             // eyes in the dark open with the snare
