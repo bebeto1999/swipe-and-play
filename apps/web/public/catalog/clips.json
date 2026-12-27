@@ -620,32 +620,32 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/quartetto/preview.mp4",
-          "bytes": 578356,
-          "sha256": "f41c8ca1cdd334c3fa9efcf89049cd1e1a5d3512f8b75adf23b4ff9057881574"
+          "bytes": 595497,
+          "sha256": "0501f89442efd2beb8f0715fed4da99631e7e86e0cb5c821c498012d910ce44c"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/quartetto/preview.webm",
-          "bytes": 594545,
-          "sha256": "909de5a7b7751876d8c9db6bfa98efabe0286f0efdd12f67718e7e40588952b3"
+          "bytes": 612610,
+          "sha256": "f330b10d25aa002450a895a8a76c9bf60694f3c8f2b5b0eaca00b7b4a06e3014"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/quartetto/preview.webp",
-        "bytes": 41482,
-        "sha256": "bdc6c0e2e8aab0ddb4e51fc356ebad2b4a8c2d1f1f60a133a18af748ea1b4cb0"
+        "bytes": 39118,
+        "sha256": "b30c7ef33af097c8d79e4a961ae51557708272d80077be8d4b589fe4203273eb"
       },
       "seconds": 7,
       "window": {
-        "from": 62,
-        "to": 69
+        "from": 2.84,
+        "to": 9.84
       },
-      "liveliness": 0.949,
-      "recordedAt": "2026-12-27T00:06:21.521Z",
+      "liveliness": 1,
+      "recordedAt": "2026-12-26T03:39:54.806Z",
       "from": "real-play",
       "take": {
-        "seconds": 76.04,
+        "seconds": 20.04,
         "fps": 25,
         "firstFrame": true
       }

@@ -509,10 +509,10 @@ Elephants are big and easy to hit, but slow to steer. They knock toy blocks away
 - Aim for where a duck is going, not where it is now.
 
 === quartetto | reflex | Quartetto
-short: Tap the notes of a song in four lanes, then keep up with famous old tunes.
-desc: How to play Quartetto: tap, hold and glide tiles in four lanes to a sung ballad and famous old tunes. Timing, points, hearts, gold tiles and tips.
+short: Tap the falling notes and let four small animals sing famous old tunes.
+desc: How to play Quartetto: tap, hold and glide tiles in four lanes so four small singers can perform old tunes. Timing, points, hearts, gold tiles and tips.
 alt: Quartetto: four small animals in bow ties sing on a stage above four lanes of coloured tiles, with the words Can-Can, Offenbach
-lead: Four small singers stand on a stage, and each one has a lane. The show starts with a sung ballad, and the tiles follow the voice. Touch them in time.
+lead: Four small singers stand on a stage, and each one has a lane. Touch the tiles in time and they sing the tune for you.
 fact: Controls | Tap, hold or glide in four lanes
 fact: Lives | Three hearts
 fact: Score | Up to 100 a note, times 4 at most
@@ -522,16 +522,16 @@ Tiles run towards you in four lanes. Touch each one when it reaches the line nea
 A missed tile or a tap in the wrong lane costs a heart, and the show is over when all three are gone. The first ten tiles are for practice and cost nothing.
 ## Four kinds of tile
 - **Short:** tap it once.
-- **Long:** hold it until the end.
-- **Bent:** keep your finger down and glide to the next lane.
+- **Long:** hold it until the end. These start with the second tune.
+- **Bent:** keep your finger down and glide to the next lane. These start with the fourth tune.
 - **Gold:** a bonus worth 150 points, often beside a long tile. You can leave it without losing anything.
 ## Points and hearts
-A perfect touch is worth 100 points, a great one 60 and an OK one 25. A long tile keeps paying while you hold it. Every twelve good notes raise the multiplier by one, up to four times. A mistake takes it down a step.
+A perfect touch is worth 100 points, a great one 60 and an OK one 25. A long tile keeps paying while you hold it. Every twelve good notes raise the multiplier by one, up to four times, and more instruments join in. A mistake takes it down a step.
 Hit enough notes in a row without a mistake and you win back a lost heart. In the first tunes, twelve are enough.
 ## The tunes
-The show opens with a new song, a slow ballad of a little over a minute. Then the famous old tunes follow, starting with the Can-Can by Offenbach, and each new one is played a little faster than its normal pace. If your sound is off, the show opens with Ode to Joy by Beethoven instead.
+The show opens with Ode to Joy by Beethoven. Then come Swan Lake by Tchaikovsky, A Little Night Music by Mozart, the Canon by Pachelbel, the Can-Can by Offenbach, The Mountain King by Grieg and the Turkish March by Mozart. After that they return as an encore. Each new tune is played a little faster than its normal pace.
 ## Tips
-- Listen as well as look. The tiles follow the voice and the melody, so the song tells you when to tap.
+- Listen as well as look. The tiles follow the melody, so a tune you know tells you when to tap.
 - Don't tap in empty lanes. It breaks your row and slows the multiplier.
 - Use a second thumb for gold tiles while the first one holds.
 - Leave the gold if it puts your next note at risk.

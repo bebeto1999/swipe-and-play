@@ -754,8 +754,11 @@ const FR_APP: Words = {
 
   // What's new.
   'What’s new': 'Nouveautés',
+  'Old tunes back, new touches': 'Les vieux airs reviennent',
+  'Quartetto plays its famous old tunes again, and every tile is a note.': 'Quartetto rejoue ses vieux airs célèbres, et chaque tuile est une note.',
+  'Block Drop, Hole Muncher and Merge Café have new, brighter sounds.': 'Block Drop, Hole Muncher et Merge Café ont de nouveaux sons, plus clairs.',
   'New songs and new music': 'Nouvelles chansons, nouvelle musique',
-  'New songs with a voice in Beat Cube, Quartetto and Bopalong. Play to the beat!': 'De nouvelles chansons avec voix dans Beat Cube, Quartetto et Bopalong. Joue en rythme !',
+  'New songs with a voice in Beat Cube and Bopalong. Play to the beat!': 'De nouvelles chansons avec voix dans Beat Cube et Bopalong. Joue en rythme !',
   'New music in 20 more games, from surf rock to café jazz.': 'Une nouvelle musique dans 20 autres jeux, du surf rock au jazz de café.',
   'Music follows your sound button, and never plays when sound is off.': 'La musique suit ton bouton de son et ne joue jamais quand le son est coupé.',
   'Glass, gold and a deep mine': 'Du verre, de l’or et une mine profonde',

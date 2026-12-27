@@ -1,7 +1,8 @@
 // Background music for house games (2026-12-27): one looped file beside each game of apps/games/music/tracks.json (seconds: start, from, to).
 //   node scripts/game-music.mjs          puts tracks and player under hashed names in apps/games/public/assets/ and names them in each game's page
 // A game of our own engine gets the small player apps/games/music/sap-music.js after sap-sdk.js. A Unity game plays the track itself (unity-games/Shell/shell.js:
-// data-music, data-loop). Running it twice changes nothing. Files that a live page may still name are never deleted here.
+// data-music, data-loop). The own-engine games named in apps/games/music/effects.json also get the Bright effects (sap-effects.js, one file for all of them).
+// Running it twice changes nothing. Files that a live page may still name are never deleted here.
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -36,4 +37,17 @@ for (const [id, t] of Object.entries(JSON.parse(readFileSync(path.join(MUSIC, 't
   }
   writeFileSync(page, html);
   console.log(id, track);
+}
+
+const fx = JSON.parse(readFileSync(path.join(MUSIC, 'effects.json'), 'utf8'));
+const fxPlayer = host(readFileSync(path.join(MUSIC, 'sap-effects.js')), 'sap-effects', 'js');
+const fxFile = host(readFileSync(path.join(MUSIC, 'effects-bright.mp3')), 'effects-bright', 'mp3');
+const at = Object.entries(fx.at).map(([name, [start, length]]) => `${name}:${start}:${length}`).join(',');
+for (const id of fx.games) {
+  const page = path.join(PUBLIC, 'builds', id, 'index.html');
+  const sdk = '<script src="sap-sdk.js"></script>';
+  const html = readFileSync(page, 'utf8').replace(/<script src="\/assets\/sap-effects-[^>]*><\/script>\r?\n?/g, '');
+  if (html.split(sdk).length !== 2 || !/mminer-runtime/.test(html)) throw new Error(`${id}: not a page of our own engine`);
+  writeFileSync(page, html.replace(sdk, `${sdk}\n<script src="${fxPlayer}" data-src="${fxFile}" data-at="${at}"></script>`));
+  console.log(id, fxFile);
 }
