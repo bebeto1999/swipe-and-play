@@ -99,7 +99,7 @@ npm run catalog
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
 Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 9.4, Rope Troop from 2.6,
 Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2, Snug Pot from 2.5, Whooshfish from 5.2, Zesty Loop from 7.2, Tick Trot from 5.5,
-Hill Climber from 9.7, Stunt Bike from 8.6, Drive Over from 7.6, Neon Wave from 10.6, Beat Cube from 14.4, Burger Stack from 6.4, Brick Blitz from 9, Pin Pull from 7, Idle Mine from 12, Quartetto from 62 and Bopalong from 41.5 (longer takes with the song, `secs=76` and `secs=54`: the flight from one song into the next).
+Hill Climber from 9.7, Stunt Bike from 8.6, Drive Over from 7.6, Neon Wave from 10.6, Burger Stack from 6.4, Brick Blitz from 9, Pin Pull from 7, Idle Mine from 12, Quartetto from 62, Beat Cube from 10.6 (`set.from=4 set.beat=124`, `song=1`) and Bopalong from 41.5 (longer takes with the song, `secs=76` and `secs=54`: the flight from one song into the next).
 
 The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
 have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
