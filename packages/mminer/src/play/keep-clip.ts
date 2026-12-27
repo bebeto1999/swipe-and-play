@@ -1,17 +1,17 @@
 /**
- * "Share my run" (Swipe And Play part 6, 2026-12-09): the game origin's ROLLING RECORDER. It keeps the last 10 seconds
- * of a run of play in the feed's game frame, so that after a great run the player can post them (a "moment"). It is
+ * "Share my run" (Swipe And Play part 6, 2026-12-09): the game origin's ROLLING RECORDER. It keeps the last 30 seconds
+ * (10 on a weak phone) of a run of play in the feed's game frame, so that after a great run the player can post them (a "moment"). It is
  * hosted on its own as `/assets/sap-keep-<sha8>.js` (keep-entry.ts, built by vite.keep.config.ts) and added to a game's
  * page by the game origin (its build step for /builds/*, its /u/* function for Studio games); it is NOT part of the
  * runtime bundle nor the SDK, so every game's own files, the hosted runtimes and sap-sdk.js stay byte for byte as they
  * are live.
  *
  * Why two recorders: MediaRecorder's chunks cannot be cut at any point (only the first holds the file's header, and a
- * later one need not start on a key frame), so "the last 10 s" cannot be taken from one long recording. The keeper
+ * later one need not start on a key frame), so "the last 30 s" cannot be taken from one long recording. The keeper
  * runs TWO recorders on one captured stream, the second started `segmentMs / 2` after the first, and restarts each one
  * when it is `segmentMs` old (its chunks dropped). Past the first `windowMs` of a run, one of them always holds between
  * `windowMs` and `segmentMs` of the latest play as a whole file of its own: that is the clip. Memory is bounded by two
- * segments (about 2 x 20 s x 0.66 Mb/s, under 4 MB); the cost is two encoders at 24 fps and at most 360 px wide (VP8
+ * segments (on a strong phone 90 s at 1.9 Mb/s, about 21 MB; on a weak one 30 s at 0.66 Mb/s, under 3 MB); the cost is two encoders (VP8
  * first, the cheapest to encode in software; H.264 in Safari).
  *
  * What is recorded (as record-play.ts, the Studio's "Record my play"): a 2D copy of the game, at most 360 px wide in
@@ -40,17 +40,17 @@ import { paintHud } from './snapshots';
  * Swipe And Play's `MOMENT_KEEP` (`@sap/shared/moments`; mMiner has no `@sap/shared`, so apps/studio/test/moment-keep.test.ts
  * holds the two equal).
  */
-export const KEEP = { windowMs: 10_000, segmentMs: 20_000, fps: 30, maxWidth: 720, videoBps: 2_500_000, audioBps: 64_000 } as const;
+export const KEEP = { windowMs: 30_000, segmentMs: 60_000, fps: 30, maxWidth: 720, videoBps: 1_800_000, audioBps: 64_000 } as const;
 /**
  * The picture by the phone (`MOMENT_KEEP_PICTURES`): `KEEP`'s own on a strong one; less on a middling one; the numbers the
  * keep had until 2026-12-15 on a weak one. The adaptive stop (`PaceWatch`) still ends the keeping when the game slows.
  */
 export const KEEP_PICTURES = {
-  full: { fps: KEEP.fps, maxWidth: KEEP.maxWidth, videoBps: KEEP.videoBps },
-  mid: { fps: 30, maxWidth: 540, videoBps: 1_500_000 },
-  light: { fps: 24, maxWidth: 360, videoBps: 600_000 },
+  full: { fps: KEEP.fps, maxWidth: KEEP.maxWidth, videoBps: KEEP.videoBps, segmentMs: KEEP.segmentMs },
+  mid: { fps: 30, maxWidth: 540, videoBps: 1_200_000, segmentMs: KEEP.segmentMs },
+  light: { fps: 24, maxWidth: 360, videoBps: 600_000, segmentMs: 20_000 },
 } as const;
-export type KeepPicture = { readonly fps: number; readonly maxWidth: number; readonly videoBps: number };
+export type KeepPicture = { readonly fps: number; readonly maxWidth: number; readonly videoBps: number; readonly segmentMs: number };
 /** `navigator.deviceMemory` (GB; Chromium only: 0.25 to 8) decides when it is there, else the cores (Safari, Firefox). */
 export const KEEP_DEVICE = { fullMemoryGb: 8, midMemoryGb: 4, fullCores: 6, midCores: 4 } as const;
 export function keepPicture(nav: { deviceMemory?: number; hardwareConcurrency?: number } | null | undefined): KeepPicture {
@@ -66,6 +66,11 @@ export const KEEP_PACE = { minFps: 50, slowMs: 3_000, windowMs: 500, minWindows:
 export const KEEP_SLOW_EVENT = 'keep-slow';
 /** A clip shorter than this is no clip (`short`): `MOMENT_MEDIA_RULES.clip.minMs`. */
 export const KEEP_MIN_MS = 2_000;
+/**
+ * A game's sound often starts at the first touch, just after the recorder: a recorder without sound and no older than this
+ * starts again with it (2026-12-27: with 60 s recorders, a run under a minute was kept silent).
+ */
+export const KEEP_SOUND_MS = 10_000;
 /** How often the keeper looks at its recorders' ages and repaints the HUD. */
 export const KEEP_TICK_MS = 250;
 
@@ -169,7 +174,11 @@ export interface Segment {
 export interface KeepSource {
   readonly width: number;
   readonly height: number;
+  /** Each recorder's life on this phone (`KEEP_PICTURES`); `KEEP.segmentMs` when it does not say. */
+  readonly segmentMs?: number;
   segment(): Segment | null;
+  /** Whether the game's sound can be recorded now. */
+  hasSound?(): boolean;
   /** Called on every tick while a run is recorded (the HUD's repaint). */
   tick?(): void;
   close(): void;
@@ -284,8 +293,10 @@ export class Keeper {
     if (!source || this.since === null) return;
     source.tick?.();
     const now = this.active();
+    const segmentMs = source.segmentMs ?? KEEP.segmentMs;
     for (const running of this.segments) {
-      if (now - running.startedAt >= KEEP.segmentMs) {
+      const age = now - running.startedAt;
+      if (age >= segmentMs || (!running.segment.sound && age <= KEEP_SOUND_MS && source.hasSound?.())) {
         running.segment.drop();
         const next = source.segment();
         if (!next) return this.fail();
@@ -294,7 +305,7 @@ export class Keeper {
       }
     }
     const first = this.segments[0];
-    if (!first || (this.segments.length === 1 && now - first.startedAt >= KEEP.segmentMs / 2)) {
+    if (!first || (this.segments.length === 1 && now - first.startedAt >= segmentMs / 2)) {
       const next = source.segment();
       if (!next) return this.fail();
       this.segments.push({ segment: next, startedAt: now });
@@ -306,7 +317,7 @@ export class Keeper {
     this.problem = 'failed';
   }
 
-  /** `sap:clip` at the game over: the older segment (the last 10 to 20 s) as a whole file, then the run stops. */
+  /** `sap:clip` at the game over: the older segment (the last 30 to 60 s, 10 to 20 on a weak phone) as a whole file, then the run stops. */
   async clip(id: number): Promise<KeepAnswer> {
     if (!this.armed) return { type: 'sap:clip', id, problem: 'off' };
     if (this.slowed) return { type: 'sap:clip', id, problem: 'slow' };
@@ -484,10 +495,12 @@ export function openPageSource(win: KeeperWindow, frame?: (at: number) => void):
   return {
     width,
     height,
+    segmentMs: picture.segmentMs,
     tick() {
       // The HUD every KEEP_TICK_MS (the tick).
       repaintHud();
     },
+    hasSound: () => sound().length > 0,
     segment() {
       const audio = sound();
       const own = new win.MediaStream([video, ...audio]);

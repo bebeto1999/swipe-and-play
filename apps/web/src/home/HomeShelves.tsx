@@ -34,7 +34,11 @@ export const SHELF_COPY = {
   crownsEmpty: t('No crowns to take yet. Play a game and set the first best.'),
   trendingEmpty: t('Nothing is trending yet.'),
   beat: t('Beat it'),
+  beatWho: (handle: string) => t`Beat @${handle}`,
+  beatMine: t('Beat your best'),
   beatGame: (title: string) => t`Beat the best on ${title}`,
+  beatWhoOn: (handle: string, title: string) => t`Beat @${handle} on ${title}`,
+  beatMineOn: (title: string) => t`Beat your best on ${title}`,
   back: t('Back to Home'),
 } as const;
 
@@ -200,12 +204,19 @@ function CrownRows({ crowns, onPlay }: { crowns: readonly ShelfCrown[]; onPlay: 
   );
 }
 
+/** The big card's red button names who holds the crown (the owner, 2026-12-27): "Beat @yacinee"; one's own: "Beat your best"; no name: "Beat it". */
+const beatWords = (best: GameRecord, title: string): { text: string; label: string } =>
+  best.mine ? { text: SHELF_COPY.beatMine, label: SHELF_COPY.beatMineOn(title) }
+  : best.holder?.handle ? { text: SHELF_COPY.beatWho(best.holder.handle), label: SHELF_COPY.beatWhoOn(best.holder.handle, title) }
+  : { text: SHELF_COPY.beat, label: SHELF_COPY.beatGame(title) };
+
 /**
  * One crown as a big card, the game of the day's look: its preview (only the card in front plays, Home's watch), the title,
  * the best to beat with the holder's face, and a wide red Beat it.
  */
 function CrownCard({ crown, onPlay }: { crown: ShelfCrown; onPlay: (entry: CatalogEntry) => void }) {
   const { entry, best } = crown;
+  const beat = beatWords(best, entry.title);
   return (
     <li className="crown-card" data-testid="crown-card" data-game={entry.id}>
       <div className="day__card">
@@ -217,8 +228,8 @@ function CrownCard({ crown, onPlay }: { crown: ShelfCrown; onPlay: (entry: Catal
               <HolderWords record={best} text={crownLine(best)} />
             </p>
           </div>
-          <button type="button" className="btn btn--primary crown-card__beat" aria-label={SHELF_COPY.beatGame(entry.title)} onClick={() => onPlay(entry)} data-testid="crown-beat">
-            {SHELF_COPY.beat}
+          <button type="button" className="btn btn--primary crown-card__beat" aria-label={beat.label} onClick={() => onPlay(entry)} data-testid="crown-beat">
+            <span className="crown-card__who">{beat.text}</span>
           </button>
         </div>
       </div>

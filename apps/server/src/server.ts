@@ -1,6 +1,8 @@
 import { createServer, type Server } from 'node:http';
 import { REVIEW_FORM_OVERHEAD_BYTES, REVIEW_MAX_BYTES, SUBMISSION_FORM_OVERHEAD_BYTES, SUBMISSION_MAX_BYTES } from '@sap/shared';
 import { PREVIEW_FORM_OVERHEAD_BYTES, PREVIEW_UPLOAD_MAX_BYTES } from '@sap/shared/preview';
+import { MOMENT_UPLOAD_MAX_BYTES } from '@sap/shared/moments';
+import { TEASER_UPLOAD_MAX_BYTES } from '@sap/shared/teasers';
 import type { Env } from '@sap/api/src/env';
 import { createApp } from './app';
 import { nodeHandler } from './nodeHttp';
@@ -15,7 +17,6 @@ import type { Site } from './static';
 
 /**
  * The largest body any function takes: a studio build for review (15 MB) or a developer's zip, plus the multipart form.
- * Part 6's moments (`POST /api/moments`, about 10 MB at most: the clip and the face) fit under it (a test holds it).
  */
 export const MAX_BODY_BYTES = Math.max(REVIEW_MAX_BYTES + REVIEW_FORM_OVERHEAD_BYTES, SUBMISSION_MAX_BYTES + SUBMISSION_FORM_OVERHEAD_BYTES);
 
@@ -24,7 +25,12 @@ export const PREVIEW_BODY_BYTES = PREVIEW_UPLOAD_MAX_BYTES + PREVIEW_FORM_OVERHE
 const PREVIEW_PATH = /^\/api\/reviews\/[^/]+\/preview\/?$/;
 
 /** The body limit of a request's path: the preview upload's, or every other function's. */
-export const bodyLimitFor = (pathname: string): number => (PREVIEW_PATH.test(pathname) ? PREVIEW_BODY_BYTES : MAX_BODY_BYTES);
+/** A shared run and a story (`POST /api/moments`, `/api/teasers`): up to a 60 s clip and a 30 s face (2026-12-27), on those two paths alone. */
+export const bodyLimitFor = (pathname: string): number =>
+  PREVIEW_PATH.test(pathname) ? PREVIEW_BODY_BYTES
+  : /^\/api\/moments\/?$/.test(pathname) ? MOMENT_UPLOAD_MAX_BYTES
+  : /^\/api\/teasers\/?$/.test(pathname) ? TEASER_UPLOAD_MAX_BYTES
+  : MAX_BODY_BYTES;
 
 export interface ServerOptions {
   site: Site;

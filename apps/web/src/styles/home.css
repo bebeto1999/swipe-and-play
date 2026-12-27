@@ -383,7 +383,17 @@
 
 .btn.crown-card__beat {
   justify-self: stretch;
+  padding-inline: var(--space-sm);
+  min-width: 0;
   pointer-events: auto;
+}
+
+/* "Beat @name": one line; the longest names end in dots on a narrow phone. */
+.crown-card__who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Two lines at most: a long title never climbs under the sound button. */

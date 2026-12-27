@@ -196,7 +196,7 @@ describe('the story maker: the ways in', () => {
     expect(posted[0]?.source, 'a run says no source').toBeUndefined();
     expect(posted[0]?.sound).toBeUndefined();
     expect(posted[0]?.photo).toBeUndefined();
-    expect(teaserStartS(18_000), 'the story keeps the run’s last 15 s').toBe(3);
+    expect(teaserStartS(33_000), 'the story keeps the run’s last 30 s').toBe(3);
     expect(teaserStartS(9_000)).toBe(0);
   });
 
@@ -475,7 +475,7 @@ describe('the story maker: the tools', () => {
     expect(readTeaserConsent(storage)).toBe(true);
     expect(within(sheet).getByTestId('story-count').textContent).toBe('3');
     act(() => void vi.advanceTimersByTime(3000));
-    expect(record).toHaveBeenCalledWith(stream, 'face', 15_000);
+    expect(record).toHaveBeenCalledWith(stream, 'face', 30_000);
     expect(within(sheet).getByTestId('story-face-recording')).toBeTruthy();
     await act(async () => finish({ blob: new Blob([new Uint8Array(10)], { type: 'video/webm' }), mime: 'video/webm', ms: 14_500 }));
     expect(stopped).toHaveBeenCalled();

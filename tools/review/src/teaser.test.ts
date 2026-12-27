@@ -33,7 +33,7 @@ beforeAll(async () => {
   const at = (name: string) => path.join(dir, name);
   const make = (args: string[]) => ffmpeg(['-hide_banner', '-nostdin', '-y', ...args]);
   // A 17 s run (landscape) with the game's sound, and a 12 s selfie with a voice.
-  await make(['-f', 'lavfi', '-i', 'testsrc2=size=320x240:rate=30:duration=17', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=17', '-c:v', 'libvpx', '-b:v', '250k', '-c:a', 'libopus', at('clip.webm')]);
+  await make(['-f', 'lavfi', '-i', 'testsrc2=size=320x240:rate=30:duration=34', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=34', '-c:v', 'libvpx', '-b:v', '250k', '-c:a', 'libopus', at('clip.webm')]);
   await make(['-f', 'lavfi', '-i', 'testsrc=size=240x320:rate=30:duration=12', '-f', 'lavfi', '-i', 'sine=frequency=660:duration=12', '-c:v', 'libvpx', '-b:v', '150k', '-c:a', 'libopus', at('face.webm')]);
   raw.clip = new Uint8Array(readFileSync(at('clip.webm')));
   raw.face = new Uint8Array(readFileSync(at('face.webm')));
@@ -151,15 +151,15 @@ async function fakes(
 }
 
 describe('a teaser as an edit list', () => {
-  it('takes the last 15 s of the run, full frame; the face from 0 in its corner; the track under the voice', () => {
-    const edit = teaserEdit(17_000, { ms: 12_000, mirror: true, corner: 'bottom-left' }, 'chill');
-    expect(edit).toMatchObject({ layout: 'bubble', durationMs: 15_000, game: { media: 'clip', inMs: 2_000, outMs: 17_000, atMs: 0, fit: 'cover', volume: TEASER_MIX.gameWithFace }, bubble: { corner: 'bottom-left' }, voiceOver: null });
+  it('takes the last 30 s of the run, full frame; the face from 0 in its corner; the track under the voice', () => {
+    const edit = teaserEdit(32_000, { ms: 12_000, mirror: true, corner: 'bottom-left' }, 'chill');
+    expect(edit).toMatchObject({ layout: 'bubble', durationMs: 30_000, game: { media: 'clip', inMs: 2_000, outMs: 32_000, atMs: 0, fit: 'cover', volume: TEASER_MIX.gameWithFace }, bubble: { corner: 'bottom-left' }, voiceOver: null });
     expect(edit.face).toEqual([{ media: 'face', inMs: 0, outMs: 12_000, atMs: 0, volume: 1, mirror: true }]);
     expect(edit.music).toEqual({ id: 'chill', volume: TEASER_MIX.musicWithFace, offsetMs: 0 });
     // The music is under the voice; louder alone; the game lower under a track.
     expect(TEASER_MIX.musicWithFace).toBeLessThan(TEASER_MIX.musicAlone);
     expect(teaserEdit(9_000, null, 'retro')).toMatchObject({ layout: 'before-after', durationMs: 9_000, game: { inMs: 0, outMs: 9_000, volume: TEASER_MIX.gameWithMusic }, face: [], music: { id: 'retro', volume: TEASER_MIX.musicAlone } });
-    expect(teaserEdit(20_500, null, null)).toMatchObject({ durationMs: 15_000, game: { inMs: 5_500, volume: TEASER_MIX.gameAlone }, music: null });
+    expect(teaserEdit(35_500, null, null)).toMatchObject({ durationMs: 30_000, game: { inMs: 5_500, volume: TEASER_MIX.gameAlone }, music: null });
   });
 
   it('Part 3: an imported video from its start; its own sound like a voice (the music under it) when kept, stripped when not', () => {
@@ -176,7 +176,7 @@ describe('a teaser as an edit list', () => {
 });
 
 describe('the review job makes a teaser (Part 2)', () => {
-  it('a pass with a face and a track: a real 720x1280 render of the last 15 s, screened, up under teasers/<user>/, live; the pieces deleted', async () => {
+  it('a pass with a face and a track: a real 720x1280 render of the last 30 s, screened, up under teasers/<user>/, live; the pieces deleted', async () => {
     const f = await fakes();
     expect(await teaserOne(f.deps)).toEqual({ idle: false, id: TEASER, verdict: 'live', reason: null });
     const made = f.finished[0]!;
@@ -184,14 +184,14 @@ describe('the review job makes a teaser (Part 2)', () => {
     expect(made.media).toEqual({
       video: expect.stringMatching(new RegExp(`^teasers/${USER}/${TEASER}\\.[0-9a-f]{8}\\.mp4$`)),
       poster: expect.stringMatching(new RegExp(`^teasers/${USER}/${TEASER}\\.[0-9a-f]{8}\\.webp$`)),
-      videoBytes: expect.any(Number), posterBytes: expect.any(Number), durationMs: 15_000,
+      videoBytes: expect.any(Number), posterBytes: expect.any(Number), durationMs: 30_000,
     });
     const media = made.media as MadeTeaser;
     expect(media.videoBytes).toBeLessThanOrEqual(TEASER_OUTPUT.maxBytes);
     expect(media.posterBytes).toBeLessThanOrEqual(TEASER_OUTPUT.posterMaxBytes);
     expect(f.puts.map((p) => [p.key, p.type, p.cache])).toEqual([[media.poster, 'image/webp', TEASER_FILE_CACHE_CONTROL], [media.video, 'video/mp4', TEASER_FILE_CACHE_CONTROL]]);
     // The poster, one frame a second (15) and two more in the face part: 18 pictures; the voice heard once (not the music).
-    expect(f.screened).toHaveLength(18);
+    expect(f.screened).toHaveLength(33);
     expect(f.screened[0]).toBe('poster.webp');
     expect(f.heard).toHaveLength(1);
     expect(f.deleted.sort()).toEqual([...f.pieceKeys].sort());
@@ -202,7 +202,7 @@ describe('the review job makes a teaser (Part 2)', () => {
     expect(info).toMatch(/Audio: aac/);
     const read = await probe(ffmpeg, out);
     expect(read.ms).toBeGreaterThanOrEqual(14_900);
-    expect(read.ms).toBeLessThanOrEqual(15_100);
+    expect(read.ms).toBeLessThanOrEqual(30_100);
     expect(f.logs.at(-1)).toMatch(/live until 2026-12-11T12:00:00Z .*with a face, chill/);
   }, 240_000);
 
@@ -210,7 +210,7 @@ describe('the review job makes a teaser (Part 2)', () => {
     const f = await fakes({ band: 'teen', music: 'retro' }, { withFace: false });
     expect(await teaserOne(f.deps)).toMatchObject({ verdict: 'live' });
     expect(f.heard).toEqual([]);
-    expect(f.screened).toHaveLength(16);
+    expect(f.screened).toHaveLength(31);
     // Under 16 any real person still refuses, on one frame at 0.25 (the third picture is frame-002, at 1.5 s).
     const person = await fakes({ band: 'teen' }, { withFace: false, screen: (n) => (n === 3 ? { person: 0.4 } : {}) });
     expect(await teaserOne(person.deps)).toEqual({ idle: false, id: TEASER, verdict: 'refused', reason: 'picture' });
@@ -273,7 +273,7 @@ describe('the review job makes a teaser (Part 2)', () => {
     // What refused a Beat Cube teaser and an Arrow Hero moment: one frame a little over the photo check's 0.25.
     const once = await fakes({}, { withFace: false, screen: (n) => (n === 4 ? { violence: 0.3 } : n === 6 ? { sexual: 0.3 } : { person: 0.95, several: 0.9 }) });
     expect(await teaserOne(once.deps)).toMatchObject({ verdict: 'live' });
-    expect(once.screened).toHaveLength(16);
+    expect(once.screened).toHaveLength(31);
     // The poster (picture 1) and one frame at 0.3: still one frame; a second frame makes two (frames 3 and 9: 2.5 s and 8.5 s).
     const twice = await fakes({}, { withFace: false, screen: (n) => (n === 1 || n === 4 ? { violence: 0.3 } : n === 10 ? { violence: 0.41 } : {}) });
     expect(await teaserOne(twice.deps)).toEqual({ idle: false, id: TEASER, verdict: 'refused', reason: 'picture' });

@@ -53,18 +53,18 @@ export const MOMENT_LIKES_PER_DAY = 300;
  * file on its own. Memory is bounded by two segments.
  */
 export const MOMENT_KEEP = {
-  /** What a clip always holds at least (once the run is that long): the last 10 s. */
-  windowMs: 10_000,
+  /** What a clip always holds at least (once the run is that long): the last 30 s (2026-12-27; it was 10), 10 on a weak phone. */
+  windowMs: 30_000,
   /** Each recorder's life before it is restarted; a clip is at most this long (plus a frame or two). */
-  segmentMs: 20_000,
+  segmentMs: 60_000,
   /**
    * Picture quality (the owner, 2026-12-15: "the best quality even if that will impact storage"): 30 fps, up to 720 px
-   * wide (the screen's own pixels, no longer its CSS width) at 2.5 Mb/s on a strong phone. `MOMENT_KEEP_PICTURES` has
+   * wide (the screen's own pixels, no longer its CSS width) at 1.8 Mb/s on a strong phone (2.5 until the 30 s of 2026-12-27). `MOMENT_KEEP_PICTURES` has
    * the lighter pictures for the others; the worker scales every one to 720 x 1280.
    */
   fps: 30,
   maxWidth: 720,
-  videoBps: 2_500_000,
+  videoBps: 1_800_000,
   audioBps: 64_000,
 } as const;
 /**
@@ -73,9 +73,9 @@ export const MOMENT_KEEP = {
  * low-end phones: 24 fps, 360 px, 0.6 Mb/s).
  */
 export const MOMENT_KEEP_PICTURES = {
-  full: { fps: MOMENT_KEEP.fps, maxWidth: MOMENT_KEEP.maxWidth, videoBps: MOMENT_KEEP.videoBps },
-  mid: { fps: 30, maxWidth: 540, videoBps: 1_500_000 },
-  light: { fps: 24, maxWidth: 360, videoBps: 600_000 },
+  full: { fps: MOMENT_KEEP.fps, maxWidth: MOMENT_KEEP.maxWidth, videoBps: MOMENT_KEEP.videoBps, segmentMs: MOMENT_KEEP.segmentMs },
+  mid: { fps: 30, maxWidth: 540, videoBps: 1_200_000, segmentMs: MOMENT_KEEP.segmentMs },
+  light: { fps: 24, maxWidth: 360, videoBps: 600_000, segmentMs: 20_000 },
 } as const;
 
 /**
@@ -118,7 +118,7 @@ export const MOMENT_PIECE_NAME = /^(clip|face)$/;
  */
 export const MOMENT_MEDIA_RULES: Record<MomentPieceName, { types: readonly string[]; maxBytes: number; minMs: number; maxMs: number }> = {
   // Picture quality (2026-12-15): a kept clip is up to 720 px wide at 2.5 Mb/s now (21 s: under 7 MB), so 8.5 MB (it was 6).
-  clip: { types: ['video/webm', 'video/mp4'], maxBytes: 8.5 * 1024 * 1024, minMs: 2_000, maxMs: 21_000 },
+  clip: { types: ['video/webm', 'video/mp4'], maxBytes: 18 * 1024 * 1024, minMs: 2_000, maxMs: 61_000 },
   face: { types: ['video/webm', 'video/mp4'], maxBytes: 4 * 1024 * 1024, minMs: 500, maxMs: 10_500 },
 };
 /** The whole request: both pieces and the form's own bytes. */

@@ -18,7 +18,9 @@ import type { MomentView } from './momentSource';
  * sound; Save data: the poster until tapped), with Play, Like, Share, and Delete on the player's own.
  */
 export const MOMENTS_TAB = t('Moments');
-export const MOMENTS_EMPTY_OWN = t('Share a great run and it shows here.');
+/** Over one's own grid, and alone while it is empty: what the tab is and how a run gets there. */
+export const MOMENTS_ABOUT_OWN = t('Your great runs, shared to Home. They stay here until you delete them.');
+export const MOMENTS_EMPTY_OWN = t('After a great run, tap “Share my run” on the result screen. It goes to Home and stays here.');
 export const MOMENTS_EMPTY = t('No moments yet.');
 export const MOMENTS_LOADING = t('Finding moments…');
 export const MOMENTS_CLOSE = t('Close');
@@ -66,6 +68,11 @@ export function MomentsGrid({ handle, games, own, onPlay, moments: momentsProp, 
   if (list === null) return <p className="profile__panel-empty">{MOMENTS_LOADING}</p>;
   return (
     <>
+      {own && shown.length ? (
+        <p className="moments-grid__about" data-testid="moments-about">
+          {MOMENTS_ABOUT_OWN}
+        </p>
+      ) : null}
       {shown.length ? (
         <ol className="profile__grid moments-grid" role="list" data-testid="moments-grid">
           {shown.map((moment) => (

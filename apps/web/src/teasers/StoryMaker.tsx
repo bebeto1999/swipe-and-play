@@ -198,7 +198,7 @@ export function writeTeaserConsent(storage: Pick<Storage, 'setItem'> | null = sa
   }
 }
 
-/** Where a run's story starts in its clip (s): the worker keeps its last 15 s (`TEASER_OUTPUT.playMs`). */
+/** Where a run's story starts in its clip (s): the worker keeps its last 30 s (`TEASER_OUTPUT.playMs`). */
 export const teaserStartS = (clipMs: number): number => Math.max(0, clipMs - TEASER_OUTPUT.playMs) / 1000;
 
 /** A press on the shutter longer than this records a video; shorter, it is a photo. */
@@ -617,7 +617,7 @@ export function StoryMaker({
 
   // ---------- the preview: the clip on a loop, the face bubble ----------
 
-  // The clip from the story's start (a run: its last 15 s), again and again; the face and the track from their start each time.
+  // The clip from the story's start (a run: its last 30 s), again and again; the face and the track from their start each time.
   const restart = () => {
     const video = clipVideo.current;
     if (!video) return;
@@ -993,7 +993,7 @@ export function StoryMaker({
                       onLoadedMetadata={restart}
                       onEnded={onClipEnded}
                     />
-                    {music ? <audio ref={track} src={teaserMusicUrl(music) ?? undefined} muted={!sound} preload="auto" data-testid="story-track" /> : null}
+                    {music ? <audio ref={track} src={teaserMusicUrl(music) ?? undefined} muted={!sound} loop preload="auto" data-testid="story-track" /> : null}
                     {recordingFace ? <video ref={faceCameraRef} className="moment__bubble moment__bubble--mirror" data-corner={corner} muted playsInline autoPlay aria-hidden="true" data-testid="story-face-camera" /> : null}
                     {!recordingFace && face && adult ? <video ref={faceVideo} className="moment__bubble moment__bubble--mirror" data-corner={corner} src={face.url} muted={!sound} playsInline autoPlay aria-hidden="true" data-testid="story-face" /> : null}
                     {view === 'countdown' ? (

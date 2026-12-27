@@ -119,9 +119,9 @@ describe('Settings (step 32)', () => {
     expect(named(events.recent(), 'settings').map((e) => e.data)).toEqual([{ key: 'save-data', value: 'on' }]);
   });
 
-  it('part 6: Keep my last 10 seconds, last in Playing, on by default where the device can; flipped off, kept and logged', () => {
+  it('part 6: Keep my last 30 seconds, last in Playing, on by default where the device can; flipped off, kept and logged', () => {
     const { toggle, settings, events } = mount({ keepCapable: true });
-    const keep = screen.getByRole('switch', { name: 'Keep my last 10 seconds' });
+    const keep = screen.getByRole('switch', { name: 'Keep my last 30 seconds' });
     expect(keep).toBe(toggle('keepClip'));
     expect(keep.getAttribute('aria-checked')).toBe('true');
     const playing = screen.getByRole('heading', { level: 3, name: 'Playing' }).closest('section');

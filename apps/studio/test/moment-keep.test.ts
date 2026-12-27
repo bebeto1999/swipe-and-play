@@ -18,9 +18,9 @@ describe('the rolling recorder and the moments contract', () => {
   });
 
   it('takes the picture the phone can carry: the best on a strong one, the old light one on a weak one', () => {
-    expect(keepPicture({ deviceMemory: 8, hardwareConcurrency: 8 })).toEqual({ fps: 30, maxWidth: 720, videoBps: 2_500_000 });
-    expect(keepPicture({ deviceMemory: 4, hardwareConcurrency: 8 })).toEqual({ fps: 30, maxWidth: 540, videoBps: 1_500_000 });
-    expect(keepPicture({ deviceMemory: 2, hardwareConcurrency: 8 })).toEqual({ fps: 24, maxWidth: 360, videoBps: 600_000 });
+    expect(keepPicture({ deviceMemory: 8, hardwareConcurrency: 8 })).toEqual({ fps: 30, maxWidth: 720, videoBps: 1_800_000, segmentMs: 60_000 });
+    expect(keepPicture({ deviceMemory: 4, hardwareConcurrency: 8 })).toEqual({ fps: 30, maxWidth: 540, videoBps: 1_200_000, segmentMs: 60_000 });
+    expect(keepPicture({ deviceMemory: 2, hardwareConcurrency: 8 })).toEqual({ fps: 24, maxWidth: 360, videoBps: 600_000, segmentMs: 20_000 });
     // No memory said (Safari, Firefox): the cores decide.
     expect(keepPicture({ hardwareConcurrency: 6 })).toBe(KEEP_PICTURES.full);
     expect(keepPicture({ hardwareConcurrency: 4 })).toBe(KEEP_PICTURES.mid);

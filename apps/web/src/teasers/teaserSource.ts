@@ -81,7 +81,7 @@ export const STORIES_OF_RPC = 'stories_of';
 export const STORIES_OF_MAX = 50;
 export const MY_TEASER_STATUS_RPC = 'my_teaser_status';
 /** The upload waits this long (two pieces of a few MB on a phone's link). */
-export const TEASER_POST_TIMEOUT_MS = 60_000;
+export const TEASER_POST_TIMEOUT_MS = 180_000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 

@@ -35,8 +35,8 @@ describe('teasers: the contract', () => {
 
   it('takes the keeper’s clip as moments do, and a face as long as 15 s; the whole under the web server’s 15 MB body', () => {
     expect(TEASER_MEDIA_RULES.clip).toEqual(MOMENT_MEDIA_RULES.clip);
-    expect(TEASER_MEDIA_RULES.face.maxMs).toBe(15_500);
-    expect(TEASER_UPLOAD_MAX_BYTES).toBeLessThan(15 * 1024 * 1024);
+    expect(TEASER_MEDIA_RULES.face.maxMs).toBe(30_500);
+    expect(TEASER_UPLOAD_MAX_BYTES).toBeLessThan(29 * 1024 * 1024);
   });
 
   it('the sticker’s words: "Beat my 1,535" with the best, the name otherwise', () => {
@@ -91,7 +91,8 @@ describe('teasers: the parsers', () => {
 
   it('Part 3: an import is re-recorded at the teaser’s size, 3 to 15 s, well under the clip piece’s cap', () => {
     expect([TEASER_IMPORT.width, TEASER_IMPORT.height]).toEqual([TEASER_OUTPUT.width, TEASER_OUTPUT.height]);
-    expect(TEASER_IMPORT.maxMs).toBe(TEASER_OUTPUT.playMs);
+    expect(TEASER_IMPORT.maxMs).toBe(15_000);
+    expect(TEASER_IMPORT.maxMs).toBeLessThanOrEqual(TEASER_OUTPUT.playMs);
     expect(TEASER_IMPORT.minMs).toBeGreaterThanOrEqual(TEASER_MEDIA_RULES.clip.minMs);
     expect(TEASER_IMPORT.maxMs).toBeLessThanOrEqual(TEASER_MEDIA_RULES.clip.maxMs);
     // The asked bit rates over 15 s, with half again for a recorder that overshoots, still fit the clip's cap.

@@ -106,6 +106,8 @@ export interface MadeByEndProps {
    * again still play again. Shown alone when the end card has nothing to show (a game without a handle).
    */
   lead?: ReactNode;
+  /** One line over the actions (the one-time share tip). */
+  tip?: ReactNode;
   /** Remix, rethought: "Remix this game" in the row (a game made in the studio); none: no remix pill. */
   onRemix?: () => void;
   /** The maker the remix credits (the original's, for a remix), for the line under the row. */
@@ -123,7 +125,7 @@ function RemixPill({ onRemix }: { onRemix: () => void }) {
 }
 
 /** The end card under the result: who made it (the row opens their page), Follow, then Play again or the card's offers. Nothing for a game without a handle. */
-export function MadeByEnd({ entry, actions, onPlayAgain, faces, lead, onRemix, remixCredit }: MadeByEndProps) {
+export function MadeByEnd({ entry, actions, onPlayAgain, faces, lead, tip, onRemix, remixCredit }: MadeByEndProps) {
   const handle = entry.creatorHandle;
   const house = handle === HOUSE_HANDLE;
   const face = useCreatorFace(handle, entry.creatorAvatar, faces);
@@ -137,6 +139,7 @@ export function MadeByEnd({ entry, actions, onPlayAgain, faces, lead, onRemix, r
     if (!lead && !onRemix) return null;
     return (
       <div className="made-by-end__lead">
+        {tip}
         {lead}
         {onRemix ? <RemixPill onRemix={onRemix} /> : null}
         {remixLine}
@@ -173,6 +176,7 @@ export function MadeByEnd({ entry, actions, onPlayAgain, faces, lead, onRemix, r
         )}
         {actions && !own && !house ? <FollowPill handle={handle} actions={actions} className="made-by-end__follow" /> : null}
       </div>
+      {tip}
       <div className="made-by-end__actions">
         {/* For the eye: the result's quiet Play again is the keyboard's and a screen reader's (one Play again to hear). */}
         {lead ?? (

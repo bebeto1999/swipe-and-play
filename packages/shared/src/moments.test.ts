@@ -31,7 +31,7 @@ const MP4_HEAD = new Uint8Array([0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x69, 0x
 
 describe('part 6: the moments contract', () => {
   it('keeps at least the last 10 s in two segments of 20 s, under the clip cap', () => {
-    expect(MOMENT_KEEP.windowMs).toBe(10_000);
+    expect(MOMENT_KEEP.windowMs).toBe(30_000);
     expect(MOMENT_KEEP.segmentMs).toBe(2 * MOMENT_KEEP.windowMs);
     // The longest clip (a whole segment) at the recorder's rates fits the clip's cap with room.
     const bytes = ((MOMENT_KEEP.videoBps + MOMENT_KEEP.audioBps) / 8) * (MOMENT_KEEP.segmentMs / 1000);

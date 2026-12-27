@@ -2,7 +2,7 @@ import { t, tn } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { openCamera as openFrontCamera, recordStream, stopStream, type CaptureProblem, type Recording } from '@sap/shared/capture';
-import { MOMENT_CORNERS, MOMENT_KEEP, MOMENT_REACTION, type MomentCorner } from '@sap/shared/moments';
+import { MOMENT_CORNERS, MOMENT_OUTPUT, MOMENT_REACTION, type MomentCorner } from '@sap/shared/moments';
 import type { TakenClip } from '../game/clip';
 import { MutedIcon, SoundIcon } from '../feed/icons';
 import type { MomentAccount } from './offer';
@@ -86,7 +86,7 @@ function safeStorage(): Storage | null {
 }
 
 /** Where the moment starts in the clip (s): the worker keeps its last 10 s (`MOMENT_OUTPUT.playMs`). */
-export const clipStartS = (clipMs: number): number => Math.max(0, clipMs - MOMENT_KEEP.windowMs) / 1000;
+export const clipStartS = (clipMs: number): number => Math.max(0, clipMs - MOMENT_OUTPUT.playMs) / 1000;
 
 type View = 'ready' | 'consent' | 'opening' | 'countdown' | 'recording' | 'posting' | 'checking';
 

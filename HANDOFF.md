@@ -3,6 +3,12 @@ Updated 2026-12-08 by the driving session (branch `app-without-engine`: the merg
 
 Board: https://claude.ai/artifact/CxqgeiXBJ4p5pxwsfhYwhc#swipe-and-play-o3gv · project id `swipe-and-play-o3gv` · build record `builds/swipe-and-play-o3gv`. Use THIS artifact URL for every ArtifactData call: the bluep-build skill's default board URL is not reachable from this account.
 
+## The last 30 seconds of a run (2026-12-27, built, NOT LIVE)
+
+- The owner: the last 30 seconds for one's story, players told how to share, the red Home button names the record holder ("Beat @name", French "Défier @name"). The name "Moments" STAYS (the owner, same day).
+- The keeper holds 30 to 60 s (720 px, 1.8 Mb/s; middling phones 540 px, 1.2 Mb/s; weak ones 10 to 20 s as before). A recorder without sound starts again when the game's sound does, within its first 10 s. A story shows the last 30 s, a moment its last 10 s, a video from the phone its first 15 s.
+- **To go live, in this order:** (1) the database, `20261227010000_thirty_seconds.sql` (a trial first: it twice, then `supabase/tests/thirty_seconds.sql`); (2) the app and the review job; (3) the games site (the new `sap-keep-2a5ec22b.js`); (4) sholagames.com's privacy page.
+
 ## Run and test
 - Once per PC: `npm install` (Node 24, npm 11), `npx playwright install chromium` (only the headless shell starts here), `npx wrangler login` (done). In PowerShell use `npm.cmd` / `npx.cmd`; the Bash tool takes `npm`.
 - `npm run dev`: web PWA on http://localhost:5173, game origin on http://localhost:5174 (strict ports; `.claude/launch.json` has `web` and `games` for the browser pane). `npm run build`, `npm run typecheck` (`tsc -b` then `tsc -p tests/e2e`).

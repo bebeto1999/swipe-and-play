@@ -24,11 +24,11 @@ function memory(): Storage {
 afterEach(() => forgetRunsForTests());
 
 describe('the creator’s last runs (Part 2, teasers)', () => {
-  it('keeps a run the server would take: 2 to 21 s, under 6 MiB', () => {
+  it('keeps a run the server would take: 2 to 61 s, under 18 MiB', () => {
     expect(teaserClipOk(clip(1999))).toBe(false);
     expect(teaserClipOk(clip(2000))).toBe(true);
-    expect(teaserClipOk(clip(21_000))).toBe(true);
-    expect(teaserClipOk(clip(21_001))).toBe(false);
+    expect(teaserClipOk(clip(61_000))).toBe(true);
+    expect(teaserClipOk(clip(61_001))).toBe(false);
     expect(teaserClipOk(clip(5000, 0))).toBe(false);
     expect(teaserClipOk(null)).toBe(false);
   });
