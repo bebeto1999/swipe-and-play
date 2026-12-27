@@ -126,7 +126,7 @@ SAP.ready({ needsVerticalInput: false });</code></pre>
 
     <section id="band">
       <h2>The top band</h2>
-      <p>While a game plays, the feed may draw over the top 64 pixels of your frame. The live score sits at the top right. In drag mode the small Skip tab also hangs on the right edge (52 by 60 pixels, centred at 62% of the screen's height). Nothing else of your frame is covered.</p>
+      <p>While a game plays, the feed may draw over the top 64 pixels of your frame. The live score sits at the top right, with the best score to beat beside it. In drag mode the small Skip tab also hangs on the right edge (52 by 60 pixels, centred at 62% of the screen's height). Nothing else of your frame is covered.</p>
       <ul>
         <li>Do not put buttons or important text in the top 64 pixels.</li>
         <li><code>SAP.safeArea()</code> gives the exact space to keep free, as <code>{ top, right, bottom, left }</code> in CSS pixels. It also counts the phone's notch.</li>

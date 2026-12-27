@@ -755,6 +755,13 @@ const FR_APP: Words = {
   // What's new.
   'What’s new': 'Nouveautés',
   'Old tunes back, new touches': 'Les vieux airs reviennent',
+  // The loading ring's reason (Opening.tsx).
+  'You’re offline. Connect to open this game.': 'Tu es hors ligne. Connecte-toi pour ouvrir ce jeu.',
+  'Your connection is slow. The game is on its way.': 'Ta connexion est lente. Le jeu arrive.',
+  'This is taking a while. Your connection may be slow.': 'Ça prend du temps. Ta connexion est peut-être lente.',
+  'The record, always in sight': 'Le record, toujours visible',
+  'The best score to beat now shows while you play, in every game.': 'Le meilleur score à battre s’affiche maintenant pendant que tu joues, dans tous les jeux.',
+  'A loading ring shows when a game is on its way.': 'Un anneau de chargement s’affiche quand un jeu arrive.',
   'Quartetto plays its famous old tunes again, and every tile is a note.': 'Quartetto rejoue ses vieux airs célèbres, et chaque tuile est une note.',
   'Block Drop, Hole Muncher and Merge Café have new, brighter sounds.': 'Block Drop, Hole Muncher et Merge Café ont de nouveaux sons, plus clairs.',
   'New songs and new music': 'Nouvelles chansons, nouvelle musique',
