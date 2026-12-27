@@ -27,7 +27,7 @@ namespace Sap
         // ------------------------------------------------------------------ GHOST: fog, pale houses that breathe, somebody in it
         void Fog(Leg v, Pal p)
         {
-            float base_ = anchor.y - .4f; Paper(p.paper); Glow(C("#bcd3cc"), base_ - 1, Half * .95f, .75f, .05f); Vector2 g = new(1.7f + .25f * Mathf.Sin(song * .8f), Half * .36f + .3f * Mathf.Sin(song * 1.3f)); float r = 2.1f + .12f * K;
+            float base_ = anchor.y - .4f; Paper(p.paper); Glow(C("#bcd3cc"), base_ - 1, Half * .95f, .75f, .05f); Vector2 g = new(1.7f + .25f * Mathf.Sin(song * .8f), Half * .36f + .3f * Mathf.Sin(song * 1.3f)); float r = (2.1f + .12f * K) * Big;
             pen = C("#8cc6ba"); Disc(g + new Vector2(0, -.3f), r * 1.5f + .6f * Vo, 3, .62f + .2f * Vo); Ghost_(g + new Vector2(.12f, -.10f), r, 0, 1, C("#5f9f98"), C("#5f9f98")); Ghost_(g, r, Vo, Mathf.Clamp01(S * 1.4f), p.light, p.dark);
             Houses(.06f, 2.3f, base_ + 1.6f, 2.0f, C("#b2cdc8"), C("#dfe6e0"), 5); Mist(base_ + 2.2f, .25f, .75f); Houses(.18f, 3.1f, base_ + .2f, 2.2f, C("#8fb0b4"), C("#f4f6ee"), 9); Mist(base_ + .4f, .5f, .7f);
             // the song begins at full strength: at first the fog is so thick that the rest of the picture comes out of it slowly
@@ -46,7 +46,7 @@ namespace Sap
         // ------------------------------------------------------------------ WOLF: the forest under the moon
         void Forest(Leg v, Pal p)
         {
-            float base_ = anchor.y - 1.2f; Paper(p.paper); Glow(C("#1f6a86"), base_, Half * .9f, .8f, 0); Vector2 moon = new(1.5f, Half * .36f); float r = 2.5f + .12f * K; if (Vo > .02f) { pen = p.a; for (int i = 0; i < 2; i++) Disc(moon, r + .7f + i * .9f + .6f * Vo, 3, .5f * Vo, r + .35f + i * .9f + .5f * Vo); }
+            float base_ = anchor.y - 1.2f; Paper(p.paper); Glow(C("#1f6a86"), base_, Half * .9f, .8f, 0); Vector2 moon = new(1.5f, Half * .36f); float r = (2.5f + .12f * K) * Big; if (Vo > .02f) { pen = p.a; for (int i = 0; i < 2; i++) Disc(moon, r + .7f + i * .9f + .6f * Vo, 3, .5f * Vo, r + .35f + i * .9f + .5f * Vo); }
             pen = p.a; Disc(moon + new Vector2(-.13f, -.11f), r, 3); pen = p.light; Disc(moon, r, 3); pen = C("#a9c4e6"); Disc(moon + new Vector2(.9f, .6f), .55f, 3, .7f); Disc(moon + new Vector2(-.6f, -.9f), .75f, 3, .7f); Disc(moon + new Vector2(.2f, 1.4f), .30f, 3, .7f);
             Trees(.05f, 1.15f, C("#1a4a66"), .16f, 3); string kind = Of(v.u, T0); bool run = kind is "chorus" or "drop"; Range(x => base_ + 1.5f + .5f * Mathf.Sin((x + far.x * .12f) * .7f), C("#14385a"));
             Trees(.30f, 3.6f, C("#0c2242"), .32f, 11);
@@ -71,12 +71,16 @@ namespace Sap
         {
             float base_ = anchor.y; Color steel = C("#c9c6ba"), mid = C("#8e8c86"); Paper(p.paper); pen = steel; for (int i = -7; i < 8; i++) Rect(i * 1.5f - Mathf.Repeat(far.x * .03f, 1.5f), -16, .06f, 32, 3); for (int i = -9; i < 10; i++) Rect(-9, i * 1.5f, 18, .06f, 3); Glow(C("#ff4b1f"), base_ - 1, Half * .4f, .30f + .3f * S, 0);
             // wheels turn in eighths; what is counted: the beats to the next drop
-            float e8 = Mathf.Floor(T0 * 2) + Ease.S(Mathf.Clamp01(Mathf.Repeat(T0 * 2, 1) * 2.6f)), turn_ = e8 * Mathf.PI / 24; Vector2 c = new(1.4f, Half * .34f); Gear(new(-3.6f, Half * .62f), 1.9f, 10, -turn_ * 2.4f + .15f, mid, p.paper); Gear(c, 3.2f, 24, turn_, p.b, p.paper); pen = p.a; Disc(c, 1.86f + .14f * K, 3); pen = p.light; Disc(c, 1.62f, 3);
-            int left = 0; foreach (var q in v.u.parts) if (q.kind is "drop" or "chorus" && q.at > T0) { left = Mathf.CeilToInt(q.at - T0); break; } string s = left > 99 ? "99" : left.ToString(); float cw = s.Length == 1 ? .42f : .28f, ch = .40f, w = s.Length * 3 * cw + (s.Length - 1) * cw * .7f, at = c.x - w / 2; pen = left is > 0 and <= 8 ? p.a : p.b; foreach (char q in s) { float ax = at; Glyph(q, (x, yy) => new(ax + x, c.y - 2.5f * ch + yy), cw, ch, 3); at += 3.7f * cw; }
+            float e8 = Mathf.Floor(T0 * 2) + Ease.S(Mathf.Clamp01(Mathf.Repeat(T0 * 2, 1) * 2.6f)), turn_ = e8 * Mathf.PI / 24; Vector2 c = new(1.4f, Half * .34f); Gear(new(-3.6f, Half * .62f), 1.9f, 10, -turn_ * 2.4f + .15f, mid, p.paper); void Counter()
+            {
+            Gear(c, 3.2f * Big, 24, turn_, p.b, p.paper); pen = p.a; Disc(c, (1.86f + .14f * K) * Big, 3); pen = p.light; Disc(c, 1.62f * Big, 3);
+            int left = 0; foreach (var q in v.u.parts) if (q.kind is "drop" or "chorus" && q.at > T0) { left = Mathf.CeilToInt(q.at - T0); break; } string s = left > 99 ? "99" : left.ToString(); float cw = (s.Length == 1 ? .42f : .28f) * Big, ch = .40f * Big, w = s.Length * 3 * cw + (s.Length - 1) * cw * .7f, at = c.x - w / 2; pen = left is > 0 and <= 8 ? p.a : p.b; foreach (char q in s) { float ax = at; Glyph(q, (x, yy) => new(ax + x, c.y - 2.5f * ch + yy), cw, ch, 3); at += 3.7f * cw; }
+            }
             // pistons: the drums, kick and snare by turns
             float x0 = far.x * .16f; for (int i = Mathf.FloorToInt((x0 - 7) / 2.2f); i * 2.2f - x0 < 6; i++) { float x = i * 2.2f - x0, push = (i & 1) == 0 ? K : S, h = Half * (.60f + .14f * Hash(i + 4)) - 1.0f * push; pen = mid; Rect(x + .42f, h, .36f, 26, 3); pen = p.b; Rect(x, h - .8f, 1.2f, .85f, 3); pen = p.a; Rect(x, h - .62f, 1.2f, .20f, 3); float lo = base_ + .5f + .9f * Hash(i + 9) + .8f * push; pen = mid; Rect(x + 1.3f, lo - 26, .36f, 26, 3); pen = p.b; Rect(x + .9f, lo - .1f, 1.2f, .75f, 3); pen = p.a; Rect(x + .9f, lo + .32f, 1.2f, .18f, 3); }
             // the voice: a row of meters
             for (int i = 0; i < 13; i++) { float n = Vo * (.35f + .65f * Mathf.Abs(Mathf.Sin(i * 1.7f + Mathf.Floor(T0 * 4) * 2.1f))); for (int k = 0; k < 6; k++) { pen = k / 6f < n ? k > 3 ? p.a : p.b : steel; Rect(-5.1f + i * .8f, base_ + 2.5f + k * .24f, .62f, .16f, 3); } }
+            Counter();
         }
 
         // ------------------------------------------------------------------ LAST: the burning sky

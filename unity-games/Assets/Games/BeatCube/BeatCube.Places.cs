@@ -19,6 +19,8 @@ namespace Sap
 
         // ------------------------------------------------------------------ what one hears at this moment
         float K, S, Vo, T0, Half; Vector2 far;
+        /// <summary>The big things in the sky are smaller on a short, wide screen, so that they stay clear of the head of the poster.</summary>
+        float Big => Mathf.Clamp((Half - 2.6f) / 5.6f, .6f, 1);
         void Listen(Leg v)
         {
             float b = Mathf.Clamp(v.Beat(song), 0, v.u.end - .01f); var (ka, kh) = v.u.Last(b, true); var (sa, sh) = v.u.Last(b, false); K = Mathf.Exp(-ka * 8) * kh; S = Mathf.Exp(-sa * 9) * sh; T0 = b; Half = High / 2; Vo = 0;
@@ -60,7 +62,7 @@ namespace Sap
                 float solid = a; if (v == Now && Of(v.u, Mathf.Max(0, T0)) == "drop" && a < -.7f)
                 {
                     // a drop: the way behind the cube breaks into pieces and falls
-                    solid = Mathf.Min(b, -.7f); for (int c = Mathf.FloorToInt((a + now * V) / 1.3f); c * 1.3f - now * V < solid; c++) { float x0 = c * 1.3f - now * V, x1 = Mathf.Min(x0 + 1.3f, solid), age = Mathf.Max(0, -.7f - x0 - 1.3f) / V, fall = age * age * (26 + 34 * Hash(c)) + age * 1.5f; x0 = Mathf.Max(x0, a); if (x1 - x0 < .05f) continue; if (print) Block(x0, x1, -26 - fall, s.h - fall, 0); else Ground_(v, p, x0, x1, s.h - fall, now); }
+                    solid = Mathf.Min(b, -.7f); for (int c = Mathf.FloorToInt((a + now * V) / 1.3f); c * 1.3f - now * V < solid; c++) { float x0 = c * 1.3f - now * V, x1 = Mathf.Min(x0 + 1.3f, solid) + (print ? 0 : .03f), age = Mathf.Max(0, -.7f - x0 - 1.3f) / V, fall = age * age * (26 + 34 * Hash(c)) + age * 1.5f; x0 = Mathf.Max(x0, a); if (x1 - x0 < .05f) continue; if (print) Block(x0, x1, -26 - fall, s.h - fall, 0); else Ground_(v, p, x0, x1, s.h - fall, now); }
                     if (solid >= b) continue;
                 }
                 if (print) { Block(solid, b, -26, s.h, 0); continue; } Ground_(v, p, solid, b, s.h, now);
@@ -158,7 +160,7 @@ namespace Sap
         // ------------------------------------------------------------------ GOLD: the desert at sunrise
         void Desert(Leg v, Pal p)
         {
-            float base_ = anchor.y - far.y * .06f; Paper(p.paper); Glow(C("#ff8a4a"), base_ + 1, Half * .9f, .85f, .02f); Vector2 sun = new(1.3f, Half * .20f + 1.2f); float r = 2.7f + .34f * K;
+            float base_ = anchor.y - far.y * .06f; Paper(p.paper); Glow(C("#ff8a4a"), base_ + 1, Half * .9f, .85f, .02f); Vector2 sun = new(1.3f, Half * .20f + 1.2f * Big); float r = (2.7f + .34f * K) * Big;
             // rays: the voice; the sun: the kick
             pen = C("#fff1c8"); for (int i = 0; i < 20; i++) { float a = i / 20f * 6.2832f + song * .07f, w = .09f + .07f * Vo; Tri3(sun, sun + new Vector2(Mathf.Cos(a - w), Mathf.Sin(a - w)) * 18, sun + new Vector2(Mathf.Cos(a + w), Mathf.Sin(a + w)) * 18, 3, .16f + .42f * Vo); }
             pen = C("#ffb43c"); Disc(sun, r + .55f + .5f * K, 3, .55f); pen = C("#fff1c8"); Disc(sun + new Vector2(-.12f, .10f), r, 3); pen = p.a; Disc(sun, r, 3); pen = C("#ffc23a"); for (int i = 0; i < 6; i++) { float y0 = -r + i * .62f + Mathf.Repeat(song * .5f, .62f), h = .34f - i * .05f, w = Mathf.Sqrt(Mathf.Max(0, r * r - y0 * y0)), w1 = Mathf.Sqrt(Mathf.Max(0, r * r - (y0 + h) * (y0 + h))); Quad(new(sun.x - w, sun.y + y0), new(sun.x + w, sun.y + y0), new(sun.x + w1, sun.y + y0 + h), new(sun.x - w1, sun.y + y0 + h), 3); }

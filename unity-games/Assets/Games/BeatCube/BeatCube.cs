@@ -26,6 +26,8 @@ namespace Sap
 
         // ---- the songs: one after another without a gap, and after the last one round again. The page fetches the next one from the middle of the present one on; if it is not there in time the last
         // 16 bars come once more; without any sound (switched off, data saver) the way goes on in silence, and a song that comes later is joined from inside.
+        // GOLD begins with two silent seconds: it is joined a bar later, where it rises (GHOST has no end that could cover them)
+        static readonly int[] ENTER = { 0, 0, 0, 4, 0, 0, 0 };
         double waitTo; const float WAIT = 4; static readonly float[] LOUD = { 1.17f, 1.07f, 1.19f, 1.12f, 1.09f, .99f, 1.21f }; int asked, skip, lot; float askedAt;
         bool Waits => waitTo > 0; static int SongOf(int k) => k % SONGS.Length;
         void Ask(int i) { if (i == asked && song - askedAt < 4 && song >= askedAt) return; asked = i; askedAt = song; Snd.Want(i); }
@@ -58,7 +60,7 @@ namespace Sap
                 int next = old.k + 1 + skip, state = Snd.State(SongOf(next)); v.again = old.sounding && (state == 1 || state == 3); v.k = v.again ? old.k : next; v.n = v.again ? old.n : old.n + 1; v.from = old.to; if (!v.again) skip = 0;
                 old.fade = v.again ? .03f : 4 * old.u.spb; if (old.sounding) Snd.EndSong(origin + old.to, old.fade);
             }
-            v.i = SongOf(v.k); v.u = SONGS[v.i]; if (v.again) v.a = v.u.end - 64; v.to = v.from + (v.u.end - v.a) * v.u.spb; legs.Add(v); Sound(v);
+            v.i = SongOf(v.k); v.u = SONGS[v.i]; if (v.again) v.a = v.u.end - 64; else if (old != null) v.a = ENTER[v.i]; v.to = v.from + (v.u.end - v.a) * v.u.spb; legs.Add(v); Sound(v);
         }
 
         // ------------------------------------------------------------------ the way: laid song by song, on what one hears

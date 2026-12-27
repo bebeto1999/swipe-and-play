@@ -1052,32 +1052,32 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/beatcube/preview.mp4",
-          "bytes": 610100,
-          "sha256": "0e9f389ebd8ade3e8684a539e2422fb2dbacc174e372f6f19f765daa9ee751ae"
+          "bytes": 596156,
+          "sha256": "537f89e122dff83dffe56ad2f59714208ade2ba59c207d2414401564d6d80e7e"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/beatcube/preview.webm",
-          "bytes": 608151,
-          "sha256": "3accb1a8c2a0fbca4b2ff21a8293bcfcd7e759cb021e08b591d0830e14cda304"
+          "bytes": 580596,
+          "sha256": "5b3fc2dddb8482a039bac4b897572612bdce52fc9d9158efd1fbf7ac6c505727"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/beatcube/preview.webp",
-        "bytes": 79402,
-        "sha256": "8b8bc27b3cbba1a482556c3c655c6cba1d1b8e67f5bdf1202bcc9f0cfbe1ae32"
+        "bytes": 69018,
+        "sha256": "b5c12752e30e57c8cb87cba3d585987f0c34ac01e91694b818b89b83bab3912a"
       },
       "seconds": 7,
       "window": {
-        "from": 14.4,
-        "to": 21.4
+        "from": 10.6,
+        "to": 17.6
       },
-      "liveliness": 0.942,
-      "recordedAt": "2026-12-26T23:29:37.428Z",
+      "liveliness": 0.986,
+      "recordedAt": "2026-12-27T04:00:24.016Z",
       "from": "real-play",
       "take": {
-        "seconds": 22.04,
+        "seconds": 24.04,
         "fps": 25,
         "firstFrame": true
       }
