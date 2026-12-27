@@ -1,0 +1,102 @@
+{
+ "blockdrop": {
+  "start": 0,
+  "from": 13.78866,
+  "to": 32.4393
+ },
+ "cliffdash": {
+  "start": 0,
+  "from": 8.5805,
+  "to": 30.72061
+ },
+ "driftline": {
+  "start": 0,
+  "from": 6.21587,
+  "to": 32.92186
+ },
+ "driveover": {
+  "start": 9.0295,
+  "from": 9.02948,
+  "to": 34.65293
+ },
+ "gridiron": {
+  "start": 12.6213,
+  "from": 12.62132,
+  "to": 31.75082
+ },
+ "hauntedkeep": {
+  "start": 7.3234,
+  "from": 7.32336,
+  "to": 35.70898
+ },
+ "hillclimber": {
+  "start": 0,
+  "from": 12.11247,
+  "to": 36.10141
+ },
+ "holemuncher": {
+  "start": 0,
+  "from": 5.76689,
+  "to": 23.22023
+ },
+ "kingdomguard": {
+  "start": 0,
+  "from": 0.88798,
+  "to": 25.81336
+ },
+ "lastsquad": {
+  "start": 0,
+  "from": 0.19955,
+  "to": 26.21571
+ },
+ "mergecafe": {
+  "start": 0,
+  "from": 6.81451,
+  "to": 27.83605
+ },
+ "neonwave": {
+  "start": 0,
+  "from": 12.95057,
+  "to": 38.19692
+ },
+ "nightswarm": {
+  "start": 9.9574,
+  "from": 9.95737,
+  "to": 29.13646
+ },
+ "railrush": {
+  "start": 0,
+  "from": 7.77234,
+  "to": 26.97034
+ },
+ "skysweep": {
+  "start": 9.2091,
+  "from": 9.20907,
+  "to": 29.03295
+ },
+ "stuntbike": {
+  "start": 4.7791,
+  "from": 4.77914,
+  "to": 21.3307
+ },
+ "tankbrawl": {
+  "start": 1.0077,
+  "from": 1.00771,
+  "to": 27.88467
+ },
+ "trafficrush": {
+  "start": 0,
+  "from": 9.29887,
+  "to": 30.07451
+ },
+ "tunnelglide": {
+  "start": 21.3914,
+  "from": 21.39138,
+  "to": 37.66011
+ },
+ "wheelrush": {
+  "start": 12.8608,
+  "from": 12.86077,
+  "to": 30.2156
+ }
+}

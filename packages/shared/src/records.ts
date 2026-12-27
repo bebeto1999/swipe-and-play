@@ -197,8 +197,15 @@ export function recordTagText(record: GameRecord | null | undefined): string | n
   return t`Best · ${holderName(record)} · ${recordScore(record.score)}`;
 }
 
-/** The target a best score arms ("Beat the best · 1,300"), on the card's shoulder and under the live score. */
-export const recordTargetLabel = (score: number): string => t`Beat the best · ${recordScore(score)}`;
+/** In a run: past the best, and a game with no best yet. */
+export const RECORD_AHEAD = t('You’re ahead!');
+export const RECORD_SET_FIRST = t('Set the best!');
+/**
+ * What stands beside the live score during every run (the owner, 2026-12-27: the best shows in any game, not only after Beat): the best to beat,
+ * the player's own, or that there is none yet; and once the run is past it, that it is.
+ */
+export const recordGoalLabel = (record: GameRecord, score: number | null): string =>
+  record.score === null ? RECORD_SET_FIRST : score !== null && takesRecord(record, score) ? RECORD_AHEAD : record.mine ? t`Your best · ${recordScore(record.score)}` : t`Best · ${recordScore(record.score)}`;
 
 /** The result's heading when the best score falls (and only then), and its tag. */
 export const RECORD_FELL_TITLE = t('You did it!');

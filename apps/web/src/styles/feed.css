@@ -320,26 +320,48 @@
   max-width: 32ch;
 }
 
-/* The live score while playing: a cyan tag top-right, clear of the canvas HUD (score top centre, lives top left). */
-.card__score {
+/* While playing, one row top right in the band the games keep free: the score to beat (green), then the live score (cyan). */
+.card__scores {
   position: absolute;
   top: var(--space-md);
   right: calc(var(--space-md) + env(safe-area-inset-right, 0px));
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  pointer-events: none;
+}
+
+.card__score {
   min-width: 44px;
   min-height: 32px;
   justify-content: center;
   font-size: var(--text-sm);
 }
 
-/* Step 31: during a run against a friend's challenge (or the record's Beat), its target waits under the live score, green. */
+/* The score to beat: a friend's challenge, or the game's best (2026-12-27: in every run). Past the best it lights up once. */
 .card__goal {
-  position: absolute;
-  top: calc(var(--space-md) + 32px + var(--space-xs));
-  right: calc(var(--space-md) + env(safe-area-inset-right, 0px));
+  gap: var(--space-2xs);
   min-height: 32px;
+  white-space: nowrap;
   background: var(--color-win);
   color: var(--color-win-ink);
   font-size: var(--text-sm);
+}
+
+.card__goal[data-ahead] {
+  animation: goal-ahead var(--dur-long) var(--ease-out) 1;
+}
+
+@keyframes goal-ahead {
+  40% {
+    transform: scale(1.14);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card__goal[data-ahead] {
+    animation: none;
+  }
 }
 
 /* The chrome: a grid over the game. The top row (the chips and the record, or a friend's banner), the free row (the cue, the
@@ -375,7 +397,8 @@
   pointer-events: auto;
 }
 
-.card--playing .card__chrome {
+.card--playing .card__chrome,
+.card--opening .card__chrome {
   opacity: 0;
 }
 
@@ -552,6 +575,73 @@
 .card--over .card__chrome > .card__cue,
 .card--paused .card__chrome > .card__cue {
   display: none;
+}
+
+/* From the tap until the game's first picture: the preview plays on, a little darker, under a turning ring. It comes in after a
+   moment, so a game that opens at once shows none. */
+.card__opening {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: calc(var(--space-xs) + var(--space-3xs));
+  background: color-mix(in srgb, var(--color-dim) 70%, transparent);
+  touch-action: pan-y pinch-zoom; /* the finger is the feed's until the game is there: a swipe moves on */
+  animation: opening-in var(--dur-short) var(--ease-out) 90ms both;
+}
+
+.card__opening .card__cue-line {
+  color: var(--color-text);
+}
+
+/* Why it takes long: under the ring's words, held out of the flow so the ring does not jump when it comes. */
+.card__opening-why {
+  position: relative;
+  height: 0;
+  margin: 0;
+  max-width: 30ch;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  animation: opening-in var(--dur-short) var(--ease-out) both;
+}
+
+.card__opening-ring {
+  width: 76px;
+  height: 76px;
+  border: 6px solid var(--color-line-3);
+  border-top-color: var(--color-accent);
+  border-right-color: var(--color-accent);
+  border-radius: 50%;
+  animation: opening-turn 0.9s linear infinite;
+}
+
+@keyframes opening-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes opening-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes opening-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card__opening-ring {
+    animation: opening-pulse 1.6s ease-in-out infinite;
+  }
 }
 
 /* v2.0 step 10+: the first-games tip (tutorial.ts): a note with the gesture's icon and its words, the round cross beside it.

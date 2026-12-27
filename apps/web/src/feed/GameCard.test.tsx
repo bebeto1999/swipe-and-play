@@ -14,7 +14,7 @@ import { createSettingsStore } from '../settings/prefs';
 import { PlayingContext } from './playing';
 import { DOUBLE_TAP_MS } from './tapIntent';
 import { LIKE_TIP_GAME, TIP_AGAIN_ALONE, TIP_DELAY_MS, TIP_WORDS, createTutorialStore } from './tutorial';
-import { GRACE_MS, GameCard, REPLAY_GUARD_MS, HANDLE_HINT, HANDLE_LABEL, HANDLE_WORD, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, LENGTH_TAG, MOOD_PREFIX, NEW_BEST, PAUSED_CUE, PAUSE_LABEL, REVEAL_FALLBACK_MS, SIDE_ACTIONS, cardClipSources, clipUrlsOf, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
+import { GRACE_MS, GameCard, REPLAY_GUARD_MS, HANDLE_HINT, HANDLE_LABEL, HANDLE_WORD, HINT_MS, HINT_SESSION_KEY, LENGTH_LABEL, LENGTH_TAG, MOOD_PREFIX, NEW_BEST, PAUSED_CUE, PAUSE_LABEL, HOUSE_REVEAL_FALLBACK_MS, REVEAL_FALLBACK_MS, SIDE_ACTIONS, cardClipSources, clipUrlsOf, detectPreviewEnv, handleHintSeen, previewKind, type CardStatus, type GameCardProps, type PreviewEnv } from './GameCard';
 
 // GameCard in jsdom: the game side is played by dispatching MessageEvents with the iframe's own
 // window as `source` (the GameHost.test pattern); what the card sends is read from a spy on that
@@ -838,6 +838,17 @@ describe('GameCard: the preview before the game (step 12)', () => {
     expect(detectPreviewEnv(hooked), 'the dev hook turns the clips off (step 22)').toEqual({ reducedMotion: false, saveData: false, clips: false });
   });
 
+  it('from Play until the game has drawn, a loading ring lies over the preview (the owner, 2026-12-27); never again on a replay', () => {
+    const { card, ready, fromGame } = mount({ entry: POSTERED });
+    expect(within(card).queryByTestId('opening'), 'not on the preview').toBeNull();
+    act(() => within(card).getByRole('button', { name: /^Play/ }).click());
+    expect(within(card).getByTestId('opening').textContent).toBe('Loading the game');
+    ready();
+    expect(within(card).getByTestId('opening'), 'ready, not yet drawn').toBeDefined();
+    fromGame({ type: 'sap:event', name: 'first-frame' });
+    expect(within(card).queryByTestId('opening')).toBeNull();
+  });
+
   it('shows the poster from the first paint, keeps the loading sticker off it, and reveals the frame only once it has drawn', () => {
     const { card, posted, ready, fromGame, phase, rerender } = mount({ entry: POSTERED });
     const poster = card.querySelector('img.card__poster') as HTMLImageElement;
@@ -873,13 +884,19 @@ describe('GameCard: the preview before the game (step 12)', () => {
   it('reveals a game that never says first-frame after the fallback, and a poster that fails to load gives way to the frame', () => {
     vi.useFakeTimers();
     try {
-      const { card, ready, unmount } = mount({ entry: POSTERED });
-      ready();
-      act(() => void vi.advanceTimersByTime(REVEAL_FALLBACK_MS - 1));
-      expect(card.getAttribute('data-revealed')).toBeNull();
-      act(() => void vi.advanceTimersByTime(1));
-      expect(card.getAttribute('data-revealed')).toBe('true');
-      unmount();
+      // Another maker's game may never say it; a house game does, however late (a big one on a slow line).
+      for (const [entry, wait] of [
+        [{ ...POSTERED, creator: 'Sam', creatorHandle: 'sam' }, REVEAL_FALLBACK_MS],
+        [POSTERED, HOUSE_REVEAL_FALLBACK_MS],
+      ] as const) {
+        const { card, ready, unmount } = mount({ entry });
+        ready();
+        act(() => void vi.advanceTimersByTime(wait - 1));
+        expect(card.getAttribute('data-revealed')).toBeNull();
+        act(() => void vi.advanceTimersByTime(1));
+        expect(card.getAttribute('data-revealed')).toBe('true');
+        unmount();
+      }
     } finally {
       vi.useRealTimers();
     }
@@ -1230,6 +1247,9 @@ describe('GameCard: leaving a game (step 13)', () => {
 
       act(() => within(card).getByRole('button', { name: 'Play' }).click());
       expect(phase()).toBe('playing');
+      expect(onStatus, 'still opening: the feed is free').toHaveBeenLastCalledWith({ phase: 'playing', handleMode: false });
+      expect(handleHintSeen()).toBe(false);
+      fromGame({ type: 'sap:event', name: 'first-frame', data: { mode: 'play' } });
       expect(onStatus).toHaveBeenLastCalledWith({ phase: 'playing', handleMode: true });
       const handle = within(card).getByRole('button', { name: HANDLE_LABEL });
       expect(handle.className).toBe('card__handle');

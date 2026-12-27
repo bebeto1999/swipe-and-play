@@ -40,7 +40,7 @@ import {
   RECORD_RUNG_LINE,
   RECORD_SIGN_IN_LINE,
   recordTagText,
-  recordTargetLabel,
+  recordGoalLabel,
   rungLine,
   standsLine,
   takesRecord,
@@ -58,7 +58,12 @@ describe('the best score’s words (global best scores, 2026-12-08)', () => {
     expect(recordTagText({ game: 'x', score: null, holder: null, mine: false })).toBeNull();
     expect(recordTagText(null)).toBeNull();
     expect(holderName({ holder: null, mine: false })).toBe('a player');
-    expect(recordTargetLabel(1300)).toBe('Beat the best · 1,300');
+    expect(recordGoalLabel(SAM, 0)).toBe('Best · 1,300');
+    expect(recordGoalLabel(SAM, null)).toBe('Best · 1,300');
+    expect(recordGoalLabel(SAM, 1300), 'a tie is not past it').toBe('Best · 1,300');
+    expect(recordGoalLabel(SAM, 1301)).toBe('You’re ahead!');
+    expect(recordGoalLabel({ ...SAM, mine: true }, 10)).toBe('Your best · 1,300');
+    expect(recordGoalLabel({ ...SAM, score: null }, 10)).toBe('Set the best!');
   });
 
   it('a score takes the best above it, or above 0 on an open one', () => {
@@ -96,7 +101,7 @@ describe('the best score’s words (global best scores, 2026-12-08)', () => {
   });
 
   it('every word a player reads says best score: never record, never verified or checked', () => {
-    const words = [NEW_RECORD, RECORD_RUNG_LINE, RECORD_SIGN_IN_LINE, RECORD_GUEST_FIRST_LINE, standsLine({ ...SAM, mine: true }) ?? '', beatLine({ ...SAM, score: null }), recordTagText(SAM) ?? '', recordTargetLabel(1)];
+    const words = [NEW_RECORD, RECORD_RUNG_LINE, RECORD_SIGN_IN_LINE, RECORD_GUEST_FIRST_LINE, standsLine({ ...SAM, mine: true }) ?? '', beatLine({ ...SAM, score: null }), recordTagText(SAM) ?? '', recordGoalLabel(SAM, 0), recordGoalLabel(SAM, 9999), recordGoalLabel({ ...SAM, score: null }, 0)];
     for (const text of words) expect(text, text).not.toMatch(/record|verif|check|replay/i);
     expect(NEW_RECORD).toBe('New best score');
   });

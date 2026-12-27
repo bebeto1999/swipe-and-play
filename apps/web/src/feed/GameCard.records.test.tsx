@@ -162,7 +162,7 @@ describe('GameCard: the best score (v2.0 step 23, global best scores)', () => {
     await act(async () => within(card).getByTestId('record-tag-arm').click());
     expect(card.getAttribute('data-phase')).toBe('playing');
     fromGame({ type: 'sap:score', score: 200 });
-    expect(within(card).getByTestId('record-goal').textContent).toBe('Beat the best · 1,300');
+    expect(within(card).getByTestId('record-goal').textContent).toBe('Best · 1,300');
     await over(980);
     expect(within(card).getByTestId('result-title').textContent).toBe('Game over');
     const lines = within(card).getByTestId('record-result');
@@ -170,6 +170,20 @@ describe('GameCard: the best score (v2.0 step 23, global best scores)', () => {
     expect(lines.textContent).toContain('@sam’s 1,300 still stands.');
     expect(within(card).getByTestId('result-record-tag-button').textContent).toBe('Best · @sam · 1,300');
     expect(claims).toEqual([]);
+  });
+
+  it('the best shows in every run, without Beat (the owner, 2026-12-27), and says when the run is past it', async () => {
+    const { src } = source(SAM);
+    const { card, fromGame, start } = mount({ records: src });
+    await within(card).findByTestId('record-tag-button');
+    expect(within(card).queryByTestId('record-goal'), 'not before the run').toBeNull();
+    start();
+    expect(within(card).getByTestId('record-goal').textContent).toBe('Best · 1,300');
+    fromGame({ type: 'sap:score', score: 1300 });
+    expect(within(card).getByTestId('record-goal').getAttribute('data-ahead')).toBeNull();
+    fromGame({ type: 'sap:score', score: 1301 });
+    expect(within(card).getByTestId('record-goal').textContent).toBe('You’re ahead!');
+    expect(within(card).getByTestId('record-goal').getAttribute('data-ahead')).toBe('true');
   });
 
   it('an account’s run over the best: "You did it!", New best score, the claim carries the run’s score and the seconds the app measured, the tag reads Best · you', async () => {

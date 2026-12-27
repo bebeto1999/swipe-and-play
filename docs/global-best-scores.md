@@ -131,7 +131,7 @@ After a score is shown:
 | Where | Words |
 |---|---|
 | Tag | "Best · @sam · 1,300" or "Best · you · 1,340" |
-| Target | "Beat the best · 1,300" |
+| In every run, beside the live score | "Best · 1,300", "Your best · 1,340", "Set the best!" with none yet; past it "You’re ahead!" |
 | Result head | "You did it!" with "New best score" |
 | A best that stands (yours) | "Your 1,340 is still the best score." |
 | A best that stands (someone else's) | "@sam's 1,300 still stands." |

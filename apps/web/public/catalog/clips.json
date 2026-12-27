@@ -620,32 +620,32 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/quartetto/preview.mp4",
-          "bytes": 578356,
-          "sha256": "f41c8ca1cdd334c3fa9efcf89049cd1e1a5d3512f8b75adf23b4ff9057881574"
+          "bytes": 584878,
+          "sha256": "699940c7a4d4f2f9f427563a1b4c60661d6ad7fcc1fdfb4e1f0149eaad3141fa"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/quartetto/preview.webm",
-          "bytes": 594545,
-          "sha256": "909de5a7b7751876d8c9db6bfa98efabe0286f0efdd12f67718e7e40588952b3"
+          "bytes": 602233,
+          "sha256": "5eeb4b52c8999ff11e8653ac32c5d2187802978e08f20bc53be15a320026cd9f"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/quartetto/preview.webp",
-        "bytes": 41482,
-        "sha256": "bdc6c0e2e8aab0ddb4e51fc356ebad2b4a8c2d1f1f60a133a18af748ea1b4cb0"
+        "bytes": 39404,
+        "sha256": "692e19caab89be11ab2144728d1e1aaa11cc2aa6548bd493c015399664e88090"
       },
       "seconds": 7,
       "window": {
-        "from": 62,
-        "to": 69
+        "from": 15.08,
+        "to": 22.08
       },
-      "liveliness": 0.949,
-      "recordedAt": "2026-12-27T00:06:21.521Z",
+      "liveliness": 1,
+      "recordedAt": "2026-12-27T02:25:31.894Z",
       "from": "real-play",
       "take": {
-        "seconds": 76.04,
+        "seconds": 45.04,
         "fps": 25,
         "firstFrame": true
       }
@@ -1227,78 +1227,6 @@
       }
     },
     {
-      "id": "arrowhero",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/arrowhero/preview.mp4",
-          "bytes": 562368,
-          "sha256": "a8f1505f0ee7b6416c64ebca663c5eaec0e5a3f9505b52672726effd979875d5"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/arrowhero/preview.webm",
-          "bytes": 604506,
-          "sha256": "24a00a1ebdf02a116f9085a0d80e573a97c8db95a5cbba0eff638a4bfd8fe331"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/arrowhero/preview.webp",
-        "bytes": 79668,
-        "sha256": "8dee3e96928ef831c30969a552ba3a93e63132f70e338da0103e5a2a0d482b25"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 44,
-        "to": 51
-      },
-      "liveliness": 0.506,
-      "recordedAt": "2026-12-26T22:09:05.524Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 56.04,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "pizzarush",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/pizzarush/preview.mp4",
-          "bytes": 563175,
-          "sha256": "7c92c54cd1dd328ab00f24e4c98d60ae2deb491a0e0f0c355a125d41c2984ed5"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/pizzarush/preview.webm",
-          "bytes": 601258,
-          "sha256": "7d4a6060a80128aae61ebd124439923526f35ba5c61c2df30a7d3946620e7d08"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/pizzarush/preview.webp",
-        "bytes": 90456,
-        "sha256": "a5dc54dd0b3b8a3290bd66d0697f14cb1b82729a7433f80b50361b499c98a73e"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 45.52,
-        "to": 52.52
-      },
-      "liveliness": 0.887,
-      "recordedAt": "2026-12-26T22:51:27.418Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 60.04,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
       "id": "driftline",
       "files": [
         {
@@ -1471,6 +1399,42 @@
       },
       "liveliness": 0.266,
       "recordedAt": "2026-12-08T03:17:13.218Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "arrowhero",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/arrowhero/preview.mp4",
+          "bytes": 191906,
+          "sha256": "cf46fb0c55d2497fb0c58e1327f8eacfee8635d4c3a15beaa83f90aedd6dd393"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/arrowhero/preview.webm",
+          "bytes": 241880,
+          "sha256": "a7dfc782e8dd2b284e8a8be78a265da427eca090cf9d6a6534c75c57c9fc29df"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/arrowhero/preview.webp",
+        "bytes": 12442,
+        "sha256": "d955f29ba6bb6c32b940892d9ed9c78c8af070e4feb0fc5c29ffdf3018224963"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 12.68,
+        "to": 19.68
+      },
+      "liveliness": 0.165,
+      "recordedAt": "2026-12-08T03:16:20.734Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
@@ -2551,6 +2515,42 @@
       },
       "liveliness": 0.15,
       "recordedAt": "2026-12-08T05:37:37.437Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "pizzarush",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/pizzarush/preview.mp4",
+          "bytes": 449544,
+          "sha256": "7f5d1b59430734940312fd58b86de9f85aef21c2ad3143a6ade89e071bf9395e"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/pizzarush/preview.webm",
+          "bytes": 499554,
+          "sha256": "2fa6f322ddd48158bd1ed71fb4f3f75a1137713e59dfdbb7f18fb401269a216e"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/pizzarush/preview.webp",
+        "bytes": 19366,
+        "sha256": "77c02e30b9c2dbb20fc49afec068330a88b1e4db6f4ff0363745d5d9a5c77425"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 12.64,
+        "to": 19.64
+      },
+      "liveliness": 0.936,
+      "recordedAt": "2026-12-08T05:46:58.459Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

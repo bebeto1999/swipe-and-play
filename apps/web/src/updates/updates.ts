@@ -30,6 +30,42 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-27-d-quartetto-band',
+    date: '2026-12-27',
+    title: t('Quartetto has a new band'),
+    lines: [
+      t('The same famous tunes, now with piano, harp, strings and four new singing voices.'),
+    ],
+  },
+  {
+    id: '2026-12-27-c-record-in-sight',
+    date: '2026-12-27',
+    title: t('The record, always in sight'),
+    lines: [
+      t('The best score to beat now shows while you play, in every game.'),
+      t('A loading ring shows when a game is on its way.'),
+    ],
+  },
+  {
+    id: '2026-12-27-b-tunes-and-touches',
+    date: '2026-12-27',
+    title: t('Old tunes back, new touches'),
+    lines: [
+      t('Quartetto plays its famous old tunes again, and every tile is a note.'),
+      t('Block Drop, Hole Muncher and Merge Café have new, brighter sounds.'),
+    ],
+  },
+  {
+    id: '2026-12-27-a-new-music',
+    date: '2026-12-27',
+    title: t('New songs and new music'),
+    lines: [
+      t('New songs with a voice in Beat Cube and Bopalong. Play to the beat!'),
+      t('New music in 20 more games, from surf rock to café jazz.'),
+      t('Music follows your sound button, and never plays when sound is off.'),
+    ],
+  },
+  {
     id: '2026-12-26-zzzzzzz-glass-gold-mine',
     date: '2026-12-26',
     title: t('Glass, gold and a deep mine'),

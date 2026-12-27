@@ -754,6 +754,22 @@ const FR_APP: Words = {
 
   // What's new.
   'What’s new': 'Nouveautés',
+  'Old tunes back, new touches': 'Les vieux airs reviennent',
+  // The loading ring's reason (Opening.tsx).
+  'You’re offline. Connect to open this game.': 'Tu es hors ligne. Connecte-toi pour ouvrir ce jeu.',
+  'Your connection is slow. The game is on its way.': 'Ta connexion est lente. Le jeu arrive.',
+  'This is taking a while. Your connection may be slow.': 'Ça prend du temps. Ta connexion est peut-être lente.',
+  'The record, always in sight': 'Le record, toujours visible',
+  'Quartetto has a new band': 'Quartetto a un nouvel orchestre',
+  'The same famous tunes, now with piano, harp, strings and four new singing voices.': 'Les mêmes airs célèbres, maintenant avec piano, harpe, cordes et quatre nouvelles voix.',
+  'The best score to beat now shows while you play, in every game.': 'Le meilleur score à battre s’affiche maintenant pendant que tu joues, dans tous les jeux.',
+  'A loading ring shows when a game is on its way.': 'Un anneau de chargement s’affiche quand un jeu arrive.',
+  'Quartetto plays its famous old tunes again, and every tile is a note.': 'Quartetto rejoue ses vieux airs célèbres, et chaque tuile est une note.',
+  'Block Drop, Hole Muncher and Merge Café have new, brighter sounds.': 'Block Drop, Hole Muncher et Merge Café ont de nouveaux sons, plus clairs.',
+  'New songs and new music': 'Nouvelles chansons, nouvelle musique',
+  'New songs with a voice in Beat Cube and Bopalong. Play to the beat!': 'De nouvelles chansons avec voix dans Beat Cube et Bopalong. Joue en rythme !',
+  'New music in 20 more games, from surf rock to café jazz.': 'Une nouvelle musique dans 20 autres jeux, du surf rock au jazz de café.',
+  'Music follows your sound button, and never plays when sound is off.': 'La musique suit ton bouton de son et ne joue jamais quand le son est coupé.',
   'Glass, gold and a deep mine': 'Du verre, de l’or et une mine profonde',
   'Brick Blitz: keep a ball of light in the air and bring down windows of glass.': 'Brick Blitz : garde une boule de lumière en l’air et fais tomber des vitres de verre.',
   'Pin Pull: tap the pins in the right order to pour the gold, not the lava.': 'Pin Pull : touche les goupilles dans le bon ordre pour verser l’or, pas la lave.',

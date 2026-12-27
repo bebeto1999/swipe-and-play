@@ -271,8 +271,7 @@
 }
 
 /* The live score and a challenge's target step left of it on an opened game. */
-.card--standalone .card__score,
-.card--standalone .card__goal {
+.card--standalone .card__scores {
   right: calc(var(--space-sm) + 44px + var(--space-xs) + env(safe-area-inset-right, 0px));
 }
 

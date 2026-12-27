@@ -537,7 +537,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Bopalong",
-      "description": "Steer a ball that hops to old tunes from drum to drum. Every fork you take changes the band.",
+      "description": "Steer a ball that hops from drum to drum to a pop song, then to old tunes that get faster.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -863,7 +863,7 @@
       "template": "html5",
       "category": "timing",
       "title": "Beat Cube",
-      "description": "Tap to the beat and your cube jumps through a printed poster. Every good tap plays the tune.",
+      "description": "Tap to the song and your cube jumps through a printed poster, every jump on the beat.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [

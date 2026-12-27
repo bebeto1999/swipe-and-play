@@ -1,7 +1,7 @@
 import { num, t as tr } from '@sap/shared/i18n';
 import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Mode } from '@sap/shared/bridge';
-import { GAME_WON_TITLE, HOUSE_HANDLE, NEW_RECORD, OVER_WORDS_EVENT, RECORD_FELL_TITLE, type RecordLadder, challengeOutcome, parseOverWords, clipSources, flag, isChallengeTarget, moodLabel, recordTargetLabel, type Challenge, type ChallengeOutcome, type ClipSource, type OverWords, type RewardKind } from '@sap/shared';
+import { GAME_WON_TITLE, HOUSE_HANDLE, NEW_RECORD, OVER_WORDS_EVENT, RECORD_FELL_TITLE, type RecordLadder, challengeOutcome, parseOverWords, clipSources, flag, isChallengeTarget, moodLabel, recordGoalLabel, takesRecord, type Challenge, type ChallengeOutcome, type ClipSource, type OverWords, type RewardKind } from '@sap/shared';
 import { AdBreak } from '../ads/AdBreak';
 import { trackAd, useAds, type Ads } from '../ads/ads';
 import type { AdResult } from '../ads/provider';
@@ -41,7 +41,8 @@ import { appSettings, type SettingsStore } from '../settings/prefs';
 import { SettingsContext, useSettings } from '../settings/useSettings';
 import { NEW_TAG, NEW_TAG_LABEL } from './trial';
 import { PICK_TAG, PICK_TAG_LABEL, type CardMark } from './picks';
-import { ChevronIcon, FlagIcon, PauseIcon, PlayIcon } from './icons';
+import { Opening } from './Opening';
+import { ChevronIcon, FlagIcon, PauseIcon, PlayIcon, TrophyIcon } from './icons';
 import { PlayingContext } from './playing';
 import { useTapIntent, type TapPoint } from './tapIntent';
 import { appTutorial, useTutorial, type TipId, type TipPlace, type TutorialStore } from './tutorial';
@@ -331,6 +332,10 @@ export function previewKind(preview: CatalogPreview | undefined, env: PreviewEnv
 
 /** A game that never sends `first-frame` (a third-party game may not) is revealed this long after it starts. */
 export const REVEAL_FALLBACK_MS = 1000;
+/** How long a game may take to answer in the feed: on 3G a big one needs far more than the host’s own 10 s, and the ring says why meanwhile. */
+export const CARD_READY_TIMEOUT_MS = 60_000;
+/** A house game always sends it, and a big one starts long before it can draw: the loading ring stays until then, at most this long. */
+export const HOUSE_REVEAL_FALLBACK_MS = 20_000;
 
 /** Whether this session has already shown the handle hint. Storage may be unavailable (then the hint shows again, no harm). */
 export function handleHintSeen(storage: Storage | null = sessionStore()): boolean {
@@ -730,8 +735,10 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   const playing = phase === 'playing';
   // Part 4b: the "Made by" title card, once a visit of the card, as its first run starts playing.
   const titleCard = useTitleCard(active, playing);
-  // The chrome is out of the way while the game plays, and while the card waits off screen in its grace.
-  const hidden = playing || inGrace;
+  // Started, and the game has not drawn yet: the loading ring over the preview, which plays on (the owner, 2026-12-27).
+  const opening = active && !seeded && mode === 'play' && !revealed && (phase === 'loading' || phase === 'playing');
+  // The chrome is out of the way while the game opens and plays, and while the card waits off screen in its grace.
+  const hidden = playing || inGrace || opening;
   // 2026-12-25: with Save data on, the next card's game waits until its card is on screen (a Unity build is 5 MB).
   const hostMounted = (active || (warm && !env.saveData) || inGrace) && !seeded;
   // A clip (or a still) game keeps its host held until Play: the clip is the preview, the game loop is not running.
@@ -879,14 +886,16 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   // A game that starts but never says first-frame still gets shown.
   useEffect(() => {
     if (revealed || !active || (hostState !== 'playing' && hostState !== 'paused' && hostState !== 'over')) return;
-    const timer = setTimeout(() => setRevealed(true), REVEAL_FALLBACK_MS);
+    const timer = setTimeout(() => setRevealed(true), entry.creatorHandle === HOUSE_HANDLE ? HOUSE_REVEAL_FALLBACK_MS : REVEAL_FALLBACK_MS);
     return () => clearTimeout(timer);
-  }, [revealed, active, hostState]);
+  }, [revealed, active, hostState, entry.creatorHandle]);
 
   // The feed follows the card's phase and handle mode (the deliberate exit, the lock).
   useEffect(() => {
-    onStatus?.(rewarding ? { phase, handleMode, rewarding } : { phase, handleMode });
-  }, [phase, handleMode, rewarding, onStatus]);
+    // While it opens the game has no drags to keep: the feed is free, a swipe moves on.
+    const keeps = handleMode && !opening;
+    onStatus?.(rewarding ? { phase, handleMode: keeps, rewarding } : { phase, handleMode: keeps });
+  }, [phase, handleMode, opening, rewarding, onStatus]);
 
   // Step 32: the app learns that this card's run is in play (v1.1: the feed's overlay icons fade in the same paint), and that it stopped.
   const inPlay = active && playing;
@@ -953,7 +962,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
 
   // The handle hint, the first time in a session a handle-mode game starts playing.
   useEffect(() => {
-    if (!active || !handleMode || !playing || handleHintSeen()) return;
+    if (!active || !handleMode || !playing || opening || handleHintSeen()) return;
     markHandleHintSeen();
     setHint(true);
     const timer = setTimeout(() => setHint(false), HINT_MS);
@@ -961,7 +970,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
       clearTimeout(timer);
       setHint(false);
     };
-  }, [active, handleMode, playing]);
+  }, [active, handleMode, playing, opening]);
 
   // The Skip button shows while a drag game plays in the feed; a standalone card has its pause corner, whatever the game.
   const tabShown = handleMode && playing && active && !standalone;
@@ -1211,6 +1220,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   if (standalone) classes.push('card--standalone');
   // Covered: the poster stands in for a frame that has not drawn yet (the frame is transparent).
   if (posterUrl && !revealed) classes.push('card--covered');
+  if (opening) classes.push('card--opening');
   if (className) classes.push(className);
 
   return (
@@ -1233,6 +1243,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
         {posterUrl && !creatorShown ? <img className="card__poster" src={posterUrl} crossOrigin={mediaCrossOrigin(posterUrl)} alt="" aria-hidden="true" decoding="async" loading={active || warm ? 'eager' : 'lazy'} draggable={false} onError={() => setPosterFailed(true)} /> : null}
         {hostMounted ? (
           <GameHost
+            readyTimeoutMs={CARD_READY_TIMEOUT_MS}
             key={`${entry.id}:${generation}`}
             ref={host}
             source={entry.source}
@@ -1371,9 +1382,10 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
         ) : null}
         {phase === 'loading' && !posterUrl && kind !== 'clip' && !creatorShown ? (
           <div className="card__cover" aria-hidden="true">
-            <p className="card__note">{tr('Loading the game')}</p>
+            {opening ? null : <p className="card__note">{tr('Loading the game')}</p>}
           </div>
         ) : null}
+        {opening ? <Opening /> : null}
         {phase === 'error' ? (
           <div className="card__cover" role="alert">
             <p className="card__note card__note--error">{error?.kind === 'ready-timeout' ? tr('The game did not answer.') : tr('The game could not load.')}</p>
@@ -1409,22 +1421,27 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
         // Part 4b: the "Made by" title card as the run starts (about 1.2 s; it takes no tap, the game starts under it).
         <MadeByTitle entry={entry} />
       ) : null}
-      {playing && score !== null ? (
-        <p className="tag card__score" data-testid="score" aria-label={tr('Score')}>
-          {score}
-        </p>
-      ) : null}
-      {playing && !goal && best.armed && best.record?.score != null ? (
-        // v2.0 step 23: a challenge against the record (the tag's Beat), under the live score like a friend's.
-        <p className="tag card__goal" data-testid="record-goal">
-          {recordTargetLabel(best.record.score)}
-        </p>
-      ) : null}
-      {playing && goal ? (
-        // Step 31: the friend's target stays in sight during the run, under the live score.
-        <p className="tag card__goal" data-testid="challenge-goal">
-          {targetLabel(goal.target)}
-        </p>
+      {playing ? (
+        // One row in the band the games keep free: the score to beat, then the live score.
+        <div className="card__scores">
+          {goal ? (
+            // Step 31: the friend's target stays in sight during the run.
+            <p className="tag card__goal" data-testid="challenge-goal">
+              {targetLabel(goal.target)}
+            </p>
+          ) : best.record && (best.record.score !== null || scoredLive.current) ? (
+            // The best shows in every run (the owner, 2026-12-27); past it, it says so.
+            <p className="tag card__goal" data-testid="record-goal" data-ahead={best.record.score !== null && score !== null && takesRecord(best.record, score) ? 'true' : undefined}>
+              <TrophyIcon width={14} height={14} strokeWidth={2.2} />
+              {recordGoalLabel(best.record, score)}
+            </p>
+          ) : null}
+          {score !== null ? (
+            <p className="tag card__score" data-testid="score" aria-label={tr('Score')}>
+              {score}
+            </p>
+          ) : null}
+        </div>
       ) : null}
 
       {tabShown ? (

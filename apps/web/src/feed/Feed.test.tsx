@@ -635,6 +635,8 @@ describe('Feed: leaving a game (step 13)', () => {
     expect(card.getAttribute('data-handle')).toBe('true');
     expect(feed.getAttribute('data-lock'), 'not locked in preview').toBeNull();
     act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    expect(feed.getAttribute('data-lock'), 'still opening: a swipe moves on').toBeNull();
+    first.say({ type: 'sap:event', name: 'first-frame', data: { mode: 'play' } });
     expect(feed.getAttribute('data-lock')).toBe('true');
     expect(feed.getAttribute('data-play')).toBe('true');
     act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
@@ -708,6 +710,7 @@ describe('Feed: the landing rule and the settle fallback (step 14)', () => {
     gameIn(frameAt(1)).ready();
     const card = activeCard() as HTMLElement;
     act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    first.say({ type: 'sap:event', name: 'first-frame', data: { mode: 'play' } });
     expect(feed.getAttribute('data-lock')).toBe('true');
     clock.advance(900);
     act(() => void fireEvent.keyDown(window, { key: 'Escape' }));
