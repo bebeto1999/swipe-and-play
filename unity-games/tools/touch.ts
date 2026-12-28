@@ -319,6 +319,26 @@ const checks: Record<string, () => Promise<void>> = {
       await wait(600); const still = (await cards()).length === 3; await tap(three[c]!); await wait(500); const gone = (await cards()).length === 0; await picture(`card${c + 1}`); say(still && gone, `card ${c + 1}: waits for the finger ${still}, taken by a tap ${gone}`);
     }
   },
+  async foilfiesta() {
+    // the kinds change from run to run; the white ring of the hint lies round the middle balloon of the first ribbon
+    const white: Colour = (r, g, b) => r > 225 && g > 225 && b > 225; const ring = async (name?: string) => { for (let i = 0; i < 40; i++) { const s = patches(await picture(name), white, [66, 118], [66, 118]).find((q) => Math.abs(q.w - q.h) < 6 && q.y > h * 0.15); if (s) return s; await wait(40); } return undefined; };
+    let from = await run(); const most = async () => Math.max(0, ...(await messages()).slice(from).filter((m) => m.type === 'sap:score').map((m) => m.score ?? 0)), got: number[] = [];
+    for (const [i, what] of ['middle', 'upper', 'beside'].entries()) { if (i) from = await run(); const s = await ring(what); if (!s) return say(false, `the ring of the hint was not found (${what})`); await tap({ x: what === 'beside' ? (s.x > w / 2 ? w * 0.06 : w * 0.94) : s.x, y: what === 'upper' ? s.y - 88 * u : s.y }); await wait(900); got.push(await most()); }
+    say(got[0]! > 1 && got[1] === 1, `the balloon in the ring pulls the others together: ${got[0]} points; the one above it alone: ${got[1]}`); say(got[2] === 0, 'a touch in the empty sky pops nothing');
+  },
+  async snakearena() {
+    // the camera stays over the head: the green body trails behind it, on the side away from where the snake goes
+    const green: Colour = (r, g, b) => g > 90 && g > r * 1.7 && g > b * 1.35;
+    const trail = async (name?: string) => { patches(await picture(name), green, [1e9, 1e9], [1e9, 1e9]); let n = 0, x = 0, y = 0; for (let b = Math.round(h / 2 - 150 * u); b < h / 2 + 150 * u; b++) for (let a = Math.round(w / 2 - 150 * u); a < w / 2 + 150 * u; a++) { const o = (b * w + a) * 3; if (green(lastRaw[o]!, lastRaw[o + 1]!, lastRaw[o + 2]!)) { n++; x += a; y += b; } } return n > 60 ? { x: (x / n - w / 2) / u, y: (y / n - h / 2) / u } : undefined; };
+    for (const [name, dx, dy] of [['right', 1, 0], ['down', 0, 1], ['left', -1, 0], ['up', 0, -1]] as const) { await run(); await wait(300); await down(w / 2 + dx * 90 * u, h / 2 + dy * 90 * u); await wait(1000); const t = await trail(name); await up(); say(!!t && t.x * dx + t.y * dy < -6, `a thumb ${name} of the snake: its body trails ${t ? `${t.x.toFixed(0)}, ${t.y.toFixed(0)}` : '?'} px from the head`); }
+    for (const [name, dx, dy] of [['right', 1, 0], ['left', -1, 0], ['up', 0, -1]] as const) { await run(); await wait(300); const a = { x: w * 0.55, y: h * 0.84 }; await down(a.x, a.y); await wait(60); await drag(a.x, a.y, dx * 100 * u, dy * 100 * u); await wait(1000); const t = await trail(); await up(); say(!!t && t.x * dx + t.y * dy < -6, `a thumb low on the glass slides ${name}: the body trails ${t ? `${t.x.toFixed(0)}, ${t.y.toFixed(0)}` : '?'} px`); }
+  },
+  async hoopflick() {
+    // the touches go out without waiting for an answer: Edge gives it only after the next picture, and a flick would become a slow push that rests at its end
+    const flick = async (dx: number, dy: number, ms: number, y = 0.86, end: 'touchEnd' | 'touchCancel' = 'touchEnd') => { const x = w / 2, a = y * h, t0 = Date.now(), sent: Promise<unknown>[] = [down(x, a)]; for (let t = 0; t < 1; ) { await wait(6); t = Math.min(1, (Date.now() - t0) / ms); sent.push(move(x + dx * h * t, a + dy * h * t)); } sent.push(cdp.send('Input.dispatchTouchEvent', { type: end, touchPoints: [] })); await Promise.all(sent); };
+    const got: number[] = []; for (let i = 0; i < 6; i++) { const from = await run(); await wait(300); if (!i) await picture('start'); await flick(0, -0.22, 118); got.push(await scoreAfter(from, 2600)); if (!i) await picture('scored'); } say(got.filter((s) => s > 0).length >= 3, `six flicks straight up, 0.22 of the screen in 0.12 s: ${got.join(', ')} points`);
+    let from = await run(); await wait(300); await flick(0.12, -0.16, 118); say((await scoreAfter(from, 2600)) === 0, 'a flick far to the right goes past the hoop'); from = await run(); await wait(300); await flick(0, -0.2, 118, 0.86, 'touchCancel'); say((await scoreAfter(from, 2600)) === 0, 'a swipe the feed takes away throws nothing'); from = await run(); await wait(300); await flick(0, -0.2, 118, 0.4); say((await scoreAfter(from, 2600)) === 0, 'a swipe that begins high throws nothing');
+  },
   async spicespill() {
     // Tray 1: twelve peppercorns lie free on the side of their picture, a little below the middle; saffron's picture (deep red) is on the other side. Which is which changes from run to run. Touch within 2 s: after that a pale brush shows the strokes.
     const red: Colour = (r, g, b) => r > 95 && g < 60 && b < 60 && r > 2.2 * g;

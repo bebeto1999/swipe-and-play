@@ -1,0 +1,26 @@
+{
+  "background": "#1a120e",
+  "volume": 0.6,
+  "accent": "#ffc02e",
+  "manifest": {
+    "id": "snakearena",
+    "title": "Snake Arena",
+    "length": "medium",
+    "moods": [
+      "quick-reflex",
+      "chill"
+    ],
+    "category": "timing",
+    "palette": [
+      "#1a120e",
+      "#8a7350",
+      "#0fae5c",
+      "#1f5fe0",
+      "#ffc02e",
+      "#fff6e2"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}
