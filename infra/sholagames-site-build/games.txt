@@ -107,6 +107,35 @@ When a tray's time is up there is no bonus, but the next one still comes. The ru
 - If pepper or rice trembles a lot under a slow brush, you are nearly too fast.
 - On the fourth tray you can flick the saffron too. The threads cling, the rice stays, and you save time.
 
+=== foilfiesta | puzzle | Foil Fiesta
+short: Pop the right balloon and matching pairs burst all along the ribbon.
+desc: How to play Foil Fiesta: pop one balloon, the ribbon snaps shut and matching pairs burst in a chain. Rules, the party, scoring and tips.
+alt: Foil Fiesta: shiny star, heart, diamond and round balloons on ribbons above a crowd in a street of orange houses, with five lamps under the score
+lead: Shiny balloons rise through a street full of people, tied together in rows. Popping one is easy. Knowing which one to pop first is the hard part.
+fact: Controls | Tap a balloon to pop it
+fact: A run | 94 seconds, with a great garland near the end
+fact: Score | 4 for a pair, more in a chain, times the party
+more: pinpull, crownswap, puzzle
+## How to play Foil Fiesta
+Tap a balloon and it pops. The ribbon snaps shut, and the two balloons beside the gap bump together. If they are of the same kind, they burst too. Then the next two meet, and so on.
+A ribbon carries three to eight balloons: stars, hearts, diamonds and round ones. Later there can be three ribbons at once. Only the clock ends the run.
+## Which balloon first?
+- **The middle:** pop a balloon with the same kind above and below it, best with more pairs beyond those.
+- **Twins side by side:** they don't burst on their own. Pop both. The second tap starts the chain.
+- **A stray:** one balloon doesn't fit the pattern. Inside a ribbon it stops the chain, so pop it first. At the end it can wait, but don't let it float away.
+## The party
+Five lamps hang under your score, and the first is always lit. Every further lamp raises the party, which multiplies your points up to five times.
+A ribbon helps to light the next lamp if at least half of it bursts in pairs and no balloon gets away. The second lamp takes one such ribbon, the third two more, the fourth three and the fifth four.
+Every balloon that floats away costs a lamp. So does a ribbon popped without a single pair.
+## How the score works
+A tap gives 1 point. The first pair of a chain gives 4, the second 8, the third 12 and so on. A ribbon cleared without a loss adds 1 for each balloon that burst in a pair. The party multiplies all but the tap. Seven balloons cleared with one tap give 31 points with one lamp and 151 with all five.
+## The great garland
+With 14 seconds left, a ring of 14 balloons comes up. Pop the stray in it, then the balloon at the top, and the other twelve burst in pairs. The bonus for clearing it is double. Clear the sky with more than five seconds left and another garland comes.
+## Tips
+- Wait for the loose bit of ribbon under the last balloon. Then you see the whole ribbon.
+- Even when a ribbon is almost out at the top, pop the middle. A chain needs only about half a second.
+- Don't tap another balloon of a ribbon while it snaps shut. The next pair would count as the first again.
+
 === puzzle | puzzle | Colour Match
 short: Slide paint from patch to patch until the whole monster is one colour.
 desc: How to play Colour Match: slide paint from patch to patch until the monster is one colour. Splashes, the clock, wishes, scoring and tips.
@@ -406,6 +435,36 @@ Dark creatures come after your head. A touch costs a heart and some of your leng
 - When a hunter follows you, turn in a wide circle and close it behind the hunter.
 - Loop over dark ground. Ground that is already lit brings the bloom no closer.
 - If a hunter stops and backs off a little, turn aside. The dash comes next.
+
+=== snakearena | reflex | Snake Arena
+short: Grow a glass snake on a stone floor that falls away at the end.
+desc: How to play Snake Arena: eat glass cubes, cut off six rival snakes and stay on the floor for two minutes. Dashes, close rides, scoring and tips.
+alt: Snake Arena: a green and gold glass snake with a golden wreath near the red edge of a stone floor, with darkness below and a pink snake close by
+lead: Seven glass snakes share one round stone floor, and yours is the green one. Grow as long as you can in two minutes, before too much of the floor falls away.
+fact: Controls | Slide to steer, hold the button to dash
+fact: A run | Two minutes, with two lives
+fact: Score | The greatest length you reach
+more: glowcoil, nightswarm, tankbrawl
+## How to play Snake Arena
+Your snake moves by itself, and you steer it by sliding your finger. The two minutes begin when you first touch the screen.
+Eat the glass cubes on the floor to grow. A small one adds 1 to your length and a bigger one 2. A snake that breaks leaves most of its length behind as cubes.
+You can cross your own body, but you crash when your head hits another snake or goes over the edge. If two heads meet, the longer snake wins.
+The first crash costs half your length. Much of it lies around as cubes to eat back, and you are safe for almost two seconds. The second crash ends the run.
+## Dashes and close rides
+Hold the round button at the bottom right to dash, or tap twice and hold. You go almost twice as fast, but it costs 6 length a second, and you must be longer than 12.
+Ride close beside a rival and a gold ring fills around your head. Fill it, and you grow by 5 and get about two seconds of free dash, which waits until you use it.
+## The six rivals
+A rival that runs into your body breaks into cubes. A few seconds later it comes back somewhere else, but not near the end.
+After about 20 seconds, some rivals start to cut across in front of you. Those much shorter than you won't try that.
+## The last 40 seconds
+At 0:40 a horn sounds, and the floor drops away from the edge, stone by stone. Loose cubes slide inwards with it. With eight seconds left the floor is about a third as wide as before, and it stays that size.
+## How the score works
+The big number is the greatest length you have had in this run. It starts at 10 and never goes down. A dash or a crash makes your snake shorter, but not your score.
+## Tips
+- To catch a rival, dash past its head and turn across its way. Then go back for the cubes.
+- Ride along the back half of a long rival. Next to its head, it can turn into your way.
+- Turn early. A long snake turns more slowly, and a dash makes every curve wider.
+- Move towards the middle before 0:40. The floor falls fastest at the start.
 
 === slippyderby | reflex | Slippy Derby
 short: Race nine rivals down a water slide and fly over the bends.
@@ -1104,30 +1163,35 @@ Hit the wrong ball first or pot the cue ball, and it is a foul. The other player
 - When there is nothing to pot, play a soft shot that leaves Pip nothing either.
 
 === hoopflick | sport | Hoop Flick
-short: Flick the ball at the hoop and set it on fire.
-desc: How to play Hoop Flick: swipe up to shoot, score swishes and catch fire. Targets and times for all six stages, and tips to hit more shots.
-alt: Hoop Flick: a basketball waiting in front of the hoop in a full arena
-lead: Forty seconds, one hoop, and as many balls as you can throw. A calm start and three good shots in a row will take you further than fast hands.
-fact: Controls | Swipe up to shoot
-fact: A run | Up to six stages, one after another
-fact: Score | 2 for a basket, 3 for a swish, double when on fire
-more: minigolf, octogoal, poolbreak
+short: Flick balls at a hoop that rolls on each time you fill its frame.
+desc: How to play Hoop Flick: flick up to shoot, fill the frame of the backboard for more seconds, catch fire and use the gold balls. Rules, scoring and tips.
+alt: Hoop Flick: a basketball waiting in front of a hoop on a rolling stand, in a court between brightly painted walls, with the score at the top
+lead: You start with 32 seconds and one hoop. Good shots win you more time, but each time they do, the hoop rolls on to a new place.
+fact: Controls | Flick up to shoot
+fact: A run ends | When the clock runs out
+fact: Score | 2 a basket, 3 a swish, double when on fire
+more: octogoal, gridiron, minigolf
 ## How to play Hoop Flick
-Swipe up from the ball. The direction of your swipe aims the shot, and its speed at the end decides how far the ball flies. You don't have to wait for it to land: up to three balls can be in the air at once.
-A basket is worth 2 points. A swish, where the ball touches nothing but the net, is worth 3. Make three in a row and the ball catches fire, and every basket counts double until you miss.
-## The six stages
-Reach the target before the buzzer and you go on to the next one.
-- **Warm Up:** 24 points in 40 seconds.
-- **Long Range:** 26 points in 40 seconds, from further away.
-- **Side Step:** 24 points in 40 seconds, and the hoop starts to move.
-- **Swing Shift:** 22 points in 40 seconds.
-- **Elevator:** 22 points in 40 seconds.
-- **Showtime:** 20 points in 45 seconds.
+Put your finger on the lower half of the screen and flick up. The direction of the swipe aims the ball, and its speed at the very end decides how far the ball flies. The clock starts with your first throw.
+Up to three balls can be in the air at once. After two misses in a row, the game helps your aim a little more until you score again.
+## How to win more time
+Your points also fill the frame of the backboard with gold. The first frame needs 12 points, the second 16, and so on, always 4 more. A full frame gives you extra seconds: 9 for each of the first five, then a little less each time, down to 4. The clock holds 45 at most.
+## Where the hoop goes
+- **First place:** close to you and still.
+- **Second place:** still, but further away.
+- **Third place:** it slides slowly from side to side.
+- **Fourth place:** it slides further and faster.
+- **Fifth and sixth place:** it moves up and down as well.
+Then the movements of places three to six come round again, quicker each time.
+## How the score works
+A basket is worth 2 points. A swish, where the ball touches nothing but the net, is worth 3. After three in a row the ball catches fire, and every basket counts double until you miss.
+Balls you throw in the last five seconds are gold and count three times. A gold swish is worth 9 points, or 18 on fire. A ball still in the air when the clock reaches zero can score too.
 ## Tips
-- Find one swipe that works and repeat it. Changing your speed after every miss makes things worse.
-- Once you are on fire, slow down. A miss costs you the double, and that is worth more than one quick shot.
-- When the hoop moves, aim where it will be, not where it is. Shoot just as it turns back.
-- Keep your thumb close to the ball. Short, straight swipes are more exact than long ones.
+- A ball needs a little over one second to reach the hoop. When the hoop moves, throw to where it is going.
+- If you are not sure, flick a little harder. The backboard can save a hard shot, but a soft one falls short.
+- When the hoop is far out to one side, slant your swipe a bit more than the straight line to it.
+- When the frame is almost full, wait before you throw again. A ball in the air when the hoop rolls on usually misses. It doesn't put out your fire, but the throw is wasted.
+- Keep throwing to the end. A few gold baskets can fill the frame and bring the clock back up.
 
 === octogoal | sport | Octogoal
 short: Swipe penalties past an octopus who grows more arms as you score.

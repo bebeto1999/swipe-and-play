@@ -1,0 +1,26 @@
+{
+  "background": "#1c5fc4",
+  "volume": 0.6,
+  "accent": "#ffb42e",
+  "manifest": {
+    "id": "foilfiesta",
+    "title": "Foil Fiesta",
+    "length": "medium",
+    "moods": [
+      "brainy",
+      "quick-reflex"
+    ],
+    "category": "physics",
+    "palette": [
+      "#1c5fc4",
+      "#f08a4a",
+      "#ffb42e",
+      "#e0246c",
+      "#12a45c",
+      "#fff6ea"
+    ],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

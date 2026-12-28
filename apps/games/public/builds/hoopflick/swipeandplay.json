@@ -8,15 +8,14 @@
   ],
   "category": "timing",
   "palette": [
-    "#0B1020",
-    "#1F4FA8",
-    "#FF8A1F",
-    "#C98B4E",
-    "#FFD23C",
-    "#FFFFFF"
+    "#1d1230",
+    "#e8437a",
+    "#d9602a",
+    "#2f68d4",
+    "#ffc12a",
+    "#fffaf0"
   ],
   "needsVerticalInput": true,
-  "engine": "mMiner 0.1.0",
-  "sdk": "1.1.0",
-  "runtime": "/assets/mminer-runtime-a3465215.js"
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
 }

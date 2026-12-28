@@ -319,6 +319,30 @@ const checks: Record<string, () => Promise<void>> = {
       await wait(600); const still = (await cards()).length === 3; await tap(three[c]!); await wait(500); const gone = (await cards()).length === 0; await picture(`card${c + 1}`); say(still && gone, `card ${c + 1}: waits for the finger ${still}, taken by a tap ${gone}`);
     }
   },
+  async swinghook() {
+    // nothing happens before the first touch; a hold catches the first lantern at once, and letting go at the right moment carries the frog on: points come only with the way
+    let from = await run(); say((await scoreAfter(from, 2600)) === 0, 'without a touch the frog waits'); await picture('start');
+    const got: number[] = []; for (const y of [0.85, 0.5, 0.3]) { from = await run(); await wait(400); for (let i = 0; i < 4; i++) { await down(w * 0.5, h * y); await wait(720); if (!i) await picture('rope'); await up(); await wait(330); } got.push(Math.max(0, ...(await messages()).slice(from).filter((m) => m.type === 'sap:score').map((m) => m.score ?? 0))); }
+    say(Math.min(...got) > 12, `four holds of 0.7 s, the thumb low, in the middle and high: ${got.join(', ')} points`);
+  },
+  async paintgrab() {
+    // the camera stays over the tin: one's own pink paint stays behind, on the side away from where the tin goes
+    const pink: Colour = (r, g, b) => r > 190 && g < 175 && b < 190 && r > g * 1.45 && b > g * 0.95;
+    const paint = async (name?: string) => { patches(await picture(name), pink, [1e9, 1e9], [1e9, 1e9]); let n = 0, x = 0, y = 0; for (let b = Math.round(h * 0.24); b < h; b++) for (let a = 0; a < w; a++) { const o = (b * w + a) * 3; if (pink(lastRaw[o]!, lastRaw[o + 1]!, lastRaw[o + 2]!)) { n++; x += a; y += b; } } return n > 900 ? { x: x / n / u, y: y / n / u, n } : undefined; };
+    await run(); await wait(1200); const was = await paint('start'); if (!was) return say(false, 'the pink paint was not found');
+    for (const [how, low] of [['a thumb touches', false], ['a thumb low on the glass slides', true]] as const) for (const [name, dx, dy] of [['right', 1, 0], ['down', 0, 1], ['left', -1, 0], ['up', 0, -1]] as const) { await run(); await wait(300); if (low) { await down(w * 0.55, h * 0.8); await wait(50); await drag(w * 0.55, h * 0.8, dx * 60 * u, dy * 60 * u); } else await down((was.x + dx * 120) * u, (was.y + dy * 100) * u); await wait(800); const t = await paint(low ? undefined : name); await up(); say(!t || (t.x - was.x) * dx + (t.y - was.y) * dy < -14, `${how} ${name}: the paint stays behind by ${t ? `${(t.x - was.x).toFixed(0)}, ${(t.y - was.y).toFixed(0)}` : 'more than the picture shows'} px`); }
+    const got: number[] = []; for (let i = 0; i < 4; i++) { const from = await run(); await wait(300); const x = w * 0.5, y = h * 0.8; await down(x, y); await wait(50); for (const [dx, dy, ms] of [[60, 0, 850], [0, 60, 600], [-60, 0, 750], [0, -60, 600]] as const) { await move(x + dx * u, y + dy * u); await wait(ms); } got.push(await scoreAfter(from, 700)); if (!i) await picture('loop'); await up(); } say(got.filter((q) => q > 0).length >= 2, `a loop drawn with one thumb, four times: ${got.join(', ')} points`);
+  },
+  async armymerge() {
+    // one's own two recruits stand below the middle with white shields; two together are one with a red shield
+    const white: Colour = (r, g, b) => r > 215 && g > 200 && b > 165, red: Colour = (r, g, b) => r > 150 && g < 80 && b < 70; const mine = (q: Spot) => q.y > h * 0.55 && q.y < h - 112 * u && Math.abs(q.w - q.h) < 7;
+    const shields = async (is: Colour, name?: string) => patches(await picture(name), is, [20, 40], [20, 40]).filter(mine).filter((q, _, all) => is !== white || all.length < 2 || all.some((p) => p !== q && Math.abs(p.y - q.y) < 4 && Math.abs(p.w - q.w) < 3)).sort((a, b) => a.x - b.x); const slide = async (a: { x: number; y: number }, b: { x: number; y: number }) => { await down(a.x, a.y); await wait(40); await drag(a.x, a.y, b.x - a.x, b.y - a.y); await wait(40); await up(); await wait(500); };
+    let from = await run(); await wait(700); let two = await shields(white, 'start'); if (two.length !== 2) return say(false, `the two white shields were not found (${two.length})`); const gap = (two[1]!.x - two[0]!.x) / 2, front = { x: two[0]!.x - gap, y: two[0]!.y - (h / u > 700 ? 68 : 38) * u };
+    await slide(two[0]!, two[1]!); let one = await shields(red, 'merged'); say(one.length === 1 && (await shields(white)).length === 0, `one dragged onto its twin: ${one.length} red shield`); if (!one.length) return;
+    await slide(one[0]!, front); one = await shields(red, 'front'); say(!!one[0] && Math.abs(one[0].x - front.x) < 16 * u && Math.abs(one[0].y - front.y) < 24 * u, 'dragged to the tile in the front corner, it stands there'); if (one[0]) { await slide(one[0], { x: front.x + gap * 2, y: front.y }); one = await shields(red); say(!!one[0] && Math.abs(one[0].x - front.x - gap * 2) < 16 * u, 'and from the front corner back to the middle'); }
+    await tap({ x: 66 * u, y: h - 50 * u }); await wait(600); two = await shields(white, 'bought'); say(two.length === 1, 'the left button brings a soldier'); const none = await scoreAfter(from, 300); await tap({ x: 206 * u, y: h - 50 * u }); const got = await scoreAfter(from, 9000); await picture('fight'); say(none === 0 && got > 0, `the horn starts the battle: ${got} points for the first enemy`);
+    from = await run(); await wait(700); two = await shields(white); if (two[1]) { const f = await down(two[0]!.x, two[0]!.y); void f; await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); await wait(400); say((await shields(white)).length === 2, 'a swipe the feed takes away moves nobody'); }
+  },
   async foilfiesta() {
     // the kinds change from run to run; the white ring of the hint lies round the middle balloon of the first ribbon
     const white: Colour = (r, g, b) => r > 225 && g > 225 && b > 225; const ring = async (name?: string) => { for (let i = 0; i < 40; i++) { const s = patches(await picture(name), white, [66, 118], [66, 118]).find((q) => Math.abs(q.w - q.h) < 6 && q.y > h * 0.15); if (s) return s; await wait(40); } return undefined; };

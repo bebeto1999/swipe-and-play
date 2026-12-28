@@ -30,6 +30,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-28-c-foil-fiesta',
+    date: '2026-12-28',
+    title: t('Foil Fiesta is here, two games look new'),
+    lines: [
+      t('Foil Fiesta is a new game: pop one balloon and watch the whole ribbon burst.'),
+      t('Snake Arena and Hoop Flick have a whole new look, new sounds and more to do in a run.'),
+      t('35 of our older games are tidier on small phones: scores and texts are easier to read.'),
+      t('In Spice Spill, your first stroke now counts wherever you start behind the pepper.'),
+    ],
+  },
+  {
     id: '2026-12-28-b-spice-spill',
     date: '2026-12-28',
     title: t('Spice Spill is here, two games look new'),

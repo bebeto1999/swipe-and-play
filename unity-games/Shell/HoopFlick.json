@@ -1,0 +1,26 @@
+{
+  "background": "#1d1230",
+  "volume": 0.6,
+  "accent": "#ffc12a",
+  "manifest": {
+    "id": "hoopflick",
+    "title": "Hoop Flick",
+    "length": "medium",
+    "moods": [
+      "aim",
+      "quick-reflex"
+    ],
+    "category": "timing",
+    "palette": [
+      "#1d1230",
+      "#e8437a",
+      "#d9602a",
+      "#2f68d4",
+      "#ffc12a",
+      "#fffaf0"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

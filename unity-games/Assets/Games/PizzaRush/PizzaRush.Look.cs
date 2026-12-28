@@ -148,7 +148,7 @@ namespace Sap
         float T => Real;
         void Slate()
         {
-            var u = R.Next; bool can = R.cash >= u.cost - R.paid; Gfx.Mesh(quad, Matrix4x4.TRS(P(u.x, u.z, .015f), Quaternion.identity, new Vector3(1.84f, 1, 1.34f)), Color.white, new Vector4((int)K.Slate, padShown, 0, 0), mat, false); string n = u.name.ToUpperInvariant(); float s = Mathf.Min(.34f, 1.62f / Hud.Width(n, 1)); Hud.Under(n, P(u.x, u.z - .28, .04f), Vector3.right, Vector3.forward, s, Cream, Ink); Hud.Under("$" + (u.cost - R.paid), P(u.x, u.z + .22, .04f), Vector3.right, Vector3.forward, .54f, Cream, Ink);
+            var u = R.Next; double ux = u.x - (u.id == PizzaRules.Buy.Tray ? .45 : 0); /* clear of the lamp over the counter */ bool can = R.cash >= u.cost - R.paid; Gfx.Mesh(quad, Matrix4x4.TRS(P(ux, u.z, .015f), Quaternion.identity, new Vector3(1.84f, 1, 1.34f)), Color.white, new Vector4((int)K.Slate, padShown, 0, 0), mat, false); string n = u.name.ToUpperInvariant(); float s = Mathf.Min(.34f, 1.62f / Hud.Width(n, 1)); Hud.Under(n, P(ux, u.z - .28, .04f), Vector3.right, Vector3.forward, s, Cream, Ink); Hud.Under("$" + (u.cost - R.paid), P(ux, u.z + .22, .04f), Vector3.right, Vector3.forward, .54f, Cream, Ink);
             if (can) Fx.Flat(P(u.x, u.z, .04f), Vector3.up, 2.9f + .2f * Mathf.Sin(T * 5), new Color(1, .7f, .25f, .22f), 0, 1);
         }
         void Rain(float T)
