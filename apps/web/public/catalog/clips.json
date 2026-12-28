@@ -1268,32 +1268,32 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/pizzarush/preview.mp4",
-          "bytes": 562598,
-          "sha256": "d685575e39a1405f50073794fed47482c45e41aefa819423bf8f01ba3915649f"
+          "bytes": 612354,
+          "sha256": "3fc79a1ff5e145c7429c692aced1fe0f0b57965ac8c70c5fb0fbde27f0329e7f"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/pizzarush/preview.webm",
-          "bytes": 609344,
-          "sha256": "835093cc8e3df73b60c4aca5a434f8fd71cd30f8fa85f037c1d1fa217b74f51f"
+          "bytes": 580223,
+          "sha256": "a18efd15f5961fc3feaa91f6a8cbae8b0351696164f57fe94745443158382d1d"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/pizzarush/preview.webp",
-        "bytes": 90278,
-        "sha256": "d6d04282f8294da68c3429902a58212c1ede1a55aeac123f21207168abedca3a"
+        "bytes": 72962,
+        "sha256": "ed6f644c229dc9c52f584e6b79bab3dd778155eede27d4ff77bee30e24b478e3"
       },
       "seconds": 7,
       "window": {
-        "from": 45.52,
-        "to": 52.52
+        "from": 83.4,
+        "to": 90.4
       },
-      "liveliness": 0.888,
-      "recordedAt": "2026-12-28T11:12:02.592Z",
+      "liveliness": 0.719,
+      "recordedAt": "2026-12-28T17:34:06.267Z",
       "from": "real-play",
       "take": {
-        "seconds": 56.04,
+        "seconds": 91.04,
         "fps": 25,
         "firstFrame": true
       }
