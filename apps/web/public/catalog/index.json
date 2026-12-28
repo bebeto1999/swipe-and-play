@@ -1095,6 +1095,95 @@
       "clipSound": true
     },
     {
+      "id": "foilfiesta",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Foil Fiesta",
+      "description": "Pop one balloon: the ribbon snaps shut, twins burst, and one good tap clears the whole bunch.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/foilfiesta.json",
+      "build": "/builds/foilfiesta/",
+      "preview": {
+        "poster": "/catalog/assets/foilfiesta/poster.svg",
+        "clip": "/catalog/assets/foilfiesta/preview.webm",
+        "clips": [
+          "/catalog/assets/foilfiesta/preview.mp4",
+          "/catalog/assets/foilfiesta/preview.webm"
+        ],
+        "still": "/catalog/assets/foilfiesta/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-28",
+      "clipSound": true
+    },
+    {
+      "id": "snakearena",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Snake Arena",
+      "description": "Eat, dash and cut off rival snakes on a mosaic floor that crumbles away at the end.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/snakearena.json",
+      "build": "/builds/snakearena/",
+      "preview": {
+        "poster": "/catalog/assets/snakearena/poster.svg",
+        "clip": "/catalog/assets/snakearena/preview.webm",
+        "clips": [
+          "/catalog/assets/snakearena/preview.mp4",
+          "/catalog/assets/snakearena/preview.webm"
+        ],
+        "still": "/catalog/assets/snakearena/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-28",
+      "clipSound": true
+    },
+    {
+      "id": "hoopflick",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Hoop Flick",
+      "description": "Flick the ball in: three in a row catch fire, every full board buys time, the last balls are gold.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/hoopflick.json",
+      "build": "/builds/hoopflick/",
+      "preview": {
+        "poster": "/catalog/assets/hoopflick/poster.svg",
+        "clip": "/catalog/assets/hoopflick/preview.webm",
+        "clips": [
+          "/catalog/assets/hoopflick/preview.mp4",
+          "/catalog/assets/hoopflick/preview.webm"
+        ],
+        "still": "/catalog/assets/hoopflick/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-28",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1726,34 +1815,6 @@
       "handleMode": true
     },
     {
-      "id": "hoopflick",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Hoop Flick",
-      "description": "Flick the ball at the hoop and sink three in a row to set it on fire.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "aim",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/hoopflick.json",
-      "build": "/builds/hoopflick/",
-      "preview": {
-        "poster": "/catalog/assets/hoopflick/poster.svg",
-        "clip": "/catalog/assets/hoopflick/preview.webm",
-        "clips": [
-          "/catalog/assets/hoopflick/preview.mp4",
-          "/catalog/assets/hoopflick/preview.webm"
-        ],
-        "still": "/catalog/assets/hoopflick/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
       "id": "hoproad",
       "source": "submitted",
       "template": "html5",
@@ -2272,34 +2333,6 @@
           "/catalog/assets/skysweep/preview.webm"
         ],
         "still": "/catalog/assets/skysweep/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "snakearena",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Snake Arena",
-      "description": "Eat glowing orbs to grow, boost past rivals and cut them off.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/snakearena.json",
-      "build": "/builds/snakearena/",
-      "preview": {
-        "poster": "/catalog/assets/snakearena/poster.svg",
-        "clip": "/catalog/assets/snakearena/preview.webm",
-        "clips": [
-          "/catalog/assets/snakearena/preview.mp4",
-          "/catalog/assets/snakearena/preview.webm"
-        ],
-        "still": "/catalog/assets/snakearena/preview.webp",
         "seconds": 7
       },
       "handleMode": true

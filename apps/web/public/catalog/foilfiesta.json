@@ -1,0 +1,26 @@
+{
+  "id": "foilfiesta",
+  "source": "submitted",
+  "title": "Foil Fiesta",
+  "description": "Pop one balloon: the ribbon snaps shut, twins burst, and one good tap clears the whole bunch.",
+  "creator": "Swipe And Play",
+  "category": "physics",
+  "tags": [
+    "brainy",
+    "quick-reflex"
+  ],
+  "length": "medium",
+  "build": "/builds/foilfiesta/",
+  "preview": {
+    "poster": "/catalog/assets/foilfiesta/poster.svg",
+    "clip": "/catalog/assets/foilfiesta/preview.webm",
+    "clips": [
+      "/catalog/assets/foilfiesta/preview.mp4",
+      "/catalog/assets/foilfiesta/preview.webm"
+    ],
+    "still": "/catalog/assets/foilfiesta/preview.webp",
+    "seconds": 7
+  },
+  "added": "2026-12-28",
+  "clipSound": true
+}

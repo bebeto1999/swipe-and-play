@@ -1335,6 +1335,114 @@
       }
     },
     {
+      "id": "foilfiesta",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/foilfiesta/preview.mp4",
+          "bytes": 577097,
+          "sha256": "b268c9a46cf707c88f4ed2695984ba6bbddaf247c04e58a1929b1323a3ed2878"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/foilfiesta/preview.webm",
+          "bytes": 595982,
+          "sha256": "60f21a7e10ee9acb20536f3de93174f0591a7ef9160928deb4591bfc3d71af13"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/foilfiesta/preview.webp",
+        "bytes": 40450,
+        "sha256": "f8b13f8b97313fef11f60ed6492ef02ac0a67523a7213b65417df61070b0e354"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 8.52,
+        "to": 15.52
+      },
+      "liveliness": 0.975,
+      "recordedAt": "2026-12-28T13:27:02.137Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 16.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "snakearena",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/snakearena/preview.mp4",
+          "bytes": 605066,
+          "sha256": "fa397a698be9106bc63132916cdd89399ae1cedab2f4ae9230149079705d9571"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/snakearena/preview.webm",
+          "bytes": 592057,
+          "sha256": "e4afbdc0a371ed5f74bbd162c788feeb884a788c85c38e64c51232df08e8a281"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/snakearena/preview.webp",
+        "bytes": 87448,
+        "sha256": "44c5c43491f7c95717c645c68fcd67825e050228f76206fa65c54428a2036684"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 2.6,
+        "to": 9.6
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-28T13:38:05.589Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 16.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "hoopflick",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/hoopflick/preview.mp4",
+          "bytes": 595329,
+          "sha256": "581bb8318fd7658ab5fc9b1fe03b1c8d72fa192f1214fd10feed9ebefbc13064"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/hoopflick/preview.webm",
+          "bytes": 584065,
+          "sha256": "5cb1e8a0db06f124181b8bd601bd5aa88d32a321133d1ce7956d071f5de803b8"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/hoopflick/preview.webp",
+        "bytes": 26126,
+        "sha256": "9ad3c9ccdb54877c64ef8381b5d81ead93968ec417e03f56d1ccc59cb035faab"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 4,
+        "to": 11
+      },
+      "liveliness": 0.833,
+      "recordedAt": "2026-12-28T13:29:55.946Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 22.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -2163,42 +2271,6 @@
       }
     },
     {
-      "id": "hoopflick",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/hoopflick/preview.mp4",
-          "bytes": 422190,
-          "sha256": "1270c09842309caa92499edaa3bbd70cf837854448093258b92d71939d6643e0"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/hoopflick/preview.webm",
-          "bytes": 492458,
-          "sha256": "1ea38be0ac562e5addf7a269196b1ef1143de58e83eb541367e72acba0ba7ad0"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/hoopflick/preview.webp",
-        "bytes": 18626,
-        "sha256": "bfa07a4d0144593a775541b0c580c9ece39c638bb91c1fbdbf30954f62cac8b1"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 3.36,
-        "to": 10.36
-      },
-      "liveliness": 0.63,
-      "recordedAt": "2026-12-08T04:50:07.675Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
       "id": "hoproad",
       "files": [
         {
@@ -2875,42 +2947,6 @@
       },
       "liveliness": 0.912,
       "recordedAt": "2026-12-08T06:02:41.650Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "snakearena",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/snakearena/preview.mp4",
-          "bytes": 592548,
-          "sha256": "e216d39fe4ae8d0ee619d246aab33282f3be1ddbb14a76e3c5bd3a7c624d2324"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/snakearena/preview.webm",
-          "bytes": 607842,
-          "sha256": "af537f260e293a1dfcbc85cb24b3b84c2bf4c106046a37e539a3e59c4e049a4b"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/snakearena/preview.webp",
-        "bytes": 13732,
-        "sha256": "83ea1792420b93ee2a004a896e2c8a80b446cfb63e6b4e7a64be72e9c5793499"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 9.8,
-        "to": 16.8
-      },
-      "liveliness": 1,
-      "recordedAt": "2026-12-08T06:07:55.977Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

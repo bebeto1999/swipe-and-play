@@ -19,7 +19,7 @@
       "#12a45c",
       "#fff6ea"
     ],
-    "needsVerticalInput": true,
+    "needsVerticalInput": false,
     "engine": "Unity 6000.7.1f1",
     "sdk": "1.1.0"
   }

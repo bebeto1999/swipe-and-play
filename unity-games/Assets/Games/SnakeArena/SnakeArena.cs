@@ -7,7 +7,7 @@ namespace Sap
     {
         SnakeRules R; string how = ""; int level; double want; bool steering, dash; float think;
         /// <summary>For the harness: a run begins so many seconds in, played by the demo.</summary>
-        public static float from = 0; /** <summary>The run the preview shows, and from when.</summary> */ public static int show = 2; const float SHOW = 52;
+        public static float from = 0; /** <summary>The run the preview shows, and from when.</summary> */ public static int show = 60; const float SHOW = 40, AHEAD = 1 / 14f;
         public override string Hand => "drag"; protected override float OverDelay => 2.6f;
         // ------------------------------------------------------------------ the thumb
         /// <summary>One thumb steers. Where it lands is where the snake turns to, as in the first version; from there a slide of it turns the snake like a stick that follows the thumb. A second tap at once and hold, a second finger, or the pad in the corner is a dash.</summary>
@@ -35,7 +35,7 @@ namespace Sap
         protected override void Begin()
         {
             int seed = seedOverride > 0 ? seedOverride : preview ? show : rng.I(1 << 30) + 1; R = new SnakeRules(seed); f[0] = f[1] = default; steering = dash = twice = false; lifted = 9; think = 0; want = 0; how = ""; level = 1; LookBegin();
-            if (preview) steering = true; float t = preview ? SHOW : from; for (int i = 0; i < t * 30 && !R.over; i++) { Pilot(1 / 30f); R.skins = 1; R.Step(1 / 30f, want, dash); R.events.Clear(); } shown = R.Length; LookAt(true);
+            if (preview) steering = true; float t = preview ? SHOW : from; for (float at = 0; at < t && !R.over; at += AHEAD) { /* coarse steps: a phone has to do this before the first picture */ Pilot(AHEAD); R.skins = 1; R.Step(AHEAD, want, dash); R.events.Clear(); } shown = R.Length; LookAt(true);
         }
         void Pilot(float dt) { if ((think -= dt) > 0) return; think = .09f; var d = R.Steer(R.me, 1); want = d.ang; dash = d.boost || R.free > .5; steering = true; }
         protected override void Step(float dt)
