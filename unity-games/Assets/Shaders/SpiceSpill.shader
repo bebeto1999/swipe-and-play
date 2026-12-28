@@ -1,5 +1,5 @@
 // Spices on a slate in low sunlight, close enough to see every wrinkle. All drawn from distances and small heights: no models, no pictures.
-// _Fx.z: 1 table, slate, troughs and rails; 2 a grain (x kind, y its own number, w how high it still is); 3 a grain's long shadow (x length); 4 the brush (x, y its lean); 5 the plate with the pattern; 6 a soft round shadow; 7 the mortar.
+// _Fx.z: 1 table, slate, troughs and rails; 2 a grain (x kind, y its own number, w how high it still is); 3 a grain's long shadow (x length); 4 the brush (x, y its lean); 5 the plate with the pattern; 6 a soft round shadow; 7 the mortar; 8 the plate under the picture of a side (x kind, y how much it shines, w its length to its width); 9 the shape of a grain in one colour.
 Shader "Sap/SpiceSpill"
 {
     Properties { [HideInInspector] _Src("Src", Float) = 1 [HideInInspector] _Dst("Dst", Float) = 0 [HideInInspector] _Zw("Zw", Float) = 1 }
@@ -10,8 +10,8 @@ Shader "Sap/SpiceSpill"
         UNITY_DEFINE_INSTANCED_PROP(float4, _Fx)
     UNITY_INSTANCING_BUFFER_END(P)
     struct A { float3 pos : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
-    float4 _SpSide; /* kind of the trough left, right, top, bottom; -1 a rail */ float4 _SpAt; /* half the slate, seconds, 0 */ float4 _SpRing[7]; /* two kinds, how much of it lies there, 1 if it was clean */
-    static const float3 L = normalize(float3(-.70, .55, .42)); static const float3 SUN = float3(5.2, 3.35, 1.75), AIR = float3(.30, .38, .54); static const float DEEP = .74;
+    float4 _SpSide; /* kind of the trough left, right, top, bottom; -1 a rail */ float4 _SpAt; /* half the slate, seconds, 0 */ float4 _SpGlow; /* how much each side shines */ float4 _SpRing[7]; /* two kinds, how much of it lies there, 1 if it was clean */
+    static const float3 L = normalize(float3(-.70, .55, .42)); static const float3 SUN = float3(5.2, 3.35, 1.75), AIR = float3(.30, .38, .54); static const float DEEP = .95;
     /// The sun through a window with bars, and a branch that moves before it.
     float Sunlight(float2 p)
     {
@@ -58,7 +58,7 @@ Shader "Sap/SpiceSpill"
                 if (!trough) { float t = v / w * 2 - 1; float3 n = float3(o * t, sqrt(saturate(1 - t * t))); float3 c = Wood(float2(u, v), n, s, float3(.20, .088, .030), float3(.36, .18, .070)); return c; }
                 // a carved trough: a lip, a round hollow, a lip
                 float lip = .085, x = v < lip ? 0 : v > w - lip ? 1 : (v - lip) / (w - 2 * lip); float t = x * 2 - 1; bool hollow = v > lip && v < w - lip; float3 n = hollow ? normalize(float3(-o * t * 1.15, 1)) : normalize(float3(o * ((v < lip ? v : v - (w - lip)) / lip * 2 - 1) * .9, 1));
-                float3 c = Wood(float2(u, v), n, s, float3(.27, .125, .042), float3(.50, .27, .105)); if (hollow) { float in_ = dot(o, L.xy) > 0 ? w - lip - v : v - lip; c *= lerp(.34, 1, smoothstep(.0, .34, in_)) * .80; } return c;
+                float3 c = Wood(float2(u, v), n, s, float3(.27, .125, .042), float3(.50, .27, .105)); if (hollow) { float in_ = dot(o, L.xy) > 0 ? w - lip - v : v - lip; c *= lerp(.34, 1, smoothstep(.0, .34, in_)) * .80; } float gl = side ? (sg.x > 0 ? _SpGlow.y : _SpGlow.x) : (sg.y > 0 ? _SpGlow.z : _SpGlow.w); return c * (1 + .3 * gl) + float3(.42, .21, .055) * gl * (hollow ? 1 - .5 * t * t : .9);
             }
 
             // ---- the four spices; p in the grain's own turned square, z the height of its surface
@@ -116,6 +116,12 @@ Shader "Sap/SpiceSpill"
                 // the pestle leans in it
                 float2 e = float2(.80, .60), q = float2(dot(p, e), dot(p, float2(-e.y, e.x))); float w = lerp(.20, .115, saturate((q.x + .35) / 1.1)); float pd = length(float2(max(abs(q.x - .22) - .50, 0), q.y)) - w; float pa = saturate(.5 - pd / aa); if (pa > 0) { float t = clamp(q.y / w, -1, 1); float3 pn = float3(float2(-e.y, e.x) * t, sqrt(saturate(1 - t * t)) + .1); c = lerp(c, Lit(al * 1.25, normalize(pn), s, .10, 18), pa); a = max(a, pa); } return float4(c, a);
             }
+            /// A long rounded piece let into the wood, in the colour of its kind, with a light line round it.
+            float4 Sign(float2 p, float4 f, float2 ws)
+            {
+                int k = (int)(f.x + .5); float2 q = float2(p.x * f.w, p.y); float r = .55; float2 b = abs(q) - float2(f.w, 1) + r; float d = length(max(b, 0)) + min(max(b.x, b.y), 0) - r, aa = fwidth(q.y); float3 al = k == 0 ? float3(.040, .044, .054) : k == 1 ? float3(.20, .125, .058) : k == 2 ? float3(.012, .115, .100) : float3(.25, .010, .012);
+                al *= .85 + .3 * Noise3(float3(ws * float2(9, 9), 5)); float s = lerp(Sunlight(ws), 1, .5); float3 n = normalize(float3(0, 0, 1)); float3 c = Lit(al, n, s, .02, 12); c *= lerp(.55, 1, smoothstep(0, .35, -d)); c = lerp(c, Lit(float3(.80, .62, .36), n, s, .05, 12), saturate(.5 + (d + .10) / aa)); return float4(c * (1 + .30 * f.y), saturate(.5 - d / aa));
+            }
             half4 frag(V i) : SV_Target
             {
                 float k = i.f.z; float2 p = i.os; float4 c;
@@ -125,7 +131,9 @@ Shader "Sap/SpiceSpill"
                 else if (k < 4.5) c = i.f.w > .5 ? Handle(p, i.ws) : Brush(p, i.f.xy, i.ws);
                 else if (k < 5.5) c = Plate(p, i.ws);
                 else if (k < 6.5) return half4(.004, .006, .014, smoothstep(1, i.f.x, length(p)) * i.t.a);
-                else c = Mortar(p, i.ws);
+                else if (k < 7.5) c = Mortar(p, i.ws);
+                else if (k < 8.5) c = Sign(p, i.f, i.ws);
+                else return half4(i.t.rgb, Grain((int)(i.f.x + .5), p, i.f.y, i.ax, i.ws, 1).a * i.t.a);
                 return half4(Safe(c.rgb * i.t.rgb), c.a * i.t.a);
             }
             ENDHLSL

@@ -18,6 +18,7 @@ mergeInto(LibraryManager.library, {
   SapScore: function (n) { window.SapShell.score(n); },
   SapOver: function (n) { window.SapShell.over(n); },
   SapFirstFrame: function () { window.SapShell.firstFrame(); },
+  SapMouse: function () { return window.SapShell.mouse(); },
   SapSafeTop: function () { return window.SapShell.safeTop(); },
   SapSndLoad: function (id, data, len, rate, loop) { window.SapShell.sndLoad(id, HEAPF32.slice(data >> 2, (data >> 2) + len), rate, !!loop); },
   SapSndPlay: function (id, vol, pitch, pan) { window.SapShell.sndPlay(id, vol, pitch, pan); },

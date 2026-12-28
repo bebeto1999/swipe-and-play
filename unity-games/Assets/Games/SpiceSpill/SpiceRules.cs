@@ -38,10 +38,10 @@ namespace Sap
             tray = n; t = 0; rest = 0; trayRight = trayWrong = 0; grains.Clear(); stones.Clear(); down = false; vb = default; pours = 0; all = left = 0; for (int i = 0; i < 4; i++) { sides[i] = default; leftOf[i] = 0; } S = rng.Chance(.5f) ? -1 : 1; void Trough_(Kind k, int side) => sides[S < 0 ? side ^ 1 : side] = new Trough { k = k, any = true };
             switch (n)
             {
-                case 0: Trough_(Kind.Saffron, 0); Trough_(Kind.Rice, 1); break;
+                case 0: Trough_(Kind.Saffron, 0); Trough_(Kind.Pepper, 1); break;
                 case 1: Trough_(Kind.Pepper, 2); Trough_(Kind.Rice, 3); break;
                 case 2: Trough_(Kind.Pepper, 0); Trough_(Kind.Star, 1); break;
-                case 3: Trough_(Kind.Saffron, 2); Trough_(Kind.Pepper, 3); break;
+                case 3: Trough_(Kind.Saffron, 2); Trough_(Kind.Rice, 3); break;
                 case 4: Trough_(Kind.Pepper, 0); Trough_(Kind.Star, 1); stones.Add((default, 1.25f)); break;
                 case 5: Trough_(Kind.Pepper, 2); Trough_(Kind.Rice, 0); Trough_(Kind.Saffron, 1); break;
                 default: Trough_(Kind.Star, 3); Trough_(Kind.Pepper, 0); Trough_(Kind.Rice, 1); break;
@@ -53,14 +53,14 @@ namespace Sap
         {
             int was = grains.Count; bool two = pours++ > 0; switch (tray)
             {
-                case 0: // gentle or firm: threads of saffron lie across a heap of rice, and more rice lies for itself
-                    if (!two) { Mix(new(S * .3f, -.2f), Kind.Saffron, 7, Kind.Rice, 14); Heap(new(S * -.4f, 2.7f), Kind.Rice, 13); } else { Mix(new(S * .3f, -2.0f), Kind.Saffron, 7, Kind.Rice, 14); } break;
+                case 0: // first a patch of pepper that lies free: one plain stroke sideways, at any speed, brings it home. Then gentle or firm: threads of saffron lie across a heap of pepper
+                    if (!two) { for (int i = 0; i < 12; i++) grains.Add(new Grain { id = ++born, k = Kind.Pepper, p = new Vector2(S * .5f + rng.R(-.80f, .80f), -1.3f + rng.R(-.42f, .42f)), a = rng.R(0, 6.28f) }); Mix(new(S * -.2f, 2.4f), Kind.Saffron, 7, Kind.Pepper, 14); } else { Mix(new(S * .3f, -2.0f), Kind.Saffron, 7, Kind.Pepper, 14); } break;
                 case 1: // flick: pepper and rice in one heap; pepper rolls out of it
                     if (!two) { Mix(new(-1.6f, S * -.6f), Kind.Pepper, 12, Kind.Rice, 10); Mix(new(1.6f, S * -.2f), Kind.Pepper, 12, Kind.Rice, 10); } else Mix(new(S * 1.2f, S * -.4f), Kind.Pepper, 13, Kind.Rice, 12); break;
                 case 2: // slip: a quick brush takes the pepper off the heavy anise
                     if (!two) { Mix(new(S * .5f, 2.3f), Kind.Star, 5, Kind.Pepper, 17); Mix(new(S * .5f, -2.3f), Kind.Star, 5, Kind.Pepper, 17); } else Mix(new(S * .5f, 1.0f), Kind.Star, 5, Kind.Pepper, 16); break;
-                case 3: // gentle, then a flick: threads of saffron lie in the pepper
-                    if (!two) { Mix(new(-1.6f, S * -.8f), Kind.Saffron, 8, Kind.Pepper, 16); Mix(new(1.6f, S * .6f), Kind.Saffron, 8, Kind.Pepper, 16); } else Mix(new(0, 0), Kind.Saffron, 8, Kind.Pepper, 16); break;
+                case 3: // gentle, then firm: threads of saffron lie in the rice
+                    if (!two) { Mix(new(-1.6f, S * -.8f), Kind.Saffron, 8, Kind.Rice, 16); Mix(new(1.6f, S * .6f), Kind.Saffron, 8, Kind.Rice, 16); } else Mix(new(0, 0), Kind.Saffron, 8, Kind.Rice, 16); break;
                 case 4: // round the mortar: it stands in the middle, and every heap lies on the far side
                     if (!two) { Heap(new(S * 2.3f, .9f), Kind.Pepper, 14); Heap(new(S * 2.3f, -2.9f), Kind.Pepper, 13); Heap(new(S * -2.2f, 2.6f), Kind.Star, 4); Heap(new(S * -2.2f, -1.8f), Kind.Star, 3); } else { Heap(new(S * 2.3f, 2.2f), Kind.Pepper, 9); Heap(new(S * -2.2f, 2.4f), Kind.Star, 2); } break;
                 case 5: // three kinds, two of them in one heap

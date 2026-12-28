@@ -5,19 +5,19 @@ namespace Sap
 {
     /// <summary>
     /// A hand with a brush, for the preview and the checks. The careful one imagines a few strokes before it makes one, and misses a little, as people do; the hasty one goes for the thickest heap at full speed;
-    /// the novice sweeps at one speed towards the trough of what lies under the brush. "gentle", "firm" and "quick" are careful hands that know only one speed. The learned one plans nothing: it has only understood the three speeds (as "show" it is the pale hand of tray 1: one gentle stroke for saffron, one firm one for rice), looks for a way that is free of other kinds, and flicks or strokes gently where there is none.
+    /// the novice sweeps at one speed towards the trough of what lies under the brush. "gentle", "firm" and "quick" are careful hands that know only one speed. The learned one plans nothing: it has only understood the three speeds (as "show" it is the pale hand of tray 1: one plain stroke for the pepper that lies free; once something is home, a gentle one for saffron and a firm one for the pepper under it), looks for a way that is free of other kinds, and flicks or strokes gently where there is none.
     /// </summary>
     public sealed class SpiceSweeper
     {
         readonly string who; readonly Rng dice; readonly List<(Vector2 a, Vector2 b, float v, float worth)> seen = new(); Vector2 from, to, at; float pace, wait; int stage, tray = -1; bool Plans => who is "careful" or "gentle" or "firm" or "quick";
-        public int strokes; public string kinds = ""; public SpiceSweeper(string who, int seed) { this.who = who; dice = new Rng(seed); }
+        public int strokes; /** <summary>"show": how many strokes this lesson has.</summary> */ public int lesson; public string kinds = ""; public SpiceSweeper(string who, int seed) { this.who = who; dice = new Rng(seed); }
         public Vector2? Next(SpiceRules r, float dt)
         {
             if (r.over || r.rest > 0) { stage = 0; wait = .5f; seen.Clear(); return null; } if (r.tray != tray) { tray = r.tray; stage = 0; wait = Plans ? .7f : .4f; seen.Clear(); }
-            if (who == "show" && stage == 0 && strokes >= 2) return null;
+            if (lesson == 0) lesson = r.trayRight == 0 ? 1 : 2; if (who == "show" && stage == 0 && strokes >= lesson) return null;
             if (stage == 0)
             {
-                wait -= dt; if (Plans) { int n = 6; for (int i = 0; i < n && seen.Count < 100; i++) Imagine(r); } if (wait > 0) return null; if (Plans) { if (seen.Count < 80) return null; var best = seen[0]; foreach (var s in seen) if (s.worth > best.worth) best = s; from = best.a; to = best.b; pace = best.v; } else if (who == "learned") Know(r); else if (who == "show") Know(r, strokes == 0 ? SpiceRules.Kind.Saffron : SpiceRules.Kind.Rice); else Rush(r);
+                wait -= dt; if (Plans) { int n = 6; for (int i = 0; i < n && seen.Count < 100; i++) Imagine(r); } if (wait > 0) return null; if (Plans) { if (seen.Count < 80) return null; var best = seen[0]; foreach (var s in seen) if (s.worth > best.worth) best = s; from = best.a; to = best.b; pace = best.v; } else if (who == "learned") Know(r); else if (who == "show") Know(r, lesson == 2 && strokes == 0 ? SpiceRules.Kind.Saffron : SpiceRules.Kind.Pepper); else Rush(r);
                 seen.Clear(); if (r.grains.Count == 0) return null; float off = who == "show" ? 0 : who == "hasty" ? .30f : who == "novice" ? .28f : .10f; from += dice.Disc() * off * 1.4f; to += dice.Disc() * off * 1.4f; if (who != "show") pace *= 1 + .10f * dice.G(); at = from; stage = 1; strokes++; return from;
             }
             at = Vector2.MoveTowards(at, to, pace * dt); if ((at - to).sqrMagnitude > .0001f) return at; stage = 0; wait = who switch { "hasty" => .10f, _ => .45f }; return null;

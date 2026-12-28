@@ -1304,32 +1304,32 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/spicespill/preview.mp4",
-          "bytes": 500230,
-          "sha256": "44de8060b39abd881953e5bf1a904e35b7b51b053a498f53812800ad58126746"
+          "bytes": 442363,
+          "sha256": "535e529dae6481944952346cfcaa769dc6d0bb8cbc72e8b8e48ba0c606120a9c"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/spicespill/preview.webm",
-          "bytes": 466175,
-          "sha256": "7a08526a2468b726528195706bfb649e1c7a1d03106e0bb4ef183c156d47056a"
+          "bytes": 439387,
+          "sha256": "9f165f7f982b9494243e55a7feea10b54a3ffa44cada5e31f44b8a38906c74f5"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/spicespill/preview.webp",
-        "bytes": 66024,
-        "sha256": "a609f037a743511a8d722eed3950ffe827d3a801870952fb5b2c5cb7e539cf37"
+        "bytes": 51306,
+        "sha256": "0205e0d81a06473d875a3f858fde0f735672188208467643cfa7ca49a53aab67"
       },
       "seconds": 7,
       "window": {
-        "from": 26.52,
-        "to": 33.52
+        "from": 19.72,
+        "to": 26.72
       },
-      "liveliness": 0.311,
-      "recordedAt": "2026-12-28T11:13:54.698Z",
+      "liveliness": 0.341,
+      "recordedAt": "2026-12-28T11:55:07.026Z",
       "from": "real-play",
       "take": {
-        "seconds": 56.04,
+        "seconds": 33.04,
         "fps": 25,
         "firstFrame": true
       }

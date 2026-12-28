@@ -22,6 +22,7 @@ namespace Sap
         [DllImport("__Internal")] static extern void SapOver(int score);
         [DllImport("__Internal")] static extern void SapFirstFrame();
         [DllImport("__Internal")] static extern float SapSafeTop();
+        [DllImport("__Internal")] static extern int SapMouse();
         [DllImport("__Internal")] static extern void SapSndLoad(int id, float[] data, int len, int rate, int loop);
         [DllImport("__Internal")] static extern void SapSndPlay(int id, float vol, float pitch, float pan);
         [DllImport("__Internal")] static extern void SapSndLoop(int id, float vol, float pitch);
@@ -50,6 +51,8 @@ namespace Sap
         public static void Over(int s) => SapOver(s);
         public static void FirstFrame() => SapFirstFrame();
         public static float SafeTop() => SapSafeTop();
+        /// <summary>The last touch came from a mouse, which hides nothing of the picture.</summary>
+        public static bool Mouse() => SapMouse() == 1;
         public static void SndLoad(int id, float[] d, int rate, bool loop) => SapSndLoad(id, d, d.Length, rate, loop ? 1 : 0);
         public static void SndPlay(int id, float v, float p, float pan) => SapSndPlay(id, v, p, pan);
         public static void SndLoop(int id, float v, float p) => SapSndLoop(id, v, p);
@@ -77,6 +80,7 @@ namespace Sap
         public static void Over(int s) => onOver?.Invoke(s);
         public static void FirstFrame() { }
         public static float SafeTop() => 64f;
+        public static bool Mouse() => false;
         public static void SndLoad(int id, float[] d, int rate, bool loop) => onLoad?.Invoke(id, d, rate);
         public static void SndPlay(int id, float v, float p, float pan) => onSound?.Invoke("play", id, v, p, pan);
         public static void SndLoop(int id, float v, float p) => onSound?.Invoke("loop", id, v, p, 0);
