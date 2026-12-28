@@ -327,30 +327,32 @@ Drop a slab almost exactly on the one below and it snaps into place with a rippl
 - After a bad cut, aim for three clean drops in a row before you think about height.
 
 === beatcube | reflex | Beat Cube
-short: Tap to the beat and run a cube across a printed poster.
-desc: How to play Beat Cube: tap on the dots, jump gaps and points, and stay low under hanging bars. Six parts, three layers of ink, scoring and tips.
-alt: Beat Cube: a small green cube running up a red slope on a yellow poster, with a black point ahead, dark bars hanging from above and the words Row 16
-lead: A cube runs across a poster while a song plays, and every jump lands on its beat. Your ears help as much as your eyes.
+short: Tap to the song and run a cube through seven printed worlds.
+desc: How to play Beat Cube: jump on the notes, clear gaps and points, and stay low under hanging bars. Seven songs, seven worlds, scoring and tips.
+alt: Beat Cube: a small orange cube jumping two pale points on a dark purple slope, with a large striped sun behind it and orange grass in front
+lead: A cube travels through seven printed worlds, one for each song, and every jump belongs to something you hear. Your ears help as much as your eyes.
 fact: Controls | Tap to jump
-fact: A run | Six parts, a little under two minutes
+fact: A run | Goes on until you lose your ink
 fact: Lives | Three layers of ink, one lost per hit
-more: neonwave, hoproad, quartetto
+more: neonwave, bopalong, quartetto
 ## How to play Beat Cube
-The cube runs by itself. Tap anywhere and it jumps. Dots in the ground show where the beats are, so tap when the cube reaches a dot. Each jump lasts about half a second. The song starts when you press Play, so keep your sound on.
-The cube is printed in three layers of ink. Touch a point, fall into a gap or run into the side of a step and one layer is gone. The third lost layer ends the run. In the first part, your first two mistakes are free. You get a lost layer back when you finish each of the first four parts.
-## What the poster puts in your way
+The cube runs by itself. Tap anywhere and it jumps. A jump always fits a drum hit or a sung word, so listen, and tap when you hear it. Each jump lasts about half a second. The song starts when you press Play, so keep your sound on.
+The cube is printed in three layers of ink. Touch a point, fall into a gap or run into the side of a step and one layer is gone. The third lost layer ends the run. Early in the first song, your first two mistakes are free. On your first trip through the seven worlds you get a lost layer back halfway through each song, and another when you reach a new world.
+## The seven worlds
+You start in a bright printed morning. Then come a city at night, a village of ghosts, a desert at sunrise, a dark forest, a machine hall and a burning sky. Each has its own song, a little over a minute long. After the last one the trip begins again, harder and in other colours.
+## What gets in your way
 - **Points and gaps:** jump over them on the note.
-- **Hanging bars:** they start in the second part. Stay low and don't tap.
-- **Words:** in the third and sixth parts the ground turns into words of four letters, a few times in each part. Jump from letter to letter, one on each beat.
-- **Steps:** from the fourth part, some jumps take you up to higher ground.
-- **Double points:** two side by side, from the fifth part.
+- **Hanging bars:** stay low and don't tap.
+- **Words:** sometimes the ground turns into the word being sung. Run across the letters. The small spaces between them are safe.
+- **Steps:** some jumps take you up to higher ground.
+- **Double points:** two side by side, a little later in the trip.
 ## How the score works
-A jump on its note is worth 10 points, or 25 if it is spot on. Every four good jumps in a row add 5 more points to each jump, up to 40 extra. A hit or a missed note ends the row.
-The first part you finish pays 150 points, the second 300, and so on up to 900 for the sixth. Reach the end of the song and each layer you still have is worth 300.
+A jump on its note is worth 15 points, or 30 if it is spot on. Every four good jumps in a row add 5 more points to each jump, up to 40 extra. A hit or a missed note ends the row.
+Reaching the second world pays 500 points, the third 1,000, and so on up to 5,000.
 ## Tips
-- Play with sound. The beat stays the same speed from start to finish.
+- Play with sound. Each song has its own speed, so listen for the new beat when the world changes.
 - Watch for the words Early and Late after a jump. They tell you which way to move your next tap.
-- No dot means no jump. If a bar hangs down, just let the cube run.
+- If a bar hangs down, just let the cube run.
 - When two notes are close together, you can tap a moment before the cube lands. It still jumps.
 - After a hit you are safe for about a second. Use it to find the beat again.
 

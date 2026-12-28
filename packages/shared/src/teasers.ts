@@ -1,6 +1,6 @@
 /**
  * Teasers (Part 2 of docs/home-b-and-teasers.md, the owner's design of 2026-12-10): a creator's short video about one of
- * their OWN published games, up to 15 s, shown for 24 hours in Home's circles row, opening the game. Instagram's stories,
+ * their OWN published games, up to 30 s (a video from the phone: 15), shown for 24 hours in Home's circles row, opening the game. Instagram's stories,
  * for creators only.
  *
  * One contract for every side, behind its own door (`@sap/shared/teasers`, never the index):
@@ -124,20 +124,20 @@ export const TEASER_PIECE_NAME = /^(clip|face)$/;
 /**
  * The pieces' types (base, before `;codecs=`), caps and lengths. `clip`: the game's rolling clip (10 to 20 s from the
  * keeper, untrusted: re-checked by the app, the function and the worker). `face`: the face and voice, recorded while the
- * clip plays once (at most 15 s), 16 and over only. Both together stay well under the web server's body limit.
+ * clip plays once (at most 30 s), 16 and over only. Both together stay well under the web server's body limit.
  */
 export const TEASER_MEDIA_RULES: Record<TeaserPieceName, { types: readonly string[]; maxBytes: number; minMs: number; maxMs: number }> = {
   // Picture quality (2026-12-15): the clip is up to 720 px wide now (the keeper's 2.5 Mb/s for at most 21 s, the import's
   // 2.8 Mb/s for 15 s: under 7 MB), so 8.5 MB (it was 6 MB) as a moment's; with the face, under the web server's 15 MB.
-  clip: { types: ['video/webm', 'video/mp4'], maxBytes: 8.5 * 1024 * 1024, minMs: 2_000, maxMs: 21_000 },
-  face: { types: ['video/webm', 'video/mp4'], maxBytes: 6 * 1024 * 1024, minMs: 500, maxMs: 15_500 },
+  clip: { types: ['video/webm', 'video/mp4'], maxBytes: 18 * 1024 * 1024, minMs: 2_000, maxMs: 61_000 },
+  face: { types: ['video/webm', 'video/mp4'], maxBytes: 10 * 1024 * 1024, minMs: 500, maxMs: 30_500 },
 };
 /** The whole request: both pieces and the form's own bytes. */
 export const TEASER_FORM_OVERHEAD_BYTES = 64 * 1024;
 export const TEASER_UPLOAD_MAX_BYTES = TEASER_MEDIA_RULES.clip.maxBytes + TEASER_MEDIA_RULES.face.maxBytes + TEASER_FORM_OVERHEAD_BYTES;
 
-/** The face: a 3-2-1 countdown, then the face and voice while the clip plays once (at most 15 s). */
-export const TEASER_REACTION = { countdownS: 3, maxMs: 15_000 } as const;
+/** The face: a 3-2-1 countdown, then the face and voice while the clip plays once (at most 30 s, a run's story). */
+export const TEASER_REACTION = { countdownS: 3, maxMs: 30_000 } as const;
 
 // ---------- a photo story (2026-12-11) ----------
 
@@ -407,7 +407,7 @@ export const TEASER_FILE_KEY = new RegExp(`^teasers/${UUID_TEXT}/${UUID_TEXT}\\.
  * the music under it and the voice over both; the last 400 ms faded; at most `maxMs` and `maxBytes`. A WebP poster from
  * the gameplay alone.
  */
-export const TEASER_OUTPUT = { width: 720, height: 1280, fps: 30, playMs: 15_000, maxMs: 15_000, maxBytes: 5_242_880, posterMaxBytes: 300 * 1024, audioKbps: 64, videoMaxKbps: 2500 } as const;
+export const TEASER_OUTPUT = { width: 720, height: 1280, fps: 30, playMs: 30_000, maxMs: 30_000, maxBytes: 10_485_760, posterMaxBytes: 300 * 1024, audioKbps: 64, videoMaxKbps: 2500 } as const;
 
 // ---------- where a teaser stands ----------
 

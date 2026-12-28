@@ -30,6 +30,32 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-27-h-thirty-seconds',
+    date: '2026-12-27',
+    title: t('Share your last 30 seconds'),
+    lines: [
+      t('After a game, tap “Share to my story” on the result screen. A story can now show 30 seconds of your run.'),
+      t('Moments on your profile are the great runs you share to Home. They stay until you delete them.'),
+      t('On Home, the red button now says whose score you are up against.'),
+    ],
+  },
+  {
+    id: '2026-12-27-g-bright-sounds',
+    date: '2026-12-27',
+    title: t('New sounds in 42 games'),
+    lines: [
+      t('Pops, coins, jumps and cheers sound brighter in many of our games. Turn your sound on!'),
+    ],
+  },
+  {
+    id: '2026-12-27-f-beat-cube-journey',
+    date: '2026-12-27',
+    title: t('Beat Cube is now a journey'),
+    lines: [
+      t('Seven songs, seven worlds, no end. Jump on the drums and run over the words of the song.'),
+    ],
+  },
+  {
     id: '2026-12-27-e-bopalong-without-an-end',
     date: '2026-12-27',
     title: t('Bopalong never stops'),

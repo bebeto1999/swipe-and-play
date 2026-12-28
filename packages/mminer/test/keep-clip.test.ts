@@ -45,18 +45,18 @@ function keeperAt(source: KeepSource | { problem: 'unsupported' }) {
   return { keeper, advance };
 }
 
-describe('the rolling recorder keeps the last 10 seconds with two staggered recorders', () => {
-  it('starts one recorder with the run, a second 10 s later, and restarts each at 20 s: never more than two', () => {
+describe('the rolling recorder keeps the last 30 seconds with two staggered recorders', () => {
+  it('starts one recorder with the run, a second 30 s later, and restarts each at 60 s: never more than two', () => {
     const f = fakeSource();
     const { keeper, advance } = keeperAt(f.source);
     keeper.arm(true);
     keeper.startRun();
     expect(f.made).toHaveLength(1);
-    advance(9_750);
+    advance(29_750);
     expect(f.made).toHaveLength(1);
     advance(250);
     expect(f.made).toHaveLength(2);
-    advance(10_000); // 20 s: the first one restarted
+    advance(30_000); // 60 s: the first one restarted
     expect(f.made.map((s) => s.state)).toEqual(['dropped', 'recording', 'recording']);
     for (let i = 0; i < 40; i += 1) {
       advance(1_000);
@@ -65,8 +65,8 @@ describe('the rolling recorder keeps the last 10 seconds with two staggered reco
     }
   });
 
-  it('the clip is the older recorder: always 10 to 20 s of the latest play once the run is 10 s long; the others dropped and the run stopped', async () => {
-    for (const runMs of [10_000, 14_500, 19_750, 20_000, 33_000, 61_250]) {
+  it('the clip is the older recorder: always 30 to 60 s of the latest play once the run is 30 s long; the others dropped and the run stopped', async () => {
+    for (const runMs of [30_000, 44_500, 59_750, 60_000, 93_000, 181_250]) {
       const f = fakeSource();
       const { keeper, advance } = keeperAt(f.source);
       keeper.arm(true);
@@ -83,6 +83,31 @@ describe('the rolling recorder keeps the last 10 seconds with two staggered reco
       expect(f.closed()).toBe(1);
       expect(keeper.recording).toBe(false);
     }
+  });
+
+  it('a game whose sound starts at the first touch: the silent recorder starts again with it, once; one already 10 s old is kept as it is', async () => {
+    for (const [at, ms, sound] of [[2_000, 18_000, true], [12_000, 20_000, false]] as const) {
+      const f = fakeSource();
+      let on = false;
+      const source: KeepSource = { ...f.source, hasSound: () => on, segment: () => { const s = f.source.segment(); return s && { ...s, sound: on }; } };
+      const { keeper, advance } = keeperAt(source);
+      keeper.arm(true);
+      keeper.startRun();
+      advance(at - 250);
+      on = true;
+      advance(20_250 - at);
+      expect(f.made, `${at}`).toHaveLength(sound ? 2 : 1);
+      expect(await keeper.clip(3)).toMatchObject({ ms, sound });
+    }
+  });
+
+  it('a weak phone (segments of 20 s) keeps the last 10 to 20 s', async () => {
+    const f = fakeSource();
+    const { keeper, advance } = keeperAt({ ...f.source, segmentMs: 20_000 });
+    keeper.arm(true);
+    keeper.startRun();
+    advance(47_000);
+    expect(await keeper.clip(4)).toMatchObject({ ms: 17_000 });
   });
 
   it('a short run gives all of it; under 2 s none (short); disarmed none (off); a page that cannot record says why', async () => {
@@ -121,7 +146,7 @@ describe('the rolling recorder keeps the last 10 seconds with two staggered reco
     advance(60_000);
     expect(f.made).toHaveLength(1);
     keeper.resume();
-    advance(5_000);
+    advance(25_000);
     expect(f.made).toHaveLength(2);
     keeper.startRun();
     expect(f.made.slice(0, 2).map((s) => s.state)).toEqual(['dropped', 'dropped']);

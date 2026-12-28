@@ -1,4 +1,6 @@
 import { num, t as tr } from '@sap/shared/i18n';
+import { TEASER_OUTPUT } from '@sap/shared/teasers';
+import { safeLocalStorage } from '../identity/guest';
 import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Mode } from '@sap/shared/bridge';
 import { GAME_WON_TITLE, HOUSE_HANDLE, NEW_RECORD, OVER_WORDS_EVENT, RECORD_FELL_TITLE, type RecordLadder, challengeOutcome, parseOverWords, clipSources, flag, isChallengeTarget, moodLabel, recordGoalLabel, takesRecord, type Challenge, type ChallengeOutcome, type ClipSource, type OverWords, type RewardKind } from '@sap/shared';
@@ -337,6 +339,17 @@ export const CARD_READY_TIMEOUT_MS = 60_000;
 /** A house game always sends it, and a big one starts long before it can draw: the loading ring stays until then, at most this long. */
 export const HOUSE_REVEAL_FALLBACK_MS = 20_000;
 
+/** The tip over the first run this device can share (2026-12-27): once, remembered on the device. */
+export const SHARE_TIP_KEY = 'sap:share-tip';
+export const SHARE_TIP = (seconds: number): string => tr`Your last ${seconds} seconds are ready. Tap “Share to my story” to post them.`;
+function shareTipSeen(): boolean {
+  try {
+    return safeLocalStorage()?.getItem(SHARE_TIP_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
 /** Whether this session has already shown the handle hint. Storage may be unavailable (then the hint shows again, no harm). */
 export function handleHintSeen(storage: Storage | null = sessionStore()): boolean {
   try {
@@ -569,6 +582,17 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   }, [active]);
   const momentOffer = useMomentOffer({ actions: momentActions, game: entry.id, score: result?.score ?? null, outcome: best.outcome, clip: runClip });
   const teaserOffer = storyAccount && teaserClipOk(runClip);
+  const [shareTip, setShareTip] = useState(false);
+  useEffect(() => {
+    if (!teaserOffer) return setShareTip(false);
+    if (shareTipSeen()) return;
+    try {
+      safeLocalStorage()?.setItem(SHARE_TIP_KEY, '1');
+    } catch {
+      // A full store: the tip may show once more.
+    }
+    setShareTip(true);
+  }, [teaserOffer]);
   // The design lint's seeded result (`?continue=seed` with `?record=seed`): what the best says of the seeded score.
   useEffect(() => {
     if (!seedOver || !best.record || best.outcome) return;
@@ -1558,6 +1582,13 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
               actions={creatorActions}
               onPlayAgain={play}
               {...(canRemix(entry) ? { onRemix: () => remixFrom(entry.id, creatorActions), ...(entry.remix ? { remixCredit: entry.remix.credit?.handle && entry.remix.credit.handle !== HOUSE_HANDLE ? entry.remix.credit.handle : null } : {}) } : {})}
+              tip={
+                shareTip && teaserOffer && runClip ? (
+                  <p className="card__share-tip" data-testid="share-tip">
+                    {SHARE_TIP(Math.round(Math.min(runClip.ms, TEASER_OUTPUT.playMs) / 1000))}
+                  </p>
+                ) : undefined
+              }
               lead={
                 (momentOffer && runClip) || teaserOffer ? (
                   <>

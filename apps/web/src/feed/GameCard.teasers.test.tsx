@@ -87,6 +87,7 @@ function mount(actions: TeaserActions, entry: CatalogEntry = ENTRY) {
 }
 
 beforeEach(() => {
+  window.localStorage.removeItem('sap:share-tip');
   resetAppRecords();
   resetKeepSlowForTests();
   forgetRunsForTests();
@@ -110,6 +111,9 @@ describe('GameCard: Share to my story (stories)', () => {
     await answerClip();
     const offer = await within(card).findByTestId('share-to-story');
     expect(offer.textContent).toBe(SHARE_TO_STORY);
+    // The tip, over the first run this device can share, and never again (2026-12-27).
+    expect(within(card).getByTestId('share-tip').textContent).toBe('Your last 14 seconds are ready. Tap “Share to my story” to post them.');
+    expect(window.localStorage.getItem('sap:share-tip')).toBe('1');
     expect(offer.textContent).toBe('Share to my story');
     expect(offer.classList.contains('btn--primary')).toBe(true);
     expect(within(card).queryByTestId('share-run'), 'no moments here').toBeNull();

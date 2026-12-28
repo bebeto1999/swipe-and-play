@@ -499,7 +499,9 @@ describe('Home B (2026-12-10): the shelves', () => {
     expect(within(crowns).getAllByTestId('crown-line').map((l) => l.textContent?.replace('Verified', ''))).toEqual(['Best 66 · @ben_makes', 'Best 23 · @tia_draws', 'Best 2 · @ana_plays', 'Best 1,300 · @ben_makes']);
     // A teen holder: the drawn avatar, never a photo.
     expect([...cards[1]!.querySelectorAll('img')].map((img) => img.getAttribute('src') ?? '').filter((src) => src.includes('photos/'))).toEqual([]);
-    act(() => within(cards[2]!).getByRole('button', { name: SHELF_COPY.beatGame('House 8') }).click());
+    // The red button names the holder (2026-12-27).
+    expect(cards.map((c) => within(c).getByTestId('crown-beat').textContent)).toEqual(['Beat @ben_makes', 'Beat @tia_draws', 'Beat @ana_plays', 'Beat @ben_makes']);
+    act(() => within(cards[2]!).getByRole('button', { name: SHELF_COPY.beatWhoOn('ana_plays', 'House 8') }).click());
     expect(onPlay).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'h8' }));
 
     // The order: the crowns, the game of the day, Trending, the Player of the week, then the posts.

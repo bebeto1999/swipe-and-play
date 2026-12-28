@@ -103,7 +103,7 @@ export const LIKE_MOMENT_RPC = 'like_moment';
 export const UNLIKE_MOMENT_RPC = 'unlike_moment';
 export const SHARE_MOMENT_RPC = 'share_moment';
 /** The upload waits this long (two pieces of a few MB on a phone's link). */
-export const MOMENT_POST_TIMEOUT_MS = 60_000;
+export const MOMENT_POST_TIMEOUT_MS = 180_000;
 
 const GAME_ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/;
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);

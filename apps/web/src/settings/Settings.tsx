@@ -65,7 +65,7 @@ export const SETTING_TEXT: Readonly<Record<SettingName, { group: string; name: s
   // Part 5b: previews wait for a tap.
   saveData: { group: t('Playing'), name: t('Save data'), line: t('Game previews show a still picture until you tap them. Starts on when your connection is slow or saving data.') },
   // Part 6: the rolling clip for "Share my run".
-  keepClip: { group: t('Playing'), name: t('Keep my last 10 seconds'), line: t('Keeps the end of each run on this device, so you can share a great one. Nothing is sent unless you post it.') },
+  keepClip: { group: t('Playing'), name: t('Keep my last 30 seconds'), line: t('After a game, tap “Share to my story” on the result screen (you need an account). Some phones keep a little less. Nothing is sent unless you share it.') },
   // v2.0 step 30: the Creator group.
   openInStudio: { group: t('Your games'), name: 'Open my games in Studio', line: 'A game made with Lite’s three questions opens in Studio from Create. Off, it opens in Lite; its ⋯ still offers Studio.' },
 };

@@ -9,7 +9,7 @@
  * 2. Checked again, never trusting the upload: the pieces at the places the upload function made; the age rule from the
  *    creator's band NOW (a face, with its voice, only 16 and over, with consent); each piece unsealed with the upload's key,
  *    its real container sniffed, decoded to its end (its real length, within `TEASER_MEDIA_RULES`).
- * 3. Made with ffmpeg (previewMedia.ts `renderArgs`): 720x1280 (9:16; 480x854 until 2026-12-15), 30 fps, H.264 main and AAC, faststart; the LAST 15 s
+ * 3. Made with ffmpeg (previewMedia.ts `renderArgs`): 720x1280 (9:16; 480x854 until 2026-12-15), 30 fps, H.264 main and AAC, faststart; the LAST 30 s
  *    of the clip (all of it when shorter), full frame; the face in the bubble in the chosen corner from its start, mirrored
  *    when the creator saw themself so; our own copy of the chosen track (checked by its sha256) mixed UNDER the voice and
  *    the game's sound (`TEASER_MIX`); the last 400 ms faded; at most `TEASER_OUTPUT.maxBytes`. A WebP poster from the
@@ -54,7 +54,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
-  TEASER_CORNERS, TEASER_MEDIA_RULES, TEASER_OUTPUT, TEASER_PHOTO_CHECK, TEASER_PHOTO_OUTPUT, TEASER_PHOTO_PIECE, TEASER_SWEEP_BATCH, TEASERS_PREFIX, isTeaserMusic, teaserPhotoFit, teaserPhotoInfo,
+  TEASER_CORNERS, TEASER_IMPORT, TEASER_MEDIA_RULES, TEASER_OUTPUT, TEASER_PHOTO_CHECK, TEASER_PHOTO_OUTPUT, TEASER_PHOTO_PIECE, TEASER_SWEEP_BATCH, TEASERS_PREFIX, isTeaserMusic, teaserPhotoFit, teaserPhotoInfo,
   teaserPhotoProblem, teaserPieceKey, teaserPosterKey, teaserVideoKey,
   type TeaserCorner, type TeaserRefusal, type TeaserSource,
 } from '@sap/shared/teasers';
@@ -119,7 +119,7 @@ export function webpChunks(bytes: Uint8Array): string[] {
 const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
 /**
- * A teaser as part 5b's edit list: the last `TEASER_OUTPUT.playMs` (15 s) of the clip, all of it when shorter, full
+ * A teaser as part 5b's edit list: the last `TEASER_OUTPUT.playMs` (30 s) of the clip, all of it when shorter, full
  * frame; with a face, the bubble from 0 for as long as the face lasts (it was recorded while that stretch played once);
  * with a track, from its start, under the rest. Part 3, `clip`: an imported video's FIRST 15 s (the app sends the start
  * of the chosen video); its own sound like a voice when kept, at 0 (stripped) when not. A run keeps its game's sound.
@@ -130,8 +130,8 @@ export function teaserEdit(
   music: string | null,
   clip: { source: TeaserSource; sound: boolean } = { source: 'run', sound: true },
 ): PreviewEdit {
-  const durationMs = Math.min(Math.round(clipMs), TEASER_OUTPUT.playMs);
   const imported = clip.source === 'import';
+  const durationMs = Math.min(Math.round(clipMs), imported ? TEASER_IMPORT.maxMs : TEASER_OUTPUT.playMs);
   const inMs = imported ? 0 : Math.max(0, Math.round(clipMs) - durationMs);
   const ownSound = imported && clip.sound;
   const gameVolume = imported

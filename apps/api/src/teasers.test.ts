@@ -199,8 +199,8 @@ describe('POST /api/teasers (Part 2)', () => {
     expect(await answer(form([CLIP], { game: '' }))).toEqual([400, 'shape']);
     expect(await answer(form([CLIP], { clipMs: 'long' }))).toEqual([400, 'shape']);
     expect(await answer(form([CLIP], { clipMs: '900' }))).toEqual([400, 'media-length']);
-    expect(await answer(form([CLIP], { clipMs: '60000' }))).toEqual([400, 'media-length']);
-    expect(await answer(withFace({ faceMs: '30000' }))).toEqual([400, 'media-length']);
+    expect(await answer(form([CLIP], { clipMs: '62000' }))).toEqual([400, 'media-length']);
+    expect(await answer(withFace({ faceMs: '31000' }))).toEqual([400, 'media-length']);
     expect(await answer(form([CLIP, CLIP]))).toEqual([400, 'shape']);
     expect(rpcCalls()).toEqual([]);
   });
@@ -217,10 +217,10 @@ describe('POST /api/teasers (Part 2)', () => {
 
   it('caps the request and each piece (413), before the session for a declared size', async () => {
     const { call, fetchImpl } = setup();
-    const huge = await call(post(form([CLIP]), `token-${USER}`, { 'content-length': String(20 * 1024 * 1024) }));
+    const huge = await call(post(form([CLIP]), `token-${USER}`, { 'content-length': String(30 * 1024 * 1024) }));
     expect(huge.status).toBe(413);
     expect(fetchImpl).not.toHaveBeenCalled();
-    const big = pad([...WEBM.subarray(0, 16)], 8.5 * 1024 * 1024 + 1);
+    const big = pad([...WEBM.subarray(0, 16)], 18 * 1024 * 1024 + 1);
     expect(await (await call(post(form([['clip', big, 'video/webm']])))).json()).toEqual({ error: 'too-big' });
   });
 

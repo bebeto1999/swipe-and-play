@@ -222,7 +222,7 @@ export function renderArgs(edit: PreviewEdit, files: RenderFiles, out: string, q
   }
   if (files.music && edit.music && files.music.gain > 0) {
     const input = add(files.music.file);
-    sound(`[${input}:a]atrim=start=${sec(edit.music.offsetMs)}:duration=${sec(total)},asetpts=PTS-STARTPTS,${MONO},volume=${files.music.gain.toFixed(4)},afade=t=in:d=0.25`);
+    sound(`[${input}:a]aloop=loop=-1:size=2147483647,atrim=start=${sec(edit.music.offsetMs)}:duration=${sec(total)},asetpts=PTS-STARTPTS,${MONO},volume=${files.music.gain.toFixed(4)},afade=t=in:d=0.25`);
   }
   // amix's own timestamps are not to be trusted after one input ends: they are made again from the samples counted.
   const end = `asetpts=N/SR/TB,apad=whole_dur=${sec(total)},atrim=duration=${sec(total)},afade=t=out:st=${sec(total - PREVIEW_FADE_OUT_MS)}:d=${sec(PREVIEW_FADE_OUT_MS)},alimiter=limit=0.9,${MONO}[aout]`;

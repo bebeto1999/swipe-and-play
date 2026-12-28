@@ -90,14 +90,14 @@ describe('the server', () => {
     expect(called).toBe(0);
   });
 
-  it('part 6: a moment’s pieces (about 10 MB) fit under every function’s limit, with no path of their own', () => {
-    expect(MOMENT_UPLOAD_MAX_BYTES).toBeLessThanOrEqual(MAX_BODY_BYTES);
-    expect(bodyLimitFor('/api/moments')).toBe(MAX_BODY_BYTES);
+  it('part 6: a moment’s pieces have their own limit, on their path alone', () => {
+    expect(bodyLimitFor('/api/moments')).toBe(MOMENT_UPLOAD_MAX_BYTES);
+    expect(bodyLimitFor('/api/moments/x')).toBe(MAX_BODY_BYTES);
   });
 
-  it('Part 2: a teaser’s pieces (about 12 MB) fit under every function’s limit, with no path of their own', () => {
-    expect(TEASER_UPLOAD_MAX_BYTES).toBeLessThanOrEqual(MAX_BODY_BYTES);
-    expect(bodyLimitFor('/api/teasers')).toBe(MAX_BODY_BYTES);
+  it('Part 2: a story’s pieces have their own limit, on their path alone', () => {
+    expect(bodyLimitFor('/api/teasers')).toBe(TEASER_UPLOAD_MAX_BYTES);
+    expect(bodyLimitFor('/api/teasers/x')).toBe(MAX_BODY_BYTES);
   });
 
   it('refuses a declared body over the limit before any function reads it', async () => {
