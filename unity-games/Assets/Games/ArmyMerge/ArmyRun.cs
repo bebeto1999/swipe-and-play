@@ -10,7 +10,8 @@ public sealed partial class ArmyRules {
   public bool open; public double clock, wait, pace = 1.3; public const double PLAN = 10, SHORT = 6.5, FIRST = 16, REST = 1.5; Dice luck; uint salt; public int bestTier = 1, wins; double purse; public Unit joined; public double age;
   /// <summary>A run: two recruits stand ready as twins, so that the first thing one sees is a merge.</summary>
   public static ArmyRules Open(uint seed) { var r = new ArmyRules(seed + 1) { open = true, luck = new Dice(seed * 31 + 5), salt = seed * 7919 }; r.coins = 30; r.Setup(1); r.L = Build(1, r.salt); r.Add(6, Kind.Soldier, 1); r.Add(8, Kind.Soldier, 1); r.clock = FIRST; return r; }
-  public int Reserves { get { int n = 0; foreach (var u in grid) if (u != null) n++; return n; } } public int Fighting { get { int n = 0; if (phase == Phase.Fight) foreach (var u in army) if (u.mine) n++; return n; } } public int Mine => Reserves + Fighting;
+  public int Reserves { get { int n = 0; foreach (var u in grid) if (u != null) n++; return n; } } /// <summary>Whoever is away from the tiles, the fallen too: they all come back after a victory.</summary>
+  public int Fighting { get { int n = 0; if (phase != Phase.Plan) foreach (var u in army) if (u.mine) n++; return n; } } public int Mine => Reserves + Fighting;
   /// <summary>One moment of a run, in seconds of the real clock.</summary>
   public void Tick(double dt) {
     age += dt; if (phase == Phase.Plan) { double b = clock; clock -= dt; if (clock < 3 && Math.Ceiling(clock) != Math.Ceiling(b) && clock > 0) Tell(Ev.Tick, n: (int)Math.Ceiling(clock)); if (clock <= 0) { if (Reserves == 0) { After(false); return; } Horn(); } }

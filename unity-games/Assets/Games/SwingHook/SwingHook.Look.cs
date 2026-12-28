@@ -35,7 +35,7 @@ namespace Sap
         {
             sheet = new Mesh { name = "sheet", vertices = new Vector3[] { new(-.5f, -.5f), new(.5f, -.5f), new(.5f, .5f), new(-.5f, .5f) }, triangles = new[] { 0, 2, 1, 0, 3, 2 } }; sheet.RecalculateBounds(); back = new Material(art.extra) { renderQueue = 2895 }; back.EnableKeyword("BACK"); folk = new Material(art.extra) { renderQueue = 2900 }; water = new Material(art.extra) { renderQueue = 2905 }; water.EnableKeyword("WATER");
         }
-        void LookBegin() { keys.Clear(); bits.Clear(); tail.Clear(); squash.Clear(); lit.Clear(); carps.Clear(); sceneT = preview ? 3 : 0; day = R.stage + at; shown = R.Score; endT = hang = nearT = petalT = tailT = roll = savedT = 0; gateT = 9; blink = 2; swept = false; eye = new Rng(5); pos = new Vector2((float)R.x, (float)R.y); ang = (float)R.ang; waveX = Near((float)R.Lead); Look_(1); }
+        void LookBegin() { letGo = false; keys.Clear(); bits.Clear(); tail.Clear(); squash.Clear(); lit.Clear(); carps.Clear(); sceneT = preview ? 3 : 0; day = R.stage + at; shown = R.Score; endT = hang = nearT = petalT = tailT = roll = savedT = 0; gateT = 9; blink = 2; swept = false; eye = new Rng(5); pos = new Vector2((float)R.x, (float)R.y); ang = (float)R.ang; waveX = Near((float)R.Lead); Look_(1); }
         /// <summary>The wave is drawn nearer than it is while it is far: its claws always reach into the picture, and what one sees at the frog is exact.</summary>
         static float Near(float lead) => lead < 2 ? lead : 2 + 1.75f * (1 - Mathf.Exp(-(lead - 2) / 6));
         void Look_(float k)
@@ -54,7 +54,7 @@ namespace Sap
                     case SwingRules.Ev.Pad: Snd.Play((int)Sfx.Drum, .8f, .95f + eye.F() * .1f); squash[e.i] = 1; Drop(p + Vector2.down * .3f, 8, Foam, 3, 3, .11f); if (!Bridge.calm) Rig.Shake(.14f); break;
                     case SwingRules.Ev.Bump: Snd.Play((int)Sfx.Umbrella, .7f); Drop(p, 7, Pink, 4, 2, .20f, 9, 3); if (!Bridge.calm) Rig.Shake(.16f); break;
                     case SwingRules.Ev.Wall: Snd.Play((int)Sfx.Wood, Mathf.Clamp((float)e.speed * .08f, .2f, .7f)); break;
-                    case SwingRules.Ev.Flip: Snd.Play((int)Sfx.Turn, .5f, Snd.Step5(Mathf.Min(8, e.i))); Hud.PopWorld((e.i == 1 ? "TURN +" : e.i == 2 ? "DOUBLE +" : e.i == 3 ? "TRIPLE +" : e.i + " TURNS +") + (int)e.speed, p + Vector2.up * 1.2f, .44f + .07f * Mathf.Min(4, e.i), e.i > 1 ? Gold : Cream, Ink, .9f, .7f); Drop(p, 4 + e.i * 3, e.i > 1 ? Gold : Pink, 3, 1, .20f, 9, 3); break;
+                    case SwingRules.Ev.Flip: Snd.Play((int)Sfx.Turn, .5f, Snd.Step5(Mathf.Min(8, e.i))); Hud.Unsay(turn); Hud.PopWorld(turn = (e.i == 1 ? "TURN +" : e.i == 2 ? "DOUBLE +" : e.i == 3 ? "TRIPLE +" : e.i + " TURNS +") + (int)e.speed, p + Vector2.up * 1.2f, .44f + .07f * Mathf.Min(4, e.i), e.i > 1 ? Gold : Cream, Ink, .9f, .7f); Drop(p, 4 + e.i * 3, e.i > 1 ? Gold : Pink, 3, 1, .20f, 9, 3); break;
                     case SwingRules.Ev.Landed: if (e.i > 1) { Snd.Play((int)Sfx.Landed, .6f); Drop(p, 10, Gold, 5, 1, .2f, 9, 3); } break;
                     case SwingRules.Ev.Skim: Snd.Play((int)Sfx.Skim, .7f); Hud.PopWorld("SKIM +10", p + Vector2.up * 1.1f, .48f, Cream, Ink, .9f, .7f); break;
                     case SwingRules.Ev.Gate: Snd.Play((int)Sfx.Gate, .7f); gateT = 0; Hud.PopHud("GATE " + e.i, 206, Hud.H * .27f, 44, Cream, Ink, 1.3f); if (e.i % 3 == 0 && R.rescues > 0) Hud.PopHud("THE CARP IS WITH YOU", 206, Hud.H * .27f + 48, 20, Gold, Ink, 1.6f); Drop(p, 14, Pink, 6, 2, .22f, 9, 2.5f); break;
@@ -97,15 +97,16 @@ namespace Sap
             foreach (var f in carps) { float u = f.t / 1.3f, y = -1.6f + 5.4f * Mathf.Sin(Mathf.PI * u); Q(10, new Vector2(f.x + (u - .3f) * 2.2f, y), 3.6f, 2.0f, Mathf.Lerp(74, -74, u), Red, 0, 0, 1); }
             for (int i = tail.Count - 1; i > 0; i--) Line(tail[i], tail[i - 1], .19f - i * .008f, Red); if (!(R.over && R.fell && endT > .05f) && !(R.over && endT > .5f)) Q(8, pos, 2.6f, 2.6f, ang * Mathf.Rad2Deg, Color.white, Ease.S(hang), blink < 0 ? 1 : 0, 1.35f);
             foreach (var b in bits) { float s = b.size * (b.kind == 9 ? 1 : Mathf.Clamp01((b.life - b.t) * 4)); Q(b.kind, b.p, s * 2, s * 2, b.rot, b.c, b.kind == 0 ? .025f : 0); }
-            float px = pos.x; Q(0, new Vector2(px - waveX - 4.5f, 5.6f), 15, 11.2f, 0, Color.white, 4.5f, 0, 0, water); Q(1, new Vector2(camX, -3.6f), wide * 2.3f, 9.4f, 0, Color.white, 0, 0, 0, water); HudDraw();
+            float px = pos.x; Q(0, new Vector2(px - waveX - 9.5f, 5.6f), 25, 11.2f, 0, Color.white, 9.5f, 0, 0, water); Q(1, new Vector2(camX, -3.6f), wide * 2.3f, 9.4f, 0, Color.white, 0, 0, 0, water); HudDraw();
         }
+        string turn = ""; bool letGo;
         void HudDraw()
         {
             float y = Hud.Top + 24; Hud.Text(Mathf.RoundToInt(shown).ToString(), 206, y, 52, Cream, Ink); if (preview) return; float u = 2 * wide / 412 * Mathf.Max(1, 1); Vector2 Glass(float x, float yy) => new(camX + (x - 206) * u, camY + high - yy * u);
             if (!Over && began) for (int i = 0; i < R.rescues; i++) Q(10, Glass(372 - i * 40, y), 56 * u, 34 * u, 12, Red, 0, 0, 56 * u / 3.4f);
-            if (Bot) return; if (!began && !Over) { float p = .5f + .5f * Mathf.Sin(sceneT * 5); Hud.Text("HOLD TO SWING", 206, Hud.H * .81f, 34 + p * 2, Cream, Ink); Hud.Text("LET GO TO FLY", 206, Hud.H * .81f + 38, 26, Gold, Ink); }
-            else if (!Over && R.swings == 1 && R.hook >= 0 && R.t < 6) { if (!R.Steady()) Hud.Text("LET GO!", 206, Hud.H * .81f, 36, Gold, Ink); } else if (!Over && R.swings is > 0 and < 3 && R.hook < 0 && R.Pick() >= 0) Hud.Text("HOLD", 206, Hud.H * .81f, 36, Cream, Ink);
-            if (Over) { float k = Ease.Back(Mathf.Clamp01((endT - .55f) * 3)); if (k > 0) { Hud.Text(Mathf.FloorToInt((float)R.farthest) + " METRES", 206, Hud.H * .40f, 44 * k, Cream, Ink); Hud.Text((R.gates == 1 ? "1 GATE" : R.gates + " GATES") + (R.bonus > 0 ? "   TRICKS +" + R.bonus : ""), 206, Hud.H * .40f + 44, 24 * k, Gold, Ink); } }
+            if (Bot) return; if (!began && !Over) { float p = .5f + .5f * Mathf.Sin(sceneT * 5); Hud.Text("HOLD TO SWING", 206, Hud.H * .81f, 34 + p * 2, Cream, Ink); Hud.Text("LET GO TO FLY", 206, Hud.H * .81f + 48, 26, Gold, Ink); }
+            else if (!Over && R.swings == 1 && R.hook >= 0 && (letGo || R.t < 6)) { /* once said, it stays until the finger is lifted */ letGo |= !R.Steady(); if (letGo && !Hud.quiet) Hud.Text("LET GO!", 206, Hud.H * .81f, 36, Gold, Ink); } else if (!Over && !Hud.quiet && R.swings is > 0 and < 3 && R.hook < 0 && R.Pick() >= 0) Hud.Text("HOLD", 206, Hud.H * .81f, 36, Cream, Ink);
+            if (Over) { float k = Ease.Back(Mathf.Clamp01((endT - .55f) * 3)); if (k > 0) { Hud.Text(Mathf.FloorToInt((float)R.farthest) + " METRES", 206, Hud.H * .40f, 44 * k, Cream, Ink); Hud.Text((R.gates == 1 ? "1 GATE" : R.gates + " GATES") + (R.bonus > 0 ? "   TRICKS +" + R.bonus : ""), 206, Hud.H * .40f + 54, 24 * k, Gold, Ink); } }
         }
     }
 }

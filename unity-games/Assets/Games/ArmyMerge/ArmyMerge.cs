@@ -21,9 +21,9 @@ namespace Sap
         int DropAt(Hold h) { if (h.at.y > Hud.H - 92) return -1; var u = R.grid[h.tile]; var q = At(ArmyRules.Tile(true, h.tile)) + h.at - h.start; int best = -1; float bd = 1e9f; for (int i = 0; i < ArmyRules.TILES; i++) { var t = At(ArmyRules.Tile(true, i)); float d = Mathf.Max(Mathf.Abs(q.x - t.x) / (SX * .74f), Mathf.Abs(q.y - t.y) / (KY * .80f + 6)); if (d > 1.15f) continue; var v = R.grid[i]; if (v != null && v != u && u != null && v.kind == u.kind && v.tier == u.tier) d -= .3f; if (d < bd) { bd = d; best = i; } } return best; }
         void Land(int i, Vector2 p)
         {
-            f[i] = new Hold { on = true, tile = -1, at = p, start = p }; if (p.y > Hud.H - 100) { if (p.x < 136) Buy(Sol); else if (p.x > 276) Buy(Arc); else Horn(); return; } int t = BodyAt(p); if (t < 0) t = TileAt(p); if (t < 0) { picked = -1; return; } if (R.grid[t] != null && !(f[1 - i].on && f[1 - i].tile == t) && !(picked >= 0 && picked != t)) { f[i].tile = t; return; } if (picked >= 0 && picked != t) { R.Move(picked, t); picked = -1; } }
+            f[i] = new Hold { on = true, tile = -1, at = p, start = p }; if (p.y > Hud.H - 100) { if (p.x < 136) Buy(Sol); else if (p.x > 276) Buy(Arc); else Horn(); return; } int t = BodyAt(p); if (t < 0) t = TileAt(p); if (t < 0) { picked = -1; return; } if (R.grid[t] != null) { if (!(f[1 - i].on && f[1 - i].tile == t)) f[i].tile = t; return; } if (picked >= 0) { R.Move(picked, t); picked = -1; } }
         void Buy(ArmyRules.Kind k) { if (k == Sol) pressS = 1; else pressA = 1; R.Buy(k); } void Horn() { pressH = 1; if (!R.Horn()) Snd.Play((int)Sfx.No, .4f); }
-        void Lift(int i) { var h = f[i]; f[i] = default; if (h.tile < 0 || R.grid[h.tile] == null) return; int t = DropAt(h); if ((h.at - h.start).magnitude < 14) { picked = picked == h.tile ? -1 : h.tile; return; } picked = -1; if (t >= 0) R.Move(h.tile, t); }
+        void Lift(int i) { var h = f[i]; f[i] = default; if (h.tile < 0 || R.grid[h.tile] == null) return; int t = DropAt(h); if ((h.at - h.start).magnitude < 14) { /* tap and tap: the first goes to the second */ if (picked >= 0 && picked != h.tile && R.grid[picked] != null) { R.Move(picked, h.tile); picked = -1; } else picked = picked == h.tile ? -1 : h.tile; return; } picked = -1; if (t >= 0) R.Move(h.tile, t); }
         void Thumbs() { foreach (var e in touches) { int i = e.type >= Bridge.Ev.Down2 ? 1 : 0; var p = new Vector2(e.x, Hud.H - e.y); switch (i == 1 ? e.type - 10 : e.type) { case Bridge.Ev.Down: Land(i, p); break; case Bridge.Ev.Move: if (f[i].on) f[i].at = p; break; case Bridge.Ev.Up: if (f[i].on) { f[i].at = p; Lift(i); } break; default: f[i] = default; break; } } for (int i = 0; i < 2; i++) if (f[i].tile >= 0 && f[i].on && R.grid[f[i].tile] == null) f[i].tile = -1; if (picked >= 0 && R.grid[picked] == null) picked = -1; }
         protected override void Begin()
         {
@@ -37,7 +37,7 @@ namespace Sap
         }
         protected override void Step(float dt)
         {
-            if (Over) { Lively(dt); return; } if (Bot) { if (T > .8f || preview) Demo(dt); } else Thumbs(); if (dt > 0 && (began |= Bot || R.events.Count > 0 || touches.Count > 0)) { if (R.phase == ArmyRules.Phase.Plan && R.clock <= dt) for (int i = 0; i < 2; i++) if (f[i].on && f[i].tile >= 0) { /* the horn blows by itself: whoever is in the hand is put down first */ Lift(i); picked = -1; } R.Tick(dt); } if (R.events.Count > 0) Heard(); Lively(dt); SetScore(R.score); level = R.level; if (!Lost) return; if (preview) Restart(true); else { Ended(); EndRun(); }
+            if (Over) { Lively(dt); return; } if (Bot) { if (T > .8f || preview) Demo(dt); } else Thumbs(); if (dt > 0 && (began |= Bot || R.events.Count > 0 || touches.Count > 0)) { if (R.phase == ArmyRules.Phase.Plan && R.clock <= dt) for (int i = 0; i < 2; i++) if (f[i].on && f[i].tile >= 0) { /* the horn blows by itself: whoever is in the hand is put down first */ picked = -1; Lift(i); picked = -1; } R.Tick(dt); } if (R.events.Count > 0) Heard(); Lively(dt); SetScore(R.score); level = R.level; if (!Lost) return; if (preview) Restart(true); else { Ended(); EndRun(); }
         }
         bool began;
     }

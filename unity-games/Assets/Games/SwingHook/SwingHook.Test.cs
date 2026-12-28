@@ -11,7 +11,7 @@ namespace Sap
         void Put(bool d) { if (d == down) return; down = d; Thumb(d ? Bridge.Ev.Down : Bridge.Ev.Up, 250, Hud.H * .72f); }
         public override bool Plays(string who, int run, float t)
         {
-            if (who is not ("steady" or "learned" or "human" or "novice" or "hasty" or "idle")) return false; if (t < 0) { hand = new System.Random(run * 31 + 7); rel = press = -1; down = false; count = 0; gone = .8f; return true; } if (who == "idle" || R.over) return true; if (!began) { if ((gone -= 1 / 60f) <= 0) Put(true); return true; }
+            if (who is not ("steady" or "learned" or "human" or "novice" or "hasty" or "idle" or "holder")) return false; if (t < 0) { hand = new System.Random(run * 31 + 7); rel = press = -1; down = false; count = 0; gone = .8f; return true; } if (who == "idle" || R.over) return true; if (who == "holder") { if ((gone -= 1 / 60f) <= 0) Put(true); return true; } if (!began) { if ((gone -= 1 / 60f) <= 0) Put(true); return true; }
             count++; if (who == "hasty") { if (count >= rel) { Put(!down); rel = count + (down ? 28 : 14) + (int)(G() * 8); } return true; } var (d1, e1, d2, e2) = who switch { "steady" => (0.0, 0.0, 0.0, 0.0), "learned" => (3, 2, 4, 2.5), "human" => (5, 5, 6, 5), _ => (9, 10, 10, 9) };
             if (R.hook >= 0) { press = -1; if (rel < 0 && !R.Steady()) rel = count + Mathf.Max(0, Mathf.RoundToInt((float)(d1 + G() * e1))); if (rel >= 0 && count >= rel) { rel = -1; Put(false); } return true; } rel = -1; if (down) { if (R.held) Put(false); return true; } if (press < 0) { if (R.Steady()) press = count + Mathf.Max(0, Mathf.RoundToInt((float)(d2 + G() * e2))); else return true; } if (count >= press) { press = -1; Put(true); } return true;
         }

@@ -1448,29 +1448,29 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/swinghook/preview.mp4",
-          "bytes": 564503,
-          "sha256": "c89be21f788dbcfdecde09a15128e5637849fc87c8059b0ef0da6bc0c98d6a6d"
+          "bytes": 611049,
+          "sha256": "2c2bb8b784b442451f66299bebf117a6f35424c8aef0690b97de1a80567a1fad"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/swinghook/preview.webm",
-          "bytes": 596543,
-          "sha256": "5b204dc492f069fd6a6ec3468072edb923c57bd2bdbe202efff62b6ca136faad"
+          "bytes": 594705,
+          "sha256": "9b4e48bbd2c3bd35da7d9c12e09d7daa5daa9c073019ee074cbd861ee6417f8c"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/swinghook/preview.webp",
-        "bytes": 37272,
-        "sha256": "c780e8c39d49a161af3b0ae0b29173d8d846dc0fa4fcd9b65df3b3f539feb5df"
+        "bytes": 37066,
+        "sha256": "4439e7a2bfda57341db0f8797407f7665f1e11676a1b8ffab9a103927cc452ca"
       },
       "seconds": 7,
       "window": {
-        "from": 12.8,
-        "to": 19.8
+        "from": 12.92,
+        "to": 19.92
       },
       "liveliness": 1,
-      "recordedAt": "2026-12-28T16:45:34.072Z",
+      "recordedAt": "2026-12-28T18:34:56.801Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,
@@ -1520,29 +1520,29 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/armymerge/preview.mp4",
-          "bytes": 595772,
-          "sha256": "bdd96416b34bb9a4bc166044fd7f8b70bbbd3841d1155bec7355baa15a81b631"
+          "bytes": 604928,
+          "sha256": "2ec67213056c4a6f6146b4344a9c72848a5d2f24a1b72b0a0ecb6f1e76c51888"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/armymerge/preview.webm",
-          "bytes": 612200,
-          "sha256": "96a8ce4c4b146fc9ec0acd06018f51b210fae26e909ff8802ed4b141e568609b"
+          "bytes": 591912,
+          "sha256": "a6cb9639528a0ec35b6f73f0a5f6f93b345d3626e020158c849aef65f87b8e99"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/armymerge/preview.webp",
-        "bytes": 38342,
-        "sha256": "96607169bd3e30c6e7e2e5f2aa15dfde9ec33bc9ae5561093ad8d4a1e9ac6f9c"
+        "bytes": 40662,
+        "sha256": "62c481259830120d3761c91967abc380bee740d62201ad171aad494e0d5a2e52"
       },
       "seconds": 7,
       "window": {
-        "from": 5.6,
-        "to": 12.6
+        "from": 4.4,
+        "to": 11.4
       },
-      "liveliness": 0.642,
-      "recordedAt": "2026-12-28T16:54:04.492Z",
+      "liveliness": 0.691,
+      "recordedAt": "2026-12-28T18:35:45.721Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,
