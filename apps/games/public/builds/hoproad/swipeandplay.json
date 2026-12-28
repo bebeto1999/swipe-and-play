@@ -8,15 +8,14 @@
   ],
   "category": "runner",
   "palette": [
-    "#8BD86A",
-    "#7ACB5B",
-    "#FF8A3D",
-    "#4B4F5C",
-    "#FFE27A",
-    "#2A1E1A"
+    "#33373f",
+    "#f4f1e8",
+    "#ffb347",
+    "#7ed08a",
+    "#6fb7e8",
+    "#f2808a"
   ],
   "needsVerticalInput": true,
-  "engine": "mMiner 0.1.0",
-  "sdk": "1.1.0",
-  "runtime": "/assets/mminer-runtime-a3465215.js"
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
 }

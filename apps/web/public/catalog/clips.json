@@ -1551,6 +1551,114 @@
       }
     },
     {
+      "id": "hoproad",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/hoproad/preview.mp4",
+          "bytes": 580837,
+          "sha256": "43b1ae678455d1305d085d0395451e22215a289d8c50d5f56df4b35db2841efe"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/hoproad/preview.webm",
+          "bytes": 579721,
+          "sha256": "3678b6d00c12cdddd07a3482df6316ef209d92c6b38264aab32b69d37c1c447a"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/hoproad/preview.webp",
+        "bytes": 96832,
+        "sha256": "9419641aa8901f91c3513deb8f3642296d0e71685c1659e4c284079276662803"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 7.8,
+        "to": 14.8
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-28T20:02:17.146Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "stacktower",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/stacktower/preview.mp4",
+          "bytes": 603886,
+          "sha256": "fdff2deae168778398344f2e81bbdef4b0f890ea1e0e181df92ce2af43f1fee5"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/stacktower/preview.webm",
+          "bytes": 605818,
+          "sha256": "6463a2d108aa16615a9ce2ad49b24c7790ab63a4ec4729457b7cc49351798d25"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/stacktower/preview.webp",
+        "bytes": 49024,
+        "sha256": "9697977db1c4f9d7a26eb8474963e4bc88bcfa93f4698ad0aa381907ec159bd0"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 3.4,
+        "to": 10.4
+      },
+      "liveliness": 0.772,
+      "recordedAt": "2026-12-28T20:12:19.204Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "helixfall",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/helixfall/preview.mp4",
+          "bytes": 583884,
+          "sha256": "890f937264df451c2949da376e66bf86d0dfd0f57f4bf75dfa61a14c6b8b0a47"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/helixfall/preview.webm",
+          "bytes": 588211,
+          "sha256": "fdbb32065c00a429c0a86a28533d36657f5246d5126977dffe14ae365b17315d"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/helixfall/preview.webp",
+        "bytes": 28596,
+        "sha256": "b75fb7ea8aa7cad309fd4e2ca25837a9a1f0e02628ec17a364f66cf093e68f1c"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 12.92,
+        "to": 19.92
+      },
+      "liveliness": 0.933,
+      "recordedAt": "2026-12-28T20:13:26.817Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -1615,78 +1723,6 @@
       },
       "liveliness": 0.343,
       "recordedAt": "2026-12-08T02:55:45.380Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "helixfall",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/helixfall/preview.mp4",
-          "bytes": 558006,
-          "sha256": "01db154cd28bf205e1cf45e4281865624bfad689114bb01922da53f15eeee024"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/helixfall/preview.webm",
-          "bytes": 485451,
-          "sha256": "58a72b7786c77ebc412c1c1e0e69a5220af14bf55d47adbb32c4c000e791bfbc"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/helixfall/preview.webp",
-        "bytes": 11476,
-        "sha256": "209e71605400249876803e57864714b43582b666cfb6d80624c99e66492ae3e0"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 7.72,
-        "to": 14.72
-      },
-      "liveliness": 0.751,
-      "recordedAt": "2026-12-08T02:59:15.849Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "stacktower",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/stacktower/preview.mp4",
-          "bytes": 155041,
-          "sha256": "9316a8f75b686f5cda6754c7461f48b4b3df63866f5d8d211516ec5fa3402d9a"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/stacktower/preview.webm",
-          "bytes": 116473,
-          "sha256": "72385eb30914bf98ca4eeb5cae3bf7576ef74c7d673826473a11ec9b749b0948"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/stacktower/preview.webp",
-        "bytes": 5542,
-        "sha256": "0165f58df9aee2b66ff439a1badd0ac4ec1963f0b83d7b5deee5b2506ee34542"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 6.28,
-        "to": 13.28
-      },
-      "liveliness": 0.243,
-      "recordedAt": "2026-12-08T03:07:24.361Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
@@ -2335,42 +2371,6 @@
       },
       "liveliness": 0.632,
       "recordedAt": "2026-12-08T04:46:52.547Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "hoproad",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/hoproad/preview.mp4",
-          "bytes": 563781,
-          "sha256": "8626d7d8e72b711eab6a119a30aaed2d362e5b45276c0757dbaa5f04a8de41ea"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/hoproad/preview.webm",
-          "bytes": 607715,
-          "sha256": "ecde87fd871d20212bd51aeb0baf46405c9a4c600fae1426649f1011e3bf0410"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/hoproad/preview.webp",
-        "bytes": 28790,
-        "sha256": "69cf8af4e2f75901223327928c80f867a773ffce5a8333f7e7431f28055dffb6"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 0,
-        "to": 7
-      },
-      "liveliness": 1,
-      "recordedAt": "2026-12-08T04:52:56.448Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
