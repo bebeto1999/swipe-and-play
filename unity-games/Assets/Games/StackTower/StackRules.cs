@@ -11,7 +11,10 @@ public sealed class StackRules {
   public enum Ev { Perfect, Cut, Miss, Key, Back, Over, Wait } public struct Event { public Ev e; public int i; public Slab s, piece; public bool alongX; public double off; } public readonly List<Event> events = new();
   public readonly List<Slab> slabs = new() { new Slab { w = START, d = START, y = 0, h = H } }; public Slab cur; public bool alongX, over; public double off, t; public int dir, side = 1, score, combo, perfects, cuts, passes, spare = 1, longest, keys;
   public static double KEYFAST = 1.18, KEYGROW = .55; public static int PASSES = 7; public StackRules() { Next(); } public int Count => slabs.Count - 1; public double Speed => (V0 + Math.Min(Count, CAP) * UP) * (cur.key ? KEYFAST : 1); public Slab Top => slabs[slabs.Count - 1]; public double Height => Top.y + Top.h;
-  void Next() { alongX = slabs.Count % 2 == 1; side = -side; var top = Top; cur = top; cur.gold = false; cur.key = slabs.Count % 10 == 0; cur.y = top.y + top.h; cur.h = cur.key ? 2 * H : H; off = side * RANGE; dir = -side; passes = 0; Place(); } void Place() { if (alongX) { cur.x = Top.x + off; cur.z = Top.z; } else { cur.z = Top.z + off; cur.x = Top.x; } }
+  void Next() { alongX = slabs.Count % 2 == 1; side = -side; var top = Top; cur = top; cur.gold = false; cur.key = slabs.Count % 10 == 0; cur.y = top.y + top.h; cur.h = cur.key ? 2 * H : H; off = side * RANGE; dir = -side; passes = 0; born = t; Place(); }
+  /// <summary>A second tap that lands while the new stone has only just appeared and cannot touch the tower yet: nobody means that one.</summary>
+  public static double GRACE = .25; double born; public bool Early(double age) => passes == 0 && off * dir < 0 && Math.Abs(off) >= (alongX ? cur.w : cur.d) && t - age - born < GRACE;
+  void Place() { if (alongX) { cur.x = Top.x + off; cur.z = Top.z; } else { cur.z = Top.z + off; cur.x = Top.x; } }
   public void Step(double dt) { t += dt; if (over) return; off += dir * Speed * dt; if (off > RANGE) { off = 2 * RANGE - off; dir = -1; Turned(); } else if (off < -RANGE) { off = -2 * RANGE - off; dir = 1; Turned(); } Place(); }
   void Turned() { if (++passes == PASSES - 1) events.Add(new Event { e = Ev.Wait, s = cur }); else if (passes >= PASSES) Drop(); }
   /// <summary>1 perfect, 0 cut, -1 missed.</summary>

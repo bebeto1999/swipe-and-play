@@ -35,11 +35,11 @@ public sealed partial class HopRules {
   /// <summary>f, b, l or r. False: a tree, the edge, or a hop is under way (then it is kept for the landing).</summary>
   public bool Hop(char dir) {
     if (over || flying) return false; if (hopping) { queued = dir; return false; } int tr = r + (dir == 'f' ? 1 : dir == 'b' ? -1 : 0); var o = RowAt(tr); double tx = x + (dir == 'l' ? -1 : dir == 'r' ? 1 : 0); if (o == null || o.kind != Kind.River) tx = Rnd(tx);
-    if (Math.Abs(tx) > COLS + .01 || Blocked(o, tx) || tr < (int)Math.Floor(f) - BEHIND + 2) return false; if (dir != 'f') run = 0; hopping = true; hopK = 0; hopFx = x; hopFr = r; x = tx; r = tr; log = null; moved = true; hops++; return true; }
+    if (Math.Abs(tx) > COLS + .01 || Blocked(o, tx) || tr < (int)Math.Floor(f) - BEHIND + 2) return false; if (dir != 'f') run = 0; if (tr != r) Away(); hopping = true; hopK = 0; hopFx = x; hopFr = r; x = tx; r = tr; log = null; moved = true; hops++; return true; }
   void Die(How h) { if (over || flying) return; how = h; if (lives > 0) { Save(h); return; } over = true; Tell(Ev.Over, (int)h); }
   void Land() {
     hopping = false; var o = RowAt(r); if (o != null && o.kind == Kind.River) { var m = Float(o, x, t); if (m == null) { Die(How.Splash); return; } log = m.speed != 0 ? m : null; if (m.speed == 0) x = m.x0; }
-    Landed(o); if (queued != 0) { char q = queued; queued = (char)0; Hop(q); } }
+    Landed(o); if (queued != 0) { char q = queued; queued = (char)0; if (Hop(q)) Tell(Ev.Kept, q); else if (!over && !flying) Tell(Ev.Bump, q); } }
   public void Step(double dt) {
     t += dt; if (flying) { Fly(dt); Ensure(); return; } if (!over) { if (hopping) { hopK += dt / HOP; if (hopK >= 1) Land(); } if (!hopping && log != null && !over) { x += log.dir * log.speed * dt; if (Math.Abs(x) > COLS + .7) Die(How.Swept); } if (!over && Hit(RowAt(r), x, t)) Die(RowAt(r).kind == Kind.Rail ? How.Train : How.Car);
       if (moved) f += (creep0 + Diff(best) * creepUp) * dt; if (r > f) f += (r - f) * Math.Min(1, dt * 3); if (!over && r < f - caught) Die(How.Caught); } Ensure(); }

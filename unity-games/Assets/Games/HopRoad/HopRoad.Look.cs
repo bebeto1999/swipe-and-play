@@ -30,25 +30,29 @@ namespace Sap
         static readonly Color[] CARS = { C("#f0605c"), C("#ffd24a"), C("#5aa9f0"), C("#c98af0"), C("#f59a45") }; Mesh sheet; Material rows; struct Puff { public Vector2 p, v; public float t, life, size; public Color c; public int kind; } readonly List<Puff> puffs = new(); struct Print { public Vector2 a, b; public Color c; public float t, rot; } readonly List<Print> prints = new();
         float sceneT, shown, lean, hurt, stretch, wash, bellT, trainT, bump, hintT, day; char bumpDir; Vector2 pos; float ang, water; Rng eye = new(5); int trainRow = -99;
         void Make() { sheet = new Mesh { name = "sheet", vertices = new Vector3[] { new(-.5f, -.5f), new(.5f, -.5f), new(.5f, .5f), new(-.5f, .5f) }, triangles = new[] { 0, 2, 1, 0, 3, 2 } }; sheet.RecalculateBounds(); rows = new Material(art.extra) { renderQueue = 2895 }; rows.EnableKeyword("ROWS"); art.extra.renderQueue = 2900; }
-        void LookBegin() { puffs.Clear(); prints.Clear(); sceneT = 0; shown = R.Score; hurt = stretch = wash = bellT = trainT = bump = hintT = 0; pos = new Vector2((float)R.x, R.r); ang = 0; eye = new Rng(5); trainRow = -99; day = R.best / 40f; water = Low; Look_(); }
+        void LookBegin() { word = ""; wordAt = -9; puffs.Clear(); prints.Clear(); sceneT = 0; shown = R.Score; hurt = stretch = wash = bellT = trainT = bump = hintT = 0; pos = new Vector2((float)R.x, R.r); ang = 0; eye = new Rng(5); trainRow = -99; day = R.best / 40f; water = Low; Look_(); }
         float wide, high, camY; float Low => (float)(R.f - HopRules.caught) - .75f;
         void Look_() { Rig.hfov = 24; Rig.rot = Quaternion.identity; float asp = Mathf.Min(.72f, 412f / Hud.H); wide = 9.4f / 2; high = wide / asp; camY = (float)R.f - 5.1f + high; Rig.pos = new Vector3(0, camY, -wide / Mathf.Tan(12 * Mathf.Deg2Rad)); wide *= Mathf.Max(1, 412f / Hud.H / asp); }
         void Dust(Vector2 p, int n, Color c, float speed, float size, float life = .5f, int kind = 8) { for (int i = 0; i < n && puffs.Count < 90; i++) puffs.Add(new Puff { p = p + eye.Disc() * .12f, v = eye.Disc() * speed, life = life * eye.R(.7f, 1.3f), size = size * eye.R(.6f, 1.3f), c = c, kind = kind }); }
         Color Trail => R.run >= 40 ? Pink : R.run >= 30 ? Sky : R.run >= 20 ? Green : R.run >= 10 ? Gold : Chalk;
         void Hopped() { Snd.Play((int)Sfx.Hop, .5f, .92f + .02f * Mathf.Min(16, R.run) + eye.F() * .05f); var a = new Vector2((float)R.hopFx, R.hopFr); if (prints.Count > 40) prints.RemoveAt(0); prints.Add(new Print { a = a, b = new Vector2((float)R.x, R.r), c = Trail, rot = ang, t = 0 }); Dust(a, 3, Trail, 1.2f, .20f, .35f); }
         void Bumped(char d) { bump = 1; bumpDir = d; Snd.Play((int)Sfx.Tree, .5f); }
+        string word = ""; float wordAt = -9, wordFor; int wordIs;
+        /// <summary>One big word at a time: a life says more than a streak, a streak more than the rows.</summary>
+        void Word(int says, string s, float size, Color c, float life) { bool up = Real - wordAt < wordFor; if (up && says < wordIs) return; if (up) Hud.Unsay(word); wordAt = Real; wordFor = life; wordIs = says; Hud.PopHud(word = s, 206, Hud.H * .30f, size, c, Ink, life); }
         void Heard()
         {
             foreach (var e in R.events)
             {
                 var p = new Vector2((float)e.x, e.r); switch (e.e)
                 {
-                    case HopRules.Ev.Row: var o = R.RowAt(e.r); if (o != null && o.kind == HopRules.Kind.River) { Snd.Play((int)Sfx.Log, .5f, .9f + eye.F() * .2f); Dust(p, 3, Chalk, 1.4f, .14f, .3f); } if (e.i % 50 == 0) { Snd.Play((int)Sfx.Life, .6f); Hud.PopHud(e.i + " ROWS!", 206, Hud.H * .30f, 40, Chalk, Ink, 1.2f); } break;
+                    case HopRules.Ev.Row: var o = R.RowAt(e.r); if (o != null && o.kind == HopRules.Kind.River) { Snd.Play((int)Sfx.Log, .5f, .9f + eye.F() * .2f); Dust(p, 3, Chalk, 1.4f, .14f, .3f); } if (e.i % 50 == 0) { Snd.Play((int)Sfx.Life, .6f); Word(0, e.i + " ROWS!", 40, Chalk, 1.2f); } break;
                     case HopRules.Ev.Fish: Snd.Play((int)Sfx.Fish, .6f, Snd.Step5(e.i % 6)); Dust(p, 6, Gold, 2.4f, .2f); Hud.PopWorld("+1", p + Vector2.up * .8f, .55f, Gold, Ink, .7f, .8f); break;
-                    case HopRules.Ev.Life: Snd.Play((int)Sfx.Life, .8f); Hud.PopHud("ONE MORE LIFE", 206, Hud.H * .30f, 34, Gold, Ink, 1.4f); break;
-                    case HopRules.Ev.Streak: Snd.Play((int)Sfx.Streak, .6f, 1 + .05f * Mathf.Min(6, e.i / 5)); Hud.PopHud("NON-STOP +" + e.i, 206, Hud.H * .30f, 34, Trail, Ink, 1.1f); Dust(p, 10, Trail, 3.6f, .24f, .6f); break;
-                    case HopRules.Ev.Close: Snd.Play((int)Sfx.Close, .6f); Hud.PopWorld("CLOSE +1", p + Vector2.up * .9f, .5f, Pink, Ink, .8f, .7f); break;
-                    case HopRules.Ev.Saved: case HopRules.Ev.Over: bool sea = e.i is (int)HopRules.How.Splash or (int)HopRules.How.Caught or (int)HopRules.How.Swept; Snd.Play(sea ? (int)Sfx.Splash : (int)Sfx.Hit, .8f); hurt = 1; Dust(p, 22, sea ? Sky : Orange, 4.2f, .34f, .8f); Dust(p, 8, Chalk, 3, .4f, .7f, 11); if (!Bridge.calm) Rig.Shake(.4f); if (e.e == HopRules.Ev.Saved) { Snd.Play((int)Sfx.Up, .55f); Slow(.45f, 2.2f); Hud.PopHud(R.lives == 0 ? "LAST LIFE" : R.lives == 1 ? "1 LIFE TO SPARE" : R.lives + " LIVES TO SPARE", 206, Hud.H * .30f, 32, R.lives == 0 ? Pink : Chalk, Ink, 1.5f); } break;
+                    case HopRules.Ev.Life: Snd.Play((int)Sfx.Life, .8f); Word(2, "ONE MORE LIFE", 34, Gold, 1.4f); break;
+                    case HopRules.Ev.Streak: Snd.Play((int)Sfx.Streak, .6f, 1 + .05f * Mathf.Min(6, e.i / 5)); Word(1, "NON-STOP +" + e.i, 34, Trail, 1.1f); Dust(p, 10, Trail, 3.6f, .24f, .6f); break;
+                    case HopRules.Ev.Close: Snd.Play((int)Sfx.Close, .6f); Hud.PopWorld("CLOSE +1", p + new Vector2(p.x > 0 ? -1.7f : 1.7f, .1f), .5f, Pink, Ink, .8f, .7f); break;
+                    case HopRules.Ev.Saved: case HopRules.Ev.Over: bool sea = e.i is (int)HopRules.How.Splash or (int)HopRules.How.Caught or (int)HopRules.How.Swept; Snd.Play(sea ? (int)Sfx.Splash : (int)Sfx.Hit, .8f); hurt = 1; Dust(p, 22, sea ? Sky : Orange, 4.2f, .34f, .8f); Dust(p, 8, Chalk, 3, .4f, .7f, 11); if (!Bridge.calm) Rig.Shake(.4f); if (e.e == HopRules.Ev.Saved) { Snd.Play((int)Sfx.Up, .55f); Slow(.45f, 2.2f); Word(2, R.lives == 0 ? "LAST LIFE" : R.lives == 1 ? "1 LIFE TO SPARE" : R.lives + " LIVES TO SPARE", 32, R.lives == 0 ? Pink : Chalk, 1.5f); } break;
+                    case HopRules.Ev.Kept: Hopped(); break; case HopRules.Ev.Bump: Bumped((char)e.i); break;
                     case HopRules.Ev.Down: Snd.Play((int)Sfx.Down, .7f); Dust(p, 12, Chalk, 2.6f, .3f, .5f); facing = 'f'; if (!Bridge.calm) Rig.Shake(.15f); break;
                 }
             }
@@ -89,7 +93,7 @@ namespace Sap
             float y = Hud.Top + 24; Hud.Text(Mathf.RoundToInt(shown).ToString(), 206, y, 54, Chalk, Ink); if (preview) return; float u = 9.4f / 412; Vector2 Glass(float x, float yy) => new((x - 206) * u, camY + high - yy * u);
             if (!Over) for (int i = 0; i < R.lives; i++) { Q(8, Glass(376 - i * 34, y), 1.3f, 1.3f, 0, Ink.A(.8f)); Q(9, Glass(376 - i * 34, y), .8f, .8f, 0, Orange, 1, 0, 1.8f); }
             if (Bot) return; float p = .5f + .5f * Mathf.Sin(sceneT * 5); if (!R.moved && !Over) { Hud.Text("TAP TO HOP", 206, Hud.H * .845f, 36 + p * 2, Chalk, Ink); Hud.Text("SWIPE TO STEP ASIDE", 206, Hud.H * .845f + 46, 24, Gold, Ink); }
-            if (Over) { float big = Ease.Back(Mathf.Clamp01((endT - 1.5f) * 1.8f)); if (big > 0) { float s = 6.4f * big; Q(6, Glass(206, Hud.H * .735f), 1.35f * s, 1.7f * s, -12 + 3 * Mathf.Sin(sceneT * 1.3f), Orange, 0, sceneT * .7f, s); } float k = Ease.Back(Mathf.Clamp01((endT - .9f) * 3)); if (k > 0) { Hud.Text(R.best + (R.best == 1 ? " ROW" : " ROWS"), 206, Hud.H * .40f, 48 * k, Chalk, Ink); if (R.bonus > 0) Hud.Text("TRICKS +" + R.bonus, 206, Hud.H * .40f + 54, 26 * k, Gold, Ink); Hud.Text(R.how switch { HopRules.How.Car => "HIT BY A CAR", HopRules.How.Train => "HIT BY A TRAIN", HopRules.How.Splash => "FELL IN THE RIVER", HopRules.How.Swept => "CARRIED OFF", _ => "WASHED AWAY" }, 206, Hud.H * .40f + (R.bonus > 0 ? 98 : 54), 24 * k, Pink, Ink); } }
+            if (Over) { float big = Ease.Back(Mathf.Clamp01((endT - 1.5f) * 1.8f)); if (big > 0) { float s = 6.4f * big; Q(6, Glass(206, Hud.H * .735f), 1.35f * s, 1.7f * s, -12 + 3 * Mathf.Sin(sceneT * 1.3f), Orange, 0, sceneT * .7f, s); } float k = Ease.Back(Mathf.Clamp01((endT - .9f) * 3)); if (k > 0) { Hud.Text(R.Rows + (R.Rows == 1 ? " ROW" : " ROWS"), 206, Hud.H * .40f, 48 * k, Chalk, Ink); if (R.bonus > 0) Hud.Text("TRICKS +" + R.bonus, 206, Hud.H * .40f + 54, 26 * k, Gold, Ink); Hud.Text(R.how switch { HopRules.How.Car => "HIT BY A CAR", HopRules.How.Train => "HIT BY A TRAIN", HopRules.How.Splash => "FELL IN THE RIVER", HopRules.How.Swept => "CARRIED OFF", _ => "WASHED AWAY" }, 206, Hud.H * .40f + (R.bonus > 0 ? 98 : 54), 24 * k, Pink, Ink); } }
         }
     }
 }

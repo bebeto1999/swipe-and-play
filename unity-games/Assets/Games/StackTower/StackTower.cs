@@ -20,7 +20,7 @@ namespace Sap
         {
             if (Over) { Lively(dt); return; }
             if (Bot) { if (!aimed) { aimed = true; aim = rng.Chance(.72f) ? 0 : rng.G() * .09f; } { float to = (float)(aim - R.off) * R.dir; if (to <= R.Speed * dt * .5f && to > -.3f) { R.off = aim; R.Drop(); aimed = false; } } }
-            else foreach (var e in touches) if (e.type is Bridge.Ev.Down or Bridge.Ev.Down2) { double back = Mathf.Min(e.age, .05f) * R.Speed * R.dir; R.off -= back; R.Drop(); if (R.over) break; }
+            else foreach (var e in touches) if (e.type is Bridge.Ev.Down or Bridge.Ev.Down2) { double back = Mathf.Min(e.age, .05f) * R.Speed * R.dir; R.off -= back; if (R.Early(e.age)) { R.off += back; continue; } R.Drop(); if (R.over) break; }
             R.Step(dt); if (R.events.Count > 0) Heard(false); Lively(dt); SetScore(R.score); level = R.Count; if (R.over) { if (preview) Restart(true); else { Ended(); EndRun(); } }
         }
     }

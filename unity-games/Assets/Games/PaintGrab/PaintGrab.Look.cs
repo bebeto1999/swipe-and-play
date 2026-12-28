@@ -101,7 +101,7 @@ namespace Sap
             for (int go = 0; go < 4; go++) { bool hit = false; foreach (var o in said) if (o.z > 0 && sceneT - o.z < 1.1f && Mathf.Abs(o.y - q.y) < 46 && Mathf.Abs(o.x - q.x) < 170) { q.y = o.y + 48; hit = true; } if (!hit) break; }
             q.x = Mathf.Clamp(q.x, half + 8, (Mathf.Abs(q.y - 14 - Hud.H * .62f) < 66 ? 352 : 404) - half); saidS[saidN & 3] = s; said[saidN++ & 3] = new Vector3(q.x, q.y, sceneT); Hud.PopHud(s, q.x, q.y, size, c, Ink, life);
         }
-        string ban = ""; float banAt = -9; /** <summary>One line for the big words: a new one takes the place of the last. A pour says more than the pot that was fetched on the way.</summary> */ void Banner(string s, float size, Color c, float life) { Hud.Unsay(ban); Hud.Unsay("EVERYTHING COUNTS X2"); banAt = sceneT; Hud.PopHud(ban = s, 206, Ban, size, c, Ink, life); }
+        string ban = ""; float banAt = -9; /** <summary>One line for the big words: a new one takes the place of the last. A pour says more than the pot that was fetched on the way.</summary> */ void Banner(string s, float size, Color c, float life) { if (ban == "GOLDEN HOUR" && sceneT - banAt < 1.8f) { /* its two lines are read to the end: a pour has its number, a lost brush its own line */ if (s.Contains("BRUSH")) Hud.PopHud(s, 206, Ban + 86, 28, c, Ink, life); return; } Hud.Unsay(ban); Hud.Unsay("EVERYTHING COUNTS X2"); banAt = sceneT; Hud.PopHud(ban = s, 206, Ban, size, c, Ink, life); }
         static float Ban => Mathf.Max(Hud.H * .25f, Hud.Top + 153);
         void HudDraw()
         {

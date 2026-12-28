@@ -11,6 +11,7 @@ namespace Sap
         public static float at = 0; public static bool safe = false;
         public override string Hand => "tap"; protected override float OnlyBack => .25f; protected override float OverDelay => 1.9f;
         protected override void Build() { Make(); }
+        protected override void Halted() { th[0] = th[1] = default; }
         protected override void Begin()
         {
             R = new HopRules(seedOverride != 0 ? seedOverride : preview ? 100 : 1 + rng.I(1 << 20)); th[0] = th[1] = default; facing = 'f'; botT = preview ? .1f : .6f; endT = 0; level = 0; for (int i = 0; i < (preview && at == 0 ? 12 : at); i++) R.Skip(); LookBegin();
