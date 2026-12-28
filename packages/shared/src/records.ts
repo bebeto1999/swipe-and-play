@@ -12,10 +12,10 @@ import { isScreenedPhotoPath } from './photo';
  * `claim_best` RPC (the player's own session, no web function) once it makes sense: an account (never a guest), the game past
  * the gate (published, not held, never a game by a creator under 16; since the owner's request of 2026-12-09 from its first
  * play, no longer from `COUNTS_MIN` plays), a `play-start` of the game from that account received within the run's window
- * (`bestRunWindowMinutes`), at least `BEST_MIN_SECONDS` played, above the shown best, and no wild jump (more than
- * `BEST_JUMP_FACTOR` times the shown best, or with none yet the `BEST_JUMP_RANK`th-best other player's best: such a score is
- * HELD for the owner and never shown). Since 2026-12-09 the FIRST claim on a game with no other player's best above 0 to
- * compare is shown at once (it used to be held). A determined cheater can still fake one; reports (`report_best`, 3 accounts
+ * (`bestRunWindowMinutes`), at least `BEST_MIN_SECONDS` played, above the shown best, and no wild jump: once at least
+ * `BEST_JUMP_RANK` other players have a best above 0, a score over `BEST_JUMP_FACTOR` times the greater of the shown best and
+ * the `BEST_JUMP_RANK`th-best other player's best is HELD for the owner and never shown. Before that nothing is held (since
+ * 2026-12-28, the owner's rule: the first player sets the best, and whoever beats it is shown at once). A determined cheater can still fake one; reports (`report_best`, 3 accounts
  * hide it until the owner looks, 20 reports a day per account) and the owner's removal handle the rest. The display never
  * says "verified". The holder is named by the handle of any account that picked one (since 2026-12-09; before, only with a
  * public creator page), with its drawn avatar, else "a player".
@@ -40,7 +40,7 @@ export const bestRunWindowMinutes = (seconds: number): number =>
   Math.min(Math.max(BEST_RUN_WINDOW_MINUTES, (Number.isFinite(seconds) && seconds > 0 ? seconds : 0) / 60 + BEST_RUN_SLACK_MINUTES), BEST_RUN_WINDOW_MAX_MINUTES);
 /** A claim's run lasted at least this many seconds of play. */
 export const BEST_MIN_SECONDS = 3;
-/** A score above this many times the reference (the shown best, else the `BEST_JUMP_RANK`th other player's best) is held. */
+/** A score above this many times the reference is held, once `BEST_JUMP_RANK` other players have a best (the greater of the shown best and theirs). */
 export const BEST_JUMP_FACTOR = 3;
 /** With no best yet, the reference is this rank among the other players' bests (the best one's when there are fewer; none above 0: shown, since 2026-12-09). */
 export const BEST_JUMP_RANK = 10;

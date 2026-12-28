@@ -35,9 +35,10 @@ A claim is a signed-in account's score on one game, sent after a run that beat t
 3. **A run happened:** a `play-start` event for that game from that user within the run's window before the claim (30
    minutes, or the run's seconds plus 10 minutes when that is longer, at most 3 hours), and the claim's seconds played at
    least 3 (the seconds the app measured itself, not the game's word).
-4. **No wild jump:** a score more than 3 times the current best, or (no best yet) more than 3 times the 10th-best other
-   player's best in `public.game_bests` (the best other player's when fewer than 10), is **held**: kept for the owner to
-   look at and not shown. With no best yet and no other player's best above 0 to compare with, the claim is held too.
+4. **No wild jump** (since 2026-12-28, migration `20261228010000_first_bests.sql`): nothing is held until at least 10 OTHER
+   players have a best above 0 on the game. The owner's rule: the first player sets the best, and whoever beats it is shown
+   at once. From then on a score more than 3 times the greater of the shown best and the 10th-best other player's best is
+   **held**: kept for the owner to look at and not shown.
 5. **Not too many:** at most 20 claims a day per account, one at a time (the old limit; refused claims count).
 
 After a score is shown:
@@ -103,8 +104,8 @@ After a score is shown:
 | Run seconds | measured by the app (the play-exit's `secondsPlayed`, pauses excluded; a continued run adds its parts) |
 | Shortest run | 3 seconds |
 | Jump factor | 3 times |
-| Jump reference with no best yet | the 10th-best other player's best (the best one's when fewer than 10) |
-| No reference (no other player's best, or one of 0 or less) | held for the owner |
+| Jump reference | the greater of the shown best and the 10th-best other player's best |
+| Fewer than 10 other players with a best above 0 | nothing is held (since 2026-12-28) |
 | Daily claims | 20 a rolling day per account (refused and held claims count) |
 | Reports that hide a best | 3 |
 | Daily reports | 20 a rolling day per account, on top of one per account per best |
