@@ -20,10 +20,10 @@ namespace Sap
         static readonly float[] HW = { 1.10f, .78f, .74f }, HL = { 1.50f, 1.05f, .95f }, TOP = { 1.78f, 1.36f, 1.12f }, TURN = { 6.0f, 8.0f, 9.0f }, KEY = { .62f, .42f, .40f }; // KEY: how far behind the middle the key stands
         const float SEAT = .32f;
 
-        Toy on; Vector3 m, slip; float want, runT, road, lastZ, nextBlock, sprint, sinceLand, moved, pace, lane; bool leaping, ended, dragged; float leapT, reach, high, x0, y0, z0, zEnd; float help, keyHelp, yEnd; Toy fresh; int leaps, chain, metres, level, tumbles, keys; float rescue, endT; string why = ""; public string how => why;
+        Toy on; Vector3 m, slip; float want, runT, road, lastZ, nextBlock, sprint, sinceLand, moved, pace, lane; bool leaping, ended, dragged; float least = .08f; float leapT, reach, high, x0, y0, z0, zEnd; float help, keyHelp, yEnd; Toy fresh; int leaps, chain, metres, level, tumbles, keys; float rescue, endT; string why = ""; public string how => why;
 
         protected override bool DragMode => true;
-        public override string Hand => "drag";
+        protected override bool AnyThumb => true; protected override void TouchedBack() { dragged = false; moved = 0; least = OnlyBack; } public override string Hand => "drag";
         protected override float OnlyBack => .5f; // the lift is the leap
         protected override float OverDelay => 1.6f;
 
@@ -62,7 +62,7 @@ namespace Sap
         {
             pace = Mathf.MoveTowards(pace, leaping ? SLOW : 1, dt * 6); if (leaping && leapT == 0) pace = SLOW; float w = dt * pace; sinceLand += dt; sprint = Mathf.MoveTowards(sprint, 0, w * 1.6f); if (!ended) runT += dt; road += Trot * w * Halt;
             Others(w); Animate(dt); if (ended) { endT += dt; m.z -= Trot * .5f * dt * Mathf.Clamp01(1 - endT * 1.4f); m.y = Mathf.Max(.35f, m.y - 5 * dt); if (preview && endT > 1.1f) { Restart(true); return; } SetCamera(dt); return; }
-            bool lift; if (Bot) lift = BotPlay(dt); else { if (finger.held) { float d = finger.delta.x; moved += Mathf.Abs(d) + Mathf.Abs(finger.delta.y); if (moved > 7) dragged = true; want = Mathf.Clamp(want + d * PX, -ROAD, ROAD); } lift = finger.up && finger.heldTime > .08f && dragged; }
+            bool lift; if (Bot) lift = BotPlay(dt); else { if (!finger.held && !finger.up) least = .08f; if (finger.held) { float d = finger.delta.x; moved += Mathf.Abs(d) + Mathf.Abs(finger.delta.y); if (moved > 7) dragged = true; want = Mathf.Clamp(want + d * PX, -ROAD, ROAD); } lift = finger.up && finger.heldTime > least && dragged; }
             if (rescue > 0) { Rescue(dt); return; }
             if (leaping) Fly(w); else Ride(w, lift); if (!ended && rescue <= 0) { Fill(); int at = Mathf.FloorToInt((road + m.z) * .5f); if (at > metres) { AddScore(at - metres); metres = at; } level = Mathf.FloorToInt(runT / 10); } SetCamera(dt);
         }
