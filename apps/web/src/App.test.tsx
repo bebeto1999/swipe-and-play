@@ -647,7 +647,7 @@ describe('moderation and minors in the app (step 32)', () => {
     globalThis.__sapTestOfflineReady = true;
     window.history.replaceState({}, '', '/?settings=1');
     render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} settings={createSettingsStore({ storage: null })} />);
-    expect((await screen.findByTestId('offline-status')).textContent).toBe('Works offline: ready');
+    expect((await screen.findByTestId('offline-status')).textContent).toBe('Opens offline: ready');
     expect(screen.getByRole('banner'), 'Settings keeps its top bar').toBeDefined();
   });
 

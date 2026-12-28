@@ -25,8 +25,8 @@ function fakeWorker(options: { controller?: unknown; active?: boolean } = {}) {
 
 describe('offline readiness', () => {
   it('Settings’ line', () => {
-    expect(offlineStatusLine(true)).toBe('Works offline: ready');
-    expect(offlineStatusLine(false)).toBe('Works offline: not yet');
+    expect(offlineStatusLine(true)).toBe('Opens offline: ready');
+    expect(offlineStatusLine(false)).toBe('Opens offline: not yet');
   });
 
   it('remembers that the device was told, in an sap: key (Clear everything forgets it)', () => {

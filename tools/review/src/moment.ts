@@ -13,7 +13,7 @@
  *    clip (all of it when shorter), full frame (cover); the face in the bubble in the chosen corner from its start,
  *    mirrored when the player saw themself so; the game's sound mixed with the voice; the last 400 ms faded; at most
  *    `MOMENT_OUTPUT.maxBytes` (a second pass at a lower rate). A WebP poster from the gameplay alone (never the face).
- * 4. Screened, as previews are: the poster and the frames of the FINAL video (one a second, two more inside the face
+ * 4. Screened, as previews are: the poster and the frames of the FINAL video (`frameTimes`: one a second, every 2 s over 20 s; two more inside the face
  *    part) through the picture check; the voice through Workers AI Whisper and the word filter. Since 2026-12-11
  *    (storyScreen.ts, docs/stories.md) by the STORY rules: a frame's own context (cartoon game action is not violence),
  *    refused at 0.5 on one frame or at 0.25 in the same category on two; under 16 any real person still refuses; an

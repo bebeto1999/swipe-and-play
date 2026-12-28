@@ -14,7 +14,7 @@
  *    when the creator saw themself so; our own copy of the chosen track (checked by its sha256) mixed UNDER the voice and
  *    the game's sound (`TEASER_MIX`); the last 400 ms faded; at most `TEASER_OUTPUT.maxBytes`. A WebP poster from the
  *    gameplay alone (never the face). The sticker is NOT in the video: the viewer draws it.
- * 4. Screened, as moments are: the poster and the frames of the FINAL video (one a second, two more inside the face part)
+ * 4. Screened, as moments are: the poster and the frames of the FINAL video (`frameTimes`: one a second, every 2 s over 20 s; two more inside the face part)
  *    through the picture check by the story rules below (under 16 a real person shown refuses too); the voice (never the
  *    music) through Workers AI Whisper and the word filter.
  * 5. Passed: the video and the poster go up at `teasers/<user>/<id>.<hash8>.mp4` and `.webp`, then `finish_teaser` makes it

@@ -659,12 +659,12 @@ const FR_APP: Words = {
   'Tap Share, then “Add to Home Screen”.': 'Touche Partager, puis « Sur l’écran d’accueil ».',
   'Got it': 'Compris',
   'Install Swipe And Play': 'Installer Swipe And Play',
-  'Swipe And Play now works offline.': 'Swipe And Play marche maintenant hors ligne.',
+  'The app now opens without internet.': 'L’appli s’ouvre maintenant sans internet.',
   'Dismiss': 'Fermer',
   'Offline': 'Hors ligne',
-  'Works offline: ready': 'Hors ligne : prêt',
-  'Works offline: not yet': 'Hors ligne : pas encore',
-  'The app itself opens on this device without a connection. Games still load best online.': 'L’application s’ouvre sur cet appareil sans connexion. Les jeux se chargent mieux en ligne.',
+  'Opens offline: ready': 'Hors ligne : prêt',
+  'Opens offline: not yet': 'Hors ligne : pas encore',
+  'The app itself opens on this device without a connection. Games need the internet.': 'L’application s’ouvre sur cet appareil sans connexion. Les jeux ont besoin d’internet.',
   'It gets ready on its own a moment after the app opens online.': 'Ça se prépare tout seul, un instant après l’ouverture en ligne.',
 
   // Stories.

@@ -27,7 +27,7 @@ import { useSettings } from './useSettings';
  * - Sound: game sound on or off, sent to every game (a running one included);
  * - Motion: "Reduce motion", the app's own animations end at once; when the device already asks for
  *   less motion the switch shows on and says so;
- * - Offline (v1.1 step 1): "Works offline: ready" or "not yet" (the shell's service worker; the
+ * - Offline (v1.1 step 1): "Opens offline: ready" or "not yet" (the shell's service worker; the
  *   one-time note says it once, this line keeps saying it);
  * - Hidden games: the games reported on this device, each with Unhide (its report stays queued);
  * - Your data: "Clear everything on this device", asked first (a tilted paper sticker, Keep it focused);

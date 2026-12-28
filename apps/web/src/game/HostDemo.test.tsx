@@ -39,6 +39,8 @@ describe('HostDemo', () => {
     vi.spyOn(win, 'postMessage').mockImplementation(((m: unknown) => void posted.push(m)) as typeof win.postMessage);
     // Every game frame is sandboxed with `allow-scripts` alone: it posts with the opaque origin.
     const fromGame = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
+    // The frame shows a moment before its listener is there (a busy computer): a real game loads far longer than that.
+    await act(async () => void (await Promise.resolve()));
     fromGame({ type: 'sap:ready', needsVerticalInput: false });
     expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
     expect(screen.getByTestId('host-state').textContent).toBe('Playing');

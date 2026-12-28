@@ -83,18 +83,18 @@ describe('Settings (step 32)', () => {
     const view = mount({ offline: true });
     const group = screen.getByTestId('settings-offline');
     expect(within(group).getByRole('heading', { level: 3, name: 'Offline' })).toBeDefined();
-    expect(screen.getByTestId('offline-status').textContent).toBe('Works offline: ready');
+    expect(screen.getByTestId('offline-status').textContent).toBe('Opens offline: ready');
     expect(screen.getByTestId('offline-status').getAttribute('data-ready')).toBe('true');
     expect(within(group).getByText(OFFLINE_READY_LINE)).toBeDefined();
     view.unmount();
     mount({ offline: false });
-    expect(screen.getByTestId('offline-status').textContent).toBe('Works offline: not yet');
+    expect(screen.getByTestId('offline-status').textContent).toBe('Opens offline: not yet');
     expect(within(screen.getByTestId('settings-offline')).getByText(OFFLINE_WAITING_LINE)).toBeDefined();
   });
 
   it('without the app’s word it asks the page (jsdom has no service worker: not yet)', () => {
     mount();
-    expect(screen.getByTestId('offline-status').textContent).toBe('Works offline: not yet');
+    expect(screen.getByTestId('offline-status').textContent).toBe('Opens offline: not yet');
   });
 
   it('each switch persists its setting and logs settings with just the key and the value', () => {
