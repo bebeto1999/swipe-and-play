@@ -1340,32 +1340,32 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/foilfiesta/preview.mp4",
-          "bytes": 577097,
-          "sha256": "b268c9a46cf707c88f4ed2695984ba6bbddaf247c04e58a1929b1323a3ed2878"
+          "bytes": 588746,
+          "sha256": "23e35405810824fba696951dea06b6c6e5f6dbb65bda73e909f357412ca0c51a"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/foilfiesta/preview.webm",
-          "bytes": 595982,
-          "sha256": "60f21a7e10ee9acb20536f3de93174f0591a7ef9160928deb4591bfc3d71af13"
+          "bytes": 608614,
+          "sha256": "b4fb1031674f22c4dcb300614eec8485e26f4f5bc0ee9b13292d628e5993f075"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/foilfiesta/preview.webp",
-        "bytes": 40450,
-        "sha256": "f8b13f8b97313fef11f60ed6492ef02ac0a67523a7213b65417df61070b0e354"
+        "bytes": 60140,
+        "sha256": "5eee01c681d324ea9f435390a83206152d3ebb040765d5490e58e7f94c9e6603"
       },
       "seconds": 7,
       "window": {
-        "from": 8.52,
-        "to": 15.52
+        "from": 31,
+        "to": 38
       },
-      "liveliness": 0.975,
-      "recordedAt": "2026-12-28T13:27:02.137Z",
+      "liveliness": 1,
+      "recordedAt": "2026-12-28T19:08:43.219Z",
       "from": "real-play",
       "take": {
-        "seconds": 16.04,
+        "seconds": 40.04,
         "fps": 25,
         "firstFrame": true
       }
