@@ -2,7 +2,7 @@
   "id": "swinghook",
   "source": "submitted",
   "title": "Swing Hook",
-  "description": "Hold to swing from the hooks, let go to fly, and stay clear of the goo.",
+  "description": "Hold to swing from lantern to lantern, let go to fly, and stay ahead of the great wave.",
   "creator": "Swipe And Play",
   "category": "physics",
   "tags": [
@@ -20,5 +20,7 @@
     ],
     "still": "/catalog/assets/swinghook/preview.webp",
     "seconds": 7
-  }
+  },
+  "added": "2026-12-28",
+  "clipSound": true
 }

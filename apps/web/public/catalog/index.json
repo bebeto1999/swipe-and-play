@@ -1184,6 +1184,95 @@
       "clipSound": true
     },
     {
+      "id": "swinghook",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Swing Hook",
+      "description": "Hold to swing from lantern to lantern, let go to fly, and stay ahead of the great wave.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/swinghook.json",
+      "build": "/builds/swinghook/",
+      "preview": {
+        "poster": "/catalog/assets/swinghook/poster.svg",
+        "clip": "/catalog/assets/swinghook/preview.webm",
+        "clips": [
+          "/catalog/assets/swinghook/preview.mp4",
+          "/catalog/assets/swinghook/preview.webm"
+        ],
+        "still": "/catalog/assets/swinghook/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-28",
+      "clipSound": true
+    },
+    {
+      "id": "paintgrab",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Paint Grab",
+      "description": "Draw a loop, come home and it fills with paint. Cut off the others; golden hour counts double.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/paintgrab.json",
+      "build": "/builds/paintgrab/",
+      "preview": {
+        "poster": "/catalog/assets/paintgrab/poster.svg",
+        "clip": "/catalog/assets/paintgrab/preview.webm",
+        "clips": [
+          "/catalog/assets/paintgrab/preview.mp4",
+          "/catalog/assets/paintgrab/preview.webm"
+        ],
+        "still": "/catalog/assets/paintgrab/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-28",
+      "clipSound": true
+    },
+    {
+      "id": "armymerge",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Army Merge",
+      "description": "Drag twins together for a stronger fighter, blow the horn and win battle after battle.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/armymerge.json",
+      "build": "/builds/armymerge/",
+      "preview": {
+        "poster": "/catalog/assets/armymerge/poster.svg",
+        "clip": "/catalog/assets/armymerge/preview.webm",
+        "clips": [
+          "/catalog/assets/armymerge/preview.mp4",
+          "/catalog/assets/armymerge/preview.webm"
+        ],
+        "still": "/catalog/assets/armymerge/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-28",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1292,34 +1381,6 @@
         "still": "/catalog/assets/stacktower/preview.webp",
         "seconds": 7
       }
-    },
-    {
-      "id": "armymerge",
-      "source": "submitted",
-      "template": "html5",
-      "category": "physics",
-      "title": "Army Merge",
-      "description": "Merge soldiers and archers into stronger ranks, then press Fight and watch the clash.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill",
-        "brainy"
-      ],
-      "length": "medium",
-      "url": "/catalog/armymerge.json",
-      "build": "/builds/armymerge/",
-      "preview": {
-        "poster": "/catalog/assets/armymerge/poster.svg",
-        "clip": "/catalog/assets/armymerge/preview.webm",
-        "clips": [
-          "/catalog/assets/armymerge/preview.mp4",
-          "/catalog/assets/armymerge/preview.webm"
-        ],
-        "still": "/catalog/assets/armymerge/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
     },
     {
       "id": "badminton",
@@ -2063,34 +2124,6 @@
       }
     },
     {
-      "id": "paintgrab",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Paint Grab",
-      "description": "Leave your land, loop back and paint everything you close in. Mind your trail.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "brainy"
-      ],
-      "length": "medium",
-      "url": "/catalog/paintgrab.json",
-      "build": "/builds/paintgrab/",
-      "preview": {
-        "poster": "/catalog/assets/paintgrab/poster.svg",
-        "clip": "/catalog/assets/paintgrab/preview.webm",
-        "clips": [
-          "/catalog/assets/paintgrab/preview.mp4",
-          "/catalog/assets/paintgrab/preview.webm"
-        ],
-        "still": "/catalog/assets/paintgrab/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
       "id": "patience",
       "source": "submitted",
       "template": "html5",
@@ -2390,33 +2423,6 @@
         "seconds": 7
       },
       "handleMode": true
-    },
-    {
-      "id": "swinghook",
-      "source": "submitted",
-      "template": "html5",
-      "category": "physics",
-      "title": "Swing Hook",
-      "description": "Hold to swing from the hooks, let go to fly, and stay clear of the goo.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "aim",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/swinghook.json",
-      "build": "/builds/swinghook/",
-      "preview": {
-        "poster": "/catalog/assets/swinghook/poster.svg",
-        "clip": "/catalog/assets/swinghook/preview.webm",
-        "clips": [
-          "/catalog/assets/swinghook/preview.mp4",
-          "/catalog/assets/swinghook/preview.webm"
-        ],
-        "still": "/catalog/assets/swinghook/preview.webp",
-        "seconds": 7
-      }
     },
     {
       "id": "tiletrio",

@@ -1443,6 +1443,114 @@
       }
     },
     {
+      "id": "swinghook",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/swinghook/preview.mp4",
+          "bytes": 564503,
+          "sha256": "c89be21f788dbcfdecde09a15128e5637849fc87c8059b0ef0da6bc0c98d6a6d"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/swinghook/preview.webm",
+          "bytes": 596543,
+          "sha256": "5b204dc492f069fd6a6ec3468072edb923c57bd2bdbe202efff62b6ca136faad"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/swinghook/preview.webp",
+        "bytes": 37272,
+        "sha256": "c780e8c39d49a161af3b0ae0b29173d8d846dc0fa4fcd9b65df3b3f539feb5df"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 12.8,
+        "to": 19.8
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-28T16:45:34.072Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "paintgrab",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/paintgrab/preview.mp4",
+          "bytes": 562199,
+          "sha256": "1f82c654bbae402da5d719c5f0824c0c76f91c5aad55e530a29fa37e9ebca1da"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/paintgrab/preview.webm",
+          "bytes": 603847,
+          "sha256": "048819fbfeb1adc5fdd15619e6d8594bc354c2fe68b723fd481b5bbde85de740"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/paintgrab/preview.webp",
+        "bytes": 59700,
+        "sha256": "f28b96de63fba8d6eebb1e8a5180247fba38852d8ec905fb18848e8a4a20af8a"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 9,
+        "to": 16
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-28T16:46:48.332Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "armymerge",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/armymerge/preview.mp4",
+          "bytes": 595772,
+          "sha256": "bdd96416b34bb9a4bc166044fd7f8b70bbbd3841d1155bec7355baa15a81b631"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/armymerge/preview.webm",
+          "bytes": 612200,
+          "sha256": "96a8ce4c4b146fc9ec0acd06018f51b210fae26e909ff8802ed4b141e568609b"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/armymerge/preview.webp",
+        "bytes": 38342,
+        "sha256": "96607169bd3e30c6e7e2e5f2aa15dfde9ec33bc9ae5561093ad8d4a1e9ac6f9c"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 5.6,
+        "to": 12.6
+      },
+      "liveliness": 0.642,
+      "recordedAt": "2026-12-28T16:54:04.492Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -1579,42 +1687,6 @@
       },
       "liveliness": 0.243,
       "recordedAt": "2026-12-08T03:07:24.361Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "armymerge",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/armymerge/preview.mp4",
-          "bytes": 301008,
-          "sha256": "bf21fb6645579dada6a99ede1413e5565653c9f4904d76bc5d42fb7f9eea433e"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/armymerge/preview.webm",
-          "bytes": 363028,
-          "sha256": "4839e80e5fe87755b9922c587983bd0f75e591c327844ec192be71ec31118aae"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/armymerge/preview.webp",
-        "bytes": 19032,
-        "sha256": "439a492006709cdf2c1e0ce8b7c67c0ce69834b0d013206e0e53ae7b7f2364ef"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 11.68,
-        "to": 18.68
-      },
-      "liveliness": 0.266,
-      "recordedAt": "2026-12-08T03:17:13.218Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
@@ -2595,42 +2667,6 @@
       }
     },
     {
-      "id": "paintgrab",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/paintgrab/preview.mp4",
-          "bytes": 418315,
-          "sha256": "5ffea99dee6e528ad5d448c7f8dab428a24b9cc5d26f0e079f98ebbe1c34afa3"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/paintgrab/preview.webm",
-          "bytes": 304201,
-          "sha256": "ed77213383294946fabe9e4f509eff73101cd6328e366a12281c371b850800d1"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/paintgrab/preview.webp",
-        "bytes": 16086,
-        "sha256": "c36a6512f3a5067aa39999a49fc327f7033791538172caabba3b1652d82d8e99"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 4.68,
-        "to": 11.68
-      },
-      "liveliness": 0.998,
-      "recordedAt": "2026-12-08T05:34:43.419Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
       "id": "patience",
       "files": [
         {
@@ -3019,42 +3055,6 @@
       },
       "liveliness": 0.133,
       "recordedAt": "2026-12-08T06:22:18.638Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "swinghook",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/swinghook/preview.mp4",
-          "bytes": 328574,
-          "sha256": "62cd3de6c8840cd065a6cf0ce92ca07b15b140d4e67d9b56bcb9630d680e1052"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/swinghook/preview.webm",
-          "bytes": 351431,
-          "sha256": "39e6dd51aedca1fa20d2f6949372bd5df1a6603c0b2572f207c5721905ad4d32"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/swinghook/preview.webp",
-        "bytes": 18908,
-        "sha256": "aa7a8d54ff181a34cee6c80174c583a3f2ca8e47398c7575239b645ca05565df"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 2.56,
-        "to": 9.56
-      },
-      "liveliness": 0.635,
-      "recordedAt": "2026-12-08T06:23:22.132Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
