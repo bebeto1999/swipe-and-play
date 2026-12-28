@@ -33,10 +33,10 @@ const send = (m: unknown) => page.evaluate((x) => (window as never as Host).__sa
 const down = (x: number, y: number) => cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
 const move = (x: number, y: number) => cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y, id: 1 }] });
 const up = () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-/** The right thumb lies still, the left one lands, the right one is lifted, the left one slides by dx: a change of thumbs without a gap. */
+/** The right thumb lies still, the left one lands, the right one is lifted, the left one slides by dx: a change of thumbs without a gap. Only the finger that changes is named in each step: with the one that stays named in touchEnd, Edge lifted that one instead (until 2026-12-28 this check proved nothing). */
 const changeThumbs = async (y: number, dx: number) => {
   const a = { x: w * 0.75, y, id: 1 }, b = { x: w * 0.4, y: y + 6, id: 2 }; const at = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number; id: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
-  await at('touchStart', [a]); await wait(80); await at('touchStart', [a, b]); await wait(80); await at('touchEnd', [b]); await wait(80); for (let i = 1; i <= 8; i++) { await at('touchMove', [{ ...b, x: b.x + (dx * i) / 8 }]); await wait(16); }
+  await at('touchStart', [a]); await wait(80); await at('touchStart', [b]); await wait(80); await at('touchEnd', [a]); await wait(80); for (let i = 1; i <= 8; i++) { await at('touchMove', [{ ...b, x: b.x + (dx * i) / 8 }]); await wait(16); }
 };
 const tap = async (s: { x: number; y: number }) => { await down(s.x, s.y); await up(); };
 const drag = async (x: number, y: number, dx: number, dy: number) => { for (let i = 1; i <= 8; i++) { await move(x + (dx * i) / 8, y + (dy * i) / 8); await wait(16); } };
@@ -311,6 +311,15 @@ const checks: Record<string, () => Promise<void>> = {
       await run(); let three: Spot[] = []; for (const t0 = Date.now(); Date.now() - t0 < 15000 && three.length < 3; await wait(150)) three = await cards(); await wait(500); three = await cards(c ? undefined : 'cards'); if (three.length !== 3) { say(false, `the three cards were not found (${three.length})`); continue; }
       await wait(600); const still = (await cards()).length === 3; await tap(three[c]!); await wait(500); const gone = (await cards()).length === 0; await picture(`card${c + 1}`); say(still && gone, `card ${c + 1}: waits for the finger ${still}, taken by a tap ${gone}`);
     }
+  },
+  async ticktrot() {
+    // the two pink ears of the mouse, level and of one size; the picture follows the mouse, so it goes only part of the way
+    const pink: Colour = (r, g, b) => r > 205 && g > 85 && g < 165 && b > 80 && b < 150 && r > g * 1.55;
+    /** Between the ears is the grey head, no pink tile of the floor. */
+    const dull = (i: number) => lastRaw[i * 3]! < 215 && lastRaw[i * 3]! < lastRaw[i * 3 + 1]! * 1.4;
+    const look = async (name?: string) => { const e = patches(await picture(name), pink, [11, 34], [11, 34]).filter((s) => s.y > h * 0.36 && s.y < h * 0.56); for (const a of e) for (const b of e) { const d = (b.x - a.x) / u; if (d > 34 && d < 62 && Math.abs(a.y - b.y) < 7 * u && Math.abs(a.w - b.w) < 6 && Math.abs(a.h - b.h) < 6 && Math.max(a.w / a.h, a.h / a.w, b.w / b.h, b.h / b.w) < 1.45 && dull((a.y | 0) * w + (((a.x + b.x) / 2) | 0))) return { x: (a.x + b.x) / 2 }; } return undefined; };
+    const head = async (name?: string) => { let s = await look(name); for (let i = 0; i < 6 && !s; i++) { await wait(60); s = await look(name); } return s; }; // a key or a tail may stand before an ear
+    for (const dx of [70, -70]) { await run(); await wait(300); const a = await head('ride'); await changeThumbs(h * 0.8, dx * u); await wait(120); const b = await head('thumbs'); await up(); say(!!a && !!b && (b.x - a.x) * Math.sign(dx) > 9 * u, `a change of thumbs, the second slides ${dx} px: the mouse went ${a && b ? ((b.x - a.x) / u).toFixed(0) : '?'} px in the picture`); }
   },
   async sneakylevel() {
     const white: Colour = (r, g, b) => r > 236 && g > 236 && b > 236; let circle: Spot | undefined;
