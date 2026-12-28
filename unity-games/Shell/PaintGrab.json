@@ -1,0 +1,26 @@
+{
+  "background": "#6b4a2c",
+  "volume": 0.6,
+  "accent": "#ffc93a",
+  "manifest": {
+    "id": "paintgrab",
+    "title": "Paint Grab",
+    "length": "medium",
+    "moods": [
+      "quick-reflex",
+      "brainy"
+    ],
+    "category": "timing",
+    "palette": [
+      "#1d1030",
+      "#a97a4c",
+      "#ff2f6a",
+      "#1f5bff",
+      "#ffc21f",
+      "#0fae6c"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

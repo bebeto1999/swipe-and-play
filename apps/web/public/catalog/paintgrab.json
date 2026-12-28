@@ -2,7 +2,7 @@
   "id": "paintgrab",
   "source": "submitted",
   "title": "Paint Grab",
-  "description": "Leave your land, loop back and paint everything you close in. Mind your trail.",
+  "description": "Draw a loop, come home and it fills with paint. Cut off the others; golden hour counts double.",
   "creator": "Swipe And Play",
   "category": "timing",
   "tags": [
@@ -21,5 +21,7 @@
     "still": "/catalog/assets/paintgrab/preview.webp",
     "seconds": 7
   },
-  "handleMode": true
+  "handleMode": true,
+  "added": "2026-12-28",
+  "clipSound": true
 }

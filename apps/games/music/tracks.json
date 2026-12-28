@@ -1,4 +1,5 @@
 {
+ "armymerge": {"start":0,"from":5.07846,"to":29.99485},
  "arrowhero": {"start":7.8921,"from":7.89206,"to":31.20907},
  "blockburst": {"start":0.1995,"from":0.19955,"to":33.29433},
  "blockdrop": {"start":0,"from":13.78866,"to":32.4393},
@@ -37,6 +38,7 @@
  "nightswarm": {"start":9.9574,"from":9.95737,"to":29.13646},
  "noodlepup": {"start":0,"from":12.53152,"to":34.76726},
  "octogoal": {"start":0,"from":2.38458,"to":27.43395},
+ "paintgrab": {"start":0,"from":8.4907,"to":27.60556},
  "pinpull": {"start":0,"from":18.27846,"to":37.03299},
  "pizzarush": {"start":0,"from":16.06349,"to":37.18048},
  "poolbreak": {"start":0,"from":10.01723,"to":30.21134},
@@ -54,6 +56,7 @@
  "snugpot": {"start":0,"from":5.52744,"to":27.45549},
  "spicespill": {"start":0,"from":15.40499,"to":36.98594},
  "stuntbike": {"start":4.7791,"from":4.77914,"to":21.3307},
+ "swinghook": {"start":0,"from":1.81587,"to":26.91122},
  "tankbrawl": {"start":1.0077,"from":1.00771,"to":27.88467},
  "ticktrot": {"start":0,"from":2.98322,"to":24.00855},
  "tiletrio": {"start":0,"from":3.22268,"to":22.80957},

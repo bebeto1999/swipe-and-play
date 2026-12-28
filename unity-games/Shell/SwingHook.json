@@ -1,0 +1,26 @@
+{
+  "background": "#1b4a80",
+  "volume": 0.6,
+  "accent": "#f6b52e",
+  "manifest": {
+    "id": "swinghook",
+    "title": "Swing Hook",
+    "length": "medium",
+    "moods": [
+      "aim",
+      "quick-reflex"
+    ],
+    "category": "physics",
+    "palette": [
+      "#141a35",
+      "#1b4a80",
+      "#6fa6b4",
+      "#dc3a22",
+      "#f6b52e",
+      "#fbeed0"
+    ],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

@@ -30,6 +30,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-28-d-three-new-looks',
+    date: '2026-12-28',
+    title: t('Three more games have a whole new look'),
+    lines: [
+      t('Swing Hook is now one long flight from lantern to lantern, with a great wave behind you.'),
+      t('Paint Grab gives you three brushes, and the last seconds count double.'),
+      t('In Army Merge, battles go on until you lose one. Buy and merge while they fight.'),
+      t('All three have new sounds and music. Turn your sound on!'),
+    ],
+  },
+  {
     id: '2026-12-28-c-foil-fiesta',
     date: '2026-12-28',
     title: t('Foil Fiesta is here, two games look new'),

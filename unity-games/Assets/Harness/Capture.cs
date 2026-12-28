@@ -57,7 +57,8 @@ namespace Sap
         void Quit() { Game.clumsy = 0; Application.logMessageReceived -= Trap; Bridge.onOver = null; Bridge.onLoad = null; Bridge.onSound = null; Bridge.onSong = null; Bridge.onTrack = null; Bridge.onSongs = null; Bridge.songState = null; Bridge.songFile = 0; Snd.recorded = false; if (g && g.cam) g.cam.targetTexture = null; UnityEditor.EditorApplication.isPlaying = false; enabled = false; }
         void LateUpdate()
         {
-            frame++; if (frame < 0) return; if (frame == 0) { if (G("hands", "") == "off") Game.autoplay = false; Game.clumsy = float.Parse(G("clumsy", "0")); g.Restart(!play); return; }
+            frame++; if (frame < 0) return; if (frame == 0) { if (G("hands", "") == "off") Game.autoplay = false; Game.clumsy = float.Parse(G("clumsy", "0")); if (a.TryGetValue("hand", out var h0) && g.Plays(h0, int.Parse(G("run", "0")), -1)) Game.autoplay = false; g.Restart(!play); return; }
+            if (a.TryGetValue("hand", out var h1)) g.Plays(h1, int.Parse(G("run", "0")), g.T); // hand=novice: the game's own simulated player with real touches (best with fps=60)
             if (a.TryGetValue("tap", out var beat)) Tap(beat);
             if (a.TryGetValue("pause", out var pz) && frame == Mathf.RoundToInt(float.Parse(pz) * fps)) { Bridge.queue.Enqueue(new Bridge.Event { type = Bridge.Ev.Pause }); Bridge.queue.Enqueue(new Bridge.Event { type = Bridge.Ev.Resume }); }
             int f = frame - 1; bool want = all ? f >= warm * fps : at.Contains(f);

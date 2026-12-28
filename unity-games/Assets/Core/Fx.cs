@@ -123,6 +123,8 @@ namespace Sap
         /// <summary>While the run waits after a pause its messages are not shown: the words in the middle must be readable. They come back with the run.</summary>
         public static bool quiet;
         public static void Clear() => pops.Clear();
+        /// <summary>Takes a word back before its time, as when the next one says more.</summary>
+        public static void Unsay(string s) => pops.RemoveAll(p => p.s == s);
         public static void PopWorld(string s, Vector3 at, float size, Color col, Color edge, float life = 0.9f, float rise = 1.2f) => pops.Add(new Pop { s = s, pos = at, world = true, size = size, col = col, edge = edge, life = life, rise = rise });
         public static void PopHud(string s, float x, float y, float size, Color col, Color edge, float life = 1.1f, float rise = 26) => pops.Add(new Pop { s = s, hud = new Vector2(x, y), size = size, col = col, edge = edge, life = life, rise = rise });
         public static void Step(float dt)

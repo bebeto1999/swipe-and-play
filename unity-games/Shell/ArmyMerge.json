@@ -1,0 +1,26 @@
+{
+  "background": "#17100f",
+  "volume": 0.6,
+  "accent": "#e07a3a",
+  "manifest": {
+    "id": "armymerge",
+    "title": "Army Merge",
+    "length": "medium",
+    "moods": [
+      "brainy",
+      "quick-reflex"
+    ],
+    "category": "physics",
+    "palette": [
+      "#17100f",
+      "#d8793c",
+      "#f4e6c8",
+      "#c8341f",
+      "#e9b22b",
+      "#3f8fa8"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}
