@@ -892,8 +892,9 @@ behaviour("Chess match", {
       let sq = plane;
       if (picked >= 0) {
         const own = (st.pos.b[picked] >> 3) === st.pos.side;
-        const target = st.sel >= 0 && st.legal.some((m) => m.from === st.sel && m.to === picked);
-        if (own || target || plane < 0) sq = picked;
+        const lit = (to) => st.sel >= 0 && st.legal.some((m) => m.from === st.sel && m.to === to);
+        // Your own tall piece hides much of the square behind it: when that square is lit, the tap is a move there.
+        if (plane < 0 || lit(picked) || (own && !lit(plane))) sq = picked;
       }
       if (sq >= 0) tapSquare(st, game, sq);
       else if (st.sel >= 0) deselect(st, game);

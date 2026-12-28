@@ -20,6 +20,7 @@ import { useSteering, type SteeringNow } from './feed/steer';
 import { PlayingContext } from './feed/playing';
 import { HostDemo } from './game/HostDemo';
 import { Home } from './home/Home';
+import { appHome } from './home/homeSource';
 import { ACCOUNT_NOTES, type Accounts } from './identity/account';
 import { CreatorIdentitySheet } from './identity/CreatorIdentitySheet';
 import { underAgeOnDevice } from './identity/age';
@@ -64,7 +65,9 @@ import { CommentSheet } from './social/CommentSheet';
 import { appReactions, type ReactionsStore } from './social/reactions';
 import { ARRIVAL_PARAM, arrivalOf } from './social/share';
 import { deeperState, depthOf, stateAt } from './shell/history';
+import { catchGhostTaps } from './shell/ghostTap';
 import { ImmersiveContext } from './shell/immersive';
+import { useLongAway } from './shell/longAway';
 import { OfflineToast } from './shell/OfflineToast';
 import { InstallOffer } from './shell/InstallOffer';
 import { useOfflineReady } from './shell/offline';
@@ -1126,6 +1129,15 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     busy: () => held || sheetBack.open() || playing.size > 0 || played.current || immersed > 0 || screen === 'create' || challenge !== undefined || accounts.status() !== 'idle' || Boolean(accountNote) || sending() || writing(),
     apply: () => void updateServiceWorker(true),
   });
+  // 2026-12-28: Home starts over after an hour or more out of sight (shell/longAway.ts), as a tap on its tab does. Not under the
+  // player's finger, nor under a sheet or the search (each an entry above Home's own); another screen is not touched by it.
+  useLongAway({
+    reach: async () => Boolean(await appHome()?.shelves?.()),
+    busy: (touched) => screen === 'home' && (touched || held || depthOf(window.history.state) > (home === 'home' ? 0 : 1)),
+    startOver: () => setHomeKey((key) => key + 1),
+  });
+  // A tap never lands on what opened, or lay under what closed, in the same breath (shell/ghostTap.ts).
+  useEffect(() => catchGhostTaps(), []);
   // Step 24: who may be offered the prompt right now (read when a best or a save happens).
   promptEligible.current = () => accounts.view().kind === 'guest' && !underAgeOnDevice() && !onboarding && !devRoute && !held;
   // v1.1 step 2: the tab bar on every screen after onboarding (not on the tool routes).

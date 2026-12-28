@@ -1,10 +1,9 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { THIRD_PARTY_TEMPLATE } from '@sap/shared';
 import { STUDIO_GAMES_COLUMN_STEPS, STUDIO_GAMES_MAX, STUDIO_ID_PREFIX, createStudioCatalog, isStudioGameId, studioEntries, type StudioCatalog, type StudioGamesSource } from '../catalog/studioGames';
 import { creditIds, creditOf, withCredits, type RemixCreditOf } from '../catalog/remix';
 import type { CatalogEntry } from '../catalog/catalog';
-import { appSupabase } from './client';
 import { cloudError } from './session';
+import { appReader, type PublicReader } from './reader';
 
 /**
  * The merge with mMiner (2026-12-08): the published Studio games (`catalog/studioGames.ts`) on Supabase. A plain read of
@@ -19,7 +18,7 @@ export const STUDIO_READ_TIMEOUT_MS = 10_000;
 export const STUDIO_GAMES_TABLE = 'games';
 
 export interface SupabaseStudioGamesOptions {
-  client: () => Promise<SupabaseClient>;
+  client: () => Promise<PublicReader>;
   /** How long one read may take (the client's loading included); the app's `STUDIO_READ_TIMEOUT_MS` by default. */
   timeoutMs?: number;
 }
@@ -55,7 +54,7 @@ export function createSupabaseStudioGames(options: SupabaseStudioGamesOptions): 
   // readiness too), and from then on, on this page, so the Studio games never go missing for them.
   let step = 0;
   let columns: string = STUDIO_GAMES_COLUMN_STEPS[0];
-  const published = (client: SupabaseClient) =>
+  const published = (client: PublicReader) =>
     client.from(STUDIO_GAMES_TABLE).select(columns).eq('source', 'submitted').eq('template', THIRD_PARTY_TEMPLATE).eq('status', 'published').like('id', `${STUDIO_ID_PREFIX}%`);
   /** One read; again with older columns while the database answers that one is not a column. */
   const read = async <T>(run: () => PromiseLike<{ data: T; error: unknown; status: number }>): Promise<T> => {
@@ -73,7 +72,7 @@ export function createSupabaseStudioGames(options: SupabaseStudioGamesOptions): 
    * house game or a Studio game, published and not held); one that does not come back is gone (the card's calm words).
    * A read that fails leaves the credits unread (absent): the card shows none rather than a wrong one.
    */
-  const credited = async (client: SupabaseClient, games: CatalogEntry[], signal: AbortSignal): Promise<CatalogEntry[]> => {
+  const credited = async (client: PublicReader, games: CatalogEntry[], signal: AbortSignal): Promise<CatalogEntry[]> => {
     const ids = creditIds(games);
     if (!ids.length) return games;
     const answer = await client.from(STUDIO_GAMES_TABLE).select('id, title, creator, creator_handle').eq('status', 'published').in('id', ids).abortSignal(signal);
@@ -136,9 +135,9 @@ let app: StudioCatalog | null | undefined;
 /** The app's studio games, made on first use; null when Supabase is not configured (or off), but the e2e's stand-in. */
 export function appStudioCatalog(): StudioCatalog | null {
   if (app === undefined) {
-    const client = appSupabase();
+    const client = appReader();
     const stand = import.meta.env.DEV && typeof window !== 'undefined' && Array.isArray(window.__sapStudioRows) ? window.__sapStudioRows : null;
-    app = client ? createStudioCatalog(createSupabaseStudioGames({ client: () => appSupabase()! })) : stand ? createStudioCatalog(standInStudioGames(stand)) : null;
+    app = client ? createStudioCatalog(createSupabaseStudioGames({ client: () => appReader()! })) : stand ? createStudioCatalog(standInStudioGames(stand)) : null;
   }
   return app;
 }

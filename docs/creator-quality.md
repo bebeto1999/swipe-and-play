@@ -66,8 +66,8 @@ larger than chance at that sample size.
 ## 5. Rewarding quality
 
 - **Players' pick** (`feed/picks.ts`). A player's game past its trial whose hold rate (kept playing past 20 seconds) is at
-  least 1.5 times the catalog's mean wears a coral "Players' pick" chip on its card and has a place on Discover's Players'
-  picks shelf, after New this week (`grid/shelves.ts`). Every device reads the same records the same way; nothing is
+  least 1.5 times the catalog's mean wears a coral "Players' pick" chip on its card (its shelf went with
+  Discover on 2026-12-09). Every device reads the same records the same way; nothing is
   stored.
 - **Weekly challenge** (`create/WeeklyChallenge.tsx`). One of 8 themes a week (Monday to Sunday, UTC), each a polish lesson:
   one tap to play, clear in 5 seconds, make it juicy, one more try, chase the score, getting faster, tiny puzzle, calm game.

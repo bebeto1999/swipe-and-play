@@ -30,6 +30,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-29-a-faster',
+    date: '2026-12-29',
+    title: t('Faster and smoother'),
+    lines: [
+      t('Games open sooner, most of all on a slow connection.'),
+      t('Big scores and long names now fit on small phones.'),
+      t('When a game cannot load, you can swipe on to the next one.'),
+      t('The sound button of a preview sits a little lower, clear of the other buttons.'),
+    ],
+  },
+  {
     id: '2026-12-28-d-three-new-looks',
     date: '2026-12-28',
     title: t('Three more games have a whole new look'),

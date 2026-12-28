@@ -470,8 +470,9 @@ export function offlineRules(req: RulesRequest): RulesResponse {
     if ((mm = part.match(/(\w+)\s*(\+|plus|goes up by|increases by|\+=)\s*(\d+)/i))) { then.push(action('addVar', { name: mm[1], value: num(mm[3], 1) })); steps.push(`${mm[1]} + ${mm[3]}`); continue; }
     if ((mm = part.match(/(score|point|points)\s+(for|to)\s+(the\s+)?(player|you|me|opponent|cpu)/i)) || /\b(score|scores|point|points)\b/.test(pl) && !/reaches/.test(pl)) {
       const who = mm?.[4]?.toLowerCase() ?? (/opponent|cpu/.test(pl) ? 'cpu' : 'player');
-      const v = req.scene.variables.find((x) => new RegExp(who === 'player' || who === 'you' || who === 'me' ? 'player.*score|^score' : 'cpu.*score|opp.*score', 'i').test(x.name))?.name ?? (who === 'player' || who === 'you' || who === 'me' ? 'playerScore' : 'cpuScore');
-      then.push(action('addVar', { name: v, value: 1 })); then.push(action('playSound', { preset: 'point' })); steps.push(`${v} + 1 and play the point sound`); continue;
+      const v = req.scene.variables.find((x) => new RegExp(who === 'player' || who === 'you' || who === 'me' ? 'player.*score|^score' : 'cpu.*score|opp.*score', 'i').test(x.name))?.name ?? (who === 'player' || who === 'you' || who === 'me' ? 'score' : 'cpuScore'); // a new game's points go in "score": the feed shows that one
+      const by = num(part.match(/\b(?:add|give|get|gets)\s+(\d+)/i)?.[1], 1);
+      then.push(action('addVar', { name: v, value: by })); then.push(action('playSound', { preset: 'point' })); steps.push(`${v} + ${by} and play the point sound`); continue;
     }
     if ((mm = part.match(/(\w+)\s*(-|minus|goes down by|decreases by|-=)\s*(\d+)/i))) { then.push(action('addVar', { name: mm[1], value: -num(mm[3], 1) })); steps.push(`${mm[1]} - ${mm[3]}`); continue; }
     if ((mm = part.match(/(set|make)\s+(\w+)\s+(to|=)\s+(\w+)/i))) { const raw = mm[4]; then.push(action('setVar', { name: mm[2], value: /^\d+$/.test(raw) ? Number(raw) : raw })); steps.push(`${mm[2]} = ${raw}`); continue; }

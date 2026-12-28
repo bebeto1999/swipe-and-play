@@ -75,6 +75,14 @@ describe('offline behaviour writer', () => {
     expect(r3.rules[0].when[0].type).toBe('tap');
     expect(r3.rules[0].then[0]).toEqual({ type: 'goToScene', params: { scene: 'Results' } });
   });
+
+  it('in a new game keeps the points in "score", the variable the feed shows (2026-12-28)', () => {
+    const empty = { ...scene, variables: [] };
+    const add = (words: string) => offlineRules({ words, scene: empty, scenes: ['Main'], screens: [] }).rules[0].then[0];
+    expect(add('when the player taps anywhere, add 1 to score')).toEqual({ type: 'addVar', params: { name: 'score', value: 1 } });
+    expect(add('when the player taps anywhere, add 5 points')).toEqual({ type: 'addVar', params: { name: 'score', value: 5 } });
+    expect(add('when the player taps anywhere, point for the cpu')).toEqual({ type: 'addVar', params: { name: 'cpuScore', value: 1 } });
+  });
 });
 
 describe('offline writer number words', () => {

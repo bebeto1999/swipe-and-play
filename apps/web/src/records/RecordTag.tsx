@@ -63,13 +63,13 @@ function TagWords({ record, text }: { record: GameRecord; text: string }) {
       <HolderAvatar avatar={holder.avatar} photo={holder.photo} className="record-tag__avatar" />
       {holder.verified ? (
         <>
-          {text.slice(at, after)}
+          <span className="record-tag__name">{name}</span>
           <VerifiedBadge className="record-tag__verified" />
-          {text.slice(after)}
         </>
       ) : (
-        text.slice(at)
+        <span className="record-tag__name">{name}</span>
       )}
+      {text.slice(after)}
     </>
   );
 }
@@ -95,10 +95,20 @@ export function RecordTag({ record, onOpenHolder, onArm, onChallenge, onReport, 
   const [reported, setReported] = useState(false);
   const [note, setNote] = useState('');
   const keep = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const menuId = useId();
   useEffect(() => {
     if (asking) keep.current?.focus();
   }, [asking]);
+  // A tap anywhere else puts the menu away: left open, it came back over Paused after the run that tap began (2026-12-28).
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: Event) => {
+      if (!box.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('click', away, true);
+    return () => document.removeEventListener('click', away, true);
+  }, [open]);
   const text = recordTagText(record);
   if (!text || record.score === null) return null;
   const handle = !record.mine && record.holder?.handle ? record.holder.handle : null;
@@ -143,7 +153,7 @@ export function RecordTag({ record, onOpenHolder, onArm, onChallenge, onReport, 
     );
   }
   return (
-    <div className={`record-tag${className ? ` ${className}` : ''}`} data-testid={testId} data-mine={record.mine ? 'true' : 'false'} data-open={open ? 'true' : 'false'}>
+    <div ref={box} className={`record-tag${className ? ` ${className}` : ''}`} data-testid={testId} data-mine={record.mine ? 'true' : 'false'} data-open={open ? 'true' : 'false'}>
       <button
         type="button"
         className="tag record-tag__tag"
@@ -217,7 +227,7 @@ export function CrownTag({ week, className, testId = 'crown-tag' }: { week: Week
       <CrownIcon width={16} height={16} strokeWidth={2.2} />
       <span className="visually-hidden">{t('This week’s crown:')} </span>
       <HolderAvatar avatar={other?.avatar} photo={other?.photo} className="record-tag__avatar" />
-      {name}
+      <span className="record-tag__name">{name}</span>
       {other?.verified ? <VerifiedBadge className="record-tag__verified" /> : null}
       {text.slice(name.length)}
     </p>

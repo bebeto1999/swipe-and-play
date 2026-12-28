@@ -1,7 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { SupabaseClient } from '@supabase/supabase-js';
 import type { KeyValueStore } from '../identity/guest';
-import { appCloud } from '../supabase/cloud';
+import { appReader, type PublicReader } from '../supabase/reader';
 import { parseGameStats, type GameStats } from './thompson';
 
 /**
@@ -55,7 +54,7 @@ export function writeStatsCache(storage: KeyValueStore | null, stats: GameStats,
 export type FetchStats = () => Promise<GameStats>;
 
 /** `game_stats()` through the app's Supabase client. It needs no session (granted to anon too): the first visit does not wait for one. */
-export function supabaseGameStats(source: { client: () => Promise<SupabaseClient> }): FetchStats {
+export function supabaseGameStats(source: { client: () => Promise<PublicReader> }): FetchStats {
   return async () => {
     const client = await source.client();
     const { data, error } = await client.rpc(STATS_RPC);
@@ -71,8 +70,7 @@ let appFetch: FetchStats | null | undefined;
 /** The app's fetch, or null without Supabase (tests, the e2e, the lint, `VITE_SUPABASE_OFF`). */
 export function appGameStats(): FetchStats | null {
   if (appFetch === undefined) {
-    const cloud = appCloud();
-    appFetch = cloud ? supabaseGameStats(cloud) : null;
+    appFetch = appReader() ? supabaseGameStats({ client: () => appReader()! }) : null;
   }
   return appFetch;
 }

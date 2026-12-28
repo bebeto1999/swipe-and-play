@@ -81,9 +81,19 @@ describe('the game origin headers (step 40: one source for _headers, the preview
     expect(headersFor('/robots.txt', PRODUCTION)['Cache-Control']).toBeUndefined();
   });
 
+  it('2026-12-28: the packed files say that they are packed, and the edge leaves them alone; their names are hashed, so they are kept', () => {
+    expect(headersFor('/packed/unity-code-1.wasm', PRODUCTION)).toMatchObject({ 'Content-Encoding': 'br', 'Cache-Control': `${ASSETS_CACHE_CONTROL}, no-transform`, 'Access-Control-Allow-Origin': '*' });
+    for (const path of ['/', '/assets/a.js', '/builds/x/data.bin']) expect(headersFor(path, PRODUCTION)['Content-Encoding'], path).toBeUndefined();
+  });
+
+  it('2026-12-28: the models of the builds go out as a type the edge packs; every other file keeps its own type', () => {
+    expect(headersFor('/builds/cardclash/assets/a_1.glb', PRODUCTION)).toEqual({ ...headersFor('/builds/cardclash/', PRODUCTION), 'Content-Type': 'application/x-protobuf' });
+    for (const path of ['/builds/cardclash/assets/a_1.webp', '/builds/cardclash/game.js', '/assets/a.glb', '/builds/glb']) expect(headersFor(path, PRODUCTION)['Content-Type'], path).toBeUndefined();
+  });
+
   it('agrees with the _headers file for every kind of path', () => {
     const text = headersFile(PRODUCTION);
-    for (const path of ['/', '/builds/pop-parade/', '/builds/pop-parade/sap-sdk.js', '/builds/x/x.wasm', '/studio-play/', '/studio-play/play.js', '/assets/a.js', '/robots.txt']) expect(headersFor(path, PRODUCTION), path).toEqual(fromFile(text, path));
+    for (const path of ['/', '/builds/pop-parade/', '/builds/pop-parade/sap-sdk.js', '/builds/x/x.wasm', '/studio-play/', '/studio-play/play.js', '/assets/a.js', '/packed/unity-code-1.wasm', '/builds/x/assets/a_1.glb', '/robots.txt']) expect(headersFor(path, PRODUCTION), path).toEqual(fromFile(text, path));
   });
 
   it('the merge (/u/*): a published studio game’s headers are what the _headers file gives a build page plus the feed frame’s sandbox, and the file has no /u/* rule', () => {
@@ -104,5 +114,7 @@ describe('the game origin headers (step 40: one source for _headers, the preview
     expect(matchesPath('/builds/*', '/buildsx')).toBe(false);
     expect(matchesPath('/', '/?x=1')).toBe(true);
     expect(matchesPath('/', '/x')).toBe(false);
+    expect(matchesPath('/builds/*.glb', '/builds/x/assets/a.glb?v=1')).toBe(true);
+    expect(matchesPath('/builds/*.glb', '/builds/x/assets/a.glb/y')).toBe(false);
   });
 });

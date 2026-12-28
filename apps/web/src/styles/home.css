@@ -59,7 +59,11 @@
 
 /* ---------- Home B's header (2026-12-10): two round glass buttons at the right of the wordmark row ---------- */
 .app--home .topbar .wordmark {
-  font-size: var(--text-lg);
+  min-width: 0;
+  overflow: hidden;
+  /* Large text or a zoomed page: the name shrinks before it pushes Search and the crown off the screen. */
+  font-size: min(var(--text-lg), 5vw);
+  text-overflow: ellipsis;
 }
 
 .app--home .topbar {
@@ -163,6 +167,7 @@
 
 .day__text {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2xs);
   min-width: 0;
   max-width: 100%;
@@ -184,6 +189,7 @@
 .day__best {
   display: flex;
   flex-wrap: wrap;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: var(--space-3xs);
   color: var(--color-text-2);
@@ -1127,6 +1133,7 @@
   align-items: center;
   gap: var(--space-2xs);
   min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--text-base);
   font-weight: 800;
 }

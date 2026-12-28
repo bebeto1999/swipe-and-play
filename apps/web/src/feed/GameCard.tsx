@@ -1,7 +1,7 @@
 import { num, t as tr } from '@sap/shared/i18n';
 import { TEASER_OUTPUT } from '@sap/shared/teasers';
 import { safeLocalStorage } from '../identity/guest';
-import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import type { Mode } from '@sap/shared/bridge';
 import { GAME_WON_TITLE, HOUSE_HANDLE, NEW_RECORD, OVER_WORDS_EVENT, RECORD_FELL_TITLE, type RecordLadder, challengeOutcome, parseOverWords, clipSources, flag, isChallengeTarget, moodLabel, recordGoalLabel, takesRecord, type Challenge, type ChallengeOutcome, type ClipSource, type OverWords, type RewardKind } from '@sap/shared';
@@ -251,6 +251,9 @@ export function figureOf(score: number): string {
   return Number.isInteger(score) ? num(score) : String(score);
 }
 
+/** How wide the figure is in its letters' own size (the display face: a digit 0.78, a mark between them 0.32): a long score is drawn smaller to stay inside the panel (feed.css). */
+export const figureFit = (figure: string): CSSProperties => ({ '--figure-em': [...figure].reduce((sum, c) => sum + (/\d/.test(c) ? 0.78 : 0.32), 0).toFixed(2) }) as CSSProperties;
+
 /**
  * v1.1 step 3: the result sticker's line on how many other players beat the score (the server's numbers). A sentence, so
  * its numbers stay whole with en-US grouping ("3 of 1,240"), as the scores are; the rail's short counts ("1.2K") are not for it.
@@ -350,6 +353,8 @@ export const REVEAL_FALLBACK_MS = 1000;
 export const CARD_READY_TIMEOUT_MS = 60_000;
 /** A house game always sends it, and a big one starts long before it can draw: the loading ring stays until then, at most this long. */
 export const HOUSE_REVEAL_FALLBACK_MS = 20_000;
+/** A Unity page that said ready before its files were there says so, and again once they are (`unity-games/Shell/shell.js`): `{coming}`. */
+export const FILES_EVENT = 'files';
 
 /** The tip over the first run this device can share (2026-12-27): once, remembered on the device. */
 export const SHARE_TIP_KEY = 'sap:share-tip';
@@ -650,6 +655,8 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   const [error, setError] = useState<GameHostError | null>(null);
   // The game frame has drawn (first-frame, or the fallback): it may show over the poster.
   const [revealed, setRevealed] = useState(false);
+  // Its files are still coming although it said ready (a Unity page after 5 s) or is shown by the fallback (2026-12-28).
+  const [late, setLate] = useState(false);
   // A clip that failed: `load` (no source could load or decode: the live preview stands in) or
   // `refused` (the browser declined to play it: the poster stands in).
   const [clipFailed, setClipFailed] = useState<'load' | 'refused' | null>(null);
@@ -725,6 +732,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
     forgetClip();
     setError(null);
     setRevealed(false);
+    setLate(false);
     setExited(false);
     setInGrace(false);
     setHint(false);
@@ -819,6 +827,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
       setHostState('loading');
       setError(null);
       setRevealed(false);
+      setLate(false);
     }
   }
   // A clip (or a still) game keeps its host held until Play: the clip is the preview, the game loop is not running.
@@ -990,7 +999,14 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   // A game that starts but never says first-frame still gets shown.
   useEffect(() => {
     if (revealed || !active || (hostState !== 'playing' && hostState !== 'paused' && hostState !== 'over')) return;
-    const timer = setTimeout(() => setRevealed(true), entry.creatorHandle === HOUSE_HANDLE ? HOUSE_REVEAL_FALLBACK_MS : REVEAL_FALLBACK_MS);
+    const house = entry.creatorHandle === HOUSE_HANDLE;
+    const timer = setTimeout(
+      () => {
+        setRevealed(true);
+        if (house) setLate(true);
+      },
+      house ? HOUSE_REVEAL_FALLBACK_MS : REVEAL_FALLBACK_MS,
+    );
     return () => clearTimeout(timer);
   }, [revealed, active, hostState, entry.creatorHandle]);
 
@@ -1001,7 +1017,9 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
 
   // The feed follows the card's phase and handle mode (the deliberate exit, the lock), and whether its game has come.
   // (Off screen, a card left before its game was drawn, and a warm one that failed, which gets its fresh frame on arrival, still wait for theirs.)
-  const coming = !seeded && (!hostMounted || hostState === 'loading' || opening || (inGrace && !revealed) || (!active && hostState === 'error'));
+  // A big game on a slow line keeps the line to itself until its files are there: the next one beside it (its own copy of the same
+  // Unity code) made the player wait twice as long.
+  const coming = !seeded && (!hostMounted || hostState === 'loading' || opening || (late && hostState !== 'error') || (inGrace && !revealed) || (!active && hostState === 'error'));
   useEffect(() => {
     // While it opens (or waits for the tap after a call) the game has no drags to keep: the feed is free, a swipe moves on.
     const keeps = handleMode && !opening && !away;
@@ -1445,6 +1463,9 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
               } else if (name === 'first-frame') {
                 perf.firstFrame(entry.id, (data as { mode?: unknown } | undefined)?.mode);
                 setRevealed(true);
+                setLate(false);
+              } else if (name === FILES_EVENT) {
+                setLate((data as { coming?: unknown } | undefined)?.coming === true);
               } else if (name === 'finger') {
                 onFinger?.((data as { down?: unknown } | undefined)?.down === true);
               } else if (name === KEEP_SLOW_EVENT) {
@@ -1746,7 +1767,10 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
             <div className="card__result diecut" role="status" data-testid="paused">
               <h3 className="card__result-title">{tr('Paused')}</h3>
               <p className="card__result-line">
-                <strong className="card__figure">{score ?? 0}</strong> {tr('points so far')}
+                <strong className="card__figure" style={figureFit(figureOf(score ?? 0))}>
+                  {figureOf(score ?? 0)}
+                </strong>{' '}
+                {tr('points so far')}
               </p>
               <div className="card__result-actions">
                 <button type="button" className="btn btn--primary card__play" onClick={resume}>
@@ -1788,7 +1812,10 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
                 ) : null}
               </div>
               <p className="card__result-line">
-                <strong className="card__figure">{figureOf(result.score)}</strong> {tr('points in')} {result.seconds} s
+                <strong className="card__figure" style={figureFit(figureOf(result.score))}>
+                  {figureOf(result.score)}
+                </strong>{' '}
+                {tr('points in')} {result.seconds} s
               </p>
               {entry.remix?.line ? (
                 // Remix, rethought: the line the remix's maker wrote for the end of a run, in their name.

@@ -26,6 +26,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { currentRuntime, hostRuntime, hostedRuntimes } from './engine-runtime.mjs';
 import { checkKeeper, hostedKeepers } from './keep-clip.mjs';
+import { packSite } from './packed.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG = JSON.parse(readFileSync(path.join(ROOT, 'infra', 'deploy.json'), 'utf8'));
@@ -154,6 +155,13 @@ if (!flag('skip-build')) {
     console.log(`\ndeploy: building ${site.name} into ${site.dist}`);
     const outDir = path.basename(site.dist);
     if (!run(`${NPM} run build -w ${site.workspace} -- --outDir ${outDir} --emptyOutDir`, { env: buildEnv })) fail(`the ${site.name} build failed`);
+    if (site.name === 'games') {
+      // 2026-12-28: the games' biggest files a quarter smaller (scripts/packed.mjs). A page uses one only once the live site
+      // sends it right, so new ones go up with this deploy and are used from the next.
+      const packed = await packSite(path.join(ROOT, site.dist), { live: site.origin });
+      console.log(`deploy: ${packed.files} packed files, ${packed.named} of ${packed.pages} game pages use them`);
+      if (packed.waiting) console.log(`deploy: ${packed.waiting} packed files are not on the live site yet: once this is up, \`npm run deploy -- --only=games\` again lets the pages use them`);
+    }
     if (site.name === 'web') {
       // mMiner Studio: its play frame on the game origin, its library, SDK and Draco files under /studio/ (no media base:
       // the library is not in the bucket), its AI through /api/ai (apps/api's pass-through), and the app's Supabase

@@ -4,7 +4,7 @@ import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
 import { AD_ANNOUNCEMENT, END_TITLE, FEED_FENCE_MS, FEED_MOVE_GRACE_MS, FEED_REST_MAX_MS, FEED_SETTLE_MS, FEED_WINDOW, Feed, PEEK_PAUSE_PX, PLAY_EXIT_FRACTION, exitTarget, fenceTop, indexAt, initialIndex, isAdBreakItem, isGameItem, isMoodCardItem, keyTarget, MOOD_CARD_ID, positionOf, prefetchTargets, supportsScrollEnd, warmIndexOf, windowAround, withAdBreak, withMoodCard, type FeedProps } from './Feed';
 import { DEAL_ME_THESE, TASTE_TITLE } from '../taste/MoodCard';
-import { GRACE_MS, HANDLE_LABEL, PAUSED_CUE, WATCH_TO_CONTINUE } from './GameCard';
+import { GRACE_MS, HANDLE_LABEL, HOUSE_REVEAL_FALLBACK_MS, PAUSED_CUE, WATCH_TO_CONTINUE } from './GameCard';
 import { createAds } from '../ads/ads';
 import { INTERSTITIAL_SKIP_SECONDS, createPlaceholderProvider } from '../ads/placeholder';
 import { AD_POLICY, createAdPolicy } from '../ads/policy';
@@ -390,6 +390,34 @@ describe('Feed: the warm next card (step 11)', () => {
     expect(hostAt(2)?.getAttribute('data-state')).toBe('loading');
     expect(frameAt(3)).toBe(fourth);
     expect(feed.querySelectorAll('[data-index="3"] [data-warm="true"]')).toHaveLength(1);
+  });
+
+  it('a big game keeps the line to itself until its files are there (2026-12-28), although its Unity page said ready early', () => {
+    const { frameAt } = mount();
+    const first = gameIn(frameAt(0));
+    const files = (coming: boolean) => first.say({ type: 'sap:event', name: 'files', data: { coming } });
+    files(true);
+    first.ready();
+    expect(frameAt(1)).toBeNull();
+    files(false);
+    expect(frameAt(1)).not.toBeNull();
+  });
+
+  it('and so does a house game shown by the fallback, its own loading page on the card: until it is drawn', () => {
+    vi.useFakeTimers();
+    try {
+      const { frameAt, activeCard } = mount('/', { games: CATALOG.map((game) => ({ ...game, creatorHandle: 'swipeandplay' })) });
+      act(() => within(activeCard() as HTMLElement).getByRole('button', { name: 'Play' }).click());
+      const first = gameIn(frameAt(0));
+      first.ready();
+      act(() => void vi.advanceTimersByTime(HOUSE_REVEAL_FALLBACK_MS));
+      expect(activeCard()?.getAttribute('data-revealed')).toBe('true');
+      expect(frameAt(1)).toBeNull();
+      first.firstFrame('play');
+      expect(frameAt(1)).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('prefetches the game JSON of the next and the previous card, through the prefetcher, as absolute URLs', () => {

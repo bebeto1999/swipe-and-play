@@ -6,6 +6,8 @@
 import { mark, t as tr } from '@sap/shared/i18n';
 import type { Action, ActionType, Condition, ConditionType, ObjectKind, Project, Rule, SceneObject, Variable } from '@sap/mminer/core/schema';
 import { exprVariables, parseExpr as parseExprForCheck } from '@sap/mminer/runtime/rules';
+import { newVariable } from '@sap/mminer/core/defaults';
+import { FEED_MODE_VAR } from '@sap/mminer/runtime/feed';
 
 export type ParamValue = string | number | boolean;
 export type Params = Record<string, ParamValue>;
@@ -383,6 +385,23 @@ const VAR_KEYS: Record<string, string[]> = {
   setVar: ['name'], addVar: ['name'], toggleVar: ['name'], maxVar: ['name', 'from'], varCompare: ['name'], varVsVar: ['name', 'other'], varChanged: ['name'],
   mulVar: ['name', 'by'], clampVar: ['name', 'min', 'max'], randomVar: ['name', 'min', 'max'], calcVar: ['name'], pickVar: ['name'],
 };
+
+/**
+ * The variables these rules set or change that the project does not have yet, ready to add. Only their actions count:
+ * a word a rule merely compares may be misread, and the export's check has to say so.
+ */
+export function missingVariables(rules: Rule[], existing: Array<{ name: string }>): Variable[] {
+  const out: Variable[] = [];
+  const known = (name: string) => name === FEED_MODE_VAR || [...existing, ...out].some((v) => v.name === name);
+  for (const r of rules) for (const a of r.then) {
+    const name = VAR_KEYS[a.type] ? String(a.params.name ?? '') : '';
+    if (!VARIABLE_NAME.test(name) || known(name)) continue;
+    const to = a.type === 'setVar' ? a.params.value : 0;
+    const text = typeof to === 'string' && to !== '' && !Number.isFinite(Number(to)) && !known(to);
+    out.push(newVariable(name, a.type === 'toggleVar' || typeof to === 'boolean' ? false : text ? '' : 0));
+  }
+  return out;
+}
 
 /** Whether an expression (calcVar) mentions a variable. */
 function exprUses(expr: unknown, name: string): boolean { return typeof expr === 'string' && exprVariables(expr).includes(name); }

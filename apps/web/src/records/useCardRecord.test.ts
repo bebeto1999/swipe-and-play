@@ -217,3 +217,20 @@ describe('a guest’s run over the best', () => {
     expect(appWaitingRuns().list(), 'still there').toHaveLength(1);
   });
 });
+
+describe('a card that stayed open over the end of a week (2026-12-28)', () => {
+  it('reads the new week when the player is back, and the first run of it goes on its board', async () => {
+    const { source, server } = sourceOf({ ...best(1300), week: { week: '2026-12-21', top: [{ place: 1, score: 1250, handle: 'kim', mine: false }], mine: { place: 2, score: 900 } } });
+    const { result } = mount(source);
+    await waitFor(() => expect(result.current.record?.week?.week).toBe('2026-12-21'));
+    // Ten hours later it is Monday: nobody has played this week yet.
+    server.best = { ...best(1300), week: { week: '2026-12-28', top: [], mine: null } };
+    const now = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(now + 36_000_000);
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    await waitFor(() => expect(result.current.record?.week).toEqual({ week: '2026-12-28', top: [], mine: null }));
+    act(() => result.current.onOver(200, 60));
+    await waitFor(() => expect(source.claim).toHaveBeenCalledWith(GAME, 200, 60));
+    vi.restoreAllMocks();
+  });
+});

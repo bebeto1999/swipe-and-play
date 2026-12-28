@@ -140,6 +140,9 @@ Three things every game gets from `Game.cs`, so that nobody works them out again
 
 - **Size.** `code.bin` and `data.bin` are gzip files that `shell.js` unpacks with the browser's own `DecompressionStream`, because
   the game origin does not compress unknown file types. It needs Safari 16.4, Chrome 91 or newer (so does Unity's WebAssembly 2023).
+  The live site also has both a quarter smaller (brotli, under `/packed/`): `npm run deploy` makes them (`scripts/packed.mjs`, about a
+  minute for a new game) and names them in the page once the live site sends them right. When one does not come right on a phone,
+  `shell.js` takes the gzip file. Nothing to do when a game is packed; the builds in the repository stay as they are.
 - **Policy.** No inline script, no eval, no worker, no storage, no request to another site.
 - **Input.** `shell.js` listens on a layer over the canvas with passive listeners, so Unity never takes the browser's swipe. Chop Hop
   and Rope Troop are played with taps, Skydip, Topple Train and Whooshfish with a hold (swipe mode); the others use drags (`needsVerticalInput: true`). In swipe mode
@@ -147,6 +150,9 @@ Three things every game gets from `Game.cs`, so that nobody works them out again
   turning where it is, and pressing again goes on from there.
 - **Slow connections.** The feed gives a page 10 seconds to say ready. When loading takes longer than 5, `shell.js` says it before Unity
   is there: the card keeps its clip (or the page's loading bar, after Play) and the game starts by itself once it has arrived.
+  It also says that its files are still coming (the event `files`, `{coming: true}`, later `false`): until then the feed loads no
+  other game beside this one, which would halve the line. The recorded instruments and the music wait for the same moment,
+  also when Play was tapped before: beside the game's own files they made it come later. A song (`song`, `songs`) does not wait: the game gives it 4 seconds.
 - **Holding still.** On `sap:pause`, and after loading until its turn, the frame loop is stopped, not just the game's clock.
 - **Going on.** After `sap:resume` a run waits for a touch, 2.5 s at most (`Core/Game.cs`); its sound loops are silent and its messages hidden until
   then. A game in which a tap, a hold or a lift is a move says with `OnlyBack` for how many seconds that touch only means "go on"; a finger that

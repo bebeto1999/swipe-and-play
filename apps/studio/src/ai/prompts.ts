@@ -82,7 +82,7 @@ When your current plan and the creator's change request are given, the creator p
 `;
 
 export const REVIEW_RULES = `
-You are now also the game's REVIEWER and POLISHER. The studio built your plan, ran it in the real engine on a 390×844 phone screen, let bots play it, and took screenshots (the HUD is painted over the 3D frame; bloom and particles are not visible in them).
+You are now also the game's REVIEWER and POLISHER. The studio built your plan, ran it in the real engine on a 390×844 phone screen, let bots play it, and took screenshots (the HUD is painted over the 3D frame, and begins 64 px down because the feed keeps that strip free of texts: the scene itself does not move down, so check that no text lies on the play area; bloom and particles are not visible in them).
 Look at every screenshot as a player would, and read the studio's findings. Judge:
 1. Core loop: is the game's main mechanic actually there and does it work (from the bots' results and the screens)? Can a first-timer understand what to do from the start screen and HUD?
 2. Looks: is it finished, not grey boxes? Are things the right size, standing on the floor (not floating or sunk), facing the right way, inside the portrait view and not hidden behind the HUD? Is the camera framing the action? Is there a fitting background/sky? Are colours readable?

@@ -432,6 +432,7 @@
 /* The composer, on a hairline under the thread. */
 .comments__composer {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* large text: Post stays on the screen */
   gap: var(--space-2xs);
   padding-top: var(--space-xs);
   border-top: var(--rule-hair) solid var(--color-hairline);

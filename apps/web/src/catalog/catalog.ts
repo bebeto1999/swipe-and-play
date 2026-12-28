@@ -8,6 +8,7 @@ import { language, t } from '@sap/shared/i18n';
 import { ENGINE_SOURCE, isThirdPartySource, type GameSource } from '@sap/shared';
 import { loadAppMedia, mediaKeyUrl, mediaUrl } from '../media/media';
 import { appStudioCatalog } from '../supabase/studioGamesSource';
+import { earlyFetch } from './early';
 import { keepIndex, keptIndex } from './keptIndex';
 import { linkedStudioGame, withStudioGames, type StudioCatalog } from './studioGames';
 import type { EntryRemix } from './remix';
@@ -178,7 +179,7 @@ export async function loadCatalogIndex(signal?: AbortSignal, options: CatalogLoa
   // 2026-12-28: asked for once in a few minutes, not by every screen that opens (`keptIndex.ts`).
   let read = keptIndex();
   if (!read) {
-    const response = await fetch(new URL(CATALOG_INDEX_URL, window.location.href).toString(), { signal, cache: 'no-cache' });
+    const response = await earlyFetch(new URL(CATALOG_INDEX_URL, window.location.href).toString(), { signal, cache: 'no-cache' });
     if (!response.ok) throw new Error(`The catalog index answered ${response.status}`);
     read = (await response.json()) as CatalogIndex;
     keepIndex(read);

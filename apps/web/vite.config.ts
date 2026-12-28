@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { supabaseConfig } from './src/supabase/client';
 import { ASSETS_CACHE_CONTROL, catalogHeaders, feedHeadersFile, isSharedData, metaCsp } from './src/hosting/headers';
+import { headLinks } from './src/hosting/preload';
 import { catalogRuntimeCaching, mediaRuntimeCaching } from './src/hosting/sw';
 // By relative path: a config cannot load a workspace package's TypeScript (`@sap/shared` stays external).
 import { mediaConfig } from '../../packages/shared/src/media';
@@ -113,8 +114,9 @@ function connectCsp(supabaseOrigin: string | null, gamesOrigin: string, mediaOri
 /**
  * 2026-12-22: the page's script waits for the player's language, then loads the app (`src/main.tsx`, `src/boot.tsx`). The app's
  * own file and what it needs are preloaded from the page's head, so the first screen comes as fast as when they were one file.
+ * 2026-12-28: and the lines to the server and the media bucket are opened from there (`src/hosting/preload.ts`).
  */
-function preloadApp(): Plugin {
+function preloadApp(origins: (string | null)[]): Plugin {
   return {
     name: 'sap:preload-app',
     apply: 'build',
@@ -126,9 +128,7 @@ function preloadApp(): Plugin {
         const app = chunks.find((chunk) => chunk.moduleIds.some((id) => id.replace(/\\/g, '/').endsWith('/src/boot.tsx')));
         const entry = chunks.find((chunk) => chunk.isEntry);
         if (!app) throw new Error('sap:preload-app: the build has no chunk for src/boot.tsx');
-        return [app.fileName, ...app.imports]
-          .filter((name) => name !== entry?.fileName && !entry?.imports.includes(name))
-          .map((name) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${name}` }, injectTo: 'head' as const }));
+        return headLinks(origins, [app.fileName, ...app.imports].filter((name) => name !== entry?.fileName && !entry?.imports.includes(name)));
       },
     },
   };
@@ -148,7 +148,7 @@ export default defineConfig(({ mode }) => {
       connectCsp(supabaseConfig({ ...env, MODE: mode })?.url ?? null, gamesOrigin, mediaOrigin),
       catalogCors(),
       devPreviewMusic(),
-      preloadApp(),
+      preloadApp([supabaseConfig({ ...env, MODE: mode })?.url ?? null, mediaOrigin]),
       react(),
       VitePWA({
         // 2026-12-28: a new release waits until the app takes it at a quiet moment (src/shell/quietUpdate.ts); with 'autoUpdate'

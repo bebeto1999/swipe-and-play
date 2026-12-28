@@ -98,6 +98,21 @@ describe('GameCard: a game that did not come gets another try', () => {
     }
   });
 
+  it('the note takes the finger from the frame under it: a swipe moves on, also when the game is played with drags', () => {
+    const style = document.createElement('style');
+    style.textContent = readFileSync(join(__dirname, '..', 'styles', 'feed.css'), 'utf8');
+    document.head.append(style);
+    try {
+      const { game, card } = mount({ entry: { ...ENTRY, handleMode: true } });
+      game().fail();
+      const cover = within(card).getByRole('alert');
+      expect(getComputedStyle(cover).pointerEvents).toBe('auto');
+      expect(style.textContent).toMatch(/\.card--error \.card__cover \{[^}]*touch-action: pan-y/);
+    } finally {
+      style.remove();
+    }
+  });
+
   it('the line comes back: a failed game loads afresh; one that still loads does so only when the line was lost on it; one that is there is left alone', () => {
     const { game, phase, play, ring } = mount();
     const first = game();

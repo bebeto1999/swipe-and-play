@@ -89,8 +89,17 @@ export function useCardRecord(game: string, source: RecordSource | null, active:
   }, [source]);
   useEffect(() => {
     if (!active) return;
+    // Back from another app or a locked phone: a new week may have begun, or the best moved (a quick look away asks nothing: the
+    // source's cache). Until 2026-12-28 the card kept last week's board, and a run was measured against last week's own best.
+    const back = () => {
+      if (document.visibilityState === 'visible') setAsk((n) => n + 1);
+    };
     window.addEventListener('online', again);
-    return () => window.removeEventListener('online', again);
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      window.removeEventListener('online', again);
+      document.removeEventListener('visibilitychange', back);
+    };
   }, [active, again]);
 
   /** What an answer says of the best. One that comes after a better one (two claims on a slow line) never takes it back down. */

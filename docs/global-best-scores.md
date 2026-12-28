@@ -2,10 +2,10 @@
 
 **The owner's decision, 2026-12-08:** global best scores come back, with "sensible checks first" (asked to choose between
 sensible checks and replay checks only). This replaces the part of decision 5 in `docs/merge-mminer.md` that removed the
-global records. Personal bests stay as they were. **BUILT on 2026-12-08, NOT APPLIED:** nothing applied, nothing live;
+global records. Personal bests stay as they were. **LIVE since 2026-12-08;**
 what was built, the final numbers and the words are under "Built" below.
 
-**Changed by the owner's feedback of 2026-12-09 (built, NOT APPLIED: `supabase/migrations/20261210010000_records_counts.sql`,
+**Changed by the owner's feedback of 2026-12-09 (live since 2026-12-10: `supabase/migrations/20261210010000_records_counts.sql`,
 its check `supabase/tests/records_counts.sql`):** the board opens from a game's first play (no 20-play gate; still never a
 teen's or an unknown band's game); the first claim with no other player's best above 0 is shown at once instead of held (the
 3x jump hold, the 10th-best comparison, the play-start window, the 3 s minimum, 20 claims a day and 3 reports hiding a best
@@ -29,7 +29,7 @@ A claim is a signed-in account's score on one game, sent after a run that beat t
 
 1. **An account, not a guest**, not deleted. A guest's score still counts for their own best and for "you beat X% of
    players" (`public.game_bests`, `public.score_rank`), unchanged.
-2. **The game has a board:** published, not held, from `private.counts_min()` plays (20), never a game whose creator is
+2. **The game has a board:** published, not held, from its first play (20 plays until 2026-12-10), never a game whose creator is
    under 16 (the old gate, `private.record_gate`, minus its two old-engine conditions: `source = 'engine'` and a
    `definition`, which no new game has).
 3. **A run happened:** a `play-start` event for that game from that user within the run's window before the claim (30
@@ -71,7 +71,7 @@ After a score is shown:
   The deploy no longer drops them; `remove_engine_games` and `delete_my_data` already clear them per game and per user.
 - `docs/supabase.md` and `supabase/tests/` get the new function's dry run, as for every migration.
 
-## Built (2026-12-08; NOT APPLIED, nothing live)
+## Built (2026-12-08; live)
 
 **The database:** `supabase/migrations/20261208040000_best_scores.sql`. It goes up at the deploy, last, after
 `20261127030000_records.sql`, `20261127040000_creator_activity.sql` and `20261208030000_reviews.sql` (name order). Then
@@ -157,7 +157,7 @@ After a score is shown:
 | The day's reports spent | "That's a lot of reports for one day. Try again tomorrow." |
 | The report did not go | "That didn't send. Try again later." |
 
-## Weekly crowns (the owner's approval of 2026-12-09; built 2026-12-09, NOT APPLIED)
+## Weekly crowns (the owner's approval of 2026-12-09; built 2026-12-09, live since 2026-12-10)
 
 `supabase/migrations/20261210030000_weekly_crowns.sql`, its test `supabase/tests/weekly_crowns.sql` (applied after
 `20261210010000_records_counts.sql` and `20261210020000_comments_social.sql`).

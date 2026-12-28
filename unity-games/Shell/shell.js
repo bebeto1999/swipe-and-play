@@ -9,18 +9,32 @@
   var EV = { preview: 1, play: 2, pause: 3, resume: 4, soundOn: 5, soundOff: 6, calm: 7, down: 10, move: 11, up: 12, cancel: 13 };
   var queue = [], ages = [], engine = null, held = false, idle = false, t0 = performance.now();
 
-  // ---- files: code and data are gzip files of the build, unpacked here (the host packs neither of them for us)
-  var realFetch = window.fetch.bind(window), came = 0, all = Number(load.dataset.bytes) || 7e6;
+  // ---- files: code and data are gzip files of the build, unpacked here (the host packs neither of them for us). The live site has both a quarter
+  // smaller as well (data-packed-code, data-packed-data: scripts/packed.mjs), which the browser unpacks itself. When one of those does not come as it
+  // should, which its first letters show, the gzip file does.
+  var realFetch = window.fetch.bind(window), came = 0, all = Number(load.dataset.bytes) || 7e6, here = 0, waits = [];
+  function counted(body, of) { return body.pipeThrough(new TransformStream({ transform: function (part, to) { came += part.byteLength / of; bar.style.transform = 'translateX(' + (Math.min(1, came) * 96 - 100) + '%)'; to.enqueue(part); } })); }
+  function plain(url) {
+    return realFetch(url, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(url + ': ' + r.status); return { read: counted(r.body, all).pipeThrough(new DecompressionStream('gzip')).getReader() }; });
+  }
+  function small(url, letters) {
+    return realFetch(url, { credentials: 'same-origin' }).then(function (r) {
+      if (!r.ok) throw new Error(url + ': ' + r.status); var read = counted(r.body, Number(load.dataset.packedBytes) || 2e7).getReader();
+      return read.read().then(function (p) { if (p.done || p.value[0] !== letters[0] || p.value[1] !== letters[1]) { read.cancel().catch(function () {}); throw new Error(url + ' came packed'); } return { read: read, first: p.value }; });
+    });
+  }
   window.fetch = function (url, init) {
     if (typeof url !== 'string' || !/(code|data)[^/]*\.bin$/.test(url)) return realFetch(url, init);
-    return realFetch(url, { credentials: 'same-origin' }).then(function (r) {
-      if (!r.ok) throw new Error(url + ': ' + r.status);
-      var counted = r.body.pipeThrough(new TransformStream({ transform: function (part, to) { came += part.byteLength; bar.style.transform = 'translateX(' + (Math.min(1, came / all) * 96 - 100) + '%)'; to.enqueue(part); } }));
-      var read = counted.pipeThrough(new DecompressionStream('gzip')).getReader();
-      var whole = new ReadableStream({ pull: function (to) { return read.read().then(function (p) { if (p.done) to.close(); else to.enqueue(p.value); }, function (e) { fail(e); to.error(e); }); } });
-      return new Response(whole, { headers: { 'Content-Type': /code/.test(url) ? 'application/wasm' : 'application/octet-stream' } });
+    var code = /code/.test(url), packed = code ? load.dataset.packedCode : load.dataset.packedData;
+    return (packed ? small(packed, code ? [0, 97] : [85, 110]).catch(function (e) { console.warn(String(e)); return plain(url); }) : plain(url)).then(function (f) {
+      var whole = new ReadableStream({ start: function (to) { if (f.first) to.enqueue(f.first); }, pull: function (to) { return f.read.read().then(function (p) { if (p.done) { to.close(); arrived(1); } else to.enqueue(p.value); }, function (e) { fail(e); to.error(e); }); } });
+      return new Response(whole, { headers: { 'Content-Type': code ? 'application/wasm' : 'application/octet-stream' } });
     }).catch(function (e) { fail(e); throw e; });
   };
+  // Instruments and music wait until both files are in: beside them they took their share of a slow line, and the game came later. A song does not wait:
+  // the games played to one give it 4 seconds once they run, so it has to be there with them.
+  function arrived(n) { here += n; if (here >= 2) waits.splice(0).forEach(function (go) { go(); }); }
+  function afterFiles(go) { if (here >= 2) go(); else waits.push(go); }
 
   // ---- the frame loop: none while the feed holds the game still, or before its turn once everything is loaded
   function loop() { return engine && (engine.SapLoop || null); }
@@ -74,15 +88,15 @@
       var src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = bufs[id].b; src.loop = true; if (bufs[id].to) { src.loopStart = bufs[id].from; src.loopEnd = bufs[id].to; } src.playbackRate.value = w.pitch; g.gain.value = 0; g.gain.linearRampToValueAtTime(w.vol, ctx.currentTime + .25); src.connect(g); g.connect(master); src.start(0, bufs[id].start || 0); loops[id] = { src: src, g: g };
     }
     // data-kit: recorded instruments in one file (data-kit-at="id:start:length,..." in seconds, the first one a sharp hit), each in place of the sound of
-    // that number which the game computes, at the same pitch. A small file: it comes with the page. Without it the computed sounds play.
+    // that number which the game computes, at the same pitch. It comes right after the game's own files. Without it the computed sounds play.
     var kit = null;
-    if (load.dataset.kit && (window.OfflineAudioContext || window.webkitOfflineAudioContext)) realFetch(load.dataset.kit, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('kit ' + r.status); return r.arrayBuffer(); })
+    if (load.dataset.kit && (window.OfflineAudioContext || window.webkitOfflineAudioContext)) afterFiles(function () { realFetch(load.dataset.kit, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('kit ' + r.status); return r.arrayBuffer(); })
       .then(function (raw) { return new Promise(function (ok, no) { new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 48000).decodeAudioData(raw, ok, no); }); })
       .then(function (b) {
         var d = b.getChannelData(0), r = b.sampleRate, all = load.dataset.kitAt.split(',').map(function (s) { return s.split(':').map(Number); });
         var from = Math.floor((all[0][1] - .06) * r), i = from; while (i < from + .2 * r && Math.abs(d[i]) < .02) i++; var late = i < from + .2 * r ? i - Math.round(all[0][1] * r) : 0; // another decoder may start an MP3 later
         kit = {}; all.forEach(function (k) { var n = Math.round(k[2] * r), s = Math.max(0, Math.round(k[1] * r) + late), one = new AudioBuffer({ length: n, numberOfChannels: 1, sampleRate: r }); one.copyToChannel(d.subarray(s, s + n), 0); kit[k[0]] = { b: one }; if (bufs[k[0]]) bufs[k[0]] = kit[k[0]]; });
-      }).catch(function (e) { console.warn('The instruments did not come: ' + e); });
+      }).catch(function (e) { console.warn('The instruments did not come: ' + e); }); });
     // data-music: a recorded track beside the game (data-loop="start,from,to" in seconds). It takes the place of the loop the game computes (id 0), about as loud
     // as that one, so volume, speed, pause and mute go on as the game asks. Fetched with a run, never for a preview, with the sound off or the phone's data saver on.
     // Without it, or until it is there, the computed loop plays.
@@ -95,7 +109,7 @@
       bufs[0] = { b: file, start: at[0], from: at[1], to: at[2] }; file = null; if (wanted[0]) start(0, wanted[0]);
     }
     function record() {
-      var net = navigator.connection; if (!music || !on || coming || !ctx || (bufs[0] && bufs[0].to) || (net && net.saveData)) return;
+      var net = navigator.connection; if (here < 2 || !music || !on || coming || !ctx || (bufs[0] && bufs[0].to) || (net && net.saveData)) return;
       raw = raw || realFetch(music, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('music ' + r.status); return r.arrayBuffer(); });
       var me = coming = raw.then(function (b) { return new Promise(function (ok, no) { ctx.decodeAudioData(b.slice(0), ok, no); }); })
         .then(function (b) { if (coming !== me) return; coming = null; file = b; swap(); }, function () { raw = null; if (coming === me) coming = null; });
@@ -146,6 +160,8 @@
       drop: function () { turn++; wish = []; files.forEach(function (f) { f.buf = null; f.state = 0; }); }
     };
   })();
+
+  afterFiles(function () { if (SAP.mode === 'play') sound.record(); }); // Play was tapped while the files still came
 
   // ---- a song on the audio clock, for games that are played to the beat. now() is the time of the song that is HEARD at this moment (the
   // context's time less the way to the loudspeaker), smoothed, because a context counts in jumps; a note given to at() for the time t is heard when
@@ -215,14 +231,15 @@
 
   // The feed gives a page 10 seconds to say ready. On a slow connection the page says it before Unity is there: the card keeps
   // its clip (or this page's loading bar, after Play), and the game starts from the queue as soon as it is loaded.
-  var told = false, failed = false;
+  var told = false, failed = false, lost = false;
   function tell() { if (told) return; told = true; SAP.ready({ needsVerticalInput: getComputedStyle(touch).touchAction === 'none', firstFrame: 'manual' }); }
-  var waiting = setTimeout(tell, 5000);
+  // First it says that its files are still coming, and later that they are there: until then the feed starts no second game beside this one.
+  var early = false, waiting = setTimeout(function () { if (told) return; early = true; SAP.event('files', { coming: true }); tell(); }, 5000);
 
   window.SapShell = {
     poll: function (heap, o, max) { var n = Math.min(max, queue.length), t = performance.now(); ages.length = n; for (var i = 0; i < n; i++) { var e = queue[i]; ages[i] = Math.max(0, (t - e[3]) / 1000); heap[o + i * 3] = e[0]; heap[o + i * 3 + 1] = e[1]; heap[o + i * 3 + 2] = e[2]; } queue.splice(0, n); return n; },
     ages: function (heap, o, max) { for (var i = 0; i < Math.min(max, ages.length); i++) heap[o + i] = ages[i]; }, // how long ago, in seconds, each of the events just taken happened
-    ready: function (drag, module) { engine = module; window.SapShell.readyMs = Math.round(performance.now() - t0); load.className = 'done'; clock.go(); if (failed) { failed = told = false; } tell(); }, // after a broken download Unity tries once more by itself: when that works, the feed's error goes
+    ready: function (drag, module) { engine = module; arrived(2); window.SapShell.readyMs = Math.round(performance.now() - t0); load.className = 'done'; clock.go(); if (lost) return; if (failed) { failed = told = false; } tell(); if (early) { early = false; SAP.event('files', { coming: false }); } }, // after a broken download Unity tries once more by itself: when that works, the feed's error goes
     idle: function () { if (SAP.mode === null || held) run(false); },
     score: function (n) { SAP.score(n); },
     over: function (n) { SAP.over(n, { seconds: clock.end() }); },
@@ -236,6 +253,9 @@
   // ---- start
   // A game that cannot start says so, and never says ready after it: the feed shows its error, not an empty game.
   function fail(e) { if (engine) { console.error(String(e)); return; } console.error(String(e)); clearTimeout(waiting); told = failed = true; load.className = 'done'; SAP.event('load-error', { message: String(e).slice(0, 200) }); }
+  // The phone can take the picture away for good (its graphics memory ran out, or hours behind another app). Our own engine draws all of it again;
+  // Unity cannot: the card stayed blank with the run still on. So the feed says that the game is not there, and its Try again brings a fresh page.
+  canvas.addEventListener('webglcontextlost', function () { if (lost) return; lost = told = failed = true; clearTimeout(waiting); run(false); song.cut(); sound.hush(); load.className = 'done'; SAP.event('load-error', { message: 'The picture was lost.' }); });
   // Unity keeps a broken download to itself, so the downloads above say it; a script file that does not come says it here.
   window.addEventListener('error', function (e) { if (!engine && !/sap-keep/.test((e.target && e.target.src) || e.filename || '')) fail(e.message || 'A file of the game could not be downloaded.'); }, true);
   if (typeof DecompressionStream === 'undefined') { fail('This game needs a newer browser.'); return; }

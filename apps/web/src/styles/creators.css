@@ -339,7 +339,7 @@ a.creator-line__who:focus-visible {
 .creator__stats {
   grid-area: stats;
   display: grid;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-columns: auto; /* a longer word takes a wider column */
   grid-auto-flow: column;
   margin: 0;
 }
@@ -371,6 +371,27 @@ a.creator-line__who:focus-visible {
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.3;
+}
+
+/* A narrow phone, or large text (2026-12-28; em follows the browser's text size): a smaller face and smaller words, so the three stand
+   apart ("abonnés" ran into "abonnements"). */
+@media (max-width: 21em) {
+  .creator__who {
+    column-gap: var(--space-xs);
+  }
+
+  .creator__face {
+    width: 64px;
+    height: 64px;
+  }
+
+  .creator__stat dt {
+    font-size: var(--text-xs);
+  }
+
+  .creator__stat dd {
+    font-size: var(--text-base);
+  }
 }
 
 .creator__about {

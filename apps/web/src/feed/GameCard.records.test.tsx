@@ -100,7 +100,7 @@ describe('GameCard: the best score (v2.0 step 23, global best scores)', () => {
     const avatar = tag.querySelector('.record-tag__avatar');
     expect(avatar?.getAttribute('data-avatar')).toBe('star-pink');
     expect(avatar?.getAttribute('aria-hidden'), 'decorative: the words name the holder').toBe('true');
-    expect(avatar?.nextSibling?.textContent, 'drawn just before the handle').toBe('@sam · 1,300');
+    expect(avatar?.nextSibling?.textContent, 'drawn just before the handle').toBe('@sam');
     expect(tag.classList.contains('tag'), 'lime marks a state').toBe(true);
     expect(tag.getAttribute('aria-expanded')).toBe('false');
     expect(card.querySelectorAll('.btn--primary'), 'no pink added').toHaveLength(1);
