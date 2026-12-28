@@ -12,18 +12,21 @@ namespace Sap
     {
         public enum Kind { Pepper, Rice, Star, Saffron }
         /// <summary>Half the slate; the reach of the brush; the seconds a tray may take.</summary>
-        public const float W = 3.7f, H = 5.1f, B = .85f, LONG = 50; public const int TRAYS = 7; static readonly int[] POURS = { 2, 3, 3, 2, 2, 3, 3 };
+        public const float W = 3.7f, H = 5.1f, B = .85f, LONG = 50; /** <summary>So many wrong ones may lie in the troughs of a clean tray; the seconds between two trays.</summary> */ public const int NEAT = 3; public const float REST = 2.6f; public const int TRAYS = 7; static readonly int[] POURS = { 2, 3, 3, 2, 2, 3, 3 };
         /// <summary>A stroke slower than GENTLE takes only saffron; one quicker than SLIP goes over rice and anise.</summary>
         public const float GENTLE = 3.6f, SLIP = 11;
+        /// <summary>The brush runs after the thumb by so much a second, and its speed is felt over a moment: touches come unevenly, and one late event must not make a firm stroke gentle or let it slip.</summary>
+        const float FOLLOW = 45, QUICKER = 38, SLOWER = 14;
         /// <summary>radius, slowing down (units/s²), slowing down with speed (1/s), weight, points</summary>
         static readonly (float r, float stop, float drag, float m, int worth)[] K = { (.19f, 7, 1.2f, 1, 2), (.17f, 80, 2, .8f, 2), (.40f, 90, 3, 6, 6), (.16f, 90, 3, .3f, 4) };
-        public struct Grain { public Kind k; public Vector2 p, v; public float a, spin; public bool held, home; public Vector2 hold; /** <summary>Seconds until it lies on the slate.</summary> */ public float air; }
+        public static int Worth(Kind k) => K[(int)k].worth;
+        public struct Grain { public int id; public Kind k; public Vector2 p, v; public float a, spin; public bool held, home; public Vector2 hold; /** <summary>Seconds until it lies on the slate.</summary> */ public float air; }
         public struct Trough { public Kind k; public int right, wrong; public bool any; }
         /// <summary>Left, right, top, bottom; a side without a trough is a wall.</summary>
         public static readonly Vector2[] OUT = { Vector2.left, Vector2.right, Vector2.up, Vector2.down };
         public readonly List<Grain> grains = new(); public readonly Trough[] sides = new Trough[4]; public readonly List<(Vector2 p, float r)> stones = new(); public readonly int[] leftOf = new int[4];
         public int tray, right, wrong, left, all, points, trayRight, trayWrong, trayPoints, clean; public float t, rest, speed; public bool over, down; public Vector2 brush, vb;
-        public readonly List<(Vector2 p, bool ok, Kind k)> fell = new(); /** <summary>How many grains the brush moves now, for the sound.</summary> */ public int moving; /** <summary>How many portions were tipped out; whether one was in this frame.</summary> */ public int pours; public bool poured, dream; float S = 1; readonly Dictionary<int, List<int>> grid = new(); Rng rng;
+        public readonly List<(Vector2 p, bool ok, Kind k)> fell = new(); /** <summary>How many grains the brush moves now, for the sound.</summary> */ public int moving; /** <summary>How many portions were tipped out; whether one was in this frame.</summary> */ public int pours; int born; public bool poured, dream; float S = 1; readonly Dictionary<int, List<int>> grid = new(); Rng rng;
         public float Radius(Kind k) => K[(int)k].r;
         public SpiceRules(int seed, int first = 0) { rng = new Rng(seed); Lay(first); }
         public SpiceRules(SpiceRules o) { grains.AddRange(o.grains); o.sides.CopyTo(sides, 0); o.leftOf.CopyTo(leftOf, 0); stones.AddRange(o.stones); tray = o.tray; right = o.right; wrong = o.wrong; left = o.left; all = o.all; points = o.points; trayRight = o.trayRight; trayWrong = o.trayWrong; t = o.t; brush = o.brush; vb = o.vb; down = o.down; speed = o.speed; pours = o.pours; dream = true; rng = new Rng(1); }
@@ -68,23 +71,25 @@ namespace Sap
             for (int i = 0; i < 60; i++) { Part(true); Edges(); } for (int i = was; i < grains.Count; i++) { var g = grains[i]; g.air = .25f + .5f * rng.F(); grains[i] = g; leftOf[(int)g.k]++; all++; left++; } poured = true;
         }
         void Mix(Vector2 c, Kind a, int na, Kind b, int nb) { Heap(c, a, na, na + nb); Heap(c, b, nb, na + nb); }
-        void Heap(Vector2 c, Kind k, int n, int of = 0) { c += new Vector2(rng.R(-.3f, .3f), rng.R(-.3f, .3f)); float r0 = .30f * Mathf.Sqrt(Mathf.Max(n, of)) * (k == Kind.Star ? 1.25f : 1); for (int i = 0; i < n; i++) { float a = rng.R(0, 6.28f), r = Mathf.Sqrt(rng.F()) * r0; grains.Add(new Grain { k = k, p = c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r, a = rng.R(0, 6.28f) }); } }
+        void Heap(Vector2 c, Kind k, int n, int of = 0) { c += new Vector2(rng.R(-.3f, .3f), rng.R(-.3f, .3f)); float r0 = .30f * Mathf.Sqrt(Mathf.Max(n, of)) * (k == Kind.Star ? 1.25f : 1); for (int i = 0; i < n; i++) { float a = rng.R(0, 6.28f), r = Mathf.Sqrt(rng.F()) * r0; grains.Add(new Grain { id = ++born, k = k, p = c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r, a = rng.R(0, 6.28f) }); } }
         void Edges() { for (int i = 0; i < grains.Count; i++) { var g = grains[i]; float m = .55f; g.p.x = Mathf.Clamp(g.p.x, -W + m, W - m); g.p.y = Mathf.Clamp(g.p.y, -H + m, H - m); grains[i] = g; } }
 
         /// <summary>One frame: where the brush is now (null: lifted).</summary>
         public void Step(float dt, Vector2? to)
         {
             fell.Clear(); poured = false; if (over) return; if (rest > 0) { rest -= dt; if (rest <= 0) { if (tray + 1 >= TRAYS) over = true; else Lay(tray + 1); } return; }
-            t += dt; Vector2 move = default; if (to is Vector2 q) { q = Clear(q); if (!down) { brush = q; down = true; speed = 0; } else move = Vector2.ClampMagnitude(q - brush, 30 * dt); }
+            t += dt; Vector2 move = default; if (to is Vector2 q) { q = Clear(q); if (!down) { brush = q; down = true; speed = 0; vb = default; } else move = Vector2.ClampMagnitude((q - brush) * (1 - Mathf.Exp(-Mathf.Min(dt * FOLLOW, 1))), 30 * dt); }
             else if (down) { down = false; for (int i = 0; i < grains.Count; i++) { var g = grains[i]; g.held = false; grains[i] = g; } }
-            var now = move / dt; vb = down ? Vector2.Lerp(vb, now, .55f) : default; speed = vb.magnitude; int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(move.magnitude / .10f, dt / .009f)), 1, 8); moving = 0;
+            var now = move / dt; vb = down ? Vector2.Lerp(vb, now, 1 - Mathf.Exp(-Mathf.Min(dt * 45, 1))) : default; speed = down ? Mathf.Lerp(speed, now.magnitude, 1 - Mathf.Exp(-Mathf.Min(dt * (now.magnitude > speed ? QUICKER : SLOWER), .8f))) : 0; int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(move.magnitude / .10f, dt / .009f)), 1, 8); moving = 0;
             for (int s = 0; s < n; s++) { if (down) { brush = Clear(brush + move / n); Take(dt / n); } Roll(dt / n); Part(false); }
             for (int i = 0; i < grains.Count; i++) if (grains[i].v.sqrMagnitude > 1) moving++;
             if (pours < POURS[tray] && !dream && left <= all * .22f) Pour();
             // the last few of a kind find their own way: nobody hunts crumbs
             for (int k = 0; k < 4; k++) if (leftOf[k] > 0 && leftOf[k] <= (k == (int)Kind.Star ? 1 : k == (int)Kind.Saffron ? 2 : 4)) for (int i = 0; i < grains.Count; i++) if ((int)grains[i].k == k) { var g = grains[i]; g.home = true; g.held = false; grains[i] = g; }
-            if (left == 0 && pours >= POURS[tray] || t >= LONG) { bool neat = left == 0 && trayWrong <= 3; int more = left == 0 ? (neat ? 40 : 0) + Mathf.CeilToInt(Mathf.Max(0, LONG - t) * (neat ? 2 : 1)) : 0; if (neat) clean++; points = Mathf.Max(0, points + more); trayPoints = more; rest = 1.4f; down = false; }
+            if (left == 0 && pours >= POURS[tray] || t >= LONG) { bool neat = left == 0 && trayWrong <= NEAT; int more = left == 0 ? (neat ? 40 : 0) + Mathf.CeilToInt(Mathf.Max(0, LONG - t) * (neat ? 2 : 1)) : 0; if (neat) clean++; points = Mathf.Max(0, points + more); trayPoints = more; rest = REST; down = false; if (left > 0 && trayRight == 0) { rest = 0; over = true; } }
         }
+        /// <summary>A touch between two trays: go on. The ring on the plate is always seen to its end.</summary>
+        public void Hurry() { if (rest > .35f && rest < REST - 1.5f) rest = .35f; }
         Vector2 Clear(Vector2 q) { q.x = Mathf.Clamp(q.x, -W, W); q.y = Mathf.Clamp(q.y, -H, H); foreach (var (p, r) in stones) { var d = q - p; float m = d.magnitude; if (m < r + .30f) q = p + (m > .01f ? d / m : Vector2.up) * (r + .30f); } return q; }
         /// <summary>How firmly the brush takes a kind at this speed, 0 to 1.</summary>
         public static float Grip(Kind k, float v) => k == Kind.Saffron ? 1 : Mathf.Clamp01((v - GENTLE) / 1.2f) * k switch { Kind.Star => .8f * (1 - Mathf.Clamp01((v - SLIP) / 2)), Kind.Rice => 1 - .78f * Mathf.Clamp01((v - SLIP) / 2), _ => 1 };

@@ -1299,6 +1299,42 @@
       }
     },
     {
+      "id": "spicespill",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/spicespill/preview.mp4",
+          "bytes": 606458,
+          "sha256": "3d82bb504b2405c0f62c0c507568a3988e77910be7841152511a6f82f2b05f18"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/spicespill/preview.webm",
+          "bytes": 503125,
+          "sha256": "8089ed283a23100f77f321a749b8636b9d864a29f6eb5340166909bae90da4c4"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/spicespill/preview.webp",
+        "bytes": 45432,
+        "sha256": "e8b14d6def212bbd3692570097c1b27ab11806c8882bd92a74fba825ff42f29a"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 34.52,
+        "to": 41.52
+      },
+      "liveliness": 0.35,
+      "recordedAt": "2026-12-28T09:59:58.978Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 52.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {

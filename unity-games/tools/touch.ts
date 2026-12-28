@@ -312,6 +312,23 @@ const checks: Record<string, () => Promise<void>> = {
       await wait(600); const still = (await cards()).length === 3; await tap(three[c]!); await wait(500); const gone = (await cards()).length === 0; await picture(`card${c + 1}`); say(still && gone, `card ${c + 1}: waits for the finger ${still}, taken by a tap ${gone}`);
     }
   },
+  async spicespill() {
+    // Tray 1: rice is bright and grey-white, a heap of small ovals on the slate; the brush lies ahead of the thumb. Which trough is on which side changes from run to run.
+    const white: Colour = (r, g, b) => r > 165 && g > 155 && b > 125 && r - b < 75;
+    const box = () => { const k = Math.min(45.65, (h / u - 64 - 44 - 36) / 11.78), spare = h / u - 64 - 44 - 36 - 11.78 * k; return { k: k * u, mid: h - (36 + spare * 0.22 + 5.89 * k) * u }; };
+    const { k, mid } = box();
+    /** The middle of all that is white on the slate, and how many grains of rice that is, roughly. */
+    const rice = async (name?: string) => { patches(await picture(name), white, [1e9, 1e9], [1e9, 1e9]); let n = 0, x = 0, y = 0; for (let b = Math.ceil(mid - 4.9 * k); b < mid + 4.9 * k; b++) for (let a = Math.ceil(w / 2 - 3.5 * k); a < w / 2 + 3.5 * k; a++) { const o = (b * w + a) * 3; if (white(lastRaw[o]!, lastRaw[o + 1]!, lastRaw[o + 2]!)) { n++; x += a; y += b; } } return { x: x / n, y: y / n, n: Math.round(n / (0.075 * k * k)) }; };
+    const slide = async (x0: number, x1: number, y: number, speed: number) => { await down(x0, y); const t0 = Date.now(), all = (Math.abs(x1 - x0) / (speed * k)) * 1000; for (let t = 0; t < 1; ) { t = Math.min(1, (Date.now() - t0) / all); await move(x0 + (x1 - x0) * t, y); await wait(8); } }; // by the clock: a stroke's speed matters here
+    const ahead = 0.8 * k;
+    { await run(); await wait(1300); const a = await rice('start'); say(a.n >= 5, `the rice of tray 1 is seen: ${a.n} places`); await slide(a.x - 1.5 * k, a.x + 0.9 * k, a.y + ahead, 8); await up(); await wait(500); const b = await rice('right'); say(b.x > a.x + 0.4 * k, `a stroke to the right takes the rice ${((b.x - a.x) / u).toFixed(0)} px along`);
+      await slide(b.x + 1.5 * k, b.x - 0.6 * k, b.y + ahead, 8); await up(); await wait(500); const c = await rice('back'); say(c.x < b.x - 0.3 * k, `a stroke back takes it ${((c.x - b.x) / u).toFixed(0)} px back`); }
+    { // One side a run, since a sweep to the wrong side is meant to cost: the trough of the rice is left or right by chance.
+      const got: number[] = []; for (let t = 0; t < 6; t++) { const from = await run(); await wait(1300); const a = await rice(), side = t % 2 ? 1 : -1; await slide(a.x - side * 1.4 * k, w / 2 + side * 4.1 * k, a.y + ahead, 8); await up(); await wait(700); got.push(Math.max(0, ...(await messages()).slice(from).filter((m) => m.type === 'sap:score').map((m) => m.score ?? 0))); if (t === 0) await picture('swept'); }
+      say(Math.max(...got) >= 8, `one sweep of the rice to the edge, left and right in turn: ${got.join(', ')} points`); }
+    { await run(); await wait(1300); const a = await rice(); const y = a.y + ahead, one = { x: a.x - 1.5 * k, y, id: 1 }, two = { x: w * 0.35, y: h * 0.93, id: 2 }; const at = (type: 'touchStart' | 'touchMove' | 'touchEnd', p: { x: number; y: number; id: number }) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [p] });
+      await at('touchStart', one); await wait(60); await at('touchStart', two); await wait(60); await at('touchEnd', one); await wait(60); const t0 = Date.now(); for (let t = 0; t < 1; ) { t = Math.min(1, (Date.now() - t0) / 300); await at('touchMove', { ...two, x: two.x + 2.4 * k * t }); await wait(8); } await up(); await wait(500); const b = await rice('thumbs'); say(b.x > a.x + 0.3 * k, `a change of thumbs, the second one sweeps on: the rice went ${((b.x - a.x) / u).toFixed(0)} px`); }
+  },
   async ticktrot() {
     // the two pink ears of the mouse, level and of one size; the picture follows the mouse, so it goes only part of the way
     const pink: Colour = (r, g, b) => r > 205 && g > 85 && g < 165 && b > 80 && b < 150 && r > g * 1.55;

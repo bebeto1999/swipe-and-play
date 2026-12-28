@@ -707,6 +707,24 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     clipSound: true,
     handleMode: true,
   },
+  {
+    kind: 'external',
+    id: 'spicespill',
+    source: 'submitted',
+    title: 'Spice Spill',
+    description: 'One brush, three strokes: sweep, flick or go slowly to sort spilled spices and pattern a plate.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'physics',
+    tags: ['chill', 'brainy'],
+    length: 'medium',
+    build: '/builds/spicespill/',
+    palette: { bg: '#1c130d', bg2: '#3b4654', primary: '#d8883e', secondary: '#1d6a70', accent: '#ffc94f', ink: '#f4efe2' },
+    preview: CLIP_PREVIEW,
+    added: '2026-12-28',
+    clipSound: true,
+    handleMode: true,
+  },
 ];
 
 /**

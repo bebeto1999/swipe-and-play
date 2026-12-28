@@ -1065,6 +1065,36 @@
       "clipSound": true
     },
     {
+      "id": "spicespill",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Spice Spill",
+      "description": "One brush, three strokes: sweep, flick or go slowly to sort spilled spices and pattern a plate.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/spicespill.json",
+      "build": "/builds/spicespill/",
+      "preview": {
+        "poster": "/catalog/assets/spicespill/poster.svg",
+        "clip": "/catalog/assets/spicespill/preview.webm",
+        "clips": [
+          "/catalog/assets/spicespill/preview.mp4",
+          "/catalog/assets/spicespill/preview.webm"
+        ],
+        "still": "/catalog/assets/spicespill/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-28",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",

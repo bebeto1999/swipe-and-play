@@ -4,14 +4,11 @@ using UnityEngine.Rendering.Universal;
 
 namespace Sap
 {
-    /// <summary>Plain shapes for the trial of Spice Spill.</summary>
+    /// <summary>Slate, spices, wood and plate come from the shader. Letters as a cook writes them with chalk: round ends, a hand that is not quite steady.</summary>
     public static class SpiceSpillArt
     {
-        public static IEnumerable<Model> Models()
-        {
-            yield return new Model("cube").Add(S.Box(Vector3.zero, new Vector3(.5f, .5f, .5f), .02f, "#ffffff", .2f), .12f, 0); yield return new Model("rod").Add(S.Cyl(Vector3.zero, .5f, .5f, .5f, .02f, "#ffffff", .2f), .06f, 0); yield return new Model("ball").Add(S.Ball(Vector3.zero, .5f, "#ffffff", .4f), .14f, 0);
-            Field f = null; for (int i = 0; i < 8; i++) { var l = S.Ell(new Vector3(0, 0, .28f), new Vector3(.09f, .08f, .23f), "#ffffff", .3f).Turn(0, i * 45, 0); f = f == null ? l : f.U(l); } yield return new Model("star").Add(f, .05f, 0);
-        }
-        public static void Look(Material sky, Bloom b, Vignette v, ColorAdjustments c) { b.intensity.Override(0); v.intensity.Override(0); }
+        public static IEnumerable<Model> Models() { yield break; }
+        public static Pen Letters() => new() { weight = .165f, thin = .86f, nib = 30, wide = 1.04f, gap = .20f, slant = .07f, shaky = .016f };
+        public static void Look(Material sky, Bloom b, Vignette v, ColorAdjustments c) { b.intensity.Override(.35f); b.threshold.Override(1.1f); b.scatter.Override(.6f); v.intensity.Override(.26f); foreach (var n in new[] { "_Top", "_Mid", "_Low" }) sky.SetColor(n, new Color(.1f, .07f, .05f)); sky.SetFloat("_Stars", 0); sky.SetFloat("_Clouds", 0); sky.SetFloat("_SunDisc", 0); }
     }
 }
