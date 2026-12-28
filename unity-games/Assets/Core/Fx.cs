@@ -136,7 +136,11 @@ namespace Sap
         /// <summary>align 0 left, .5 centre, 1 right; y is the middle of the letters.</summary>
         public static void Text(string s, float x, float y, float size, Color col, Color edgeCol, float align = .5f, float tilt = 0, float wave = 0)
         {
-            size = Mathf.Min(size, 372 / Mathf.Max(.1f, Width(s, 1))); Basis(out var o, out var r, out var d); Put(s, o + r * x + d * y, r, -d, size, col, edgeCol, align, tilt, wave);
+            size = Mathf.Min(size, 372 / Mathf.Max(.1f, Width(s, 1)));
+#if UNITY_EDITOR
+            if (drawn != null) { float wide = Width(s, size); drawn.Add((s, new Rect(x - wide * align, y - size * .36f, wide, size * .72f), col.a)); return; }
+#endif
+            Basis(out var o, out var r, out var d); Put(s, o + r * x + d * y, r, -d, size, col, edgeCol, align, tilt, wave);
         }
         static void Basis(out Vector3 o, out Vector3 r, out Vector3 d)
         {
@@ -155,7 +159,17 @@ namespace Sap
             Tri(b);
         }
         static void Tri(int b) { var tri = lies ? low : Hud.tri; tri.Add(b); tri.Add(b + 1); tri.Add(b + 2); tri.Add(b); tri.Add(b + 2); tri.Add(b + 3); }
-        public static void World(string s, Vector3 at, float size, Color col, Color edgeCol, float tilt = 0) => Put(s, at, cam.transform.right, cam.transform.up, size, col, edgeCol, .5f, tilt, 0);
+#if UNITY_EDITOR
+        /// <summary>For the harness (Words.cs): not null, and every text on the glass only notes its box, in hud pixels, instead of being drawn.</summary>
+        public static System.Collections.Generic.List<(string s, Rect r, float a)> drawn;
+#endif
+        public static void World(string s, Vector3 at, float size, Color col, Color edgeCol, float tilt = 0)
+        {
+#if UNITY_EDITOR
+            if (drawn != null) { var m = cam.WorldToViewportPoint(at); float px = (cam.WorldToViewportPoint(at + cam.transform.up).y - m.y) * H * size, wide = Width(s, px); if (m.z > 0) drawn.Add((s, new Rect(m.x * 412 - wide / 2, (1 - m.y) * H - px * .36f, wide, px * .72f), col.a)); return; }
+#endif
+            Put(s, at, cam.transform.right, cam.transform.up, size, col, edgeCol, .5f, tilt, 0);
+        }
         public static void On(string s, Vector3 at, Vector3 right, Vector3 up, float size, Color col, Color edgeCol) => Put(s, at, right, up, size, col, edgeCol, .5f, 0, 0);
         /// <summary>As On, but written on the thing itself: whoever stands before it or on it hides the letters.</summary>
         public static void Under(string s, Vector3 at, Vector3 right, Vector3 up, float size, Color col, Color edgeCol) { lies = true; Put(s, at, right, up, size, col, edgeCol, .5f, 0, 0); lies = false; }

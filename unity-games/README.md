@@ -57,6 +57,7 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=Clatterline sim=100 who=demo,clumsy,slip,novice,mash,steady,idle,repeat,rest,late,early cap=250 wall=6"
 # repeat: one move for ever (the results are listed per move); rest: the finger lies still first; late, early: good moves at the wrong time.
 ./go.sh "shot game=BeatCube twice=4 who=good,human,random wall=40"       # every game must pass this and fresh= below. Twice.cs: the same seed and the same player must score the same after itself, after a preview, after somebody else's run and after a run left half way
+./go.sh "shot game=SwingHook words=20 who=learned,human w=375 h=553"        # Words.cs: whole runs without pictures; which words lie on each other, are cut by the edge or lie under the feed's Skip tab, with the run and second of the worst case. Do it at 375x553, 390x844 and 600x800
 ./go.sh "shot game=Clatterline fresh=11 fps=30 w=240 h=520"             # Fresh.cs: is a run after the preview, or after another run, the same as after loading?
 ./go.sh "shot game=Clatterline check=back" "shot game=ToppleTrain check=Tipping"   # the moment after Resume, and do the sound loops fall silent?; is the tower saved by letting go?
 ./go.sh "shot game=RopeTroop check=touch"             # is the touch that TOUCH TO GO ON asks for played as a move? a tap, a finger that stays, a lift after .8 s

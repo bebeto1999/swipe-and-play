@@ -10,7 +10,8 @@ namespace Sap
     {
         static readonly string[] What = { "x", "z", "facing", "hands' wait", "tray", "helper x", "helper z", "helper facing", "helper's tray", "ovens", "baking", "counter", "window", "cash", "bought", "paid", "served", "lost", "piles", "tables", "queue", "guests", "their x", "their z", "their state", "their clocks", "their pizzas", "cars", "cars' z", "cars' clocks", "over", "stars" };
         static double Sum<T>(IReadOnlyList<T> l, Func<T, double> f) { double n = 0; for (int i = 0; i < l.Count; i++) n += f(l[i]) * (i + 1); return n; }
-        public static void Go()
+        public static void Go() { var tray = PizzaRules.UNLOCKS[2]; double now = tray.x; tray.x = -2.2; try { Compare(); } finally { tray.x = now; } } /* the one place that has moved since */
+        static void Compare()
         {
             void Log(string s) => File.AppendAllText("daemon/out.txt", s + "\n"); var raw = File.ReadAllBytes("Out/port/pizza.bin"); var v = new double[raw.Length / 8]; Buffer.BlockCopy(raw, 0, v, 0, raw.Length); int at = 0, runs = (int)v[at++], broken = 0; long frames = 0; double all = 0;
             for (int q = 0; q < runs; q++)
