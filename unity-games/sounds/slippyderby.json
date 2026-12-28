@@ -1,0 +1,114 @@
+{
+  "root": 0,
+  "mode": "major",
+  "sources": {
+    "combo": { "kind": "note", "secs": 3, "prompt": "A small sixties electric combo organ plays one single bright reedy round note, clean quick start, steady pitch without vibrato, close microphone, quiet studio" },
+    "sax": { "kind": "note", "secs": 3, "prompt": "An alto saxophone plays one single steady note, warm, sunny and cheerful, quick start, no vibrato, close microphone, quiet studio" },
+    "splash": { "kind": "hit", "secs": 3, "prompt": "One bucket of water is thrown into a swimming pool, a single short full splash with small drops after it, close microphone, outdoors, quiet" },
+    "swimring": { "kind": "hit", "secs": 2, "prompt": "A flat hand bumps once against a tightly inflated rubber swim ring, one short round hollow bouncy thump, close microphone, dry room" },
+    "jet": { "kind": "hit", "secs": 2, "prompt": "A garden hose sprays one quick short burst of water, a single soft fizzy spurt, close microphone, outdoors, quiet" },
+    "flume": { "kind": "texture", "secs": 7, "prompt": "Water rushes fast and evenly down a smooth plastic water slide, steady soft airy stream without splashes, close microphone" },
+    "otter": { "kind": "phrase", "secs": 2, "prompt": "A small happy otter gives one short playful high chirping squeak, close microphone, quiet" }
+  },
+  "pick": {
+    "jet": { "file": "jet_1.wav", "at": 0.975 },
+    "splash": { "at": 0.095 },
+    "otter": { "at": 0.02 }
+  },
+  "sounds": {
+    "1": { "name": "Splash", "secs": 0.95, "db": -2, "room": 0.12, "layers": [
+      { "src": "splash", "t": 0, "speed": 0.9, "g": 0.9, "len": 0.35, "rel": 0.2, "lp": 7000 },
+      { "src": "flume", "t": 0, "from": 1, "speed": 0.45, "g": 0.8, "len": 0.75, "rel": 0.69, "lp": 3500, "hp": 300 },
+      { "src": "flume", "t": 0.02, "from": 1.06, "speed": 0.55, "g": 0.6, "len": 0.6, "rel": 0.55, "lp": 4000, "hp": 300 },
+      { "src": "flume", "t": 0.04, "from": 1.12, "speed": 0.68, "g": 0.5, "len": 0.45, "rel": 0.41, "lp": 4500, "hp": 300 },
+      { "src": "swimring", "t": 0, "speed": 0.8, "g": 0.4, "len": 0.16, "rel": 0.08 },
+      { "src": "marimba", "t": 0, "midi": 67, "to": 0.4, "glide": 0.12, "g": 0.5, "len": 0.2, "rel": 0.1 },
+      { "src": "bubble", "t": 0.2, "speed": 0.8, "g": 0.25, "len": 0.13, "rel": 0.07 },
+      { "src": "bubble", "t": 0.36, "speed": 1.25, "g": 0.15, "len": 0.09, "rel": 0.05 }
+    ] },
+    "2": { "name": "Bump", "secs": 0.28, "db": -1, "room": 0.08, "layers": [
+      { "src": "swimring", "t": 0, "speed": 1, "g": 0.9, "len": 0.2, "rel": 0.1 },
+      { "src": "bass", "t": 0, "midi": 57, "to": 1.78, "glide": 0.09, "g": 0.8, "len": 0.24, "rel": 0.14 },
+      { "src": "combo", "t": 0.01, "midi": 67, "g": 0.1, "len": 0.14, "rel": 0.12 },
+      { "src": "bubble", "t": 0, "speed": 1.2, "g": 0.22, "len": 0.08, "rel": 0.04 }
+    ] },
+    "3": { "name": "Boost", "secs": 0.6, "db": 0, "room": 0.15, "layers": [
+      { "src": "jet", "t": 0, "speed": 0.6, "g": 0.9, "len": 0.45, "rel": 0.32, "lp": 5000 },
+      { "src": "flute", "t": 0, "midi": 67, "to": 2, "glide": 0.28, "from": 0.12, "att": 0.008, "g": 0.3, "len": 0.36, "rel": 0.18 },
+      { "src": "combo", "t": 0, "midi": 72, "g": 0.6, "len": 0.16, "rel": 0.11 },
+      { "src": "combo", "t": 0.06, "midi": 79, "g": 0.6, "len": 0.16, "rel": 0.11 },
+      { "src": "combo", "t": 0.12, "midi": 84, "g": 0.6, "len": 0.42, "rel": 0.36 }
+    ] },
+    "4": { "name": "Fly", "secs": 0.85, "db": 0, "room": 0.25, "layers": [
+      { "src": "flute", "t": 0, "midi": 67, "to": 2.245, "glide": 0.6, "from": 0.12, "att": 0.008, "g": 0.45, "len": 0.8, "rel": 0.4 },
+      { "src": "combo", "t": 0, "midi": 67, "to": 2.245, "glide": 0.6, "g": 0.7, "len": 0.75, "rel": 0.45, "lp": 4000 },
+      { "src": "flume", "t": 0, "from": 1, "speed": 0.55, "g": 0.35, "len": 0.4, "rel": 0.37, "lp": 4500, "hp": 300 },
+      { "src": "otter", "t": 0.12, "speed": 0.7, "g": 0.22, "len": 0.28, "rel": 0.1, "lp": 4000 }
+    ] },
+    "5": { "name": "Land", "secs": 0.55, "db": -1, "room": 0.15, "layers": [
+      { "src": "splash", "t": 0, "speed": 1.2, "g": 0.6, "len": 0.22, "rel": 0.14, "lp": 6000 },
+      { "src": "flume", "t": 0, "from": 1, "speed": 0.55, "g": 0.9, "len": 0.32, "rel": 0.29, "lp": 5000, "hp": 300 },
+      { "src": "swimring", "t": 0, "speed": 0.9, "g": 0.4, "len": 0.16, "rel": 0.08 },
+      { "src": "combo", "t": 0, "midi": 79, "g": 0.55, "len": 0.3, "rel": 0.25 },
+      { "src": "marimba", "t": 0, "midi": 79, "g": 0.35, "len": 0.25, "rel": 0.17 },
+      { "src": "combo", "t": 0.07, "midi": 86, "g": 0.55, "len": 0.42, "rel": 0.36, "lp": 5000 },
+      { "src": "marimba", "t": 0.07, "midi": 86, "g": 0.3, "len": 0.25, "rel": 0.17 }
+    ] },
+    "6": { "name": "Place", "secs": 0.34, "db": -1, "room": 0.15, "layers": [
+      { "src": "combo", "t": 0, "midi": 76, "g": 0.6, "len": 0.14, "rel": 0.11 },
+      { "src": "marimba", "t": 0, "midi": 76, "g": 0.4, "len": 0.2, "rel": 0.14 },
+      { "src": "combo", "t": 0.05, "midi": 83, "g": 0.65, "len": 0.26, "rel": 0.23 },
+      { "src": "marimba", "t": 0.05, "midi": 83, "g": 0.4, "len": 0.24, "rel": 0.17 }
+    ] },
+    "7": { "name": "Win", "secs": 2, "db": 0.5, "room": 0.3, "layers": [
+      { "src": "sax", "t": 0, "midi": 72, "g": 0.6, "from": 0.03, "att": 0.006, "len": 0.13, "rel": 0.05 },
+      { "src": "sax", "t": 0.11, "midi": 76, "g": 0.6, "from": 0.03, "att": 0.006, "len": 0.13, "rel": 0.05 },
+      { "src": "sax", "t": 0.22, "midi": 79, "g": 0.6, "from": 0.03, "att": 0.006, "len": 0.13, "rel": 0.05 },
+      { "src": "sax", "t": 0.33, "midi": 84, "g": 0.65, "from": 0.03, "att": 0.006, "len": 0.13, "rel": 0.05 },
+      { "src": "sax", "t": 0.44, "midi": 79, "g": 0.6, "from": 0.03, "att": 0.006, "len": 0.13, "rel": 0.05 },
+      { "src": "sax", "t": 0.55, "midi": 84, "g": 0.65, "from": 0.03, "att": 0.006, "len": 0.13, "rel": 0.05 },
+      { "src": "sax", "t": 0.66, "midi": 88, "g": 0.6, "len": 0.8, "rel": 0.5 },
+      { "src": "sax", "t": 0.66, "midi": 79, "g": 0.35, "len": 0.8, "rel": 0.5 },
+      { "src": "combo", "t": 0, "midi": 72, "g": 0.6, "len": 0.17, "rel": 0.12 },
+      { "src": "combo", "t": 0.11, "midi": 76, "g": 0.6, "len": 0.17, "rel": 0.12 },
+      { "src": "combo", "t": 0.22, "midi": 79, "g": 0.6, "len": 0.17, "rel": 0.12 },
+      { "src": "combo", "t": 0.33, "midi": 84, "g": 0.6, "len": 0.17, "rel": 0.12 },
+      { "src": "combo", "t": 0.44, "midi": 79, "g": 0.55, "len": 0.17, "rel": 0.12 },
+      { "src": "combo", "t": 0.55, "midi": 84, "g": 0.6, "len": 0.17, "rel": 0.12 },
+      { "src": "combo", "t": 0.66, "midi": 88, "g": 0.65, "len": 1.2, "rel": 0.8 },
+      { "src": "combo", "t": 0.66, "midi": 72, "g": 0.5, "len": 1.2, "rel": 0.8 },
+      { "src": "bass", "t": 0, "midi": 48, "g": 0.5, "len": 0.4, "rel": 0.2 },
+      { "src": "bass", "t": 0.33, "midi": 43, "g": 0.5, "len": 0.32, "rel": 0.15 },
+      { "src": "bass", "t": 0.66, "midi": 48, "g": 0.55, "len": 0.9, "rel": 0.5 },
+      { "src": "claps", "t": 0.62, "speed": 1, "g": 0.35, "len": 0.9, "rel": 0.75, "from": 0.12, "lp": 6000, "hp": 300 },
+      { "src": "otter", "t": 0.95, "speed": 0.7, "g": 0.2, "len": 0.28, "rel": 0.1, "lp": 4000 }
+    ] },
+    "8": { "name": "Over", "secs": 1.2, "db": -1, "room": 0.2, "layers": [
+      { "src": "sax", "t": 0, "midi": 72, "to": 0.5, "glide": 0.8, "from": 0.15, "att": 0.01, "g": 0.8, "len": 1.1, "rel": 0.6, "lp": 3500 },
+      { "src": "flute", "t": 0, "midi": 84, "to": 0.5, "glide": 0.8, "from": 0.12, "att": 0.008, "g": 0.35, "len": 1, "rel": 0.55 },
+      { "src": "combo", "t": 0, "midi": 60, "g": 0.4, "len": 0.5, "rel": 0.42 },
+      { "src": "bubble", "t": 0.5, "speed": 1, "g": 0.25, "len": 0.14, "rel": 0.07 },
+      { "src": "bubble", "t": 0.66, "speed": 0.8, "g": 0.25, "len": 0.16, "rel": 0.08 },
+      { "src": "bubble", "t": 0.84, "speed": 0.62, "g": 0.25, "len": 0.2, "rel": 0.1 }
+    ] },
+    "9": { "name": "Tick", "secs": 0.12, "db": -2, "layers": [
+      { "src": "combo", "t": 0, "midi": 81, "g": 0.9, "len": 0.1, "rel": 0.08, "lp": 3000 },
+      { "src": "wood", "t": 0, "speed": 1.3, "g": 0.2, "len": 0.05, "rel": 0.03 }
+    ] },
+    "20": { "name": "Water", "secs": 5, "db": -1, "loop": true, "layers": [
+      { "src": "flume", "t": 0, "speed": 0.25, "from": 0.4, "g": 0.9, "len": 5.25, "rel": 0.005, "lp": 350, "hp": 200 },
+      { "src": "flume", "t": 0, "speed": 0.28, "from": 1.7, "g": 0.9, "len": 5.25, "rel": 0.005, "lp": 350, "hp": 200 },
+      { "src": "flume", "t": 0, "speed": 0.31, "from": 3.1, "g": 0.9, "len": 5.25, "rel": 0.005, "lp": 350, "hp": 200 },
+      { "src": "flume", "t": 0, "speed": 0.34, "from": 4.4, "g": 0.9, "len": 5.25, "rel": 0.005, "lp": 350, "hp": 200 },
+      { "src": "flume", "t": 0, "speed": 0.38, "from": 2.4, "g": 0.9, "len": 5.25, "rel": 0.005, "lp": 350, "hp": 200 },
+      { "src": "claps", "t": 0, "speed": 0.4, "from": 0.85, "g": 1, "len": 5.25, "rel": 0.005, "lp": 1500, "hp": 120 },
+      { "src": "claps", "t": 0, "speed": 0.37, "from": 0.75, "g": 1, "len": 5.25, "rel": 0.005, "lp": 1500, "hp": 120 },
+      { "src": "claps", "t": 0, "speed": 0.34, "from": 0.95, "g": 1, "len": 5.25, "rel": 0.005, "lp": 1500, "hp": 120 },
+      { "src": "claps", "t": 0, "speed": 0.31, "from": 1.1, "g": 1, "len": 5.25, "rel": 0.005, "lp": 1500, "hp": 120 },
+      { "src": "claps", "t": 0, "speed": 0.28, "from": 0.6, "g": 1, "len": 5.25, "rel": 0.005, "lp": 1500, "hp": 120 },
+      { "src": "claps", "t": 0, "speed": 0.43, "from": 0.5, "g": 0.8, "len": 5.25, "rel": 0.005, "lp": 1500, "hp": 120 }
+    ] }
+  },
+  "music": { "bpm": 152, "prompt": "Instrumental, sunny ska-pop for a water park race: clean offbeat guitar chops, round walking bass, light tight drums with crisp hi-hat, a small combo organ bubbling between the beats and short soft saxophone stabs far back, playful and splashy, bouncy steady groove, no busy lead melody, 152 BPM, 4/4, C major" },
+  "why": "A small sixties combo organ leads, as in the ska of the race, it slides up with every flight, a cheerful alto saxophone wins and loses, and real water, a bouncing rubber swim ring and the squeak of the otter the player rides as make it a holiday at the giant slide. The rushing water of the slide takes the place of the wind loop, a steady noise that bears the speed bends, and nothing in the code follows the beat."
+}

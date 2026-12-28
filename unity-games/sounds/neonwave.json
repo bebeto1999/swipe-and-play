@@ -1,0 +1,83 @@
+{
+  "root": 9,
+  "mode": "major",
+  "sources": {
+    "tine": { "kind": "note", "secs": 3, "prompt": "One single note played softly on an old tine electric piano, warm round bell tone with a steady pitch, slowly fading, close recording, quiet studio" },
+    "spark": { "kind": "note", "secs": 3, "prompt": "One natural harmonic plucked once on a clean electric guitar string, very high pure shimmering note with a steady pitch, dry quiet studio" },
+    "glow": { "kind": "note", "secs": 4, "prompt": "One single long note on a clean electric guitar held by an electronic bow, smooth even singing tone with a steady pitch from the first moment, dry quiet studio" },
+    "low": { "kind": "note", "secs": 3, "prompt": "One single short low note on a warm analog synthesizer bass, round and soft with a steady pitch, gently fading, dry quiet studio" },
+    "zap": { "kind": "hit", "secs": 2, "prompt": "One tiny spark of static electricity snaps once from a fingertip, one short light crackle, close microphone, dry quiet room" },
+    "rush": { "kind": "phrase", "secs": 2, "prompt": "A thin silk scarf is swept once quickly past the microphone, one short soft airy whoosh, close microphone, dry quiet room" }
+  },
+  "sounds": {
+    "1": { "name": "Turn", "secs": 0.5, "db": -1, "layers": [
+      { "src": "tine", "t": 0, "midi": 69, "g": 1, "len": 0.36, "rel": 0.3 },
+      { "src": "spark", "t": 0, "midi": 81, "g": 0.16, "len": 0.14, "rel": 0.11 },
+      { "src": "tine", "t": 0.17, "midi": 69, "g": 0.2, "len": 0.32, "rel": 0.25 }
+    ] },
+    "2": { "name": "Mote", "secs": 0.32, "db": -1, "layers": [
+      { "src": "spark", "t": 0, "midi": 88, "g": 1, "len": 0.28, "rel": 0.22 },
+      { "src": "tine", "t": 0, "midi": 76, "g": 0.3, "len": 0.16, "rel": 0.13 }
+    ] },
+    "3": { "name": "Ray", "secs": 0.5, "db": 0, "room": 0.15, "layers": [
+      { "src": "rush", "t": 0, "speed": 1.5, "g": 0.9, "len": 0.2, "rel": 0.12, "hp": 600, "lp": 6000, "from": 0.02 },
+      { "src": "hat", "t": 0, "speed": 0.3, "to": 1.4, "glide": 0.2, "g": 0.45, "len": 0.3, "rel": 0.2, "att": 0.03, "lp": 4500 },
+      { "src": "tine", "t": 0, "midi": 81, "g": 0.8, "len": 0.44, "rel": 0.34 },
+      { "src": "spark", "t": 0, "midi": 88, "g": 0.5, "len": 0.44, "rel": 0.34 }
+    ] },
+    "4": { "name": "Hurt", "secs": 0.6, "db": 1, "room": 0.1, "layers": [
+      { "src": "zap", "t": 0, "speed": 0.9, "g": 0.8, "len": 0.18, "rel": 0.12, "lp": 5000 },
+      { "src": "kick", "t": 0, "speed": 1, "g": 0.5, "len": 0.2, "rel": 0.13 },
+      { "src": "low", "t": 0, "midi": 45, "g": 1, "len": 0.5, "rel": 0.38, "to": 0.7, "glide": 0.3 },
+      { "src": "low", "t": 0, "midi": 45.35, "g": 0.55, "len": 0.4, "rel": 0.3, "to": 0.7, "glide": 0.3 },
+      { "src": "tine", "t": 0, "midi": 64, "g": 0.4, "len": 0.3, "rel": 0.24, "to": 0.5, "glide": 0.22 }
+    ] },
+    "5": { "name": "Zone", "secs": 1.9, "db": 0, "room": 0.35, "layers": [
+      { "src": "low", "t": 0, "midi": 45, "g": 0.5, "len": 0.9, "rel": 0.7 },
+      { "src": "rush", "t": 0, "speed": 0.8, "g": 0.25, "len": 0.5, "rel": 0.35, "lp": 5000, "hp": 500 },
+      { "src": "tine", "t": 0, "midi": 57, "g": 0.9, "len": 1.1, "rel": 0.9 },
+      { "src": "tine", "t": 0.06, "midi": 64, "g": 0.85, "len": 1.1, "rel": 0.9 },
+      { "src": "tine", "t": 0.12, "midi": 69, "g": 0.85, "len": 0.97, "rel": 0.73 },
+      { "src": "tine", "t": 0.18, "midi": 73, "g": 0.85, "len": 0.77, "rel": 0.58 },
+      { "src": "tine", "t": 0.24, "midi": 76, "g": 0.85, "len": 0.65, "rel": 0.49 },
+      { "src": "tine", "t": 0.3, "midi": 81, "g": 0.95, "len": 0.48, "rel": 0.36 },
+      { "src": "spark", "t": 0.24, "midi": 88, "g": 0.2, "len": 0.6, "rel": 0.5 },
+      { "src": "spark", "t": 0.3, "midi": 93, "g": 0.25, "len": 0.9, "rel": 0.75 },
+      { "src": "glow", "t": 0.1, "midi": 69, "g": 0.28, "len": 1.7, "rel": 1.1, "att": 0.35 },
+      { "src": "glow", "t": 0.3, "midi": 81, "g": 0.2, "len": 1.55, "rel": 1.2, "att": 0.01 },
+      { "src": "glass", "t": 0.3, "midi": 81, "g": 0.12, "len": 1.5, "rel": 1.1, "lp": 5000 }
+    ] },
+    "6": { "name": "Out", "secs": 1.7, "db": -1.5, "room": 0.25, "layers": [
+      { "src": "tine", "t": 0, "midi": 76, "g": 1, "len": 1, "rel": 0.7, "to": 0.25, "glide": 0.65 },
+      { "src": "tine", "t": 0, "midi": 76.08, "g": 0.6, "len": 1, "rel": 0.7, "to": 0.25, "glide": 0.67 },
+      { "src": "glow", "t": 0, "midi": 76, "g": 0.4, "len": 1.1, "rel": 0.8, "to": 0.25, "glide": 0.65, "from": 0.5 },
+      { "src": "low", "t": 0, "midi": 64, "g": 0.6, "len": 0.8, "rel": 0.5, "to": 0.25, "glide": 0.7 },
+      { "src": "low", "t": 0.72, "midi": 45, "g": 0.5, "len": 0.95, "rel": 0.75 },
+      { "src": "tine", "t": 0.72, "midi": 57, "g": 0.3, "len": 0.95, "rel": 0.75 }
+    ] },
+    "7": { "name": "All", "secs": 2.8, "db": 1.5, "room": 0.4, "layers": [
+      { "src": "low", "t": 0, "midi": 45, "g": 0.5, "len": 1.4, "rel": 1.1 },
+      { "src": "tine", "t": 0, "midi": 57, "g": 0.95, "len": 1.4, "rel": 1.1 },
+      { "src": "tine", "t": 0.09, "midi": 61, "g": 0.85, "len": 1.4, "rel": 1.1 },
+      { "src": "tine", "t": 0.18, "midi": 64, "g": 0.85, "len": 1.29, "rel": 0.97 },
+      { "src": "tine", "t": 0.27, "midi": 69, "g": 0.85, "len": 0.97, "rel": 0.73 },
+      { "src": "tine", "t": 0.36, "midi": 73, "g": 0.85, "len": 0.77, "rel": 0.58 },
+      { "src": "tine", "t": 0.45, "midi": 76, "g": 0.85, "len": 0.65, "rel": 0.49 },
+      { "src": "tine", "t": 0.54, "midi": 81, "g": 0.95, "len": 0.48, "rel": 0.36 },
+      { "src": "spark", "t": 0.63, "midi": 85, "g": 0.6, "len": 1.6, "rel": 1.3 },
+      { "src": "spark", "t": 0.72, "midi": 88, "g": 0.65, "len": 2, "rel": 1.6 },
+      { "src": "glow", "t": 0.3, "midi": 69, "g": 0.26, "len": 2.4, "rel": 1.6, "att": 0.6 },
+      { "src": "glow", "t": 0.5, "midi": 76, "g": 0.2, "len": 2.2, "rel": 1.5, "att": 0.6 },
+      { "src": "glow", "t": 0.54, "midi": 81, "g": 0.18, "len": 2.2, "rel": 1.7, "att": 0.01 },
+      { "src": "glass", "t": 0.72, "midi": 88, "g": 0.14, "len": 2, "rel": 1.5, "lp": 5000 },
+      { "src": "glow", "t": 0, "midi": 57, "g": 0.25, "len": 1.6, "rel": 1.2, "att": 0.01 }
+    ] },
+    "8": { "name": "Fork", "secs": 0.42, "db": 0, "layers": [
+      { "src": "tine", "t": 0, "midi": 78, "g": 0.95, "len": 0.2, "rel": 0.16 },
+      { "src": "tine", "t": 0.1, "midi": 85, "g": 1, "len": 0.32, "rel": 0.26 },
+      { "src": "spark", "t": 0.1, "midi": 85, "g": 0.25, "len": 0.25, "rel": 0.2 }
+    ] },
+    "20": { "keep": "The hum of the spark is a soft pure tone that the game bends by a third with every press and again in every zone; made of whole waves it loops without a seam, while a recorded tone would pulse at its seam." }
+  },
+  "why": "A spark in a canyon of light is electric and glows, so its voice is the warm tine of an old electric piano, with shimmering string harmonics for the motes, a long bowed string that swells under the new zones and one soft crackle when it touches the light. The code takes the root of the turn notes from its own clock at 118 beats a minute (A, A, F sharp, E), not from the music; the game has its recorded track, so nothing had to be set for it."
+}

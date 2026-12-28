@@ -1,0 +1,99 @@
+{
+  "root": 0,
+  "mode": "major",
+  "sources": {
+    "pipe": { "kind": "note", "secs": 3, "prompt": "One single steady note on a small wooden fairground organ pipe, soft airy start, warm round middle tone, no vibrato, close microphone, dry room" },
+    "doorbell": { "kind": "note", "secs": 3, "prompt": "The brass bar of an old door chime struck once by its small plunger, one warm clear ding fading gently, steady pitch, close microphone, quiet hallway" },
+    "whistle": { "kind": "note", "secs": 3, "prompt": "A small wooden toy train whistle blown once, one steady clear hollow note held evenly, close microphone, dry quiet room" },
+    "slide": { "kind": "note", "secs": 3, "prompt": "A slide whistle held still on one single high steady note, clear and smooth with a little breath, close microphone, quiet studio" },
+    "rail": { "kind": "hit", "secs": 2, "prompt": "A small wooden toy wheel rolls over one joint of a wooden toy track, one tiny dry click, close microphone, quiet room" },
+    "creak": { "kind": "hit", "secs": 2, "prompt": "A small wooden toy joint is bent slowly once, one short soft low creak, gentle and rounded, close microphone, quiet room" },
+    "blow": { "kind": "hit", "secs": 2, "prompt": "A person blows out one birthday candle with one short soft puff of breath, close microphone, quiet room" },
+    "roll": { "kind": "texture", "secs": 5, "prompt": "A small wooden toy train rolls evenly over a wooden track, steady soft rumble of little wheels, continuous, close microphone, quiet room" }
+  },
+  "pick": {
+    "blow": { "file": "blow_1.wav", "at": 1.42 },
+    "roll": { "file": "roll_1.wav" },
+    "slide": { "file": "slide_2.wav" }
+  },
+  "sounds": {
+    "1": { "name": "Join", "secs": 0.42, "db": -1, "room": 0.15, "layers": [
+      { "src": "rail", "t": 0, "g": 0.35, "len": 0.06, "rel": 0.03 },
+      { "src": "doorbell", "t": 0, "midi": 79, "g": 0.3, "len": 0.2, "rel": 0.14 },
+      { "src": "pipe", "t": 0, "midi": 67, "to": 2, "glide": 0.14, "from": 0.06, "att": 0.008, "g": 0.75, "len": 0.32, "rel": 0.18 },
+      { "src": "doorbell", "t": 0.05, "midi": 88, "g": 0.5, "len": 0.34, "rel": 0.22 }
+    ] },
+    "2": { "name": "Lost", "secs": 1, "db": 0, "room": 0.25, "layers": [
+      { "src": "doorbell", "t": 0, "midi": 91, "g": 0.18, "len": 0.2, "rel": 0.14, "lp": 6000 },
+      { "src": "slide", "t": 0, "midi": 91, "to": 0.33, "glide": 0.75, "from": 0.06, "att": 0.01, "g": 0.95, "len": 0.98, "rel": 0.8 }
+    ] },
+    "3": { "name": "Chord", "secs": 0.9, "db": 0, "room": 0.25, "layers": [
+      { "src": "pipe", "t": 0, "midi": 72, "from": 0.05, "att": 0.012, "g": 0.8, "len": 0.88, "rel": 0.65 },
+      { "src": "doorbell", "t": 0, "midi": 72, "g": 0.55, "len": 0.8, "rel": 0.5 },
+      { "src": "doorbell", "t": 0, "midi": 84, "g": 0.13, "len": 0.4, "rel": 0.3 }
+    ] },
+    "4": { "name": "Toot", "secs": 0.46, "db": 0, "room": 0.15, "layers": [
+      { "src": "blow", "t": 0, "speed": 1.2, "g": 0.12, "len": 0.1, "rel": 0.06, "att": 0.02, "lp": 5000 },
+      { "src": "whistle", "t": 0, "midi": 77, "from": 0.12, "att": 0.008, "g": 0.8, "len": 0.14, "rel": 0.035 },
+      { "src": "whistle", "t": 0, "midi": 81, "from": 0.12, "att": 0.008, "g": 0.58, "len": 0.14, "rel": 0.035 },
+      { "src": "blow", "t": 0.18, "speed": 1.2, "g": 0.12, "len": 0.2, "rel": 0.12, "att": 0.02, "lp": 5000 },
+      { "src": "whistle", "t": 0.18, "midi": 77, "from": 0.12, "att": 0.008, "g": 0.85, "len": 0.27, "rel": 0.11 },
+      { "src": "whistle", "t": 0.18, "midi": 81, "from": 0.12, "att": 0.008, "g": 0.62, "len": 0.27, "rel": 0.11 },
+      { "src": "doorbell", "t": 0.18, "midi": 89, "g": 0.25, "len": 0.26, "rel": 0.18 }
+    ] },
+    "5": { "name": "Creak", "secs": 0.25, "db": 1.5, "room": 0.05, "layers": [
+      { "src": "creak", "t": 0, "speed": 3, "g": 0.4, "len": 0.12, "rel": 0.09, "hp": 200 },
+      { "src": "rail", "t": 0, "speed": 0.62, "g": 0.6, "len": 0.035, "rel": 0.02, "lp": 4500 },
+      { "src": "rail", "t": 0.023, "speed": 0.67, "g": 0.8, "len": 0.035, "rel": 0.02, "lp": 4500 },
+      { "src": "rail", "t": 0.046, "speed": 0.72, "g": 0.9, "len": 0.035, "rel": 0.02, "lp": 4500 },
+      { "src": "rail", "t": 0.067, "speed": 0.77, "g": 0.85, "len": 0.035, "rel": 0.02, "lp": 4500 },
+      { "src": "rail", "t": 0.086, "speed": 0.82, "g": 0.7, "len": 0.035, "rel": 0.02, "lp": 4500 },
+      { "src": "rail", "t": 0.105, "speed": 0.87, "g": 0.55, "len": 0.035, "rel": 0.02, "lp": 4500 },
+      { "src": "rail", "t": 0.122, "speed": 0.92, "g": 0.4, "len": 0.035, "rel": 0.02, "lp": 4500 },
+      { "src": "rail", "t": 0.139, "speed": 0.97, "g": 0.25, "len": 0.035, "rel": 0.02, "lp": 4500 },
+      { "src": "pipe", "t": 0, "midi": 72, "to": 1.5, "glide": 0.12, "from": 0.03, "att": 0.01, "g": 0.28, "len": 0.2, "rel": 0.13, "lp": 2500 }
+    ] },
+    "6": { "name": "Click", "secs": 0.07, "db": -3, "layers": [
+      { "src": "rail", "t": 0, "g": 0.9, "len": 0.05, "rel": 0.03, "lp": 5000 },
+      { "src": "doorbell", "t": 0, "midi": 91, "g": 0.08, "len": 0.05, "rel": 0.035 }
+    ] },
+    "7": { "name": "Warn", "secs": 0.22, "db": 0, "layers": [
+      { "src": "rail", "t": 0, "speed": 1.2, "g": 0.3, "len": 0.05, "rel": 0.03 },
+      { "src": "doorbell", "t": 0, "midi": 84, "g": 0.85, "len": 0.21, "rel": 0.13 },
+      { "src": "glass", "t": 0, "midi": 96, "g": 0.13, "len": 0.12, "rel": 0.08 }
+    ] },
+    "8": { "name": "Out", "secs": 1.5, "db": 0, "room": 0.3, "layers": [
+      { "src": "blow", "t": 0, "speed": 0.8, "g": 1.7, "len": 0.42, "rel": 0.28, "lp": 3500, "hp": 200 },
+      { "src": "blow", "t": 0, "speed": 0.45, "g": 1.2, "len": 0.5, "rel": 0.35, "lp": 1800, "hp": 200 },
+      { "src": "doorbell", "t": 0.25, "midi": 67, "g": 0.6, "len": 0.6, "rel": 0.4 },
+      { "src": "pipe", "t": 0.25, "midi": 67, "from": 0.05, "att": 0.012, "g": 0.42, "len": 0.42, "rel": 0.25 },
+      { "src": "doorbell", "t": 0.5, "midi": 63, "g": 0.65, "len": 0.98, "rel": 0.65 },
+      { "src": "pipe", "t": 0.5, "midi": 63, "from": 0.05, "att": 0.012, "g": 0.45, "len": 0.98, "rel": 0.75 },
+      { "src": "bass", "t": 0.5, "midi": 48, "g": 0.3, "len": 0.9, "rel": 0.6 }
+    ] },
+    "9": { "name": "Brake", "secs": 0.36, "db": 0, "layers": [
+      { "src": "rail", "t": 0, "g": 0.3, "len": 0.05, "rel": 0.03, "lp": 5000 },
+      { "src": "blow", "t": 0, "speed": 0.9, "g": 0.9, "len": 0.34, "rel": 0.24, "hp": 900, "lp": 4500 },
+      { "src": "slide", "t": 0, "midi": 98, "to": 0.75, "glide": 0.3, "from": 0.06, "att": 0.015, "g": 0.1, "len": 0.3, "rel": 0.2, "lp": 5000 }
+    ] },
+    "10": { "name": "Spark", "secs": 1.35, "db": 0, "room": 0.35, "layers": [
+      { "src": "bass", "t": 0, "midi": 48, "g": 0.3, "len": 0.8, "rel": 0.5 },
+      { "src": "doorbell", "t": 0, "midi": 72, "g": 0.6, "len": 0.9, "rel": 0.55 },
+      { "src": "doorbell", "t": 0.06, "midi": 76, "g": 0.55, "len": 0.9, "rel": 0.55 },
+      { "src": "doorbell", "t": 0.12, "midi": 79, "g": 0.55, "len": 0.9, "rel": 0.55 },
+      { "src": "doorbell", "t": 0.18, "midi": 84, "g": 0.6, "len": 1, "rel": 0.6 },
+      { "src": "doorbell", "t": 0.24, "midi": 88, "g": 0.6, "len": 1.05, "rel": 0.65 },
+      { "src": "pipe", "t": 0, "midi": 72, "from": 0.05, "att": 0.02, "g": 0.22, "len": 1.05, "rel": 0.7 },
+      { "src": "pipe", "t": 0.12, "midi": 79, "from": 0.05, "att": 0.02, "g": 0.2, "len": 0.95, "rel": 0.65 },
+      { "src": "pipe", "t": 0.24, "midi": 88, "from": 0.05, "att": 0.02, "g": 0.15, "len": 0.85, "rel": 0.6 },
+      { "src": "glass", "t": 0.3, "midi": 96, "g": 0.2, "len": 0.8, "rel": 0.5 },
+      { "src": "chimes", "t": 0.18, "from": 0.75, "g": 0.18, "len": 1, "rel": 0.7 }
+    ] },
+    "20": { "name": "Run", "secs": 3, "db": -2, "loop": true, "layers": [
+      { "src": "roll", "t": 0, "from": 0.3, "g": 1, "len": 3.3, "rel": 0.01, "lp": 3500, "hp": 240 },
+      { "src": "roll", "t": 0, "speed": 0.8, "from": 1.6, "g": 0.8, "len": 3.3, "rel": 0.01, "lp": 2500, "hp": 240 }
+    ] }
+  },
+  "music": { "bpm": 126, "prompt": "Instrumental, jolly little carousel polka on a small fairground organ, short off-beat organ chords, plucky tuba bass, light brushed snare and soft kick, a few warm chime notes, cheerful and cosy birthday mood, steady simple groove, quiet background, 126 BPM, 4/4, C major" },
+  "why": "A birthday party rides round the table: a small fairground organ pipe is the choir of animals aboard, the brass bar of a door chime rings for each new guest and the candle, a wooden train whistle toots a close bend and a slide whistle follows the animal that floats away. All stands in C with the polka; the toot sits half a step lower than the computed one (F and A) so that its first, raised toot lands on G and B; nothing in the code follows the beat."
+}

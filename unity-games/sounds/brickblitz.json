@@ -1,0 +1,105 @@
+{
+  "root": 2,
+  "mode": "major",
+  "sources": {
+    "goblet": { "kind": "note", "secs": 3, "prompt": "A thin crystal wine glass tapped once on its rim with a soft fingertip, one clear pure ringing note, steady pitch, close microphone, quiet studio" },
+    "rimsong": { "kind": "note", "secs": 6, "prompt": "A wet finger circling the rim of a crystal goblet, one single long steady singing glass tone, sounding from the very first moment, close microphone, quiet studio" },
+    "glassbell": { "kind": "note", "secs": 5, "prompt": "A big heavy glass bell struck once with a soft felt mallet, one deep warm round note ringing steadily, close microphone, quiet studio" },
+    "pane": { "kind": "hit", "secs": 2, "prompt": "A thick heavy glass block knocked once with a soft rubber mallet, one short dull solid tock, close microphone, dry quiet studio" },
+    "crackle": { "kind": "hit", "secs": 2, "prompt": "A thin sheet of clear sugar glass cracks once, one short light crisp snap, close microphone, dry quiet studio" },
+    "shards": { "kind": "phrase", "secs": 3, "prompt": "A small handful of tiny glass beads dropped on a glass plate, delicate light tinkling that dies away quickly, close microphone, quiet studio" }
+  },
+  "pick": { "glassbell": { "file": "glassbell_2.wav", "at": 0, "hz": 54.5 }, "rimsong": { "at": 0, "hz": 439 } },
+  "sounds": {
+    "1": { "name": "Bar", "secs": 0.8, "db": 0, "room": 0.15, "layers": [
+      { "src": "goblet", "t": 0, "midi": 74, "g": 0.95, "len": 0.78, "rel": 0.5, "lp": 1500 },
+      { "src": "pane", "t": 0, "speed": 1.5, "g": 0.15, "len": 0.05, "rel": 0.035, "lp": 4000 }
+    ] },
+    "2": { "name": "Wall", "secs": 0.2, "db": 0, "layers": [
+      { "src": "pane", "t": 0, "speed": 1.1, "g": 1, "len": 0.12, "rel": 0.08, "lp": 2600 },
+      { "src": "glassbell", "t": 0, "midi": 60, "g": 0.45, "len": 0.17, "rel": 0.12, "to": 0.6, "glide": 0.07, "att": 0.003 },
+      { "src": "goblet", "t": 0, "midi": 69, "g": 0.12, "len": 0.08, "rel": 0.06, "lp": 2500 }
+    ] },
+    "3": { "name": "Crack", "secs": 0.35, "db": -1.5, "layers": [
+      { "src": "crackle", "t": 0, "speed": 0.8, "g": 0.4, "len": 0.07, "rel": 0.04, "lp": 4500 },
+      { "src": "pane", "t": 0, "speed": 1.4, "g": 0.4, "len": 0.06, "rel": 0.04, "lp": 4000 },
+      { "src": "goblet", "t": 0, "midi": 86, "g": 0.6, "len": 0.3, "rel": 0.22, "lp": 3000 },
+      { "src": "crackle", "t": 0.05, "speed": 1.05, "g": 0.15, "len": 0.05, "rel": 0.035, "lp": 4500 }
+    ] },
+    "4": { "name": "Break", "secs": 1, "db": -1, "room": 0.15, "layers": [
+      { "src": "pane", "t": 0, "speed": 0.9, "g": 0.75, "len": 0.14, "rel": 0.09, "lp": 3500 },
+      { "src": "glassbell", "t": 0, "midi": 54, "g": 0.2, "len": 0.17, "rel": 0.12, "to": 0.5, "glide": 0.09, "att": 0.003, "lp": 1200 },
+      { "src": "crackle", "t": 0, "speed": 0.8, "g": 0.65, "len": 0.08, "rel": 0.05, "lp": 7000 },
+      { "src": "shards", "t": 0.02, "speed": 0.48, "g": 0.62, "len": 0.62, "rel": 0.5, "hp": 1200, "lp": 7000 },
+      { "src": "goblet", "t": 0.03, "midi": 93, "g": 0.43, "len": 0.2, "rel": 0.15, "lp": 6000 },
+      { "src": "goblet", "t": 0.09, "midi": 98, "g": 0.33, "len": 0.18, "rel": 0.14, "lp": 6000 },
+      { "src": "goblet", "t": 0.17, "midi": 90, "g": 0.3, "len": 0.22, "rel": 0.17, "lp": 6000 },
+      { "src": "goblet", "t": 0.29, "midi": 95, "g": 0.2, "len": 0.2, "rel": 0.16, "lp": 6000 },
+      { "src": "goblet", "t": 0.44, "midi": 98, "g": 0.13, "len": 0.2, "rel": 0.16, "lp": 6000 }
+    ] },
+    "5": { "name": "Prism", "secs": 1.4, "db": 0, "room": 0.3, "layers": [
+      { "src": "goblet", "t": 0, "midi": 74, "g": 0.6, "len": 1, "rel": 0.7, "lp": 5000 },
+      { "src": "goblet", "t": 0.045, "midi": 81, "g": 0.55, "len": 1, "rel": 0.7, "lp": 5000 },
+      { "src": "goblet", "t": 0.09, "midi": 86, "g": 0.5, "len": 1, "rel": 0.7, "lp": 5000 },
+      { "src": "goblet", "t": 0.135, "midi": 90, "g": 0.45, "len": 1.05, "rel": 0.75, "lp": 5000 },
+      { "src": "goblet", "t": 0.18, "midi": 93, "g": 0.42, "len": 1.15, "rel": 0.85, "lp": 5000 },
+      { "src": "rimsong", "t": 0.1, "midi": 74, "g": 0.14, "len": 0.75, "rel": 0.5, "from": 3.25, "att": 0.08 }
+    ] },
+    "6": { "name": "Let", "secs": 0.34, "db": 0, "layers": [
+      { "src": "goblet", "t": 0, "midi": 90, "g": 0.5, "len": 0.32, "rel": 0.24, "lp": 5000 },
+      { "src": "goblet", "t": 0, "midi": 90.3, "g": 0.3, "len": 0.32, "rel": 0.24, "lp": 5000 },
+      { "src": "pane", "t": 0, "speed": 2, "g": 0.12, "len": 0.04, "rel": 0.03, "lp": 4000 }
+    ] },
+    "7": { "name": "Serve", "secs": 0.6, "db": 0, "room": 0.15, "layers": [
+      { "src": "goblet", "t": 0, "midi": 62, "g": 0.4, "len": 0.4, "rel": 0.3, "lp": 2500 },
+      { "src": "rimsong", "t": 0, "midi": 62, "g": 0.6, "len": 0.55, "rel": 0.35, "from": 3.28, "att": 0.02, "to": 1.498, "glide": 0.3 },
+      { "src": "goblet", "t": 0.08, "midi": 69, "g": 0.3, "len": 0.5, "rel": 0.38, "lp": 2500 },
+      { "src": "swish", "t": 0, "speed": 1.1, "g": 0.1, "len": 0.25, "rel": 0.18, "lp": 4000 }
+    ] },
+    "8": { "name": "Lost", "secs": 1.45, "db": -1, "room": 0.3, "layers": [
+      { "src": "goblet", "t": 0, "midi": 67, "g": 0.5, "len": 0.9, "rel": 0.75, "lp": 2500 },
+      { "src": "rimsong", "t": 0, "midi": 67, "g": 0.6, "len": 1.35, "rel": 1, "from": 3.35, "att": 0.01, "to": 0.3746, "glide": 0.75 },
+      { "src": "rimsong", "t": 0, "midi": 74, "g": 0.24, "len": 1.1, "rel": 0.85, "from": 3.35, "att": 0.01, "to": 0.3746, "glide": 0.75 },
+      { "src": "glassbell", "t": 0.6, "midi": 50, "g": 0.22, "len": 0.85, "rel": 0.65, "att": 0.02 },
+      { "src": "goblet", "t": 0.6, "midi": 55, "g": 0.16, "len": 0.85, "rel": 0.65, "lp": 1500, "att": 0.01 }
+    ] },
+    "9": { "name": "Clear", "secs": 2.2, "db": 1.5, "room": 0.35, "layers": [
+      { "src": "glassbell", "t": 0, "midi": 50, "g": 0.18, "len": 1.9, "rel": 1.3, "att": 0.003 },
+      { "src": "goblet", "t": 0, "midi": 62, "g": 0.55, "len": 1.4, "rel": 1, "lp": 700 },
+      { "src": "goblet", "t": 0.08, "midi": 69, "g": 0.55, "len": 1.4, "rel": 1, "lp": 1000 },
+      { "src": "goblet", "t": 0.16, "midi": 74, "g": 0.55, "len": 1.5, "rel": 1.1, "lp": 1500 },
+      { "src": "goblet", "t": 0.24, "midi": 78, "g": 0.5, "len": 1.6, "rel": 1.2, "lp": 2000 },
+      { "src": "goblet", "t": 0.32, "midi": 81, "g": 0.5, "len": 1.7, "rel": 1.3, "lp": 5000 },
+      { "src": "goblet", "t": 0.4, "midi": 86, "g": 0.5, "len": 1.8, "rel": 1.4, "lp": 5000 },
+      { "src": "rimsong", "t": 0.4, "midi": 62, "g": 0.14, "len": 1.1, "rel": 0.75, "from": 3.2, "att": 0.12 },
+      { "src": "rimsong", "t": 0.42, "midi": 69, "g": 0.1, "len": 0.8, "rel": 0.6, "from": 3.2, "att": 0.12 },
+      { "src": "shards", "t": 0.4, "speed": 0.55, "g": 0.05, "len": 0.5, "rel": 0.4, "hp": 2000, "lp": 6000 }
+    ] },
+    "10": { "name": "End", "secs": 2, "db": 0.5, "room": 0.35, "layers": [
+      { "src": "goblet", "t": 0, "midi": 62, "g": 0.65, "len": 1, "rel": 0.75, "lp": 500 },
+      { "src": "glassbell", "t": 0, "midi": 62, "g": 0.3, "len": 0.7, "rel": 0.5, "att": 0.003, "lp": 700 },
+      { "src": "goblet", "t": 0.25, "midi": 58, "g": 0.65, "len": 1.1, "rel": 0.8, "lp": 450 },
+      { "src": "glassbell", "t": 0.25, "midi": 58, "g": 0.3, "len": 0.8, "rel": 0.6, "att": 0.003, "lp": 700 },
+      { "src": "goblet", "t": 0.5, "midi": 55, "g": 0.75, "len": 1.45, "rel": 1.1, "lp": 400 },
+      { "src": "glassbell", "t": 0.5, "midi": 55, "g": 0.4, "len": 1.1, "rel": 0.85, "att": 0.003, "lp": 700 },
+      { "src": "goblet", "t": 0.5, "midi": 67, "g": 0.2, "len": 1.4, "rel": 1.1, "lp": 700 }
+    ] },
+    "11": { "name": "All", "secs": 3, "db": 1.5, "room": 0.4, "layers": [
+      { "src": "glassbell", "t": 0, "midi": 50, "g": 0.3, "len": 1.6, "rel": 1.2, "att": 0.003 },
+      { "src": "goblet", "t": 0, "midi": 50, "g": 0.4, "len": 2.6, "rel": 1.8, "lp": 500 },
+      { "src": "goblet", "t": 0.1, "midi": 57, "g": 0.5, "len": 2.6, "rel": 1.8, "lp": 500 },
+      { "src": "goblet", "t": 0.2, "midi": 62, "g": 0.5, "len": 2.4, "rel": 1.7, "lp": 800 },
+      { "src": "goblet", "t": 0.3, "midi": 66, "g": 0.5, "len": 2.4, "rel": 1.7, "lp": 800 },
+      { "src": "goblet", "t": 0.4, "midi": 69, "g": 0.5, "len": 2.4, "rel": 1.7, "lp": 1000 },
+      { "src": "goblet", "t": 0.5, "midi": 74, "g": 0.5, "len": 2.3, "rel": 1.7, "lp": 1500 },
+      { "src": "goblet", "t": 0.6, "midi": 78, "g": 0.48, "len": 2.2, "rel": 1.6, "lp": 2000 },
+      { "src": "goblet", "t": 0.7, "midi": 81, "g": 0.48, "len": 2.2, "rel": 1.6, "lp": 5000 },
+      { "src": "goblet", "t": 0.8, "midi": 86, "g": 0.46, "len": 2.1, "rel": 1.6, "lp": 5000 },
+      { "src": "goblet", "t": 0.9, "midi": 90, "g": 0.46, "len": 2.05, "rel": 1.6, "lp": 5000 },
+      { "src": "rimsong", "t": 0.9, "midi": 62, "g": 0.14, "len": 1.1, "rel": 0.75, "from": 3.2, "att": 0.15 },
+      { "src": "shards", "t": 0.9, "speed": 0.55, "g": 0.05, "len": 0.6, "rel": 0.5, "hp": 2000, "lp": 6000 }
+    ] }
+  },
+  "music": { "bpm": 76, "prompt": "Instrumental, calm downtempo night groove for a dark gallery of coloured glass: rubbed wine glasses humming soft sustained chords, warm round upright bass, felt kick and quiet brushed drums, a few sparse vibraphone touches, spacious, glowing and patient mood, 76 BPM, 4/4, D major" },
+  "why": "Every pane, bar stroke and win is one family of crystal: a tapped wine glass carries the tuned notes, a rubbed rim sings the light, a big glass bell gives the low end, and thick glass knocks softly. The game is heavy glass in a dark gallery and its own notes promise that every sound is glass; the bar note stays one pure D because each broken pane plays it a step higher, and nothing in the code follows the beat of the music."
+}

@@ -1,0 +1,116 @@
+{
+  "root": 5,
+  "mode": "major",
+  "sources": {
+    "claypot": { "kind": "note", "secs": 3, "prompt": "A small fired clay pot tapped once with a soft felt mallet, one warm clear ringing note, close microphone, quiet studio" },
+    "ocarina": { "kind": "note", "secs": 3, "prompt": "One steady note on a small clay ocarina, round soft hollow tone, gentle breath, no vibrato, close microphone, quiet room" },
+    "udu": { "kind": "hit", "secs": 2, "prompt": "A hand pats the side of a big clay jug drum once, one deep soft hollow bloop, close microphone, dry quiet room" },
+    "clay": { "kind": "hit", "secs": 2, "prompt": "A wet lump of soft clay patted once with the palm, one short soft wet slap, close microphone, quiet room" },
+    "purr": { "kind": "phrase", "secs": 4, "prompt": "A sleepy cat gives one soft contented purr that lasts a second or two, warm, low and gentle, close microphone, quiet room" },
+    "giggle": { "kind": "phrase", "secs": 3, "prompt": "A person gives one short cute high playful giggle, soft and friendly, close microphone, quiet room" },
+    "wheel": { "kind": "texture", "secs": 5, "prompt": "A wooden pottery wheel turns evenly, steady soft low whirring hum, continuous, close microphone, quiet workshop" },
+    "wet": { "kind": "texture", "secs": 5, "prompt": "Wet hands glide steadily over smooth spinning clay, continuous soft slippery watery sliding, close microphone, quiet room" }
+  },
+  "sounds": {
+    "1": { "name": "Touch", "secs": 0.13, "db": 0, "layers": [
+      { "src": "clay", "t": 0, "g": 1, "len": 0.11, "rel": 0.05, "lp": 6000 },
+      { "src": "udu", "t": 0, "speed": 2, "g": 0.28, "len": 0.1, "rel": 0.06 },
+      { "src": "bass", "t": 0, "midi": 65, "to": 0.5, "glide": 0.06, "g": 0.25, "len": 0.11, "rel": 0.07 }
+    ] },
+    "2": { "name": "Match", "secs": 0.7, "db": -1, "room": 0.2, "layers": [
+      { "src": "claypot", "t": 0, "midi": 72, "g": 0.7, "len": 0.66, "rel": 0.45, "lp": 6000 },
+      { "src": "marimba", "t": 0, "midi": 72, "g": 0.45, "len": 0.5, "rel": 0.35 },
+      { "src": "claypot", "t": 0, "midi": 84, "g": 0.1, "len": 0.25, "rel": 0.17 }
+    ] },
+    "3": { "name": "Ting", "secs": 1.6, "db": 0, "room": 0.35, "layers": [
+      { "src": "claypot", "t": 0, "midi": 77, "g": 0.22, "len": 0.19, "rel": 0.12, "lp": 6000 },
+      { "src": "glass", "t": 0, "midi": 77, "g": 0.5, "len": 1.5, "rel": 1 },
+      { "src": "claypot", "t": 0, "midi": 89, "g": 0.26, "len": 0.12, "rel": 0.08, "lp": 6000 },
+      { "src": "glass", "t": 0, "midi": 89, "g": 0.6, "len": 1.4, "rel": 1, "lp": 7000 },
+      { "src": "musicbox", "t": 0, "midi": 89, "g": 0.35, "len": 1.4, "rel": 1 },
+      { "src": "claypot", "t": 0.07, "midi": 96, "g": 0.17, "len": 0.09, "rel": 0.06, "lp": 6000 },
+      { "src": "glass", "t": 0.07, "midi": 96, "g": 0.4, "len": 1.3, "rel": 0.9, "lp": 5000 },
+      { "src": "musicbox", "t": 0.07, "midi": 84, "g": 0.3, "len": 1.3, "rel": 0.9 },
+      { "src": "glass", "t": 0.14, "midi": 101, "g": 0.26, "len": 1.2, "rel": 0.85, "lp": 5000 },
+      { "src": "musicbox", "t": 0.14, "midi": 89, "g": 0.25, "len": 1.4, "rel": 1 }
+    ] },
+    "4": { "name": "Glaze", "secs": 0.8, "db": 0, "room": 0.2, "layers": [
+      { "src": "wet", "t": 0, "speed": 1.4, "to": 0.45, "glide": 0.6, "from": 0.5, "att": 0.02, "g": 1.4, "len": 0.78, "rel": 0.55, "lp": 2000, "hp": 400 },
+      { "src": "claypot", "t": 0, "midi": 84, "g": 0.34, "len": 0.35, "rel": 0.24 },
+      { "src": "claypot", "t": 0.08, "midi": 81, "g": 0.3, "len": 0.35, "rel": 0.24 },
+      { "src": "claypot", "t": 0.16, "midi": 77, "g": 0.27, "len": 0.38, "rel": 0.26 },
+      { "src": "claypot", "t": 0.24, "midi": 72, "g": 0.25, "len": 0.45, "rel": 0.32 },
+      { "src": "marimba", "t": 0.24, "midi": 65, "g": 0.2, "len": 0.5, "rel": 0.35 }
+    ] },
+    "5": { "name": "Hop", "secs": 0.33, "db": 0, "room": 0.1, "layers": [
+      { "src": "udu", "t": 0, "speed": 1.6, "g": 0.25, "len": 0.09, "rel": 0.05 },
+      { "src": "kalimba", "t": 0, "midi": 60, "to": 2.25, "glide": 0.2, "g": 0.22, "len": 0.28, "rel": 0.18 },
+      { "src": "ocarina", "t": 0, "midi": 60, "to": 2.25, "glide": 0.2, "from": 0.08, "att": 0.01, "g": 0.9, "len": 0.32, "rel": 0.18 }
+    ] },
+    "6": { "name": "Snore", "secs": 1.2, "db": 3, "room": 0.1, "layers": [
+      { "src": "claypot", "t": 0, "midi": 77, "g": 0.1, "len": 0.3, "rel": 0.2 },
+      { "src": "purr", "t": 0, "from": 0.06, "speed": 1.43, "g": 0.9, "len": 0.42, "rel": 0.12, "att": 0.03 },
+      { "src": "ocarina", "t": 0, "midi": 69, "from": 0.08, "att": 0.14, "g": 0.34, "len": 0.38, "rel": 0.2, "lp": 2500 },
+      { "src": "purr", "t": 0.4, "from": 0.06, "speed": 1.134, "to": 0.95, "glide": 0.5, "g": 0.95, "len": 0.56, "rel": 0.25, "att": 0.03 },
+      { "src": "ocarina", "t": 0.42, "midi": 65, "to": 0.94, "glide": 0.5, "from": 0.08, "att": 0.12, "g": 0.4, "len": 0.6, "rel": 0.42, "lp": 2500 }
+    ] },
+    "7": { "name": "Giggle", "secs": 0.65, "db": 0, "room": 0.1, "layers": [
+      { "src": "giggle", "t": 0, "from": 0, "speed": 1.55, "g": 0.9, "len": 0.085, "rel": 0.025, "lp": 7000 },
+      { "src": "giggle", "t": 0.105, "from": 0.2, "speed": 1.6, "g": 0.95, "len": 0.085, "rel": 0.025, "lp": 7000 },
+      { "src": "giggle", "t": 0.21, "from": 0.385, "speed": 1.45, "g": 0.85, "len": 0.085, "rel": 0.025, "lp": 7000 },
+      { "src": "giggle", "t": 0.315, "from": 0.59, "speed": 1.48, "g": 0.8, "len": 0.085, "rel": 0.025, "lp": 7000 },
+      { "src": "giggle", "t": 0.42, "from": 0.785, "speed": 1.34, "g": 0.7, "len": 0.085, "rel": 0.025, "lp": 7000 },
+      { "src": "ocarina", "t": 0, "midi": 81, "to": 0.75, "glide": 0.07, "from": 0.1, "att": 0.006, "g": 0.16, "len": 0.075, "rel": 0.04 },
+      { "src": "ocarina", "t": 0.105, "midi": 82, "to": 0.75, "glide": 0.07, "from": 0.1, "att": 0.006, "g": 0.16, "len": 0.075, "rel": 0.04 },
+      { "src": "ocarina", "t": 0.21, "midi": 79, "to": 0.75, "glide": 0.07, "from": 0.1, "att": 0.006, "g": 0.16, "len": 0.075, "rel": 0.04 },
+      { "src": "ocarina", "t": 0.315, "midi": 79, "to": 0.75, "glide": 0.07, "from": 0.1, "att": 0.006, "g": 0.16, "len": 0.075, "rel": 0.04 },
+      { "src": "ocarina", "t": 0.42, "midi": 77, "to": 0.75, "glide": 0.07, "from": 0.1, "att": 0.006, "g": 0.16, "len": 0.075, "rel": 0.04 }
+    ] },
+    "8": { "name": "Drop", "secs": 0.35, "db": 0, "layers": [
+      { "src": "udu", "t": 0, "speed": 1.25, "g": 0.9, "len": 0.3, "rel": 0.2 },
+      { "src": "clay", "t": 0, "speed": 0.9, "g": 0.6, "len": 0.12, "rel": 0.07, "lp": 4000 },
+      { "src": "bass", "t": 0, "midi": 53, "to": 0.45, "glide": 0.1, "g": 0.35, "len": 0.3, "rel": 0.2 }
+    ] },
+    "9": { "name": "Out", "secs": 1.9, "db": 0, "room": 0.3, "layers": [
+      { "src": "wet", "t": 0, "speed": 0.7, "from": 0.5, "att": 0.03, "g": 1.2, "len": 0.42, "rel": 0.3, "lp": 2200, "hp": 200 },
+      { "src": "brush", "t": 0, "speed": 0.7, "g": 0.35, "len": 0.3, "rel": 0.2, "lp": 3000 },
+      { "src": "claypot", "t": 0.3, "midi": 67, "g": 0.5, "len": 0.6, "rel": 0.42 },
+      { "src": "ocarina", "t": 0.3, "midi": 67, "from": 0.06, "att": 0.012, "g": 0.52, "len": 0.34, "rel": 0.16 },
+      { "src": "claypot", "t": 0.62, "midi": 64, "g": 0.5, "len": 0.6, "rel": 0.42 },
+      { "src": "ocarina", "t": 0.62, "midi": 64, "from": 0.06, "att": 0.012, "g": 0.52, "len": 0.34, "rel": 0.16 },
+      { "src": "claypot", "t": 0.94, "midi": 60, "g": 0.55, "len": 0.94, "rel": 0.65 },
+      { "src": "ocarina", "t": 0.94, "midi": 60, "from": 0.06, "att": 0.012, "g": 0.55, "len": 0.92, "rel": 0.68 },
+      { "src": "bass", "t": 0.94, "midi": 48, "g": 0.28, "len": 0.9, "rel": 0.6 }
+    ] },
+    "10": { "name": "Warn", "secs": 0.22, "db": 0, "layers": [
+      { "src": "wood", "t": 0, "speed": 1.3, "g": 0.22, "len": 0.05, "rel": 0.03 },
+      { "src": "claypot", "t": 0, "midi": 81, "g": 0.9, "len": 0.21, "rel": 0.13 },
+      { "src": "kalimba", "t": 0, "midi": 81, "g": 0.25, "len": 0.15, "rel": 0.1 }
+    ] },
+    "11": { "name": "Wobble", "secs": 0.52, "db": 0, "layers": [
+      { "src": "clay", "t": 0, "g": 0.3, "len": 0.1, "rel": 0.06, "lp": 3500 },
+      { "src": "udu", "t": 0, "speed": 1.92, "g": 0.85, "len": 0.14, "rel": 0.08 },
+      { "src": "bass", "t": 0, "midi": 60, "g": 0.42, "len": 0.13, "rel": 0.07 },
+      { "src": "udu", "t": 0.12, "speed": 1.52, "g": 0.68, "len": 0.14, "rel": 0.08 },
+      { "src": "bass", "t": 0.12, "midi": 53, "g": 0.38, "len": 0.13, "rel": 0.07 },
+      { "src": "udu", "t": 0.24, "speed": 1.79, "g": 0.5, "len": 0.14, "rel": 0.08 },
+      { "src": "bass", "t": 0.24, "midi": 58, "g": 0.3, "len": 0.13, "rel": 0.07 },
+      { "src": "udu", "t": 0.36, "speed": 1.44, "g": 0.35, "len": 0.15, "rel": 0.1 },
+      { "src": "bass", "t": 0.36, "midi": 51, "g": 0.24, "len": 0.15, "rel": 0.1 }
+    ] },
+    "20": { "name": "Wheel", "secs": 3, "db": -5, "loop": true, "layers": [
+      { "src": "wheel", "t": 0, "from": 0.4, "g": 1, "len": 3.3, "rel": 0.01, "lp": 700 },
+      { "src": "wheel", "t": 0, "speed": 0.6, "from": 1.4, "g": 0.5, "len": 3.3, "rel": 0.01, "lp": 500 }
+    ] },
+    "21": { "name": "Wet", "secs": 3, "db": 0, "loop": true, "layers": [
+      { "src": "wet", "t": 0, "speed": 0.62, "from": 0.9, "g": 1, "len": 3.3, "rel": 0.01, "lp": 1200, "hp": 350 },
+      { "src": "wet", "t": 0, "speed": 0.8, "from": 1.5, "g": 0.8, "len": 3.3, "rel": 0.01, "lp": 1200, "hp": 350 },
+      { "src": "wet", "t": 0, "speed": 0.52, "from": 2.3, "g": 1, "len": 3.3, "rel": 0.01, "lp": 1500, "hp": 350 },
+      { "src": "claps", "t": 0, "speed": 0.6, "from": 1.0, "g": 0.35, "len": 3.3, "rel": 0.01, "lp": 2000, "hp": 200 },
+      { "src": "claps", "t": 0, "speed": 0.55, "from": 1.25, "g": 0.35, "len": 3.3, "rel": 0.01, "lp": 2000, "hp": 200 },
+      { "src": "claps", "t": 0, "speed": 0.5, "from": 1.5, "g": 0.35, "len": 3.3, "rel": 0.01, "lp": 2000, "hp": 200 }
+    ] }
+  },
+  "music": { "bpm": 88, "prompt": "Instrumental, warm slow evening groove for a small pottery workshop, soft clay jug drum and light shaker, mellow thumb piano pattern, long quiet ocarina notes, round upright bass, warm pads, sleepy and kind, sparse, quiet background, 88 BPM, 4/4, F major" },
+  "why": "Everything sounds of clay: a tapped pot rings for each part that fits, a clay ocarina hops and giggles with the animals, a clay jug drum and wet slaps are the lump on the wheel, and a purr says the sleeper is snug. All stands in F with the thumb piano tune; the big ting moves up half a step (F, C, F for E, B, E) because the B stood outside the tune; nothing in the code follows the beat."
+}

@@ -1,0 +1,185 @@
+{
+  "root": 0,
+  "mode": "major",
+  "sources": {
+    "mug": { "kind": "note", "secs": 3, "prompt": "An empty tin camping mug tapped once with a small spoon, one clear bright ringing note, close microphone, quiet studio" },
+    "fife": { "kind": "note", "secs": 3, "prompt": "A small tin whistle plays one single cheerful note held for a second, crisp start, steady clear pitch, gentle and sweet, close microphone, dry studio" },
+    "block": { "kind": "note", "secs": 2, "prompt": "A hollow wooden toy block tapped once with a small wooden beater, one short clear woody note, close microphone, dry studio" },
+    "popgun": { "kind": "hit", "secs": 2, "prompt": "A toy cork popgun goes off once, one short round hollow pop, close microphone, dry quiet studio" },
+    "ratchet": { "kind": "texture", "secs": 4, "prompt": "The key of a small tin wind-up toy is turned steadily, quick even light clicking of the spring, close microphone, quiet room" },
+    "biscuit": { "kind": "hit", "secs": 2, "prompt": "A crisp butter biscuit is snapped in two once, one short dry crunch with a few crumbs, close microphone, quiet studio" },
+    "fizz": { "kind": "phrase", "secs": 3, "prompt": "A shaken soda can is opened once, one soft pop and then a quick light fizz of bubbles, close microphone, quiet room" },
+    "cogs": { "kind": "phrase", "secs": 3, "prompt": "A few small brass cogs and screws drop on a wooden table once, light short tinkling, close microphone, quiet studio" }
+  },
+  "pick": {
+    "ratchet": { "file": "ratchet_1.wav" }
+  },
+  "sounds": {
+    "1": { "name": "Bang", "secs": 0.3, "db": -0.5, "room": 0, "layers": [
+      { "src": "cork", "t": 0, "from": 1.305, "len": 0.06, "rel": 0.02, "speed": 0.9, "to": 0.5, "glide": 0.06, "g": 0.5 },
+      { "src": "popgun", "t": 0, "from": 0.022, "g": 0.5, "len": 0.2, "rel": 0.12, "lp": 5000 },
+      { "src": "block", "t": 0, "midi": 72, "g": 0.95, "len": 0.2, "rel": 0.19, "to": 0.25, "glide": 0.09 },
+      { "src": "kick", "t": 0, "speed": 1.5, "g": 0.25, "len": 0.14, "rel": 0.13 }
+    ] },
+    "2": { "name": "Enemy pop", "secs": 0.3, "db": -3.5, "room": 0, "layers": [
+      { "src": "cork", "t": 0, "from": 1.305, "len": 0.06, "rel": 0.02, "speed": 0.7, "to": 0.5, "glide": 0.06, "g": 0.4 },
+      { "src": "popgun", "t": 0, "from": 0.022, "speed": 0.8, "g": 0.35, "len": 0.2, "rel": 0.12, "lp": 3000 },
+      { "src": "block", "t": 0, "midi": 67, "g": 0.95, "len": 0.2, "rel": 0.19, "to": 0.3, "glide": 0.1 },
+      { "src": "kick", "t": 0, "speed": 1.4, "g": 0.2, "len": 0.14, "rel": 0.13 }
+    ] },
+    "3": { "name": "Ping", "secs": 0.28, "db": 0, "room": 0, "layers": [
+      { "src": "mug", "t": 0, "midi": 88, "g": 0.65, "len": 0.27, "rel": 0.21, "lp": 7000 },
+      { "src": "block", "t": 0, "midi": 76, "g": 0.3, "len": 0.06, "rel": 0.04 }
+    ] },
+    "4": { "name": "Clang", "secs": 0.6, "db": 0, "room": 0.1, "layers": [
+      { "src": "mug", "t": 0, "midi": 67, "g": 0.55, "len": 0.58, "rel": 0.4 },
+      { "src": "mug", "t": 0, "midi": 74, "g": 0.38, "len": 0.5, "rel": 0.36 },
+      { "src": "mug", "t": 0, "midi": 79, "g": 0.22, "len": 0.4, "rel": 0.3 },
+      { "src": "block", "t": 0, "midi": 55, "g": 0.4, "len": 0.13, "rel": 0.08 },
+      { "src": "cogs", "t": 0.02, "speed": 1.3, "g": 0.14, "len": 0.28, "rel": 0.18, "lp": 7000 }
+    ] },
+    "5": { "name": "Wreck", "secs": 0.95, "db": -1, "room": 0.15, "layers": [
+      { "src": "kick", "t": 0, "speed": 1.3, "g": 0.5, "len": 0.32, "rel": 0.18 },
+      { "src": "popgun", "t": 0, "speed": 0.65, "g": 0.6, "len": 0.26, "rel": 0.16, "from": 0.022, "lp": 5000 },
+      { "src": "block", "t": 0, "midi": 60, "g": 0.75, "len": 0.25, "rel": 0.15, "to": 0.25, "glide": 0.18 },
+      { "src": "cogs", "t": 0.05, "speed": 1, "g": 0.4, "len": 0.85, "rel": 0.55, "lp": 7000 },
+      { "src": "mug", "t": 0.08, "midi": 76, "g": 0.28, "len": 0.45, "rel": 0.32 },
+      { "src": "mug", "t": 0.165, "midi": 91, "g": 0.24, "len": 0.4, "rel": 0.3 },
+      { "src": "mug", "t": 0.25, "midi": 81, "g": 0.26, "len": 0.45, "rel": 0.32 },
+      { "src": "mug", "t": 0.335, "midi": 93, "g": 0.22, "len": 0.4, "rel": 0.3 },
+      { "src": "mug", "t": 0.42, "midi": 88, "g": 0.24, "len": 0.5, "rel": 0.38 }
+    ] },
+    "6": { "name": "Soda boom", "secs": 1.1, "db": 0, "room": 0.15, "layers": [
+      { "src": "popgun", "t": 0, "from": 0.022, "speed": 0.6, "g": 0.55, "len": 0.3, "rel": 0.18, "lp": 4000 },
+      { "src": "fizz", "t": 0, "speed": 0.3, "to": 0.8, "glide": 0.4, "g": 0.55, "len": 0.75, "rel": 0.4, "lp": 3500 },
+      { "src": "fizz", "t": 0, "speed": 0.55, "g": 0.4, "len": 0.4, "rel": 0.25, "lp": 6000 },
+      { "src": "fizz", "t": 0.22, "speed": 0.4, "from": 0.03, "g": 0.22, "att": 0.08, "len": 0.8, "rel": 0.6, "lp": 4000 },
+      { "src": "block", "t": 0, "midi": 60, "g": 0.9, "len": 0.4, "rel": 0.25, "to": 0.25, "glide": 0.25 },
+      { "src": "kick", "t": 0, "speed": 1.2, "g": 0.5, "len": 0.35, "rel": 0.2 },
+      { "src": "timpani", "t": 0, "speed": 1.3, "g": 0.35, "len": 0.5, "rel": 0.32 },
+      { "src": "bubble", "t": 0.16, "speed": 0.93, "g": 0.3, "len": 0.06, "rel": 0.03 },
+      { "src": "bubble", "t": 0.28, "speed": 1.24, "g": 0.26, "len": 0.05, "rel": 0.03 },
+      { "src": "bubble", "t": 0.41, "speed": 1.56, "g": 0.22, "len": 0.05, "rel": 0.03 },
+      { "src": "bubble", "t": 0.56, "speed": 1.3, "g": 0.16, "len": 0.05, "rel": 0.03 },
+      { "src": "bubble", "t": 0.7, "speed": 1.75, "g": 0.12, "len": 0.05, "rel": 0.03 }
+    ] },
+    "7": { "name": "Biscuit", "secs": 0.35, "db": 0, "room": 0, "layers": [
+      { "src": "biscuit", "t": 0, "g": 0.8, "len": 0.1, "rel": 0.05, "lp": 8000 },
+      { "src": "biscuit", "t": 0.03, "speed": 1.25, "g": 0.6, "len": 0.07, "rel": 0.04, "lp": 7000 },
+      { "src": "biscuit", "t": 0.075, "speed": 0.9, "g": 0.55, "len": 0.07, "rel": 0.04, "lp": 7000 },
+      { "src": "biscuit", "t": 0.12, "speed": 1.4, "g": 0.4, "len": 0.07, "rel": 0.04, "lp": 7000 },
+      { "src": "biscuit", "t": 0.16, "speed": 1.05, "g": 0.32, "len": 0.07, "rel": 0.04, "lp": 7000 },
+      { "src": "biscuit", "t": 0.215, "speed": 1.3, "g": 0.2, "len": 0.07, "rel": 0.04, "lp": 7000 },
+      { "src": "biscuit", "t": 0.27, "speed": 0.95, "g": 0.12, "len": 0.07, "rel": 0.04, "lp": 7000 },
+      { "src": "block", "t": 0, "midi": 67, "g": 0.18, "len": 0.07, "rel": 0.05 },
+      { "src": "wood", "t": 0, "speed": 1.4, "g": 0.3, "len": 0.05, "rel": 0.03 }
+    ] },
+    "8": { "name": "Hurt", "secs": 0.8, "db": -1, "room": 0.1, "layers": [
+      { "src": "kick", "t": 0, "speed": 1.3, "g": 0.45, "len": 0.35, "rel": 0.2 },
+      { "src": "popgun", "t": 0, "speed": 0.6, "g": 0.55, "len": 0.28, "rel": 0.17, "lp": 3000, "from": 0.022 },
+      { "src": "block", "t": 0, "midi": 62, "g": 0.7, "len": 0.3, "rel": 0.18, "to": 0.25, "glide": 0.25 },
+      { "src": "fife", "t": 0, "midi": 75, "g": 0.3, "len": 0.5, "rel": 0.24, "to": 0.84, "glide": 0.32, "from": 0.07, "att": 0.006 },
+      { "src": "mug", "t": 0, "midi": 63, "g": 0.3, "len": 0.6, "rel": 0.42 },
+      { "src": "cogs", "t": 0.1, "speed": 0.9, "g": 0.22, "len": 0.6, "rel": 0.42, "lp": 7000 }
+    ] },
+    "9": { "name": "Wind up", "secs": 0.5, "db": 0, "room": 0, "layers": [
+      { "src": "ratchet", "t": 0, "speed": 0.62, "g": 0.32, "len": 0.045, "rel": 0.03, "lp": 3000 },
+      { "src": "mug", "t": 0, "midi": 81, "g": 0.85, "len": 0.055, "rel": 0.04, "lp": 2000 },
+      { "src": "ratchet", "t": 0.06, "speed": 0.65, "g": 0.29, "len": 0.045, "rel": 0.03, "lp": 3000 },
+      { "src": "mug", "t": 0.06, "midi": 81, "g": 0.78, "len": 0.055, "rel": 0.04, "lp": 2000 },
+      { "src": "ratchet", "t": 0.12, "speed": 0.68, "g": 0.27, "len": 0.045, "rel": 0.03, "lp": 3000 },
+      { "src": "mug", "t": 0.12, "midi": 83, "g": 0.71, "len": 0.055, "rel": 0.04, "lp": 2000 },
+      { "src": "ratchet", "t": 0.18, "speed": 0.71, "g": 0.24, "len": 0.045, "rel": 0.03, "lp": 3000 },
+      { "src": "mug", "t": 0.18, "midi": 83, "g": 0.65, "len": 0.055, "rel": 0.04, "lp": 2000 },
+      { "src": "ratchet", "t": 0.24, "speed": 0.74, "g": 0.22, "len": 0.045, "rel": 0.03, "lp": 3000 },
+      { "src": "mug", "t": 0.24, "midi": 84, "g": 0.58, "len": 0.055, "rel": 0.04, "lp": 2000 },
+      { "src": "ratchet", "t": 0.3, "speed": 0.77, "g": 0.19, "len": 0.045, "rel": 0.03, "lp": 3000 },
+      { "src": "mug", "t": 0.3, "midi": 84, "g": 0.51, "len": 0.055, "rel": 0.04, "lp": 2000 },
+      { "src": "ratchet", "t": 0.36, "speed": 0.8, "g": 0.16, "len": 0.045, "rel": 0.03, "lp": 3000 },
+      { "src": "mug", "t": 0.36, "midi": 86, "g": 0.44, "len": 0.055, "rel": 0.04, "lp": 2000 },
+      { "src": "ratchet", "t": 0.42, "speed": 0.83, "g": 0.14, "len": 0.045, "rel": 0.03, "lp": 3000 },
+      { "src": "mug", "t": 0.42, "midi": 86, "g": 0.37, "len": 0.055, "rel": 0.04, "lp": 2000 }
+    ] },
+    "10": { "name": "Blocks laid", "secs": 0.9, "db": 0, "room": 0.1, "layers": [
+      { "src": "fizz", "t": 0, "speed": 0.3, "to": 0.7, "glide": 0.3, "from": 0.01, "att": 0.16, "g": 0.1, "len": 0.3, "rel": 0.06, "lp": 2500 },
+      { "src": "block", "t": 0.3, "midi": 60, "g": 0.65, "len": 0.14, "rel": 0.09 },
+      { "src": "block", "t": 0.363, "midi": 64, "g": 0.6, "len": 0.13, "rel": 0.08 },
+      { "src": "block", "t": 0.426, "midi": 67, "g": 0.6, "len": 0.12, "rel": 0.08 },
+      { "src": "block", "t": 0.45, "midi": 72, "g": 0.55, "len": 0.12, "rel": 0.08 },
+      { "src": "block", "t": 0.513, "midi": 60, "g": 0.6, "len": 0.14, "rel": 0.09 },
+      { "src": "block", "t": 0.576, "midi": 64, "g": 0.55, "len": 0.13, "rel": 0.08 },
+      { "src": "block", "t": 0.6, "midi": 67, "g": 0.55, "len": 0.2, "rel": 0.14 },
+      { "src": "wood", "t": 0.3, "speed": 1, "g": 0.2, "len": 0.06, "rel": 0.03 },
+      { "src": "wood", "t": 0.6, "speed": 0.9, "g": 0.2, "len": 0.08, "rel": 0.04 }
+    ] },
+    "11": { "name": "Table clear", "secs": 1.5, "db": 0, "room": 0.2, "layers": [
+      { "src": "fife", "t": 0, "midi": 79, "g": 0.36, "len": 0.13, "rel": 0.05, "from": 0.07, "att": 0.006 },
+      { "src": "fife", "t": 0.12, "midi": 84, "g": 0.36, "len": 0.13, "rel": 0.05, "from": 0.07, "att": 0.006 },
+      { "src": "fife", "t": 0.24, "midi": 88, "g": 0.35, "len": 0.13, "rel": 0.05, "from": 0.07, "att": 0.006 },
+      { "src": "fife", "t": 0.36, "midi": 91, "g": 0.34, "len": 0.17, "rel": 0.06, "from": 0.07, "att": 0.006 },
+      { "src": "fife", "t": 0.52, "midi": 96, "g": 0.3, "len": 0.75, "rel": 0.42, "from": 0.07, "att": 0.006 },
+      { "src": "fife", "t": 0.52, "midi": 88, "g": 0.16, "len": 0.72, "rel": 0.42, "from": 0.07, "att": 0.006 },
+      { "src": "mug", "t": 0, "midi": 67, "g": 0.5, "len": 0.4, "rel": 0.28 },
+      { "src": "mug", "t": 0.12, "midi": 72, "g": 0.5, "len": 0.4, "rel": 0.28 },
+      { "src": "mug", "t": 0.24, "midi": 76, "g": 0.48, "len": 0.4, "rel": 0.28 },
+      { "src": "mug", "t": 0.36, "midi": 79, "g": 0.48, "len": 0.5, "rel": 0.35 },
+      { "src": "mug", "t": 0.52, "midi": 84, "g": 0.5, "len": 0.9, "rel": 0.65 },
+      { "src": "block", "t": 0, "midi": 60, "g": 0.35, "len": 0.1, "rel": 0.06 },
+      { "src": "block", "t": 0.24, "midi": 67, "g": 0.3, "len": 0.1, "rel": 0.06 },
+      { "src": "brush", "t": 0.36, "speed": 1.1, "g": 0.14, "len": 0.1, "rel": 0.06 },
+      { "src": "brush", "t": 0.52, "speed": 1, "g": 0.2, "len": 0.2, "rel": 0.13 },
+      { "src": "bass", "t": 0.52, "midi": 48, "g": 0.35, "len": 0.8, "rel": 0.5 }
+    ] },
+    "12": { "name": "Bank shot", "secs": 0.9, "db": 0, "room": 0.15, "layers": [
+      { "src": "mug", "t": 0, "midi": 79, "g": 0.5, "len": 0.55, "rel": 0.38 },
+      { "src": "mug", "t": 0.06, "midi": 84, "g": 0.5, "len": 0.6, "rel": 0.42 },
+      { "src": "mug", "t": 0.12, "midi": 88, "g": 0.48, "len": 0.65, "rel": 0.45 },
+      { "src": "mug", "t": 0.18, "midi": 91, "g": 0.48, "len": 0.7, "rel": 0.5 },
+      { "src": "block", "t": 0, "midi": 67, "g": 0.35, "len": 0.08, "rel": 0.05 },
+      { "src": "block", "t": 0.06, "midi": 72, "g": 0.28, "len": 0.08, "rel": 0.05 },
+      { "src": "block", "t": 0.12, "midi": 76, "g": 0.24, "len": 0.08, "rel": 0.05 },
+      { "src": "fife", "t": 0.18, "midi": 84, "g": 0.15, "len": 0.4, "rel": 0.28, "from": 0.07, "att": 0.006 },
+      { "src": "glass", "t": 0.18, "midi": 91, "g": 0.12, "len": 0.65, "rel": 0.45 }
+    ] },
+    "13": { "name": "Gift", "secs": 0.85, "db": 0, "room": 0.15, "layers": [
+      { "src": "mug", "t": 0, "midi": 72, "g": 0.42, "len": 0.5, "rel": 0.34 },
+      { "src": "mug", "t": 0.07, "midi": 79, "g": 0.42, "len": 0.55, "rel": 0.38 },
+      { "src": "mug", "t": 0.14, "midi": 84, "g": 0.42, "len": 0.65, "rel": 0.46 },
+      { "src": "mug", "t": 0.14, "midi": 96, "g": 0.12, "len": 0.6, "rel": 0.45 },
+      { "src": "fife", "t": 0, "midi": 84, "g": 0.24, "len": 0.09, "rel": 0.04, "from": 0.07, "att": 0.006 },
+      { "src": "fife", "t": 0.07, "midi": 91, "g": 0.22, "len": 0.09, "rel": 0.04, "from": 0.07, "att": 0.006 },
+      { "src": "fife", "t": 0.14, "midi": 96, "g": 0.2, "len": 0.45, "rel": 0.3, "from": 0.07, "att": 0.006 },
+      { "src": "bubble", "t": 0, "speed": 0.93, "g": 0.2, "len": 0.06, "rel": 0.03 }
+    ] },
+    "14": { "name": "Run down", "secs": 1.9, "db": -1.5, "room": 0.2, "layers": [
+      { "src": "fife", "t": 0, "midi": 84, "g": 0.32, "len": 0.24, "rel": 0.08, "from": 0.07, "att": 0.006 },
+      { "src": "fife", "t": 0.24, "midi": 80, "g": 0.32, "len": 0.24, "rel": 0.08, "from": 0.07, "att": 0.006 },
+      { "src": "fife", "t": 0.48, "midi": 77, "g": 0.32, "len": 0.24, "rel": 0.08, "from": 0.07, "att": 0.006 },
+      { "src": "fife", "t": 0.72, "midi": 72, "g": 0.34, "len": 0.95, "rel": 0.6, "to": 0.95, "glide": 0.8, "from": 0.07, "att": 0.006 },
+      { "src": "mug", "t": 0, "midi": 72, "g": 0.42, "len": 0.5, "rel": 0.35 },
+      { "src": "mug", "t": 0.24, "midi": 68, "g": 0.42, "len": 0.5, "rel": 0.35 },
+      { "src": "mug", "t": 0.48, "midi": 65, "g": 0.42, "len": 0.5, "rel": 0.35 },
+      { "src": "mug", "t": 0.72, "midi": 60, "g": 0.46, "len": 1, "rel": 0.7 },
+      { "src": "bass", "t": 0.72, "midi": 48, "g": 0.3, "len": 1, "rel": 0.65 },
+      { "src": "ratchet", "t": 0, "speed": 0.75, "g": 0.4, "len": 0.05, "rel": 0.03, "lp": 5000 },
+      { "src": "ratchet", "t": 0.05, "speed": 0.73, "g": 0.38, "len": 0.05, "rel": 0.03, "lp": 5000 },
+      { "src": "ratchet", "t": 0.105, "speed": 0.71, "g": 0.36, "len": 0.05, "rel": 0.03, "lp": 5000 },
+      { "src": "ratchet", "t": 0.165, "speed": 0.69, "g": 0.33, "len": 0.05, "rel": 0.03, "lp": 5000 },
+      { "src": "ratchet", "t": 0.235, "speed": 0.67, "g": 0.31, "len": 0.05, "rel": 0.03, "lp": 5000 },
+      { "src": "ratchet", "t": 0.315, "speed": 0.65, "g": 0.29, "len": 0.05, "rel": 0.03, "lp": 5000 },
+      { "src": "ratchet", "t": 0.41, "speed": 0.63, "g": 0.27, "len": 0.05, "rel": 0.03, "lp": 5000 },
+      { "src": "ratchet", "t": 0.52, "speed": 0.61, "g": 0.25, "len": 0.05, "rel": 0.03, "lp": 5000 },
+      { "src": "ratchet", "t": 0.65, "speed": 0.59, "g": 0.22, "len": 0.05, "rel": 0.03, "lp": 5000 },
+      { "src": "ratchet", "t": 0.81, "speed": 0.57, "g": 0.2, "len": 0.05, "rel": 0.03, "lp": 5000 },
+      { "src": "ratchet", "t": 1, "speed": 0.55, "g": 0.18, "len": 0.05, "rel": 0.03, "lp": 5000 },
+      { "src": "ratchet", "t": 1.23, "speed": 0.53, "g": 0.16, "len": 0.05, "rel": 0.03, "lp": 5000 },
+      { "src": "ratchet", "t": 1.5, "speed": 0.51, "g": 0.14, "len": 0.05, "rel": 0.03, "lp": 5000 }
+    ] },
+    "15": { "name": "Parry", "secs": 0.4, "db": 0, "room": 0.1, "layers": [
+      { "src": "mug", "t": 0, "midi": 91, "g": 0.48, "len": 0.38, "rel": 0.29 },
+      { "src": "mug", "t": 0, "midi": 95, "g": 0.42, "len": 0.38, "rel": 0.29 },
+      { "src": "block", "t": 0, "midi": 79, "g": 0.35, "len": 0.06, "rel": 0.04 }
+    ] }
+  },
+  "why": "Tin toys on a sunny table: a spoon on a tin mug is the voice of every hit and prize, a tin whistle plays the little parade calls, a cork popgun fires, wooden blocks, biscuits, a soda can and loose cogs do the rest. The clockwork key clicks before a shot and runs down at the end; nothing in the code follows the beat of the music."
+}

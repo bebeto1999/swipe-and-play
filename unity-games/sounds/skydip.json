@@ -1,0 +1,113 @@
+{
+  "root": 5,
+  "mode": "major",
+  "sources": {
+    "waterbowl": { "kind": "note", "secs": 3, "prompt": "A crystal bowl half full of water tapped once with a soft felt mallet, one round clear liquid note ringing out, close microphone, quiet studio", "body": "glass" },
+    "drip": { "kind": "hit", "secs": 2, "prompt": "A single big water drop falls into a deep still basin, one round hollow plink, close microphone, quiet tiled room" },
+    "splash": { "kind": "hit", "secs": 2, "prompt": "A smooth round stone drops into calm water once, one short soft full splash, close microphone, quiet indoor pool" },
+    "bubbles": { "kind": "texture", "secs": 5, "prompt": "Small air bubbles rise steadily through deep water in a glass tank, soft even continuous gurgle, underwater microphone, quiet room" },
+    "skywind": { "kind": "texture", "secs": 7, "prompt": "A steady soft wind streams past high up in the open sky, smooth even airy hiss without gusts, close microphone, nothing else" },
+    "rubber": { "kind": "phrase", "secs": 2, "prompt": "A small inflatable rubber swimming ring squeezed once, one short funny squeaky puff of air, close microphone, dry quiet studio" },
+    "penguin": { "kind": "phrase", "secs": 2, "prompt": "A person imitates a tiny penguin with one short happy squeaky honk, cute and playful, close microphone, quiet studio" }
+  },
+  "pick": {
+    "waterbowl": { "file": "waterbowl_1.wav", "hz": 1036 },
+    "bubbles": { "file": "bubbles_2.wav" },
+    "skywind": { "file": "skywind_2.wav" },
+    "rubber": { "at": 1.175 }
+  },
+  "sounds": {
+    "1": { "name": "Turn", "secs": 0.36, "db": 0, "room": 0.12, "layers": [
+      { "src": "waterbowl", "t": 0, "midi": 72, "g": 0.6, "len": 0.34, "rel": 0.22, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 72, "g": 0.6, "len": 0.3, "rel": 0.2 },
+      { "src": "hat", "t": 0, "speed": 0.3, "g": 0.12, "len": 0.14, "rel": 0.1, "att": 0.015, "lp": 3000 }
+    ] },
+    "2": { "name": "Plip", "secs": 0.52, "db": 0, "room": 0.2, "layers": [
+      { "src": "drip", "t": 0, "speed": 1.1, "g": 0.35, "len": 0.085, "rel": 0.05, "lp": 6000 },
+      { "src": "waterbowl", "t": 0.005, "midi": 77, "g": 0.6, "len": 0.48, "rel": 0.32, "lp": 4500 },
+      { "src": "marimba", "t": 0.005, "midi": 77, "g": 0.65, "len": 0.4, "rel": 0.27 },
+      { "src": "glass", "t": 0.03, "midi": 89, "g": 0.14, "len": 0.36, "rel": 0.26, "lp": 4000 }
+    ] },
+    "3": { "name": "Good", "secs": 0.45, "db": 0, "room": 0.14, "layers": [
+      { "src": "splash", "t": 0, "speed": 1.2, "g": 0.5, "len": 0.16, "rel": 0.1, "lp": 6000 },
+      { "src": "claps", "t": 0, "from": 2.1, "speed": 1.8, "g": 0.6, "len": 0.25, "rel": 0.23, "lp": 6000, "hp": 300 },
+      { "src": "hat", "t": 0, "speed": 0.35, "g": 0.4, "len": 0.3, "rel": 0.22, "att": 0.004, "lp": 3500 },
+      { "src": "waterbowl", "t": 0, "midi": 60, "to": 2.669, "glide": 0.11, "g": 0.55, "len": 0.38, "rel": 0.26, "lp": 4000 },
+      { "src": "kalimba", "t": 0, "midi": 60, "to": 2.669, "glide": 0.11, "g": 0.55, "len": 0.3, "rel": 0.2 }
+    ] },
+    "4": { "name": "Flop", "secs": 0.85, "db": -1.5, "room": 0.12, "layers": [
+      { "src": "splash", "t": 0, "speed": 0.75, "g": 0.7, "len": 0.26, "rel": 0.16, "lp": 5000 },
+      { "src": "hat", "t": 0, "speed": 0.27, "g": 0.6, "len": 0.6, "rel": 0.5, "lp": 3200 },
+      { "src": "claps", "t": 0, "from": 2.1, "speed": 1.6, "g": 1.3, "len": 0.5, "rel": 0.47, "lp": 6000, "hp": 300 },
+      { "src": "hat", "t": 0.02, "speed": 0.38, "g": 0.45, "len": 0.45, "rel": 0.38, "lp": 4000 },
+      { "src": "waterbowl", "t": 0, "midi": 56, "to": 0.32, "glide": 0.16, "g": 0.6, "len": 0.35, "rel": 0.2, "lp": 3000 },
+      { "src": "timpani", "t": 0, "speed": 1.3, "g": 0.45, "len": 0.32, "rel": 0.2 },
+      { "src": "penguin", "t": 0.13, "speed": 0.95, "to": 0.75, "glide": 0.2, "g": 0.25, "len": 0.22, "rel": 0.08, "lp": 3500 }
+    ] },
+    "5": { "name": "Under", "secs": 0.8, "db": 0, "room": 0.2, "layers": [
+      { "src": "bubbles", "t": 0, "from": 1.735, "speed": 1.5, "g": 0.45, "len": 0.78, "rel": 0.4, "lp": 3000, "hp": 250 },
+      { "src": "waterbowl", "t": 0, "midi": 60, "to": 2, "glide": 0.07, "g": 0.6, "len": 0.13, "rel": 0.08, "lp": 2500 },
+      { "src": "waterbowl", "t": 0.13, "midi": 62, "to": 2, "glide": 0.07, "g": 0.6, "len": 0.13, "rel": 0.08, "lp": 2500 },
+      { "src": "waterbowl", "t": 0.26, "midi": 64, "to": 2, "glide": 0.07, "g": 0.6, "len": 0.13, "rel": 0.08, "lp": 2500 },
+      { "src": "waterbowl", "t": 0.39, "midi": 65, "to": 2, "glide": 0.07, "g": 0.55, "len": 0.13, "rel": 0.08, "lp": 2500 },
+      { "src": "waterbowl", "t": 0.52, "midi": 67, "to": 2, "glide": 0.07, "g": 0.45, "len": 0.13, "rel": 0.08, "lp": 2500 }
+    ] },
+    "6": { "name": "Ring", "secs": 0.58, "db": -1, "room": 0.1, "layers": [
+      { "src": "cork", "t": 0, "from": 1.318, "speed": 1, "g": 0.6, "len": 0.07, "rel": 0.04 },
+      { "src": "rubber", "t": 0, "speed": 1.1, "g": 0.5, "len": 0.1, "rel": 0.07 },
+      { "src": "clarinet", "t": 0.01, "midi": 81, "to": 0.25, "glide": 0.45, "g": 0.45, "len": 0.5, "rel": 0.28, "lp": 2500 },
+      { "src": "hat", "t": 0.01, "speed": 0.3, "g": 0.15, "len": 0.4, "rel": 0.3, "lp": 3000 }
+    ] },
+    "7": { "name": "Out", "secs": 0.34, "db": -1, "room": 0.15, "layers": [
+      { "src": "drip", "t": 0, "speed": 1.3, "g": 0.35, "len": 0.07, "rel": 0.04, "lp": 6000 },
+      { "src": "waterbowl", "t": 0, "midi": 74, "to": 1.782, "glide": 0.08, "g": 0.6, "len": 0.26, "rel": 0.17, "lp": 4000 },
+      { "src": "hat", "t": 0, "speed": 0.4, "g": 0.22, "len": 0.2, "rel": 0.15, "lp": 4000 }
+    ] },
+    "8": { "name": "Over", "secs": 1.45, "db": -2, "room": 0.3, "layers": [
+      { "src": "harp", "t": 0, "midi": 64, "to": 0.353, "glide": 0.65, "g": 0.4, "len": 0.8, "rel": 0.4 },
+      { "src": "hat", "t": 0, "speed": 0.25, "g": 0.12, "len": 0.4, "rel": 0.3, "lp": 2000 },
+      { "src": "waterbowl", "t": 0.05, "midi": 67, "g": 0.45, "len": 1, "rel": 0.7, "lp": 3000 },
+      { "src": "marimba", "t": 0.05, "midi": 55, "g": 0.65, "len": 1, "rel": 0.6 },
+      { "src": "waterbowl", "t": 0.22, "midi": 64, "g": 0.45, "len": 1.2, "rel": 0.8, "lp": 3000 },
+      { "src": "marimba", "t": 0.22, "midi": 52, "g": 0.65, "len": 1.2, "rel": 0.7 },
+      { "src": "penguin", "t": 0.5, "speed": 0.85, "to": 0.75, "glide": 0.2, "g": 0.16, "len": 0.26, "rel": 0.1, "lp": 2500 }
+    ] },
+    "9": { "name": "Sea", "secs": 2.3, "db": -1, "room": 0.3, "layers": [
+      { "src": "splash", "t": 0, "speed": 0.7, "g": 0.8, "len": 0.3, "rel": 0.18, "lp": 5000 },
+      { "src": "hat", "t": 0, "speed": 0.25, "g": 0.6, "len": 1, "rel": 0.85, "lp": 2800 },
+      { "src": "claps", "t": 0, "from": 2.1, "speed": 1.25, "g": 1.2, "len": 1.1, "rel": 1.05, "lp": 5000, "hp": 300 },
+      { "src": "hat", "t": 0.03, "speed": 0.34, "g": 0.45, "len": 0.7, "rel": 0.6, "lp": 3500 },
+      { "src": "timpani", "t": 0, "speed": 0.9, "g": 0.5, "len": 0.6, "rel": 0.4 },
+      { "src": "bubbles", "t": 0.3, "from": 1.735, "speed": 1.3, "g": 0.22, "len": 1.2, "rel": 0.8, "att": 0.1, "lp": 3000, "hp": 250 },
+      { "src": "harp", "t": 0.28, "midi": 53, "g": 0.35, "len": 1.8, "rel": 1.1 },
+      { "src": "waterbowl", "t": 0.28, "midi": 65, "g": 0.6, "len": 1.5, "rel": 1, "lp": 4500 },
+      { "src": "waterbowl", "t": 0.365, "midi": 69, "g": 0.6, "len": 1.5, "rel": 1, "lp": 4500 },
+      { "src": "waterbowl", "t": 0.45, "midi": 72, "g": 0.6, "len": 1.5, "rel": 1, "lp": 4500 },
+      { "src": "waterbowl", "t": 0.535, "midi": 77, "g": 0.6, "len": 1.5, "rel": 1, "lp": 4500 },
+      { "src": "waterbowl", "t": 0.62, "midi": 81, "g": 0.6, "len": 1.5, "rel": 1, "lp": 4500 },
+      { "src": "waterbowl", "t": 0.705, "midi": 84, "g": 0.6, "len": 1.5, "rel": 1, "lp": 4500 },
+      { "src": "marimba", "t": 0.28, "midi": 65, "g": 0.3, "len": 0.8, "rel": 0.55 },
+      { "src": "marimba", "t": 0.365, "midi": 69, "g": 0.3, "len": 0.8, "rel": 0.55 },
+      { "src": "marimba", "t": 0.45, "midi": 72, "g": 0.3, "len": 0.8, "rel": 0.55 },
+      { "src": "marimba", "t": 0.535, "midi": 77, "g": 0.3, "len": 0.8, "rel": 0.55 },
+      { "src": "marimba", "t": 0.62, "midi": 81, "g": 0.3, "len": 0.8, "rel": 0.55 },
+      { "src": "marimba", "t": 0.705, "midi": 84, "g": 0.3, "len": 0.8, "rel": 0.55 },
+      { "src": "musicbox", "t": 0.705, "midi": 89, "g": 0.15, "len": 1.2, "rel": 0.8, "lp": 5000 },
+      { "src": "penguin", "t": 0.95, "speed": 1.15, "g": 0.28, "len": 0.17, "rel": 0.06, "lp": 4500 }
+    ] },
+    "10": { "name": "Tuck", "secs": 0.2, "db": -1, "layers": [
+      { "src": "waterbowl", "t": 0, "midi": 62, "to": 1.782, "glide": 0.07, "g": 0.6, "len": 0.18, "rel": 0.12, "lp": 3000 },
+      { "src": "hat", "t": 0, "speed": 0.3, "g": 0.3, "len": 0.16, "rel": 0.11, "att": 0.01, "lp": 2500 }
+    ] },
+    "20": { "name": "Wind", "secs": 4.7, "db": -1, "loop": true, "layers": [
+      { "src": "skywind", "t": 0, "from": 0.05, "speed": 1, "g": 1, "len": 2, "rel": 0.22, "hp": 900, "lp": 3000 },
+      { "src": "skywind", "t": 1.72, "from": 0.1, "speed": 0.96, "g": 1, "len": 2, "rel": 0.22, "att": 0.2, "hp": 900, "lp": 3000 },
+      { "src": "skywind", "t": 3.44, "from": 0.15, "speed": 1.02, "g": 1, "len": 1.51, "rel": 0.005, "att": 0.2, "hp": 900, "lp": 3000 },
+      { "src": "skywind", "t": 0, "from": 0.05, "speed": 0.62, "g": 0.6, "len": 2, "rel": 0.22, "hp": 650, "lp": 2500 },
+      { "src": "skywind", "t": 1.72, "from": 0.2, "speed": 0.6, "g": 0.6, "len": 2, "rel": 0.22, "att": 0.2, "hp": 650, "lp": 2500 },
+      { "src": "skywind", "t": 3.44, "from": 0.1, "speed": 0.64, "g": 0.6, "len": 1.51, "rel": 0.005, "att": 0.2, "hp": 650, "lp": 2500 }
+    ] }
+  },
+  "music": { "bpm": 104, "prompt": "Instrumental, breezy sky lounge pop, lightly plucked harp and glassy water-bowl chimes, warm round bass, soft electric piano chords, quiet brushed drums with finger snaps, airy, cheerful and calm, clear easy groove, 104 BPM, 4/4, F major" },
+  "why": "The penguin falls from globe of water to globe of water, so the game's voice is a crystal bowl of water struck with a felt mallet, with single drops, soft splashes and a scale of bubbles around it, a squeaky rubber ring for the lost life and a tiny honk for the penguin itself. Turns climb from C5 and perfect dives from F5 (a step lower than today, so that the climb stays in F), the sea opens the old F major arpeggio, the wind stays a loop bent by the falling speed, and nothing in the code follows the beat of the music."
+}

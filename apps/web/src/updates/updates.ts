@@ -30,6 +30,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-28-a-music-and-steadier',
+    date: '2026-12-28',
+    title: t('New music and sounds, a steadier app'),
+    lines: [
+      t('New music in 38 games, and 29 games have new sounds of their own. Turn your sound on!'),
+      t('A best score you make without internet is now kept, and sent when you are back online.'),
+      t('An update no longer interrupts your game. After a call, tap to go on where you were.'),
+      t('The phone’s Back button now closes stories, comments and other open windows.'),
+    ],
+  },
+  {
     id: '2026-12-27-h-thirty-seconds',
     date: '2026-12-27',
     title: t('Share your last 30 seconds'),

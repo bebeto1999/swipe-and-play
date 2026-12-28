@@ -1,102 +1,60 @@
 {
- "blockdrop": {
-  "start": 0,
-  "from": 13.78866,
-  "to": 32.4393
- },
- "cliffdash": {
-  "start": 0,
-  "from": 8.5805,
-  "to": 30.72061
- },
- "driftline": {
-  "start": 0,
-  "from": 6.21587,
-  "to": 32.92186
- },
- "driveover": {
-  "start": 9.0295,
-  "from": 9.02948,
-  "to": 34.65293
- },
- "gridiron": {
-  "start": 12.6213,
-  "from": 12.62132,
-  "to": 31.75082
- },
- "hauntedkeep": {
-  "start": 7.3234,
-  "from": 7.32336,
-  "to": 35.70898
- },
- "hillclimber": {
-  "start": 0,
-  "from": 12.11247,
-  "to": 36.10141
- },
- "holemuncher": {
-  "start": 0,
-  "from": 5.76689,
-  "to": 23.22023
- },
- "kingdomguard": {
-  "start": 0,
-  "from": 0.88798,
-  "to": 25.81336
- },
- "lastsquad": {
-  "start": 0,
-  "from": 0.19955,
-  "to": 26.21571
- },
- "mergecafe": {
-  "start": 0,
-  "from": 6.81451,
-  "to": 27.83605
- },
- "neonwave": {
-  "start": 0,
-  "from": 12.95057,
-  "to": 38.19692
- },
- "nightswarm": {
-  "start": 9.9574,
-  "from": 9.95737,
-  "to": 29.13646
- },
- "railrush": {
-  "start": 0,
-  "from": 7.77234,
-  "to": 26.97034
- },
- "skysweep": {
-  "start": 9.2091,
-  "from": 9.20907,
-  "to": 29.03295
- },
- "stuntbike": {
-  "start": 4.7791,
-  "from": 4.77914,
-  "to": 21.3307
- },
- "tankbrawl": {
-  "start": 1.0077,
-  "from": 1.00771,
-  "to": 27.88467
- },
- "trafficrush": {
-  "start": 0,
-  "from": 9.29887,
-  "to": 30.07451
- },
- "tunnelglide": {
-  "start": 21.3914,
-  "from": 21.39138,
-  "to": 37.66011
- },
- "wheelrush": {
-  "start": 12.8608,
-  "from": 12.86077,
-  "to": 30.2156
- }
+ "blockburst": {"start":0.1995,"from":0.19955,"to":33.29433},
+ "blockdrop": {"start":0,"from":13.78866,"to":32.4393},
+ "brickblitz": {"start":0,"from":12.322,"to":37.47828},
+ "burgerstack": {"start":0,"from":8.40091,"to":27.38438},
+ "cardclash": {"start":0,"from":17.61995,"to":37.62449},
+ "carjam": {"start":0,"from":3.67166,"to":21.85109},
+ "chophop": {"start":0,"from":10.79546,"to":35.66023},
+ "clatterline": {"start":0,"from":10.58594,"to":34.59125},
+ "cleanshine": {"start":9.6281,"from":9.62812,"to":32.38898},
+ "cliffdash": {"start":0,"from":8.5805,"to":30.72061},
+ "crownswap": {"start":9.8077,"from":9.80771,"to":31.26696},
+ "doubleup": {"start":6.7846,"from":6.78458,"to":33.52061},
+ "driftline": {"start":0,"from":6.21587,"to":32.92186},
+ "driveover": {"start":9.0295,"from":9.02948,"to":34.65293},
+ "followme": {"start":7.2635,"from":7.26349,"to":35.19002},
+ "fruitdrop": {"start":0,"from":18.18866,"to":37.38279},
+ "glowcoil": {"start":0,"from":3.79138,"to":23.82585},
+ "gridiron": {"start":12.6213,"from":12.62132,"to":31.75082},
+ "hauntedkeep": {"start":7.3234,"from":7.32336,"to":35.70898},
+ "heartmaze": {"start":12.4417,"from":12.44172,"to":34.5856},
+ "hillclimber": {"start":0,"from":12.11247,"to":36.10141},
+ "holemuncher": {"start":0,"from":5.76689,"to":23.22023},
+ "idlemine": {"start":0,"from":2.6839,"to":23.36696},
+ "kingdomguard": {"start":0,"from":0.88798,"to":25.81336},
+ "lastsquad": {"start":0,"from":0.19955,"to":26.21571},
+ "ludorace": {"start":0,"from":7.1737,"to":33.80338},
+ "mahjongmatch": {"start":8.1914,"from":8.19138,"to":32.53605},
+ "meldrop": {"start":13.2499,"from":13.24989,"to":33.26045},
+ "mergecafe": {"start":0,"from":6.81451,"to":27.83605},
+ "mergekeep": {"start":9.7478,"from":9.74785,"to":37.18549},
+ "minigolf": {"start":0,"from":8.87982,"to":28.06952},
+ "neonwave": {"start":0,"from":12.95057,"to":38.19692},
+ "nightswarm": {"start":9.9574,"from":9.95737,"to":29.13646},
+ "noodlepup": {"start":0,"from":12.53152,"to":34.76726},
+ "octogoal": {"start":0,"from":2.38458,"to":27.43395},
+ "pinpull": {"start":0,"from":18.27846,"to":37.03299},
+ "poolbreak": {"start":0,"from":10.01723,"to":30.21134},
+ "poursort": {"start":0,"from":7.29342,"to":29.10385},
+ "quizduel": {"start":0,"from":11.30431,"to":32.01735},
+ "railrush": {"start":0,"from":7.77234,"to":26.97034},
+ "ropetroop": {"start":2.9832,"from":2.98322,"to":33.74331},
+ "skydip": {"start":0,"from":14.14785,"to":32.63127},
+ "skysweep": {"start":9.2091,"from":9.20907,"to":29.03295},
+ "slippyderby": {"start":0,"from":3.04308,"to":28.46728},
+ "sneakylevel": {"start":0,"from":20.58322,"to":38.88365},
+ "snowplop": {"start":14.8063,"from":14.80635,"to":35.73111},
+ "snugpot": {"start":0,"from":5.52744,"to":27.45549},
+ "stuntbike": {"start":4.7791,"from":4.77914,"to":21.3307},
+ "tankbrawl": {"start":1.0077,"from":1.00771,"to":27.88467},
+ "ticktrot": {"start":0,"from":2.98322,"to":24.00855},
+ "tiletrio": {"start":0,"from":3.22268,"to":22.80957},
+ "toppletrain": {"start":0,"from":6.03628,"to":29.13111},
+ "trafficrush": {"start":0,"from":9.29887,"to":30.07451},
+ "tunnelglide": {"start":21.3914,"from":21.39138,"to":37.66011},
+ "unscrew": {"start":0,"from":2.89342,"to":22.0934},
+ "wheelrush": {"start":12.8608,"from":12.86077,"to":30.2156},
+ "whooshfish": {"start":0,"from":4.71927,"to":32.85533},
+ "zestyloop": {"start":0,"from":4.74921,"to":29.58315}
 }
