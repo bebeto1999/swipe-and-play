@@ -190,8 +190,8 @@ describe('the review job makes a teaser (Part 2)', () => {
     expect(media.videoBytes).toBeLessThanOrEqual(TEASER_OUTPUT.maxBytes);
     expect(media.posterBytes).toBeLessThanOrEqual(TEASER_OUTPUT.posterMaxBytes);
     expect(f.puts.map((p) => [p.key, p.type, p.cache])).toEqual([[media.poster, 'image/webp', TEASER_FILE_CACHE_CONTROL], [media.video, 'video/mp4', TEASER_FILE_CACHE_CONTROL]]);
-    // The poster, one frame a second (15) and two more in the face part: 18 pictures; the voice heard once (not the music).
-    expect(f.screened).toHaveLength(33);
+    // The poster, a frame every 2 seconds of the 30 (15) and two more in the face part: 18 pictures; the voice heard once (not the music).
+    expect(f.screened).toHaveLength(18);
     expect(f.screened[0]).toBe('poster.webp');
     expect(f.heard).toHaveLength(1);
     expect(f.deleted.sort()).toEqual([...f.pieceKeys].sort());
@@ -210,12 +210,12 @@ describe('the review job makes a teaser (Part 2)', () => {
     const f = await fakes({ band: 'teen', music: 'retro' }, { withFace: false });
     expect(await teaserOne(f.deps)).toMatchObject({ verdict: 'live' });
     expect(f.heard).toEqual([]);
-    expect(f.screened).toHaveLength(31);
-    // Under 16 any real person still refuses, on one frame at 0.25 (the third picture is frame-002, at 1.5 s).
+    expect(f.screened).toHaveLength(16);
+    // Under 16 any real person still refuses, on one frame at 0.25 (the third picture is frame-002, at 2.5 s).
     const person = await fakes({ band: 'teen' }, { withFace: false, screen: (n) => (n === 3 ? { person: 0.4 } : {}) });
     expect(await teaserOne(person.deps)).toEqual({ idle: false, id: TEASER, verdict: 'refused', reason: 'picture' });
     expect(person.puts).toEqual([]);
-    expect(person.finished[0]!.detail).toEqual({ rule: 'person', atMs: 1500, score: 0.4 });
+    expect(person.finished[0]!.detail).toEqual({ rule: 'person', atMs: 2500, score: 0.4 });
     expect(person.logs.at(-1)).toBe(`teaser ${TEASER}: refused (picture: frame-002.webp person 0.40)`);
     // It stopped at that frame: no call for the frames after it.
     expect(person.screened).toHaveLength(3);
@@ -255,12 +255,12 @@ describe('the review job makes a teaser (Part 2)', () => {
   }, 240_000);
 
   it('a flagged frame (picture) or a flagged voice (words): refused, nothing goes up, the pieces deleted; the log and the row say which rule and where', async () => {
-    // The fifth picture is frame-004, at 3.5 s of the video.
+    // The fifth picture is frame-004: 0.5 s, 2.5 s, one inside the face part, and this one.
     const picture = await fakes({}, { screen: (n) => (n === 5 ? { violence: 0.62 } : {}) });
     expect(await teaserOne(picture.deps)).toEqual({ idle: false, id: TEASER, verdict: 'refused', reason: 'picture' });
     expect(picture.puts).toEqual([]);
     expect(picture.deleted.sort()).toEqual([...picture.pieceKeys].sort());
-    expect(picture.finished).toEqual([{ id: TEASER, verdict: 'refused', reason: 'picture', media: null, detail: { rule: 'violence', atMs: 3500, score: 0.62 } }]);
+    expect(picture.finished).toEqual([{ id: TEASER, verdict: 'refused', reason: 'picture', media: null, detail: { rule: 'violence', atMs: 4500, score: 0.62 } }]);
     expect(picture.logs.at(-1)).toBe(`teaser ${TEASER}: refused (picture: frame-004.webp violence 0.62)`);
     const words = await fakes({}, { said: 'you are an idiot, fuck off, write to me at someone@example.com' });
     expect(await teaserOne(words.deps)).toEqual({ idle: false, id: TEASER, verdict: 'refused', reason: 'words' });
@@ -273,11 +273,11 @@ describe('the review job makes a teaser (Part 2)', () => {
     // What refused a Beat Cube teaser and an Arrow Hero moment: one frame a little over the photo check's 0.25.
     const once = await fakes({}, { withFace: false, screen: (n) => (n === 4 ? { violence: 0.3 } : n === 6 ? { sexual: 0.3 } : { person: 0.95, several: 0.9 }) });
     expect(await teaserOne(once.deps)).toMatchObject({ verdict: 'live' });
-    expect(once.screened).toHaveLength(31);
-    // The poster (picture 1) and one frame at 0.3: still one frame; a second frame makes two (frames 3 and 9: 2.5 s and 8.5 s).
+    expect(once.screened).toHaveLength(16);
+    // The poster (picture 1) and one frame at 0.3: still one frame; a second frame makes two (frames 3 and 9: 4.5 s and 16.5 s).
     const twice = await fakes({}, { withFace: false, screen: (n) => (n === 1 || n === 4 ? { violence: 0.3 } : n === 10 ? { violence: 0.41 } : {}) });
     expect(await teaserOne(twice.deps)).toEqual({ idle: false, id: TEASER, verdict: 'refused', reason: 'picture' });
-    expect(twice.finished[0]!.detail).toEqual({ rule: 'violence', atMs: 8500, score: 0.41 });
+    expect(twice.finished[0]!.detail).toEqual({ rule: 'violence', atMs: 16_500, score: 0.41 });
     expect(twice.logs.at(-1)).toBe(`teaser ${TEASER}: refused (picture: frame-009.webp violence 0.41)`);
     expect(twice.screened).toHaveLength(10);
   }, 240_000);

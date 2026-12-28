@@ -11,8 +11,8 @@
  *   says so; the game's sound, the face clips' and the voice-over at their volumes and places, our music from its
  *   offset at the edit's level evened out by its loudness (`musicGain`), mixed without normalising, a 400 ms fade at
  *   the end. About 0.5 to 0.9 Mb/s; one more pass at a lower rate when it comes out over `PREVIEW_OUTPUT.maxBytes`.
- * - `frameTimes` / `framesArgs`: the frames the picture check sees, from the FINAL video: one a second, and two more
- *   inside each face piece.
+ * - `frameTimes` / `framesArgs`: the frames the picture check sees, from the FINAL video: one a second (every 2 seconds in a
+ *   video over 20 s), and two more inside each face piece.
  * - `posterTime` / `posterArgs`: the poster, a WebP frame of the game band (in the bubble layout, where no face shows
  *   when the band has such a stretch).
  * - `speechArgs`: the words the word check hears: the face clips' sound and the voice-over, never the music or the
@@ -247,10 +247,19 @@ export function renderArgs(edit: PreviewEdit, files: RenderFiles, out: string, q
 // What the checks see.
 // ---------------------------------------------------------------------------------------------
 
-/** The moments (ms) of the final video the picture check sees: one a second (from 0.5 s), two more inside each face piece. */
+/** A video longer than this is looked at every 2 seconds instead of every second. */
+export const FRAMES_EVERY_SECOND_MS = 20_000;
+
+/**
+ * The moments (ms) of the final video the picture check sees: one a second (from 0.5 s), two more inside each face piece.
+ * A video over 20 s (the 30-second stories): one every 2 seconds, since the owner's word of 2026-12-28. About nine of them
+ * checked every second used up the day's free picture checks, and then no comment, photo or story could be checked until
+ * midnight UTC. What it costs: something shown for less than 2 seconds of a long story can be missed.
+ */
 export function frameTimes(edit: PreviewEdit): number[] {
   const times = new Set<number>();
-  for (let t = 500; t < edit.durationMs; t += 1000) times.add(t);
+  const step = edit.durationMs > FRAMES_EVERY_SECOND_MS ? 2000 : 1000;
+  for (let t = 500; t < edit.durationMs; t += step) times.add(t);
   for (const f of edit.face) {
     times.add(Math.round(f.atMs + span(f) / 3));
     times.add(Math.round(f.atMs + (2 * span(f)) / 3));
