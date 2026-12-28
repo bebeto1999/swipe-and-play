@@ -51,4 +51,28 @@ describe('the circles’ teasers (Part 2)', () => {
     rerender(<Probe actions={null} />);
     expect(screen.getByTestId('probe').textContent).toBe('true|false|');
   });
+
+  it('a later read that fails (just after a story was posted) leaves the circles there; another account’s does not', async () => {
+    const status: StoryStatusAnswer = { can: true, adult: true, today: 0, limit: 5, opens: 0, opensLimit: 15, games: [], recent: [] };
+    const home = vi.fn(async (): Promise<HomeStories | null> => ({ mine: [], creators: [creator('ana', [row('a1')])] }));
+    const source: TeasersSource = { home, status: vi.fn(async (): Promise<StoryStatusAnswer | null> => status), post: vi.fn(), remove: vi.fn() };
+    const actions = (version: number, signedIn = true): TeaserActions => ({ source, account: () => (signedIn ? { handle: 'me', adult: true } : null), make: vi.fn(), view: vi.fn(), seen: teaserSeenStore(null), version });
+    const reports = createReportsStore({ storage: null });
+    function Probe({ actions: given }: { actions: TeaserActions }) {
+      const view = useTeasers(given, reports, () => NOW);
+      return <p data-testid="kept">{`${view.can}|${view.creators.map((c) => c.person.handle).join(',')}`}</p>;
+    }
+    const { rerender } = render(<Probe actions={actions(0)} />);
+    await act(async () => undefined);
+    expect(screen.getByTestId('kept').textContent).toBe('true|ana');
+    home.mockResolvedValue(null);
+    vi.mocked(source.status).mockResolvedValue(null);
+    rerender(<Probe actions={actions(1)} />);
+    await act(async () => undefined);
+    expect(home).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('kept').textContent).toBe('true|ana');
+    rerender(<Probe actions={actions(1, false)} />);
+    await act(async () => undefined);
+    expect(screen.getByTestId('kept').textContent, 'signed out: nothing of the account stays').toBe('false|');
+  });
 });

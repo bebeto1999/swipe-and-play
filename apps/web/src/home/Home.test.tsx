@@ -9,7 +9,7 @@ import type { CreatorActions } from '../social/CreatorLine';
 import { createFollowsStore } from '../social/follows';
 import { createReactionsStore } from '../social/reactions';
 import { named, testTracker } from '../test/events';
-import { HOME_COPY, Home, RISING_AFTER } from './Home';
+import { HOME_COPY, HOME_WAIT_MS, Home, RISING_AFTER } from './Home';
 import { HOME_PEOPLE_COPY } from './HomeCards';
 import { HomePost } from './HomePost';
 import type { HomePage, HomePerson, HomePost as Post, HomeShelves, HomeSource, RisingCreator, WeekPlayer } from './homeSource';
@@ -183,6 +183,31 @@ describe('Home (part 4a): the posts', () => {
     expect(reactions.has('save', 'u-ana')).toBe(true);
     expect(named(events.recent(), 'like').map((e) => e.data)).toEqual([{}, { undo: true }]);
     expect(named(events.recent(), 'save').map((e) => e.game)).toEqual(['u-ana']);
+  });
+
+  it('2026-12-28: a server that never answers is waited for a moment only: then the device’s own order and shelves', async () => {
+    vi.useFakeTimers();
+    const never = () => new Promise<never>(() => undefined);
+    setup({ source: stubSource({ page: vi.fn(never), shelves: never }), follow: ['ben_makes'] });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(HOME_WAIT_MS - 100)));
+    expect(shownPosts()).toEqual([]);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(200)));
+    expect(shownPosts()[0], 'a followed creator’s new game first').toBe('u-ben');
+    expect(shownPosts()).toHaveLength(10);
+    expect(screen.queryByText(HOME_COPY.finding)).toBeNull();
+    expect(screen.getByTestId('trending-shelf')).toBeDefined();
+  });
+
+  it('2026-12-28: an answer within the moment keeps the server’s order', async () => {
+    vi.useFakeTimers();
+    const quick = stubSource();
+    const slow = vi.fn(async (cursor: string | null, limit: number) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      return quick.page(cursor, limit) as Promise<HomePage | null>;
+    });
+    setup({ source: { ...quick, page: slow } });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(3000)));
+    expect(shownPosts()).toEqual(['u-ana', 'u-ben', 'h1', 'u-tia', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7']);
   });
 
   it('a game reported on this device leaves Home at once', async () => {

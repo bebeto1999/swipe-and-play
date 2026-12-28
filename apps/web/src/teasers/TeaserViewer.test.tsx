@@ -7,7 +7,7 @@ import { SettingsContext } from '../settings/useSettings';
 import { createReactionsStore } from '../social/reactions';
 import { createFollowsStore } from '../social/follows';
 import type { CreatorActions } from '../social/CreatorLine';
-import { TEASER_STALL_MS, TEASER_VIEW_COPY, TeaserViewer } from './TeaserViewer';
+import { TEASER_PICTURE_WAIT_MS, TEASER_STALL_MS, TEASER_STILL_MS, TEASER_VIEW_COPY, TeaserViewer } from './TeaserViewer';
 import { teaserSeenStore } from './teaserState';
 
 const USER = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
@@ -145,6 +145,30 @@ describe('the teaser viewer (Part 2)', () => {
     expect(props.onClose).toHaveBeenCalled();
   });
 
+  it('a delete under way: it says so, a second tap does nothing, and the first answer decides', async () => {
+    const mine: StoryCreator[] = [{ person: person('me'), followed: false, rising: false, suggested: false, stories: [row(4, { mine: true }), row(5, { mine: true })] }];
+    let answer: (gone: boolean) => void = () => {};
+    // As the server: a second request finds no row, and is told no.
+    const onDelete = vi.fn(async () => false).mockImplementationOnce(() => new Promise<boolean>((resolve) => (answer = resolve)));
+    setup({ creators: mine, onDelete });
+    fireEvent.click(within(viewer()).getByTestId('teaser-more'));
+    fireEvent.click(within(viewer()).getByTestId('teaser-delete'));
+    const yes = within(viewer()).getByTestId('teaser-delete-yes') as HTMLButtonElement;
+    // Two taps before the screen has drawn again, and one after.
+    act(() => {
+      yes.click();
+      yes.click();
+    });
+    expect(yes.disabled).toBe(true);
+    expect(yes.textContent).toBe('Deleting…');
+    await act(async () => yes.click());
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    await act(async () => answer(true));
+    expect(viewer().getAttribute('data-teaser')).toBe(id(5));
+    expect(within(viewer()).getByTestId('teaser-note').textContent).toBe('');
+    expect(within(viewer()).queryByTestId('teaser-delete-ask')).toBeNull();
+  });
+
   it('on Save data: the poster for a few seconds instead of the video; under 16 the drawn avatar only', () => {
     setup({ start: 1 }, true);
     expect(viewer().getAttribute('data-still')).toBe('true');
@@ -223,6 +247,7 @@ describe('the viewer on stories (docs/stories.md, 2026-12-11)', () => {
     setup({ creators });
     expect(TEASER_PHOTO_SHOW_MS).toBe(5000);
     expect(viewer().getAttribute('data-teaser')).toBe(id(6));
+    fireEvent.load(within(viewer()).getByTestId('teaser-photo'));
     time.pass(2500);
     expect((viewer().querySelector('.teaser-view__fill') as HTMLElement).style.transform).toBe('scaleX(0.5)');
     time.pass(2400);
@@ -230,6 +255,85 @@ describe('the viewer on stories (docs/stories.md, 2026-12-11)', () => {
     time.pass(200);
     expect(viewer().getAttribute('data-teaser')).toBe(id(7));
     expect(within(viewer()).getByTestId('teaser-video')).toBeTruthy();
+  });
+
+  it('a photo that takes longer to come than it shows: it is waited for, and seen only once it is there', () => {
+    const time = clock();
+    const creators: StoryCreator[] = [{ person: person('ada'), followed: false, rising: false, suggested: false, stories: [photo(6), row(7)] }];
+    const { seen } = setup({ creators });
+    time.pass(6000);
+    time.pass(100);
+    expect(viewer().getAttribute('data-teaser'), 'still on its way').toBe(id(6));
+    expect(seen.has(id(6))).toBe(false);
+    fireEvent.load(within(viewer()).getByTestId('teaser-photo'));
+    expect(seen.has(id(6))).toBe(true);
+    time.pass(4900);
+    expect(viewer().getAttribute('data-teaser')).toBe(id(6));
+    time.pass(200);
+    expect(viewer().getAttribute('data-teaser')).toBe(id(7));
+  });
+
+  it('a photo that never comes says so after a while and gives way, still to be seen; one that comes late shows after all', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const time = clock();
+      const creators: StoryCreator[] = [{ person: person('ada'), followed: false, rising: false, suggested: false, stories: [photo(6), photo(7), row(8)] }];
+      const { seen } = setup({ creators });
+      act(() => void vi.advanceTimersByTime(TEASER_PICTURE_WAIT_MS));
+      expect(within(viewer()).getByTestId('teaser-lost').textContent).toBe(TEASER_VIEW_COPY.lost);
+      time.pass(5100);
+      expect(viewer().getAttribute('data-teaser')).toBe(id(7));
+      expect(seen.has(id(6))).toBe(false);
+      act(() => void vi.advanceTimersByTime(TEASER_PICTURE_WAIT_MS));
+      time.pass(3000);
+      fireEvent.load(within(viewer()).getByTestId('teaser-photo'));
+      expect(within(viewer()).queryByTestId('teaser-lost')).toBeNull();
+      time.pass(4900);
+      expect(viewer().getAttribute('data-teaser'), 'its own 5 seconds').toBe(id(7));
+      expect(seen.has(id(7))).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('the app out of sight: the photo’s clock waits', () => {
+    const time = clock();
+    const creators: StoryCreator[] = [{ person: person('ada'), followed: false, rising: false, suggested: false, stories: [photo(6), row(7)] }];
+    setup({ creators });
+    fireEvent.load(within(viewer()).getByTestId('teaser-photo'));
+    time.pass(2000);
+    const hide = (hidden: boolean) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+      act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    };
+    try {
+      hide(true);
+      time.pass(60_000);
+      hide(false);
+      time.pass(2900);
+      expect(viewer().getAttribute('data-teaser')).toBe(id(6));
+      time.pass(200);
+      expect(viewer().getAttribute('data-teaser')).toBe(id(7));
+    } finally {
+      delete (document as { hidden?: boolean }).hidden;
+    }
+  });
+
+  it('a video that does not start: its cover shows for its whole time, not only for what the wait left', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const time = clock();
+      setup();
+      time.pass(TEASER_STALL_MS);
+      act(() => void vi.advanceTimersByTime(TEASER_STALL_MS));
+      fireEvent.load(within(viewer()).getByTestId('teaser-poster'));
+      time.pass(TEASER_STILL_MS - 100);
+      expect(viewer().getAttribute('data-teaser')).toBe(id(1));
+      time.pass(200);
+      expect(viewer().getAttribute('data-teaser')).toBe(id(2));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('a photo with a tagged game keeps Play <game>, Like and Share', () => {

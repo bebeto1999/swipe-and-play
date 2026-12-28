@@ -11,7 +11,7 @@ Step 41 (`u70s587`). Developers bring their HTML5 games to the feed; creators' g
 
 The page is reached from Create (`/?create=1`, "Made a game elsewhere?", the ghost **Submit a game**; `&submit=1`). Code: `apps/web/src/create/Submit.tsx`, `create/submissions.ts`.
 
-- **Your submissions** (every signed-in player, guests' creator games included): one list of the builds they uploaded and the games they made in Create, newest first, each with where it stands: In review, Checked (it passed the checks, or did not: the decision follows), Published, Not accepted (with the review's reason). It comes from `GET /api/submissions` (`public.my_submissions()`).
+- **Your submissions** (every signed-in player, guests' creator games included): one list of the builds they uploaded and the games they made in Create, newest first, each with where it stands: In review, Checked (it passed the checks, or did not: the decision follows), Published, Hidden (a game its creator hid from players, since 2026-12-28), Not accepted (with the review's reason). It comes from `GET /api/submissions` (`public.my_submissions()`).
 - **Upload a build** (a signed-in account whose profile says 16 and over; a guest gets one line to sign in, a teen keeps the list only): the rules in six lines (the SDK, preview plays itself, no sound before Play, the input rule, nothing from other sites, portrait, `index.html`, 15 MB, WebAssembly yes and workers no), **Download the SDK** (`/sdk/sap-sdk.js`, the same file as `packages/sdk/bundle/`, kept in step by `npm run sdk`) and **Read the guide for game makers** (`/sdk/guide.html`, a public page, since 2026-12-22; the input line now names the two touch modes), then the form: title (60), one to three moods, how long a run is (short, medium), what kind of game (timing, runner, physics), an optional note for the review (500), the zip, and two ticks: "I made this game, or I have the rights to share it." and "It follows the rules above". The form checks everything in the browser first, the zip included (`@sap/shared` `inspectZip`: a zip, at most 15 MB, the checker's limits, no path that climbs out, `index.html` at the top or inside one folder, not a native app), then **Send for review**.
 
 The full developer guide is `docs/sdk.md`; the page carries its rules in short.
@@ -53,7 +53,7 @@ Statuses move only through `public.review_submission` with the review secret (`r
 
 ## Creators' games
 
-Unchanged from step 35: `submit_game`, reviewed in the SQL editor (`docs/safety.md` "Creator games"); since step 41 the creator sees them on the same list as any upload (In review, Published, Not accepted with the review's reason from `private.remove_game`). Publishing creator games for everyone and loading them in other players' apps are open owner decisions (`docs/safety.md`).
+Unchanged from step 35: `submit_game`, reviewed in the SQL editor (`docs/safety.md` "Creator games"); since step 41 the creator sees them on the same list as any upload (In review, Published, Hidden, Not accepted with the review's reason from `private.remove_game`). Publishing creator games for everyone and loading them in other players' apps are open owner decisions (`docs/safety.md`).
 
 ## WebAssembly (the owner's decision, 2026-11-19)
 

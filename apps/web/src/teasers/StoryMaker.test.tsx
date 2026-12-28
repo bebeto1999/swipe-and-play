@@ -4,6 +4,7 @@ import type { CaptureProblem, Recording } from '@sap/shared/capture';
 import type { StoryStatusAnswer } from '@sap/shared/teasers';
 import type { CatalogEntry } from '../catalog/catalog';
 import type { TakenClip } from '../game/clip';
+import { SLOW_SEND_LINE, SLOW_SEND_MS, sending } from '../shell/sending';
 import { SHUTTER_HOLD_MS, STORY_MAKER_COPY, StoryMaker, fitCaption, isVideoFile, readTeaserConsent, teaserStartS, type StoryMakerProps } from './StoryMaker';
 import type { CameraPermission, StoryCamera } from './storyCamera';
 import type { StoryPhotoAnswer } from './storyPhoto';
@@ -587,7 +588,137 @@ describe('the story maker: who, how many, and what went wrong', () => {
     expect(cannot.cam.camera.permission, 'no camera behind it').not.toHaveBeenCalled();
     cannot.unmount();
     const failed = await mount({ status: null });
-    expect(within(failed.sheet).getByTestId('story-none').textContent).toBe('Stories could not be read right now. Try again.');
+    expect(within(failed.sheet).getByTestId('story-none').textContent).toContain('Stories could not be read right now. Try again.');
+  });
+
+  it('a status that could not be read is read again by Try again, without closing', async () => {
+    const made = source(undefined, null);
+    const { sheet } = await mount({ source: made.src, status: undefined });
+    expect(within(sheet).getByTestId('story-none')).toBeTruthy();
+    vi.mocked(made.src.status).mockResolvedValue(STATUS);
+    await act(async () => within(sheet).getByTestId('story-again').click());
+    expect(within(sheet).queryByTestId('story-none')).toBeNull();
+    expect(within(sheet).getByTestId('story-shutter')).toBeTruthy();
+  });
+
+  describe('while it is sent', () => {
+    /** A maker whose upload waits for the test to answer it. */
+    async function sendingOne(props: Partial<StoryMakerProps> = {}) {
+      const made = source();
+      let answer: (value: TeaserPostAnswer) => void = () => {};
+      made.src.post = vi.fn(() => new Promise<TeaserPostAnswer>((resolve) => (answer = resolve)));
+      const onFailed = vi.fn();
+      const all = await mount({ source: made.src, onFailed, ...props });
+      await photoFromGallery(all.sheet);
+      await share(all.sheet);
+      return { ...all, onFailed, answer: (value: TeaserPostAnswer) => act(async () => answer(value)) };
+    }
+
+    it('the maker closes by Close and by Escape; the upload goes on and still counts as under way', async () => {
+      const { sheet, props, answer, unmount, onFailed } = await sendingOne();
+      expect((within(sheet).getByTestId('story-close') as HTMLButtonElement).disabled).toBe(false);
+      fireEvent.click(within(sheet).getByTestId('story-close'));
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(props.onClose).toHaveBeenCalledTimes(2);
+      unmount();
+      expect(sending(), 'the app must not load itself again now').toBe(true);
+      await answer({ ok: true, id: ID, status: 'queued' });
+      expect(props.onPosted, 'the circles are read again').toHaveBeenCalledWith(ID);
+      expect(onFailed).not.toHaveBeenCalled();
+      expect(sending()).toBe(false);
+    });
+
+    it('closed, and then it fails: the app is told why; open, the maker says it itself', async () => {
+      const closed = await sendingOne();
+      closed.unmount();
+      await closed.answer({ ok: false, error: 'too-big' });
+      expect(closed.onFailed).toHaveBeenCalledWith('Your story was not shared. The file is too big.');
+      expect(closed.props.onPosted).not.toHaveBeenCalled();
+      const open = await sendingOne();
+      await open.answer({ ok: false, error: 'too-big' });
+      expect(within(open.sheet).getByTestId('story-problem').textContent).toBe('The file is too big.');
+      expect(open.onFailed).not.toHaveBeenCalled();
+    });
+
+    it('closed, and the same run shared again: it waits for the first, one story; changed, it is another', async () => {
+      const made = source();
+      const answers: Array<(value: TeaserPostAnswer) => void> = [];
+      made.src.post = vi.fn(() => new Promise<TeaserPostAnswer>((resolve) => void answers.push(resolve)));
+      const run = { source: made.src, game: 'dune-dash', title: 'Dune Dash', clip: RUN };
+      const first = await mount(run);
+      await share(first.sheet);
+      first.unmount();
+      const second = await mount(run);
+      await share(second.sheet);
+      expect(made.src.post).toHaveBeenCalledTimes(1);
+      await act(async () => answers[0]!({ ok: true, id: ID, status: 'queued' }));
+      expect(within(second.sheet).getByTestId('story-checking')).toBeTruthy();
+      expect(second.props.onPosted).toHaveBeenCalledWith(ID);
+      second.unmount();
+      // Other words are another story; and one that has arrived stands in the way of nothing.
+      const third = await mount(run);
+      await share(third.sheet);
+      third.unmount();
+      const fourth = await mount(run);
+      fireEvent.click(within(fourth.sheet).getByTestId('story-tool-text'));
+      fireEvent.change(within(fourth.sheet).getByTestId('story-caption-input'), { target: { value: 'Again' } });
+      await share(fourth.sheet);
+      expect(made.src.post).toHaveBeenCalledTimes(3);
+      await act(async () => answers.slice(1).forEach((answer) => answer({ ok: true, id: ID, status: 'queued' })));
+    });
+
+    it('a long wait says that it goes on, and that the maker can be closed', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const { sheet, answer } = await sendingOne();
+      act(() => void vi.advanceTimersByTime(SLOW_SEND_MS - 100));
+      expect(within(sheet).queryByTestId('story-slow')).toBeNull();
+      act(() => void vi.advanceTimersByTime(200));
+      expect(within(sheet).getByTestId('story-slow').textContent).toBe(SLOW_SEND_LINE);
+      await answer({ ok: true, id: ID, status: 'queued' });
+      expect(within(sheet).queryByTestId('story-slow')).toBeNull();
+    });
+  });
+
+  describe('an answer lost on the way', () => {
+    const LOST: TeaserPostAnswer = { ok: false, error: 'unavailable' };
+    const there = (id: string, kind: 'photo' | 'video' = 'photo'): StoryStatusAnswer['recent'][number] => ({ id, kind, game: null, title: null, caption: null, status: 'queued', reason: null, at: '2026-12-28T10:00:00Z' }) as StoryStatusAnswer['recent'][number];
+    const OLD = there('11111111-bbbb-4ccc-8ddd-eeeeeeeeeeee');
+
+    it('the story is in all the same: it is found, and not sent a second time', async () => {
+      const made = source([LOST], { ...STATUS, recent: [there(ID), OLD] });
+      const { sheet, props } = await mount({ source: made.src, status: { ...STATUS, recent: [OLD] } });
+      await photoFromGallery(sheet);
+      await share(sheet);
+      expect(within(sheet).getByTestId('story-checking')).toBeTruthy();
+      expect(props.onPosted).toHaveBeenCalledWith(ID);
+      expect(made.posted).toHaveLength(1);
+    });
+
+    it('the look fails too: the next Share looks again before it sends', async () => {
+      const made = source([LOST], null);
+      const { sheet, props } = await mount({ source: made.src, status: { ...STATUS, recent: [OLD] } });
+      await photoFromGallery(sheet);
+      await share(sheet);
+      expect(within(sheet).getByTestId('story-problem').textContent).toBe('Try again in a moment.');
+      await share(sheet);
+      expect(made.posted, 'still not known: not sent again').toHaveLength(1);
+      vi.mocked(made.src.status).mockResolvedValue({ ...STATUS, recent: [there(ID), OLD] });
+      await share(sheet);
+      expect(within(sheet).getByTestId('story-checking')).toBeTruthy();
+      expect(props.onPosted).toHaveBeenCalledWith(ID);
+      expect(made.posted).toHaveLength(1);
+    });
+
+    it('a story that did not arrive is sent again; one of another kind is not taken for it', async () => {
+      const made = source([LOST, { ok: true, id: ID, status: 'queued' }], { ...STATUS, recent: [there('22222222-bbbb-4ccc-8ddd-eeeeeeeeeeee', 'video'), OLD] });
+      const { sheet } = await mount({ source: made.src, status: { ...STATUS, recent: [OLD] } });
+      await photoFromGallery(sheet);
+      await share(sheet);
+      expect(within(sheet).getByTestId('story-problem')).toBeTruthy();
+      await share(sheet);
+      expect(made.posted).toHaveLength(2);
+      expect(within(sheet).getByTestId('story-checking')).toBeTruthy();
+    });
   });
 
   it('closes on Escape and Close; keys stop at the sheet', async () => {

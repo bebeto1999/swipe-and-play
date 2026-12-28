@@ -19,6 +19,15 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 const zip = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3]);
 
 describe('sending a build for review', () => {
+  it('an upload that stalls ends by itself, as a connection that failed (2026-12-28)', async () => {
+    const stalled = (_url: string, init?: RequestInit) => new Promise<Response>((_, reject) => { init?.signal?.addEventListener('abort', () => reject(init.signal!.reason)); });
+    expect(await sendForReview(zip, 'tok', { fetch: stalled, limitMs: 20 })).toEqual({ ok: false, problem: 'network' });
+    // So does a look at the reviews: the next Publish waits for one.
+    const f = fakeFetch(() => json(200, { reviews: [] }));
+    await listReviews('tok', { fetch: f.fetch });
+    expect(f.calls[0]!.init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
   it('POSTs the zip as build and rules=yes, with the session as a bearer, to the studio\'s own origin', async () => {
     const f = fakeFetch(() => json(202, { review: { id: 'r-1', status: 'queued', reused: false } }));
     const r = await sendForReview(zip, 'tok', { fetch: f.fetch, filename: 'tap-tower-swipeandplay.zip' });

@@ -3,7 +3,7 @@
  * 5b) is live. Off, Publish is what it was: one POST /api/reviews with the build and the rules, nothing read or sent
  * about the preview. On, a second request keyed by the review id, as docs/preview-editor.md says.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { checkPreviewEdit, PREVIEW_MEDIA_RULES } from '@sap/shared/preview';
 import { sendForReview } from '@/studio/publish';
 import { buildPreviewUpload, previewUploadOn, sendKeptPreview, sendPreview } from '@/studio/preview/upload';
@@ -97,11 +97,16 @@ describe('the upload, once the flag is on', () => {
 
   it('POSTs it to /api/reviews/<review id>/preview with the bearer, after the review', async () => {
     const f = fakeFetch(202, { preview: { status: 'queued' } });
+    const limit = vi.spyOn(AbortSignal, 'timeout');
     expect(await sendKeptPreview('p', 'r-1', 'tok', 'adult', { on: true, fetch: f.fetch, load: async () => made(), read })).toBe('sent');
     expect(f.calls).toHaveLength(1);
     const { url, init } = f.calls[0]!;
     expect(url).toBe('/api/reviews/r-1/preview');
     expect(init?.method).toBe('POST');
+    // It ends by itself when it stalls, but 24 MB on a weak line have the time they need.
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+    expect(limit.mock.calls).toEqual([[570_000]]);
+    limit.mockRestore();
     expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer tok');
     const form = init?.body as FormData;
     expect([...form.keys()]).toEqual(['edit', 'game', 'face-0', 'voice', 'consent']);

@@ -138,7 +138,6 @@ export async function momentOne(deps: MomentDeps): Promise<MomentResult> {
     return { idle: false, id: job.id, verdict, reason };
   };
   const later = async (note: string): Promise<MomentResult> => {
-    await takeBack();
     let finished;
     try {
       finished = await deps.jobs.finish(job.id, 'retry', null, null);
@@ -146,6 +145,8 @@ export async function momentOne(deps: MomentDeps): Promise<MomentResult> {
       if (error instanceof MomentGone) return await gone();
       throw error;
     }
+    // Only now (the last catch below says why): a wait the database did not take leaves the files where they are.
+    await takeBack();
     if (finished.status === 'waiting') {
       deps.log(`moment ${job.id}: waiting (${note}; next try ${finished.next ?? 'later'})`);
       return { idle: false, id: job.id, verdict: 'waiting', reason: null };
@@ -288,13 +289,18 @@ export async function momentOne(deps: MomentDeps): Promise<MomentResult> {
       });
     }
     deps.log(`moment ${job.id}: failed: ${message}`);
-    await takeBack();
-    // Fail closed: no moment (Activity says "it could not be checked right now").
+    // Fail closed: no moment (Activity says "it could not be checked right now"). 2026-12-28: the files are taken back only
+    // once the database took that end (or the moment is gone). When all that was lost is the ANSWER of the last finish, the
+    // moment is live already: the database refuses this second end, and its files must stay.
     try {
       await deps.jobs.finish(job.id, 'error', 'check', null);
+      await takeBack();
       await clearPieces();
     } catch (failed) {
-      if (failed instanceof MomentGone) await clearPieces();
+      if (failed instanceof MomentGone) {
+        await takeBack();
+        await clearPieces();
+      } else if (made.length) deps.log(`moment ${job.id}: its files stay under moments/ (the end was not taken: ${failed instanceof Error ? failed.message : String(failed)})`);
       /* otherwise tried again after the claim goes stale */
     }
     return { idle: false, id: job.id, verdict: 'error', reason: 'check' };

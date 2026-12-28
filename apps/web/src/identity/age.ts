@@ -22,8 +22,8 @@ export type AgeBracket = (typeof AGE_BRACKETS)[number];
 /** How the picker says each bracket (plain, neutral, in age order). */
 export const AGE_BRACKET_LABELS: Readonly<Record<AgeBracket, string>> = {
   'under-13': t('Under 13'),
-  '13-15': '13 to 15',
-  '16-plus': '16 or over',
+  '13-15': t('13 to 15'),
+  '16-plus': t('16 or over'),
 };
 
 /** What an account's profile keeps: the band, never the bracket's numbers or a birthdate. */

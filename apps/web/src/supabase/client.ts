@@ -144,7 +144,12 @@ let app: Promise<SupabaseClient> | null | undefined;
 export function appSupabase(): Promise<SupabaseClient> | null {
   if (app === undefined) {
     const config = appSupabaseConfig();
-    app = config ? loadSupabaseClient(config) : null;
+    const made = config ? loadSupabaseClient(config) : null;
+    app = made;
+    // 2026-12-28: a file that did not come (the line dropped) is asked for again at the next use, not given up for the visit.
+    made?.catch(() => {
+      if (app === made) app = undefined;
+    });
   }
   return app;
 }

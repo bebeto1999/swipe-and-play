@@ -138,7 +138,7 @@ export function appStudioCatalog(): StudioCatalog | null {
   if (app === undefined) {
     const client = appSupabase();
     const stand = import.meta.env.DEV && typeof window !== 'undefined' && Array.isArray(window.__sapStudioRows) ? window.__sapStudioRows : null;
-    app = client ? createStudioCatalog(createSupabaseStudioGames({ client: () => client })) : stand ? createStudioCatalog(standInStudioGames(stand)) : null;
+    app = client ? createStudioCatalog(createSupabaseStudioGames({ client: () => appSupabase()! })) : stand ? createStudioCatalog(standInStudioGames(stand)) : null;
   }
   return app;
 }

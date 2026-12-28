@@ -27,6 +27,7 @@ import { aiHealth } from '@/ai/client';
 import { fingerprintOf, loadAiRecord, rememberAiVersion, versionFor, type AiRecord, type AiVersion } from '@/ai/plan-record';
 import { aiTokensLeft, project, scene, sceneId, selectedId, showToast, update } from './store';
 import { aiReady, explainAiError, STAGE_WORDS, type AiTrouble } from './ai-flow';
+import { stayAwake } from './awake';
 import { go } from './router';
 import { Button, IconButton } from './components/ui';
 import { Icon } from './components/icons';
@@ -244,6 +245,7 @@ export async function sendChange(words: string, opts: { confirmed?: boolean } = 
 async function run(request: string, version: AiVersion, r: AiRecord): Promise<void> {
   const stop = new AbortController();
   stopper = stop;
+  const letSleep = stayAwake();
   changeFlow.value = { ...changeFlow.peek()!, phase: 'working', words: request, progress: { stage: 'design' }, startedAt: Date.now(), error: null };
   const working = () => changeFlow.peek()?.phase === 'working' && !stop.signal.aborted;
   try {
@@ -266,6 +268,7 @@ async function run(request: string, version: AiVersion, r: AiRecord): Promise<vo
     const cur = changeFlow.peek();
     if (cur && working()) changeFlow.value = { ...cur, phase: 'error', error: explainAiError(e, 'change') };
   } finally {
+    letSleep();
     if (stopper === stop) stopper = null;
     // Swipe & Play settles the answers to what they really used right after their last byte: ask again for what is left.
     if (aiTokensLeft.value !== null) setTimeout(() => { void aiHealth(); }, 1500);

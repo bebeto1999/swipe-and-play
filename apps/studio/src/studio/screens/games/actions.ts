@@ -1,6 +1,5 @@
 import { t } from '@sap/shared/i18n';
-import { badmintonProject } from '@sap/mminer/examples/badminton';
-import { EXAMPLES, type Example } from '@sap/mminer/examples';
+import type { Example } from '@sap/mminer/examples/types';
 import { newProject } from '@sap/mminer/core/defaults';
 import { addMissingPolish } from '@sap/mminer/library/polish';
 import type { Project } from '@sap/mminer/core/schema';
@@ -9,6 +8,7 @@ import { openProject, showToast } from '../../store';
 import { readyToLeave } from '../../leave';
 import { go } from '../../router';
 import { track } from '../../metrics';
+import { EXAMPLE_LIST, loadExamples } from './examples';
 import { publicUrl } from './Picture';
 
 export interface ProjectCardData extends ProjectSummary { thumb?: string; color: string; }
@@ -19,7 +19,7 @@ const FALLBACK_COLORS = ['#5B7CFA', '#58A77D', '#E27D34', '#8B6FE8', '#22B8F0', 
 export async function loadProjectCards(): Promise<ProjectCardData[]> {
   const list = await listProjects();
   return Promise.all(list.map(async (s, i) => {
-    const ex: Example | undefined = s.example ? EXAMPLES.find((e) => e.id === s.example) : undefined;
+    const ex = s.example ? EXAMPLE_LIST.find((e) => e.id === s.example) : undefined;
     let thumb: string | undefined;
     try { thumb = await getThumb(s.id); } catch { /* no thumbnail */ }
     let h = 0; for (const c of s.id) h = (h * 31 + c.charCodeAt(0)) | 0;
@@ -45,11 +45,16 @@ export async function openSaved(id: string) {
   go('scene');
 }
 
+export const EXAMPLES_FAILED = t('The examples did not load. Check your connection and try again.');
+
 export async function openExample(id: string) {
-  const ex = EXAMPLES.find((e) => e.id === id);
+  // The games come first: on a line that breaks here, the open game is still open.
+  let examples: Example[];
+  try { examples = await loadExamples(); } catch { showToast(EXAMPLES_FAILED, true); return; }
+  const ex = examples.find((e) => e.id === id) ?? examples[0]!;
   if (!(await readyToLeave())) return;
-  const p = ex ? ex.make() : badmintonProject();
-  p.example ??= ex?.id;
+  const p = ex.make();
+  p.example ??= ex.id;
   track('project_created', { example: id });
   openDraft(p);
   go('scene');

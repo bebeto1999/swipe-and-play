@@ -13,16 +13,21 @@ import { screenedPhotoParts } from '@sap/shared';
  */
 export const PHOTO_CHECK_PATH = '/api/photos/check';
 export const PHOTOS_PATH = '/api/photos';
-/** Delete my data waits this long for the pictures to go, then goes on (the owner can clean up by prefix). */
-export const DELETE_PHOTOS_TIMEOUT_MS = 8000;
+/** How long one picture's deletion may take (a profile photo replaced). */
+export const DELETE_PHOTO_TIMEOUT_MS = 8000;
+/**
+ * How long Delete my data waits for each of its three calls (the pictures, the zips, the games): a creator's files are many.
+ * Past it the deletion says it did not work, and nothing else is deleted.
+ */
+export const DELETE_MY_FILES_TIMEOUT_MS = 30_000;
 
 /** `{signal}` that aborts after `ms`, where the browser has `AbortSignal.timeout` (else no signal). */
 export const timeoutSignal = (ms: number): { signal?: AbortSignal } => (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(ms) } : {});
 
-/** Deletes the player's checked pictures from the bucket; true when the function said it did. Never rejects. */
+/** Deletes the player's checked pictures, stories and moments from the bucket; true when the function said it did. Never rejects. */
 export async function deleteServerPhotos(token: string, fetchImpl: typeof fetch = (input, init) => fetch(input, init)): Promise<boolean> {
   try {
-    const response = await fetchImpl(PHOTOS_PATH, { method: 'DELETE', headers: { authorization: `Bearer ${token}` }, ...timeoutSignal(DELETE_PHOTOS_TIMEOUT_MS) });
+    const response = await fetchImpl(PHOTOS_PATH, { method: 'DELETE', headers: { authorization: `Bearer ${token}` }, ...timeoutSignal(DELETE_MY_FILES_TIMEOUT_MS) });
     return response.ok;
   } catch {
     return false;
@@ -40,7 +45,7 @@ export async function deleteServerPhoto(token: string, key: string, fetchImpl: t
   const path = photoDeletePath(key);
   if (!path) return false;
   try {
-    const response = await fetchImpl(path, { method: 'DELETE', headers: { authorization: `Bearer ${token}` }, ...timeoutSignal(DELETE_PHOTOS_TIMEOUT_MS) });
+    const response = await fetchImpl(path, { method: 'DELETE', headers: { authorization: `Bearer ${token}` }, ...timeoutSignal(DELETE_PHOTO_TIMEOUT_MS) });
     return response.ok;
   } catch {
     return false;

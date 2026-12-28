@@ -30,6 +30,13 @@
   text-align: center;
 }
 
+/* A note with its Try again under it (no list of games, a screen that broke). */
+.feed__note--failed {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-md);
+}
+
 /* The scroller: the browser's own vertical scroll (touch, wheel, keys), snapping one card per
    screen and never skipping one; nothing in the app listens to touch. Overscroll stays inside it
    (no pull-to-refresh under a game), the scrollbar is hidden like a feed's, keyboard moves are
@@ -187,10 +194,17 @@
   inset: 0;
   display: grid;
   place-content: center;
+  justify-items: center;
+  gap: var(--space-md);
   padding: var(--space-lg);
   background: var(--color-bg);
   color: var(--color-text);
   pointer-events: none;
+}
+
+/* The error's Try again, the cover's one control. */
+.card__cover .btn {
+  pointer-events: auto;
 }
 
 /* A note over the game (loading, an error, the grace's cue, the share note, the app's toasts): the sheet's colour in a pill on
@@ -239,6 +253,34 @@
 .card__dim--paused {
   pointer-events: auto;
   touch-action: pan-y pinch-zoom;
+}
+
+/* Back from a call or a locked screen (2026-12-28): the run waits, darkened, for a tap anywhere. The tap lands on this cover, never
+   in the game; a swipe on it is the feed's. */
+.card__away {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: calc(var(--space-xs) + var(--space-3xs));
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--color-scrim);
+  cursor: pointer;
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card__away .card__cue-line {
+  color: var(--color-text);
+  font-size: var(--text-base);
+}
+
+.card__away:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -4px;
 }
 
 /* In the grace the chrome is out of the way too: the dimmed game and the cue are the whole card. */
@@ -571,8 +613,9 @@
   font-size: var(--text-sm);
 }
 
-/* Paused and the end state put their panel in the middle: the cue steps aside. */
+/* Paused, the end state and a game that did not load (its note and Try again) have the middle: the cue steps aside. */
 .card--over .card__chrome > .card__cue,
+.card--error .card__chrome > .card__cue,
 .card--paused .card__chrome > .card__cue {
   display: none;
 }

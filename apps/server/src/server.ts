@@ -32,6 +32,14 @@ export const bodyLimitFor = (pathname: string): number =>
   : /^\/api\/teasers\/?$/.test(pathname) ? TEASER_UPLOAD_MAX_BYTES
   : MAX_BODY_BYTES;
 
+/**
+ * The most uploads under way at once (2026-12-28). A function holds the whole upload in memory, about four times its size by
+ * the time it is stored: measured with the largest stories (20 MB), one takes the server to about 200 MB, six to about 630 MB,
+ * and the container has 1 GB (infra/server/compose.yml). Without this, one account sending several together could stop the
+ * server for everybody. The seventh is asked to try again (503); everything small goes on as usual.
+ */
+export const UPLOADS_AT_ONCE = 6;
+
 export interface ServerOptions {
   site: Site;
   routes: readonly Route[];
@@ -66,6 +74,7 @@ export function createWebServer(options: ServerOptions): RunningServer {
   const app = createApp({ site: options.site, routes: options.routes, env: options.env, release: options.release, waitUntil, log });
   const handle = nodeHandler((request) => app.fetch(request), {
     maxBodyBytes: options.maxBodyBytes ?? bodyLimitFor,
+    maxBigBodies: UPLOADS_AT_ONCE,
     log,
     onSettled: () => {
       inFlight--;

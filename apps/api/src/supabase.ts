@@ -29,9 +29,15 @@ const headers = (target: SupabaseTarget, token: string | null, json = false): Re
   ...(json ? { 'content-type': 'application/json' } : {}),
 });
 
+/**
+ * How long a call waits (2026-12-28; there was no limit): the database ends a slow statement of a player's by itself long
+ * before this, so past it the network has lost the call. The function then answers "try again" instead of holding the page.
+ */
+export const SUPABASE_WAIT_MS = 20_000;
+
 async function call(target: SupabaseTarget, path: string, init: RequestInit): Promise<Response> {
   try {
-    return await target.fetch(`${target.url}${path}`, init);
+    return await target.fetch(`${target.url}${path}`, { ...init, signal: AbortSignal.timeout(SUPABASE_WAIT_MS) });
   } catch (error) {
     throw new Unavailable(error instanceof Error ? error.message : 'network');
   }

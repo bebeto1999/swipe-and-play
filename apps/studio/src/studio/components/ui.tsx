@@ -22,7 +22,8 @@ export function Button({ children, onClick, variant, size, block, disabled, icon
 
 export function Chip({ children, accent, muted, on, outline, onClick }: { children: ComponentChildren; accent?: boolean; muted?: boolean; on?: boolean; outline?: boolean; onClick?: () => void }) {
   const cls = `mm-chip${accent ? ' is-accent' : ''}${muted ? ' is-muted' : ''}${on ? ' is-on' : ''}${outline ? ' is-outline' : ''}`;
-  return onClick ? <button class={cls} onClick={onClick}>{children}</button> : <span class={cls}>{children}</span>;
+  // A chip that can be chosen says whether it is; one that only does something (no `on`) stays a plain button.
+  return onClick ? <button class={cls} aria-pressed={on} onClick={onClick}>{children}</button> : <span class={cls}>{children}</span>;
 }
 
 export function TopBar({ title, subtitle, left, right }: { title: string; subtitle?: string; left?: ComponentChildren; right?: ComponentChildren }) {
@@ -70,7 +71,7 @@ export function Toast() {
 export function Label({ children }: { children: ComponentChildren }) { return <div class="mm-label">{children}</div>; }
 
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: Array<{ value: T; label: string }>; onChange: (v: T) => void }) {
-  return <div class="mm-seg">{options.map((o) => <button key={o.value} class={value === o.value ? 'is-on' : ''} onClick={() => onChange(o.value)}>{o.label}</button>)}</div>;
+  return <div class="mm-seg">{options.map((o) => <button key={o.value} class={value === o.value ? 'is-on' : ''} aria-pressed={value === o.value} onClick={() => onChange(o.value)}>{o.label}</button>)}</div>;
 }
 
 export function Toggle({ label, hint, checked, onChange, disabled }: { label: ComponentChildren; hint?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {

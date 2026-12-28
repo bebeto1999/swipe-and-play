@@ -165,6 +165,7 @@ describe('Saved (step 29): playing a saved game', () => {
     game.ready();
     act(() => within(player()!).getByRole('button', { name: 'Play' }).click());
     expect(game.posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
+    game.say({ type: 'sap:event', name: 'first-frame', data: { mode: 'play' } }); // drawn: the play clock runs
     tick(2000);
     act(() => within(player()!).getByRole('button', { name: BACK_TO_SAVED }).click());
     expect(player()).toBeNull();

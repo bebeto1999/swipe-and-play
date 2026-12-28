@@ -11,6 +11,8 @@ installPlayFrame();
 installAccount();
 
 // Inside Swipe & Play the game maker is for accounts: a guest sees a sign-in screen instead (gate.tsx).
-render(<AccountGate><App /></AccountGate>, document.getElementById('app')!);
+const root = document.getElementById('app')!;
+root.replaceChildren(); // the name and ring index.html shows while this file comes
+render(<AccountGate><App /></AccountGate>, root);
 // Preview recordings left by a draft that was never saved (part 5a) are let go.
 void sweepPreviewsAtStart();

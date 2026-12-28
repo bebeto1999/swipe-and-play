@@ -125,7 +125,7 @@ export function appRemixes(): RemixSource | null {
     const client = appSupabase();
     const stand = import.meta.env.DEV && typeof window !== 'undefined' && typeof window.__sapRemixesRpc === 'function' ? window.__sapRemixesRpc : null;
     app = client
-      ? createSupabaseRemixes(() => client)
+      ? createSupabaseRemixes(() => appSupabase()!)
       : stand
         ? createSupabaseRemixes(async () => ({ rpc: async (fn: 'game_remixes' | 'remix_counts', args: Record<string, unknown>) => ({ data: await stand(fn, args), error: null, status: 200 }) }) as unknown as SupabaseClient)
         : null;

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parseHomePage } from '../home/homeSource';
-import { momentForm, momentsSourceOf, parseMoment, parseMomentStatus, postProblemText } from './momentSource';
+import { MOMENT_DELETE_TIMEOUT_MS, MOMENT_POST_TIMEOUT_MS, momentForm, momentsSourceOf, parseMoment, parseMomentStatus, postProblemText } from './momentSource';
 import { KEEP_BLOCK_LINE, keepBlock, keepCapable, keepSlowed, noteKeepSlow, resetKeepSlowForTests } from './keepClip';
 
 const USER = '11111111-2222-4333-8444-555555555555';
@@ -111,6 +111,27 @@ describe('part 6: sending a moment', () => {
     const none = momentsSourceOf({ rpc: async () => null, token: async () => null, fetchImpl: guest });
     await expect(none.post({ game: 'paint-grab', score: 4210, kind: 'best', clip, clipMs: 14_000 })).resolves.toEqual({ ok: false, error: 'session' });
     expect(guest).not.toHaveBeenCalled();
+  });
+
+  it('an upload has nearly the ten minutes the server gives it; a delete is given up after 20 s, and "not there" is gone', async () => {
+    const limits: number[] = [];
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      limits.push(ms);
+      return new AbortController().signal;
+    });
+    try {
+      const source = momentsSourceOf({ rpc: async () => null, token: async () => 'token', fetchImpl: async () => new Response('{"error":"not-found"}', { status: 404 }) });
+      await source.post({ game: 'paint-grab', score: 4210, kind: 'best', clip, clipMs: 14_000 });
+      expect(limits, 'more than the 3 minutes that cut a 20 MB run').toEqual([MOMENT_POST_TIMEOUT_MS]);
+      expect(MOMENT_POST_TIMEOUT_MS).toBe(570_000);
+      expect(await source.remove(ID), 'a try before did it, its answer was lost').toBe(true);
+      expect(limits[1]).toBe(MOMENT_DELETE_TIMEOUT_MS);
+      expect(MOMENT_DELETE_TIMEOUT_MS).toBe(20_000);
+      const down = momentsSourceOf({ rpc: async () => null, token: async () => 'token', fetchImpl: async () => new Response('{}', { status: 503 }) });
+      expect(await down.remove(ID)).toBe(false);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it('deletes one moment by its id only; the RPCs answer null on a failure, never a throw', async () => {

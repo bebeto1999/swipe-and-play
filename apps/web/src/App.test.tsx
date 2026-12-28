@@ -86,8 +86,8 @@ describe('App shell', () => {
     const card = active[0] as HTMLElement;
     expect(within(card).getByRole('heading', { level: 2, name: 'Neon Metronome' })).toBeDefined();
     expect(within(card).getByRole('button', { name: 'Play' })).toBeDefined();
-    expect(document.querySelectorAll('iframe[sandbox]'), 'the active frame and the warm next one').toHaveLength(2);
-    expect(document.querySelectorAll('[data-testid="game-host"][data-held="true"]')).toHaveLength(1);
+    expect(document.querySelectorAll('iframe[sandbox]'), 'the active frame alone: the next card’s game waits until this one came (2026-12-28)').toHaveLength(1);
+    expect(document.querySelectorAll('[data-testid="game-host"][data-held="true"]')).toHaveLength(0);
     // The URL is written by an effect after the list renders: wait for it (a loaded machine runs it late).
     await waitFor(() => expect(new URLSearchParams(window.location.search).get('g')).toBe('neon-metronome'));
   });
@@ -113,7 +113,7 @@ describe('App shell', () => {
   it('says so when the catalog cannot be read', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('nope', { status: 500 })));
     render(<App />);
-    expect((await screen.findByRole('alert')).textContent).toMatch(/could not be read/);
+    expect((await screen.findByRole('alert')).textContent).toContain('No connection. Check your internet and try again.');
     expect(document.querySelector('iframe')).toBeNull();
   });
 

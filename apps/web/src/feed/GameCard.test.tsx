@@ -54,6 +54,8 @@ const CLIPPED: CatalogEntry = {
 /** A step 12 entry: one WebM clip, no still. */
 const ONE_CLIP: CatalogEntry = { ...CLIPPED, preview: { clip: '/catalog/assets/dune-dash/preview.webm', poster: '/catalog/assets/dune-dash/poster.svg', seconds: 7 } };
 const MOVING: PreviewEnv = { reducedMotion: false, saveData: false };
+/** The game's first picture of a run (the SDK sends it): from here on the run counts as play. */
+const FIRST_FRAME = { type: 'sap:event', name: 'first-frame', data: { mode: 'play' } };
 
 function mount(props: Partial<GameCardProps> = {}) {
   // v2.0 step 10+: no first-games tips unless a test brings its tutorial.
@@ -1112,11 +1114,12 @@ describe('GameCard: leaving a game (step 13)', () => {
   const PAUSE = { type: 'sap:pause' };
   const RESUME = { type: 'sap:resume' };
   const host = (card: HTMLElement) => card.querySelector('[data-testid="game-host"]');
-  /** The card active and ready, its game in play mode. */
+  /** The card active and ready, its game in play mode and drawn. */
   const playing = (props: Partial<GameCardProps> = {}) => {
     const utils = mount(props);
     utils.ready();
     act(() => within(utils.card).getByRole('button', { name: 'Play' }).click());
+    utils.fromGame(FIRST_FRAME);
     expect(utils.phase()).toBe('playing');
     return utils;
   };
@@ -1247,7 +1250,7 @@ describe('GameCard: leaving a game (step 13)', () => {
 
       act(() => within(card).getByRole('button', { name: 'Play' }).click());
       expect(phase()).toBe('playing');
-      expect(onStatus, 'still opening: the feed is free').toHaveBeenLastCalledWith({ phase: 'playing', handleMode: false });
+      expect(onStatus, 'still opening: the feed is free').toHaveBeenLastCalledWith({ phase: 'playing', handleMode: false, loading: true });
       expect(handleHintSeen()).toBe(false);
       fromGame({ type: 'sap:event', name: 'first-frame', data: { mode: 'play' } });
       expect(onStatus).toHaveBeenLastCalledWith({ phase: 'playing', handleMode: true });
@@ -1310,11 +1313,12 @@ describe('GameCard: the landing rule and the play signals (step 14)', () => {
     perf = createPerf({ now: () => t, timeline: null });
     window.sessionStorage.clear();
   });
-  /** The card active and ready, its game in play mode, the ring listening. */
+  /** The card active and ready, its game in play mode and drawn, the ring listening. */
   const playing = (props: Partial<GameCardProps> = {}) => {
     const utils = mount({ perf, ...props });
     utils.ready();
     act(() => within(utils.card).getByRole('button', { name: 'Play' }).click());
+    utils.fromGame(FIRST_FRAME);
     expect(utils.phase()).toBe('playing');
     return utils;
   };
@@ -1580,7 +1584,10 @@ describe('GameCard: the play history and New best (step 30)', () => {
     const events = testTracker({ now: () => t });
     const history = createHistoryStore({ storage: null, owner: () => 'guest-1', now: () => t });
     const utils = mount({ perf, events, history, ...props });
-    const playOn = (label: 'Play' | 'Play again') => act(() => within(utils.card).getByRole('button', { name: label }).click());
+    const playOn = (label: 'Play' | 'Play again') => {
+      act(() => within(utils.card).getByRole('button', { name: label }).click());
+      utils.fromGame(FIRST_FRAME);
+    };
     return { ...utils, perf, events, history, playOn, tick: (ms: number) => void (t += ms) };
   }
 

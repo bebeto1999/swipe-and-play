@@ -258,14 +258,35 @@ describe('DELETE /api/moments/<id> (part 6)', () => {
     const { call, del, bucket, moments } = setup([ADULT, TEEN]);
     expect((await call(post(form([CLIP])))).status).toBe(202);
     const moment = moments[0]!;
+    // (Asked before the file below is there: since 2026-12-28 a caller's try also clears what is under the caller's OWN id.)
+    expect((await del(moment.id, `token-${OTHER}`)).status).toBe(404);
     moment.video = `moments/${OTHER}/${moment.id}.0a1b2c3d.mp4`;
     bucket.objects.set(moment.video, { bytes: new Uint8Array(1), options: {} });
-    expect((await del(moment.id, `token-${OTHER}`)).status).toBe(404);
     expect((await del(moment.id)).status).toBe(200);
     expect(bucket.objects.has(`moments/${OTHER}/${moment.id}.0a1b2c3d.mp4`)).toBe(true);
     expect((await del('not-a-uuid')).status).toBe(404);
     expect((await del(moment.id, null)).status).toBe(401);
     expect((await handleMoment(new Request(`${URL_}/${moment.id}`, { method: 'GET' }), envWith(), {}, moment.id)).status).toBe(405);
+  });
+
+  it('2026-12-28, the bucket away for the first try (503, the row is gone): the second try deletes the files (200), a third finds none (404); another player’s id deletes nothing', async () => {
+    const { call, del, bucket, moments } = setup([ADULT, TEEN]);
+    expect((await call(post(withFace()))).status).toBe(202);
+    const moment = moments[0]!;
+    moment.video = `moments/${USER}/${moment.id}.0a1b2c3d.mp4`;
+    moment.poster = `moments/${USER}/${moment.id}.0a1b2c3d.webp`;
+    bucket.objects.set(moment.video, { bytes: new Uint8Array(1), options: {} });
+    bucket.objects.set(moment.poster, { bytes: new Uint8Array(1), options: {} });
+    vi.mocked(bucket.delete).mockRejectedValueOnce(new Error('R2 is away'));
+    expect((await del(moment.id)).status).toBe(503);
+    expect(moments).toEqual([]);
+    expect(bucket.objects.size).toBe(4);
+    expect((await del(moment.id, `token-${OTHER}`)).status).toBe(404);
+    expect(bucket.objects.size).toBe(4);
+    const again = await del(moment.id);
+    expect([again.status, await again.json()]).toEqual([200, { deleted: 4 }]);
+    expect([...bucket.objects.keys()]).toEqual([]);
+    expect((await del(moment.id)).status).toBe(404);
   });
 });
 

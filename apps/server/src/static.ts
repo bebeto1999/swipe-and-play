@@ -15,6 +15,9 @@ import { attachHeaders, compileHeaderRules, matchHeaderRules, parseHeaders, type
  *   `/a/index.html` redirect (308) to `/a` and `/a/`; `/` serves `index.html`.
  * - Not found: the nearest `404.html` up the path with status 404; with no `404.html` anywhere up the path, the app is a
  *   single-page app and `/index.html` answers with 200 (the web app has no 404.html: every unknown path is the app).
+ *   One thing differs from Pages (2026-12-28): a file missing under `/assets/` or `/studio/assets/` answers 404, never kept
+ *   (`BUNDLE_PATH`). A page left open across a release asks for its old parts by their old names; Pages' answer (the app's
+ *   page, 200, kept for a year as if it were that script) broke it for good.
  * - GET and HEAD only (405 otherwise, as Pages); an ETag on every file, `If-None-Match` answered 304; Pages' default
  *   `Cache-Control: public, max-age=0, must-revalidate`, which `_headers` replaces (`/assets/*` and `/studio/assets/*`
  *   are a year, immutable: their names carry their hash). One `Range` (videos in Safari) answered 206, as Cloudflare's
@@ -23,6 +26,8 @@ import { attachHeaders, compileHeaderRules, matchHeaderRules, parseHeaders, type
  */
 
 export const DEFAULT_CACHE_CONTROL = 'public, max-age=0, must-revalidate';
+/** The built files whose names carry their hash: a name that is not there is a file of another release, never a page of the app. */
+const BUNDLE_PATH = /^\/(?:studio\/)?assets\//;
 const NEVER_SERVED = new Set(['/_headers', '/_redirects', '/_routes.json', '/_worker.js']);
 // A file's Content-Type is `@sap/shared` `contentTypeOf`'s, the one map the review and the game origin use too (the merge's
 // step 9: this file kept its own copy until then, with `.js` as `application/javascript`).
@@ -126,8 +131,12 @@ function serveFile(request: Request, entry: SiteFile, status = 200): Response {
   return new Response(head || entry.size === 0 ? null : fileBody(entry.file), { status, headers });
 }
 
-/** A 308 to `pathPart` (a decoded path, encoded again here) with the request's own query. */
-const redirect = (pathPart: string, search = ''): Response => new Response(null, { status: 308, headers: { location: `${pathPart.split('/').map(encodeURIComponent).join('/')}${search}` } });
+/**
+ * A 308 to `pathPart` (a decoded path, encoded again here) with the request's own query. Always a path of this site: a
+ * browser reads a location that starts with two slashes as another site's address (`//evil.example/`), so they become one.
+ */
+const redirect = (pathPart: string, search = ''): Response =>
+  new Response(null, { status: 308, headers: { location: `${pathPart.replace(/^\/{2,}/, '/').split('/').map(encodeURIComponent).join('/')}${search}` } });
 
 /** The answer Pages' asset server gives, before `_headers`. */
 function resolve(site: Site, request: Request, url: URL): Response {
@@ -146,7 +155,7 @@ function resolve(site: Site, request: Request, url: URL): Response {
       const page = find(`${cwd}/404.html`);
       if (page) return serveFile(request, page, 404);
     }
-    const app = find('/index.html');
+    const app = BUNDLE_PATH.test(pathname) ? undefined : find('/index.html');
     if (app) return serveFile(request, app, 200);
     return new Response('Not Found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   };
@@ -179,5 +188,7 @@ export function serveStatic(site: Site, request: Request): Response {
       ? resolve(site, request, url)
       : new Response('Method Not Allowed', { status: 405, headers: { allow: 'GET, HEAD', 'content-type': 'text/plain; charset=utf-8' } });
   const headers = attachHeaders(response.headers, matchHeaderRules(site.headerRules, url));
+  // The year `_headers` gives the bundle is for its files, not for the answer that one is not there.
+  if (response.status === 404) headers.set('cache-control', 'no-store');
   return new Response([101, 204, 205, 304].includes(response.status) ? null : response.body, { status: response.status, headers });
 }

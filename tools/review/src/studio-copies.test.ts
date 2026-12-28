@@ -5,18 +5,22 @@
  * sdk:check does for the SDK: a change to packages/shared/src/reviews.ts, names.ts or the review's
  * listingReasons fails here instead of drifting.
  */
-import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   AT_NAME_PATTERN, DESCRIPTION_LINES_MAX, DESCRIPTION_MAX, EMAIL_PATTERN, LINK_PATTERNS, NEW_CREATOR_DAYS, PHONE_PATTERN, REVIEWS_PATH, REVIEWS_PER_DAY,
   REVIEWS_PER_DAY_NEW, REVIEW_MAX_BYTES, REVIEW_REASONS, REVIEW_REPLACES_FIELD, REVIEW_STATUSES, STUDIO_GAME_ID_PATTERN, descriptionProblems, fitDescription, tidyDescription,
 } from '@sap/shared';
+import { readyWords, setLanguage } from '@sap/shared/i18n';
 import { NAME_POLICY } from '@sap/shared/names';
 import * as engineDescription from '@sap/mminer/export/description';
 import { newProject } from '@sap/mminer/core/defaults';
 import type { FeedCategory, FeedMood, Project } from '@sap/mminer/core/schema';
+import { sapReviewManifest } from '@sap/mminer/export/sap-review';
 import { sapListing, sapListingChecks } from '@sap/mminer/export/swipeandplay';
+import { FR } from '../../../apps/studio/src/i18n/fr';
 import * as studio from '../../../apps/studio/src/studio/publish';
-import { listingReasons } from './review';
+import { DESCRIPTION_WHERE, NO_END_TEXT, REMIX_EMPTY_TEXT, REMIX_UNREAD_TEXT, VOICE_TOO_LONG_TEXT, VOICE_WHERE, listingReasons, wordReasons } from './review';
 
 /** Descriptions both copies of the rule must answer alike (`@sap/shared` descriptions.ts and the engine's export/description.ts). */
 const DESCRIPTION_CASES: string[] = [
@@ -97,5 +101,51 @@ describe("the studio's copy of the description rule", () => {
     expect(engineDescription.descriptionProblems(text)).toEqual(descriptionProblems(text));
     expect(engineDescription.descriptionProblems(tidyDescription(text))).toEqual(descriptionProblems(tidyDescription(text)));
     expect(engineDescription.fitDescription(text)).toBe(fitDescription(text));
+  });
+});
+
+/** 2026-12-28: what a refused creator reads in French. The review writes in English, so a sentence it gains needs its French in the studio's list. */
+describe("the review's reasons, in the studio's French", () => {
+  afterEach(() => setLanguage('en'));
+  const inFrench = (r: studio.ReviewRefusal): string => { setLanguage('fr', readyWords(FR)); return studio.reasonWords(r); };
+  const ENGLISH = /\b(the|and|from|is|was|not|its|with|this|by|of)\b/i;
+  /** The sentences a file puts in a refusal, as it writes them, each value a stand-in. */
+  const sentences = (path: string): string[] => {
+    const source = readFileSync(new URL(path, import.meta.url), 'utf8');
+    return [...source.matchAll(/\btext: (?:'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`)/g)]
+      .map((m) => (m[1] ?? m[2]!).replace(/\\'/g, "'").replace(/\$\{bad\}/, 'uses eval').replace(/\$\{\(e as Error\)\.message\}/, 'x1').replace(/\$\{(?:[^{}'`]|'[^']*')*\}/g, '7'));
+  };
+
+  it('has every sentence of the build check and of the review', () => {
+    const all = [...sentences('../../../packages/mminer/src/export/sap-verify.ts'), ...sentences('./review.ts'), ...sentences('./worker.ts'), NO_END_TEXT];
+    expect(all.length).toBeGreaterThan(20);
+    expect(all).toContain('Built by mMiner 7, checked by 7: reload the studio and publish again.');
+    expect(all.map((text) => inFrench({ reason: 'build', text })).filter((said) => ENGLISH.test(said))).toEqual([]);
+    expect(inFrench({ reason: 'build', text: NO_END_TEXT })).toMatch(/^Le jeu envoyé\s: Le jeu n’a pas de fin\./);
+    for (const text of [REMIX_EMPTY_TEXT, REMIX_UNREAD_TEXT]) expect(inFrench({ reason: 'remix', text })).not.toMatch(ENGLISH);
+    for (const where of Object.values(VOICE_WHERE)) {
+      expect(inFrench({ reason: 'voice', text: where })).toMatch(/accepté\s: le son d[ue]/);
+      expect(inFrench({ reason: 'build', text: `${VOICE_TOO_LONG_TEXT} (${where})` })).not.toMatch(ENGLISH);
+    }
+  });
+
+  it('says where the words were found, and keeps the names the creator gave', async () => {
+    const p = newProject('Sky Hop', '2d');
+    const scene = p.scenes[0]!;
+    scene.name = 'The Cave';
+    scene.objects[0]!.name = 'Coin';
+    scene.objects[0]!.text = { text: 'one' } as never;
+    scene.rules.push({ id: 'r', on: true, name: 'Big win', when: [], then: [{ type: 'popText', params: { text: 'two' } }] });
+    p.screens.push({ id: 's', name: 'Intro', kind: 'overlay', elements: [{ id: 'e1', type: 'text', text: 'three' }, { id: 'e2', type: 'button', text: 'four' }] } as never);
+    p.variables.push({ id: 'v', name: 'mood', value: 'five' } as never);
+    p.remix = { of: 'fox', line: 'six' };
+    const { texts } = await sapReviewManifest(p, { assets: {} });
+    const places = [...texts.map((t) => t.where), 'script Boss', DESCRIPTION_WHERE];
+    expect(wordReasons('Sky Hop', [{ where: 'script Boss', text: 'shit' }], [])).toEqual([{ reason: 'words', text: 'script Boss' }]);
+    const said = places.map((text) => inFrench({ reason: 'words', text }).replace(/^Des mots que le fil n’accepte pas, dans (.*)\. Change-les\.$/, '$1'));
+    expect(said).toEqual([
+      'le titre', 'tes mots pour la fin d’une partie', 'l’écran Intro', 'un bouton de l’écran Intro', 'le texte de Coin (scène The Cave)', 'la règle Big win (scène The Cave)', 'la variable mood', 'le script Boss', 'la description',
+    ]);
+    expect(inFrench({ reason: 'picture', text: 'assets/a_1.glb (picture 2)' })).toContain('assets/a_1.glb (image 2)');
   });
 });

@@ -53,6 +53,12 @@ After a score is shown:
 - **Who holds it (the old rule, unchanged):** the holder's in-app name only when they already have a public creator page;
   otherwise "a player". No photo, no real name; nothing that the card's creator line doesn't already show.
 
+- **Runs that wait (2026-12-28, `apps/web/src/records/waitingRuns.ts`).** A claim that got no answer, and a guest's run over
+  the best, stay on the device (`sap:waiting-runs:<owner>`, one run a game, 3 hours at most) and go through the same
+  `claim_best` when the internet is back, at the next start, or right after Google is linked to the guest. Every check above
+  still decides: the stored run is only a reminder to ask. A guest who signs in to an account made on another device keeps
+  none of them (the server knows no play of that account).
+
 ## What it changes in the merge plan
 
 - Step 9 no longer removes the record tag, the record page, the holder or `@sap/shared`'s record parts: they are pointed at
@@ -138,7 +144,8 @@ After a score is shown:
 | Beat lines | "You beat @sam's 1,300.", "You beat your own 1,300.", "You set the first best score on this game." |
 | Rung | "Next rung: the best score." |
 | Guest | "Sign in on your profile to hold the best score." |
-| Refused, or no answer | "This run wasn't kept, so the best score stays as it was." |
+| Refused | "This run wasn't kept, so the best score stays as it was." |
+| No answer (a bad connection, 2026-12-28) | "We'll send your score when you're back online." under the beat line |
 | Held | "Big jump! It shows once we've had a look." |
 | Report pill | "Report this score" |
 | Report ask | "Report this score as not a real run?", then "Keep it" or "Report it" |

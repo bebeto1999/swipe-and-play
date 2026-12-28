@@ -24,6 +24,7 @@
  */
 
 import { t as tr } from '@sap/shared/i18n';
+import { said } from '../i18n/say';
 
 /** Swipe & Play's REVIEWS_PATH. */
 export const REVIEWS_PATH = '/api/reviews';
@@ -88,6 +89,13 @@ export type SendResult =
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 const defaultFetch: Fetch = (input, init) => fetch(input, init);
 
+/** How long a build may take to go, and one look at the reviews. A build of 15 MB on a weak phone line (about 0.25 Mbit/s) needs most of it: with 3 minutes
+ * every try was cut (2026-12-28), and the server waits 10. */
+export const SEND_LIMIT_MS = 570_000;
+const READ_LIMIT_MS = 20_000;
+/** Ends a request that never settles, so nothing stays on "Sending…" for good; nothing where the browser cannot. */
+export const within = (ms: number): { signal?: AbortSignal } => (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(ms) } : {});
+
 const SEND_PROBLEMS: readonly SendProblem[] = ['session', 'not-allowed', 'too-big', 'fields', 'zip', 'limit', 'unavailable', 'not-configured', 'update-gone', 'update-held', 'update-same'];
 const STATUS_PROBLEM: Record<number, SendProblem> = { 401: 'session', 403: 'not-allowed', 413: 'too-big', 422: 'fields', 429: 'limit', 503: 'unavailable' };
 
@@ -105,7 +113,7 @@ async function problemOf(res: Response): Promise<{ problem: SendProblem; detail?
  * `replaces`: the game this project already has in the feed (a published game's id): the build updates it
  * instead of becoming a second game. Anything that is not a game id is left out.
  */
-export async function sendForReview(zip: Uint8Array, token: string, opts: { fetch?: Fetch; filename?: string; replaces?: string | null } = {}): Promise<SendResult> {
+export async function sendForReview(zip: Uint8Array, token: string, opts: { fetch?: Fetch; filename?: string; replaces?: string | null; limitMs?: number } = {}): Promise<SendResult> {
   if (zip.byteLength > REVIEW_MAX_BYTES) return { ok: false, problem: 'too-big' };
   const form = new FormData();
   form.append('build', new Blob([zip as Uint8Array<ArrayBuffer>], { type: 'application/zip' }), opts.filename ?? 'game-swipeandplay.zip');
@@ -113,7 +121,7 @@ export async function sendForReview(zip: Uint8Array, token: string, opts: { fetc
   if (opts.replaces && GAME_ID.test(opts.replaces)) form.append(REVIEW_REPLACES_FIELD, opts.replaces);
   let res: Response;
   try {
-    res = await (opts.fetch ?? defaultFetch)(REVIEWS_PATH, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
+    res = await (opts.fetch ?? defaultFetch)(REVIEWS_PATH, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form, ...within(opts.limitMs ?? SEND_LIMIT_MS) });
   } catch {
     return { ok: false, problem: 'network' };
   }
@@ -157,7 +165,7 @@ export type ListResult = { ok: true; reviews: Review[] } | { ok: false; problem:
 export async function listReviews(token: string, opts: { fetch?: Fetch } = {}): Promise<ListResult> {
   let res: Response;
   try {
-    res = await (opts.fetch ?? defaultFetch)(REVIEWS_PATH, { method: 'GET', headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+    res = await (opts.fetch ?? defaultFetch)(REVIEWS_PATH, { method: 'GET', headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', ...within(READ_LIMIT_MS) });
   } catch {
     return { ok: false, problem: 'network' };
   }
@@ -204,6 +212,9 @@ export function sendWords(problem: SendProblem): string {
     default: return tr('Your game did not send. Try again in a moment.');
   }
 }
+
+/** The last version is still in line, and whether it becomes a game is not known yet: another one sent now could be a second game. */
+export const LAST_VERSION_WAITS = tr('Your last version is still being checked. Try again in a moment.');
 
 /** A review's state in a few words (`update`: the build was sent to update a game already in the feed). */
 export function statusWords(status: ReviewStatus, update = false): string {
@@ -274,9 +285,30 @@ export const conditionsMet = (conditions: readonly PublishCondition[]): boolean 
 export const downloadsLocked = (accounts: boolean, published: boolean): boolean => accounts && !published;
 export const DOWNLOAD_LOCKED_LINE = tr('Publish it on Swipe And Play first, then you can download it.');
 
-/** Calm words for one refusal (never the filters' flags). */
+/** Where the review found it, as it names the places of a game (the engine's export/sap-review.ts), in the creator's words; the names they gave stay theirs. */
+const PLACES: ReadonlyArray<[RegExp, (a: string, b: string) => string]> = [
+  [/^title$/, () => tr('the title')],
+  [/^the description$/, () => tr('the description')],
+  [/^remix line$/, () => tr('your words for the end of a run')],
+  [/^screen ([\s\S]+) · button$/, (screen) => tr`a button of the screen ${screen}`],
+  [/^screen ([\s\S]+) · \w+$/, (screen) => tr`the screen ${screen}`],
+  [/^scene ([\s\S]+?) · rule ([\s\S]+)$/, (scene, rule) => tr`the rule ${rule} (scene ${scene})`],
+  [/^scene ([\s\S]+?) · ([\s\S]+?)(?: \(text\))?$/, (scene, object) => tr`the text of ${object} (scene ${scene})`],
+  [/^variable ([\s\S]+)$/, (name) => tr`the variable ${name}`],
+  [/^script ([\s\S]+)$/, (name) => tr`the script ${name}`],
+  [/^([\s\S]+) \(picture (\d+)\)$/, (file, n) => tr`${file} (picture ${n})`],
+];
+function placeWords(where: string): string {
+  for (const [place, words] of PLACES) {
+    const found = place.exec(where);
+    if (found) return words(found[1] ?? '', found[2] ?? '');
+  }
+  return said(where);
+}
+
+/** Calm words for one refusal (never the filters' flags). The review writes its details in English: they are said again in the creator's language. */
 export function reasonWords(r: ReviewRefusal): string {
-  const t = r.text;
+  const t = r.text && (r.reason === 'build' || r.reason === 'remix' ? said(r.text) : placeWords(r.text));
   switch (r.reason) {
     case 'build': return t ? tr`The build: ${t}` : tr('The build is not one the studio made as it is. Publish it again from here.');
     case 'title': return tr('The title: change it. It may not use rude words or another game\'s name, and it is 1 to 60 characters.');
@@ -288,7 +320,7 @@ export function reasonWords(r: ReviewRefusal): string {
     case 'account': return tr('This account may not publish right now.');
     // Remix (2026-12-16).
     case 'voice': return t ? tr`A recorded sound did not pass the check: ${t}. Record it again in your own words, or take it off.` : tr('A recorded sound did not pass the check. Record it again, or take it off.');
-    case 'remix': return t ?? tr('A remix needs something of you: your face, your voice or your words.');
+    case 'remix': return t || tr('A remix needs something of you: your face, your voice or your words.');
   }
 }
 
@@ -340,13 +372,18 @@ export function rememberGame(projectId: string, game: string, s: Store | null = 
   writeStore(s, GAMES_KEY, all);
 }
 
-/** Forgets the project's game (Swipe & Play said it is gone): the next Publish makes a new game. */
+/**
+ * Forgets the project's game (Swipe & Play said it is gone): the next Publish makes a new game. Its last review goes too:
+ * it names the same game, so the next Publish would learn it again from there.
+ */
 export function forgetGame(projectId: string, s: Store | null = storage()): void {
   if (!s) return;
-  const all = readStore(s, GAMES_KEY);
-  if (!(projectId in all)) return;
-  delete all[projectId];
-  writeStore(s, GAMES_KEY, all);
+  for (const key of [GAMES_KEY, STORE_KEY]) {
+    const all = readStore(s, key);
+    if (!(projectId in all)) continue;
+    delete all[projectId];
+    writeStore(s, key, all);
+  }
 }
 
 /**

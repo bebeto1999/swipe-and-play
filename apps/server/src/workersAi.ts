@@ -5,7 +5,8 @@ import type { AiBinding } from '@sap/api/src/env';
  * the same call as the review job's `workersAiScreen` (tools/review/src/services.ts). `run(model, input)` posts the input
  * as JSON to `https://api.cloudflare.com/client/v4/accounts/<account>/ai/run/<model>` with an API token that has Workers
  * AI access only, and answers the result as the binding does (`result`), or the answer's stream when the input asks for
- * `stream: true`. A failure throws, as the binding does (the functions answer 503 then). Bytes in the input
+ * `stream: true`. A failure throws, as the binding does (the functions answer 503 then); so does no answer within
+ * `WORKERS_AI_WAIT_MS`, but for a stream, which may well take longer and is let go when the visitor leaves. Bytes in the input
  * (`Uint8Array`, `ArrayBuffer`) go as arrays of numbers, as the binding takes them.
  */
 
@@ -17,6 +18,7 @@ export interface WorkersAiOptions {
 }
 
 export const WORKERS_AI_BASE = 'https://api.cloudflare.com/client/v4/accounts';
+export const WORKERS_AI_WAIT_MS = 60_000;
 /** A model name (`@cf/cloudflare/clef`): each part starts with a letter, a digit or `@`, so never `..`. */
 const MODEL = /^@?[A-Za-z0-9][A-Za-z0-9._-]*(\/[A-Za-z0-9@][A-Za-z0-9._@:-]*)*$/;
 
@@ -32,6 +34,7 @@ export function workersAi(options: WorkersAiOptions): AiBinding {
         method: 'POST',
         headers: { authorization: `Bearer ${options.token}`, 'content-type': 'application/json' },
         body: JSON.stringify(input, bytesAsArrays),
+        ...(input.stream === true ? {} : { signal: AbortSignal.timeout(WORKERS_AI_WAIT_MS) }),
       });
       if (input.stream === true && response.ok && response.body) return response.body;
       const text = await response.text();

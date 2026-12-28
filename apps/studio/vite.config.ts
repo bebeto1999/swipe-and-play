@@ -58,7 +58,7 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: false,
     chunkSizeWarningLimit: 1500,
-    // The example games (with the word list) are their own file, loaded when the gallery opens.
-    rollupOptions: { output: { manualChunks: (id: string) => (/[\\/]src[\\/]examples[\\/]/.test(id) ? 'examples' : undefined) } },
+    // The example games (with the word list) are their own file, loaded when the gallery opens: only `loadExamples`
+    // (screens/games/examples.ts) imports them, when called. test/start-light.test.ts holds that.
   },
 });

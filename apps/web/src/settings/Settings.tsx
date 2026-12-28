@@ -54,7 +54,8 @@ export const SETTINGS_HREF = `/?${SETTINGS_PARAM}=1`;
 /** The profile's entry. */
 export const SETTINGS_ENTRY = t('Settings');
 export const SETTINGS_TITLE = t('Settings');
-export const SETTINGS_LINE = t('Kept on this device. Nothing here is sent anywhere.');
+/** True of every switch: where it is kept. Never "nothing is sent": a flip is one of the app's events (`settings {key, value}`). */
+export const SETTINGS_LINE = t('Kept on this device.');
 export const BACK_TO_PROFILE_FROM_SETTINGS = t('Back to your profile');
 
 /** One switch's words: its name and the line under it. */
@@ -122,8 +123,8 @@ export const SETTINGS_SEARCH = t('Search settings');
 export const SETTINGS_SEARCH_CLEAR = t('Clear the search');
 export const settingsNoMatch = (query: string): string => t`No settings match “${query}”.`;
 
-/** Words compared without case or curly quotes. */
-const fold = (text: string): string => text.toLocaleLowerCase().replace(/[’‘]/g, "'");
+/** Words compared without case, accents or curly quotes: on a phone "reduire" is typed for "Réduire". */
+const fold = (text: string): string => text.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'");
 
 export interface SettingsProps {
   /** The bar's way back ("Back to your profile"). */

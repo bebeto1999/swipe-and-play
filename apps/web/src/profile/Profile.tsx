@@ -2,6 +2,7 @@ import { language, locale as appLocale, t as tr, tn } from '@sap/shared/i18n';
 import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import type { Challenge } from '@sap/shared';
 import { loadCatalogIndex, pictureUrls, type CatalogEntry } from '../catalog/catalog';
+import { CatalogFailed } from '../catalog/CatalogFailed';
 import type { StudioCatalog } from '../catalog/studioGames';
 import { useStudioGames } from '../catalog/useStudioGames';
 import { mediaCrossOrigin } from '../media/media';
@@ -34,7 +35,7 @@ import { CreatorContext, creatorHref } from '../social/CreatorLine';
 import { appSocial, formatCount, type SocialSource } from '../social/creators';
 import { SAVED_HREF, savedGames } from '../saved/Saved';
 import { appProfile, type MyProfile, type ProfileSource } from './profileData';
-import { CREATOR_TAG, SHARE_PROFILE, Trophies, VerifiedBadge, pageShareData } from './ProfileBits';
+import { CREATOR_TAG, SHARE_PROFILE, Trophies, VerifiedBadge, followingLabel, pageShareData } from './ProfileBits';
 import { useMyProfile } from './useMyProfile';
 import { appHistory, type HistoryStore, type PlayRecord } from './history';
 import { useHistory } from './useHistory';
@@ -250,6 +251,7 @@ type Lookup = { status: 'loading' } | { status: 'failed'; message: string } | { 
 
 export function Profile({ games, studio, profile: profileProp, social: socialProp, ...rest }: ProfileProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? { status: 'found', games } : { status: 'loading' }));
+  const [tries, setTries] = useState(0);
   // 2026-12-09: the signed-in player's own page, as the server keeps it (none for a guest, or without a server).
   const accounts = useAccount(rest.accounts ?? appAccounts());
   const view = accounts.view();
@@ -274,14 +276,18 @@ export function Profile({ games, studio, profile: profileProp, social: socialPro
         setLookup({ status: 'failed', message: reason instanceof Error ? reason.message : String(reason) });
       });
     return () => controller.abort();
-  }, [games]);
+  }, [games, tries]);
 
   if (lookup.status === 'loading') return <p className="feed__note">{tr('Finding your games')}</p>;
   if (lookup.status === 'failed') {
     return (
-      <p className="feed__note" role="alert">
-        {tr('The catalog could not be read:')} {lookup.message}
-      </p>
+      <CatalogFailed
+        message={lookup.message}
+        onAgain={() => {
+          setLookup({ status: 'loading' });
+          setTries((n) => n + 1);
+        }}
+      />
     );
   }
   return <ProfileView games={listed ?? lookup.games} mine={mine} social={socialProp === undefined ? appSocial() : socialProp} {...rest} />;
@@ -549,7 +555,7 @@ export function ProfileView({ games: published, backLabel, onBack, onSignIn, onS
                     <dd>{formatCount(adultCounts.followerCount ?? 0)}</dd>
                   </div>
                   <div className="profile__stat" data-stat="following">
-                    <dt>{tr('following')}</dt>
+                    <dt>{followingLabel(adultCounts.followingCount ?? 0)}</dt>
                     <dd>{formatCount(adultCounts.followingCount ?? 0)}</dd>
                   </div>
                 </dl>

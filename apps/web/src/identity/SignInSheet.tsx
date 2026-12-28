@@ -88,6 +88,16 @@ export function SignInSheet({ onClose, accounts: accountsProp }: SignInSheetProp
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
+  // Back from Google's page with the phone's Back: some phones show this page again exactly as they left it, the button still
+  // on "Opening Google" (2026-12-28). It is ready for another try then.
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setPhase((now) => (now === 'leaving' ? 'ask' : now));
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
+
   const pick = (next: AgeBracket) => {
     setBracket(next);
     setProblem(null);

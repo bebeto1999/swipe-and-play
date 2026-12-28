@@ -102,8 +102,13 @@ export const PLAYER_MOMENTS_RPC = 'player_moments';
 export const LIKE_MOMENT_RPC = 'like_moment';
 export const UNLIKE_MOMENT_RPC = 'unlike_moment';
 export const SHARE_MOMENT_RPC = 'share_moment';
-/** The upload waits this long (two pieces of a few MB on a phone's link). */
-export const MOMENT_POST_TIMEOUT_MS = 180_000;
+/**
+ * The upload waits this long: just under the ten minutes the server gives one. A long run with a face is 20 MB, which three
+ * minutes cut every time on a weak line (2026-12-28); the sheet can be closed meanwhile.
+ */
+export const MOMENT_POST_TIMEOUT_MS = 570_000;
+/** A delete is one short answer. */
+export const MOMENT_DELETE_TIMEOUT_MS = 20_000;
 
 const GAME_ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/;
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -246,8 +251,9 @@ export function momentsSourceOf({ rpc, token, fetchImpl = (input, init) => fetch
       const bearer = await token().catch(() => null);
       if (!bearer) return false;
       try {
-        const response = await fetchImpl(momentPath(id), { method: 'DELETE', headers: { authorization: `Bearer ${bearer}` }, ...timeoutSignal(MOMENT_POST_TIMEOUT_MS) });
-        return response.ok;
+        const response = await fetchImpl(momentPath(id), { method: 'DELETE', headers: { authorization: `Bearer ${bearer}` }, ...timeoutSignal(MOMENT_DELETE_TIMEOUT_MS) });
+        // Not there any more: a try before this one did delete it, and its answer was lost.
+        return response.ok || response.status === 404;
       } catch {
         return false;
       }

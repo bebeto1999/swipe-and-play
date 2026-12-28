@@ -30,9 +30,9 @@ import { keepProject, kept, showToast } from '../store';
 import { track } from '../metrics';
 import { accessToken, currentAccount, SIGN_IN_URL, type Account } from '../account';
 import {
-  conditionsMet, feedLink, forgetGame, gameOfReviews, listReviews, pending, projectGame, projectReview, publishButtonWords, publishConditions,
+  conditionsMet, feedLink, forgetGame, gameOfReviews, LAST_VERSION_WAITS, listReviews, pending, projectGame, projectReview, publishButtonWords, publishConditions,
   PUBLISH_RULES, reasonWords, rememberGame, rememberReview, REVIEW_POLL_MS, sendForReview, sendWords, statusLine, statusWords, TEEN_PICTURE_RULE,
-  UPDATE_LINE, type PublishCondition, type PublishConditionId, type Review,
+  UPDATE_LINE, type PublishCondition, type PublishConditionId, type Review, type SendProblem,
 } from '../publish';
 import { Button } from '../components/ui';
 import { ReadinessCard } from './Readiness';
@@ -40,6 +40,8 @@ import { PREVIEW_NOT_SENT, previewUploadOn, sendKeptPreview } from '../preview/u
 import { PREVIEW_POLL_MS, previewLine, previewPending, readPreview, type PreviewState } from '../preview/status';
 
 const unknownAccount: Account = { kind: 'account', id: '', band: null };
+/** Projects whose build is on its way now. It outlives the screen: a creator may leave it, change the game and be back before the answer. */
+const onItsWay = new Set<string>();
 
 /** Publish's state and actions, shared by the panel in the card and the bar at the bottom. */
 export interface Publishing {
@@ -177,15 +179,43 @@ export function usePublish(p: Project | null, problems: FeedCheck[], blocked: bo
   });
   const canSend = on && conditionsMet(conditions) && !sending;
 
+  /** It did not go. A creator who left the screen meanwhile reads it where they are. */
+  const tell = (words: string) => { if (alive.current) setSendError(words); else showToast(words, true); };
+  const failed = (problem: SendProblem) => {
+    tell(sendWords(problem));
+    if (!alive.current) return;
+    if (problem === 'session') setAcct({ kind: 'guest' });
+    if (problem === 'update-gone') setGame(null);
+  };
+
   const publish = async () => {
     if (!p || sending) return;
     const missing = conditions.find((c) => !c.ok);
     if (missing) { showToast(missing.text, true); return; }
+    if (onItsWay.has(p.id)) { setSendError(LAST_VERSION_WAITS); return; }
+    onItsWay.add(p.id);
     setSending(true);
     setSendError(null);
+    // The button is free again once, when this build is in or did not go: by the time its preview is up, the next one may be on its way.
+    let held = true;
+    const free = () => {
+      if (!held) return;
+      held = false;
+      onItsWay.delete(p.id);
+      if (alive.current) setSending(false);
+    };
     try {
       const token = await accessToken();
-      if (!token) { setAcct({ kind: 'guest' }); setSendError(sendWords('session')); return; }
+      if (!token) { failed('session'); return; }
+      // A last version whose game is not known here yet: its review says which one, or this build would be a second game.
+      const last = projectReview(p.id);
+      if (last && !projectGame(p.id)) {
+        const listed = await listReviews(token);
+        if (!listed.ok) { failed(listed.problem); return; }
+        if (listed.reviews.some((r) => r.id === last && pending(r.status))) { tell(LAST_VERSION_WAITS); return; }
+        const known = gameOfReviews(listed.reviews, last);
+        if (known) rememberGame(p.id, known);
+      }
       // A published game stays editable: an unsaved draft goes to My projects first (keepProject says so).
       if (!kept.peek() && !(await keepProject())) return;
       await warmProject(p);
@@ -196,24 +226,20 @@ export function usePublish(p: Project | null, problems: FeedCheck[], blocked: bo
       // Game updates: a project with a game in the feed updates it; Swipe & Play never makes a second one by surprise.
       const replaces = projectGame(p.id);
       const r = await sendForReview(built.zip, token, { filename: built.filename, replaces });
-      if (!alive.current) return;
       if (!r.ok) {
-        setSendError(sendWords(r.problem));
-        if (r.problem === 'session') setAcct({ kind: 'guest' });
         // The game is gone from Swipe & Play: the link is dropped, and the words say the next press makes a new game.
-        if (r.problem === 'update-gone') { forgetGame(p.id); setGame(null); }
+        if (r.problem === 'update-gone') forgetGame(p.id);
+        failed(r.problem);
         return;
       }
+      // Kept whether or not the creator is still on this screen: without it the next Publish would make a second game.
       rememberReview(p.id, r.review.id);
-      setReview({ id: r.review.id, title: p.name, status: r.review.status, reasons: [], game: null, replaces, createdAt: '' });
+      free();
       track('publish', { bytes: built.bytes, reused: r.review.reused, update: replaces !== null });
-      // The made preview goes with it only once the server side is live (the flag); off, nothing more is read or sent.
-      setPreviewNote(null);
-      setPreview(null);
-      if (previewUploadOn()) {
-        const sent = await sendKeptPreview(p.id, r.review.id, token, acct?.kind === 'account' ? acct.band : null).catch(() => 'failed' as const);
-        if (alive.current && sent === 'failed') setPreviewNote(PREVIEW_NOT_SENT);
-        if (alive.current && sent === 'sent') setPreview({ status: 'queued', reason: null });
+      if (alive.current) {
+        setReview({ id: r.review.id, title: p.name, status: r.review.status, reasons: [], game: null, replaces, createdAt: '' });
+        setPreviewNote(null);
+        setPreview(null);
       }
       showToast(r.review.reused ? tr('You sent this exact version before: here is where it stands.') : replaces ? tr`Your update of ${p.name} is in line for review.` : tr`${p.name} is in line for review.`);
       // A review already decided (the same version sent again) is read once: its game and its reasons.
@@ -222,10 +248,19 @@ export function usePublish(p: Project | null, problems: FeedCheck[], blocked: bo
         const mine = listed.ok ? listed.reviews.find((x) => x.id === r.review.id) : undefined;
         if (alive.current && mine) takeReview(mine);
       }
+      // The made preview goes with it only once the server side is live (the flag); off, nothing more is read or sent.
+      // Last, and not waited for by the button: the game is already in line.
+      if (previewUploadOn()) {
+        const sent = await sendKeptPreview(p.id, r.review.id, token, acct?.kind === 'account' ? acct.band : null).catch(() => 'failed' as const);
+        // (Said of this version only: a newer one sent meanwhile has a preview of its own.)
+        const shown = alive.current && projectReview(p.id) === r.review.id;
+        if (shown && sent === 'failed') setPreviewNote(PREVIEW_NOT_SENT);
+        if (shown && sent === 'sent') setPreview({ status: 'queued', reason: null });
+      }
     } catch (e) {
-      if (alive.current) setSendError(tr`The build failed: ${(e as Error).message}`);
+      tell(tr`The build failed: ${(e as Error).message}`);
     } finally {
-      if (alive.current) setSending(false);
+      free();
     }
   };
 

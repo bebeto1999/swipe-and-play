@@ -10,7 +10,8 @@ import { MOMENT_UPLOAD_MAX_BYTES } from '@sap/shared/moments';
 import { TEASER_UPLOAD_MAX_BYTES } from '@sap/shared/teasers';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { compileRoutes, listFunctionFiles, type FunctionFile, type FunctionModule } from './routes';
-import { MAX_BODY_BYTES, PREVIEW_BODY_BYTES, bodyLimitFor, createWebServer, type RunningServer } from './server';
+import { BIG_BODY_BYTES } from './nodeHttp';
+import { MAX_BODY_BYTES, PREVIEW_BODY_BYTES, UPLOADS_AT_ONCE, bodyLimitFor, createWebServer, type RunningServer } from './server';
 import { loadSite, type Site } from './static';
 
 let dir = '';
@@ -227,6 +228,68 @@ describe('the server', () => {
     setTimeout(() => finish(), 100);
     await server.stop(5000);
     expect(server.pending()).toBe(0);
+  });
+
+  it('2026-12-28: a visitor who left before the answer began is not waited for: a release never holds the site for them', async () => {
+    let cancelled = false;
+    const { server, port } = await start([
+      fn('api/slow.ts', {
+        onRequest: async () => {
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          // More than the socket takes in one go, and never finished: only a visitor who is there reads on.
+          return new Response(new ReadableStream<Uint8Array>({ start: (c) => c.enqueue(new Uint8Array(256 * 1024)), cancel: () => void (cancelled = true) }));
+        },
+      }),
+    ]);
+    const req = httpRequest({ host: '127.0.0.1', port, path: '/api/slow' });
+    req.on('error', () => undefined);
+    req.end();
+    setTimeout(() => req.destroy(), 50);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(server.active()).toBe(1);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(server.active()).toBe(0);
+    expect(cancelled).toBe(true);
+    const from = Date.now();
+    await server.stop(5000);
+    expect(Date.now() - from).toBeLessThan(500);
+  });
+
+  it('2026-12-28: takes so many big uploads at once; the next is told to try again before it is read, and small calls go on', async () => {
+    const held: (() => void)[] = [];
+    const { port, base, server } = await start([
+      fn('api/teasers/index.ts', { onRequestPost: () => new Promise<Response>((resolve) => held.push(() => resolve(new Response('stored')))) }),
+      fn('api/small.ts', { onRequestPost: async ({ request }: { request: Request }) => new Response(await request.text()) }),
+    ]);
+    const upload = () => {
+      const req = httpRequest({ host: '127.0.0.1', port, path: '/api/teasers', method: 'POST', headers: { 'content-length': String(BIG_BODY_BYTES + 1) } });
+      const status = new Promise<{ status: number; body: string }>((resolve) =>
+        req.on('response', (res) => {
+          let body = '';
+          res.on('data', (chunk: Buffer) => (body += chunk.toString('utf8')));
+          res.on('end', () => resolve({ status: res.statusCode ?? 0, body }));
+        }),
+      );
+      req.on('error', () => undefined);
+      // Only its beginning: the server must answer on what the upload says of itself.
+      req.write(Buffer.alloc(1000));
+      return { req, status };
+    };
+    const first = Array.from({ length: UPLOADS_AT_ONCE }, upload);
+    while (held.length < UPLOADS_AT_ONCE) await new Promise((resolve) => setTimeout(resolve, 10));
+    const refused = await upload().status;
+    expect(refused).toEqual({ status: 503, body: '{"error":"unavailable"}' });
+    expect(held).toHaveLength(UPLOADS_AT_ONCE);
+    expect(await (await fetch(`${base}/api/small`, { method: 'POST', body: 'hi' })).text()).toBe('hi');
+    // One done: there is room again.
+    held[0]?.();
+    expect((await first[0]?.status)?.status).toBe(200);
+    while (server.active() >= UPLOADS_AT_ONCE) await new Promise((resolve) => setTimeout(resolve, 10));
+    const next = upload();
+    while (held.length <= UPLOADS_AT_ONCE) await new Promise((resolve) => setTimeout(resolve, 10));
+    for (const done of held) done();
+    expect((await next.status).status).toBe(200);
+    for (const { req } of [...first, next]) req.destroy();
   });
 
   it('serves the built app around the functions, with _headers', async () => {

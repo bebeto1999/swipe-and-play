@@ -2,7 +2,8 @@ import { act, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createReportsStore } from '../moderation/reports';
-import { MOMENTS_EMPTY, MOMENTS_EMPTY_OWN, MomentsGrid } from './MomentsGrid';
+import { SheetBackContext, type SheetBack } from '../shell/sheetBack';
+import { MOMENTS_AGAIN, MOMENTS_EMPTY, MOMENTS_EMPTY_OWN, MOMENTS_FAILED, MomentsGrid } from './MomentsGrid';
 import { parseMoment, type MomentView, type MomentsSource } from './momentSource';
 
 // Part 6: the Moments tab's grid (a player's page, own or anyone's) and its viewer.
@@ -56,5 +57,65 @@ describe('MomentsGrid (part 6)', () => {
     unmount();
     render(<MomentsGrid handle="awa" games={[GAME]} own={false} onPlay={() => {}} moments={{ source: sourceOf([]), account: () => null }} reports={createReportsStore({ storage: null, owner: () => 'a' })} />);
     expect((await screen.findByTestId('moments-empty')).textContent).toBe(MOMENTS_EMPTY);
+  });
+
+  it.each(['answers null', 'fails'])('a read that %s is not "nothing yet": it says so, and Try again reads again', async (how) => {
+    const player = vi.fn(async (): Promise<MomentView[] | null> => {
+      if (how === 'fails') throw new Error('offline');
+      return null;
+    });
+    render(<MomentsGrid handle="moussa" games={[GAME]} own onPlay={() => {}} moments={{ source: { player } as unknown as MomentsSource, account: () => null }} reports={createReportsStore({ storage: null, owner: () => 'a' })} />);
+    const failed = await screen.findByTestId('moments-failed');
+    expect(failed.textContent).toContain(MOMENTS_FAILED);
+    expect(screen.queryByTestId('moments-empty')).toBeNull();
+    player.mockImplementation(async () => [moment(1)]);
+    act(() => within(failed).getByRole('button', { name: MOMENTS_AGAIN }).click());
+    expect(await screen.findAllByTestId('moment-tile')).toHaveLength(1);
+    expect(player).toHaveBeenCalledTimes(2);
+  });
+
+  it('in the app: the open moment is the phone’s Back’s to close, and Play waits until its sheet is out of the history', async () => {
+    const closers: Array<() => void> = [];
+    let gone: () => void = () => {};
+    const back: SheetBack = { add: (close) => (closers.push(close), () => undefined), open: () => closers.length > 0, settle: () => undefined, hold: () => () => undefined, tookPop: () => false, leave: (go) => void (gone = go) };
+    const onPlay = vi.fn();
+    render(
+      <SheetBackContext.Provider value={back}>
+        <MomentsGrid handle="moussa" games={[GAME]} own onPlay={onPlay} moments={{ source: sourceOf([moment(1)]), account: () => null }} reports={createReportsStore({ storage: null, owner: () => 'a' })} />
+      </SheetBackContext.Provider>,
+    );
+    const tile = await screen.findByTestId('moment-tile');
+    act(() => tile.click());
+    expect(closers).toHaveLength(1);
+    await act(async () => closers[0]!());
+    expect(screen.queryByTestId('moment-viewer')).toBeNull();
+    act(() => screen.getByTestId('moment-tile').click());
+    await act(async () => screen.getByTestId('moment-play').click());
+    expect(screen.queryByTestId('moment-viewer')).toBeNull();
+    expect(onPlay).not.toHaveBeenCalled();
+    act(() => gone());
+    expect(onPlay).toHaveBeenCalledWith(GAME);
+  });
+
+  it('a delete under way: it says so, a second tap asks nothing more, and the first answer decides', async () => {
+    let answer: (gone: boolean) => void = () => {};
+    // As the server: a second request finds no row, and is told no.
+    const remove = vi.fn(async () => false).mockImplementationOnce(() => new Promise<boolean>((resolve) => (answer = resolve)));
+    const source = { player: async () => [moment(1)], remove } as unknown as MomentsSource;
+    render(<MomentsGrid handle="moussa" games={[GAME]} own onPlay={() => {}} moments={{ source, account: () => ({ handle: 'moussa', adult: true }) }} reports={createReportsStore({ storage: null, owner: () => 'a' })} />);
+    const tile = await screen.findByTestId('moment-tile');
+    act(() => tile.click());
+    act(() => screen.getByTestId('moment-more').click());
+    act(() => screen.getByTestId('moment-delete').click());
+    const yes = screen.getByTestId('moment-delete-yes') as HTMLButtonElement;
+    act(() => {
+      yes.click();
+      yes.click();
+    });
+    expect(yes.disabled).toBe(true);
+    expect(yes.textContent).toBe('Deleting…');
+    expect(remove).toHaveBeenCalledTimes(1);
+    await act(async () => answer(true));
+    expect(screen.getByTestId('moment-gone').textContent).toBe('Your moment was deleted.');
   });
 });

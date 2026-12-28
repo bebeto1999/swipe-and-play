@@ -29,6 +29,7 @@ const CATALOG: CatalogEntry[] = ['tap-timing', 'runner', 'flick'].map((template,
   url: `/catalog/game-${i + 1}.json`, build: `/builds/game-${i + 1}/`,
 }));
 const ENTRY = CATALOG[0]!;
+const FIRST_FRAME = { type: 'sap:event', name: 'first-frame', data: { mode: 'play' } };
 
 const prefetcher: Prefetcher = { prefetch: async (url) => ({ url, assets: [], ok: true }), has: () => false, size: 0 };
 
@@ -91,6 +92,7 @@ describe('the feed’s visits as events', () => {
     const { settleAt, activeCard, frameOf, events } = mountFeed();
     expect(labels(events.recent())).toEqual(['impression:game-1']);
     expect(events.recent()[0]).toMatchObject({ template: 'tap-timing', data: { position: 0 } });
+    gameIn(frameOf(0)).ready(); // it came: the next card is preloaded
 
     act(() => void vi.advanceTimersByTime(400));
     settleAt(1); // a flick past the first card
@@ -133,12 +135,12 @@ describe('the feed’s visits as events', () => {
 });
 
 describe('the card’s run as events', () => {
-  function mountCard(props: Partial<GameCardProps> = {}, strict = false) {
+  function mountCard(props: Partial<GameCardProps> = {}, strict = false, came = true) {
     const { perf, events } = pipeline();
     const card = <GameCard entry={ENTRY} gamesOrigin={GAMES} previewEnv={MOVING} perf={perf} events={events} {...props} />;
     const utils = render(strict ? <StrictMode>{card}</StrictMode> : card);
     const game = gameIn(document.querySelector('iframe'));
-    game.ready();
+    if (came) game.ready();
     const root = screen.getByTestId('game-card');
     const play = () => act(() => within(root).getByRole('button', { name: /^(Play|Play again)$/ }).click());
     const rerender = (next: Partial<GameCardProps>) => {
@@ -173,6 +175,7 @@ describe('the card’s run as events', () => {
   it('scores are debounced into one event; the last one precedes the exit, which carries it; Play again is a replay and a new run, exited once', () => {
     const { play, say, events } = mountCard();
     play();
+    say(FIRST_FRAME);
     for (const score of [1, 2, 3]) {
       say({ type: 'sap:score', score });
       tick(200);
@@ -206,6 +209,47 @@ describe('the card’s run as events', () => {
     expect(exits[0]?.data).toEqual({ reason: 'over', score: 6, secondsPlayed: 2.9, exitSecond: 2 });
     expect(exits[1]?.data).toEqual({ reason: 'escape', secondsPlayed: 1.1, exitSecond: 1, score: 2 });
     expect(exits[1]?.data, 'a replay is not a strong no').not.toHaveProperty('swipeOutUnder5s');
+  });
+
+  it('a wait for the game is not play (2026-12-28): left while it loaded, failed, or opened late, no hold comes of it', () => {
+    // Tapped, still loading after 3 s, swiped away: nothing but the start.
+    const left = mountCard({}, false, false);
+    left.play();
+    tick(3_000);
+    left.rerender({ active: false });
+    tick(30_000);
+    expect(labels(left.events.recent())).toEqual(['preview-watch:game-1', 'play-start:game-1']);
+    left.unmount();
+
+    // Tapped, failed, the player looks at the error for 25 s.
+    const failed = mountCard({}, false, false);
+    failed.play();
+    failed.say({ type: 'sap:event', name: 'load-error', data: {} });
+    tick(25_000);
+    failed.rerender({ active: false });
+    expect(labels(failed.events.recent())).toEqual(['preview-watch:game-1', 'play-start:game-1']);
+    failed.unmount();
+
+    // Ready (a Unity page says so early) but never drawn, then swiped away: no exit, so a slow line is no strong no either.
+    const undrawn = mountCard({ entry: { ...ENTRY, creatorHandle: 'swipeandplay' } });
+    undrawn.play();
+    tick(4_000);
+    undrawn.rerender({ entry: { ...ENTRY, creatorHandle: 'swipeandplay' }, active: false });
+    tick(GRACE_MS + 30_000);
+    expect(labels(undrawn.events.recent())).toEqual(['preview-watch:game-1', 'play-start:game-1']);
+    undrawn.unmount();
+
+    // 18 s of loading, 3 s of play: a run of 3 s.
+    const late = mountCard({}, false, false);
+    late.play();
+    tick(18_000);
+    late.ready();
+    late.say(FIRST_FRAME);
+    tick(3_000);
+    late.rerender({ active: false });
+    tick(GRACE_MS);
+    expect(named(late.events.recent(), 'hold-20s')).toHaveLength(0);
+    expect(named(late.events.recent(), 'play-exit').map((e) => e.data)).toEqual([{ reason: 'swipe', secondsPlayed: 3, exitSecond: 3, swipeOutUnder5s: true }]);
   });
 
   it('a score from a game still in preview is not the player’s', () => {

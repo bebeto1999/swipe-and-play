@@ -8,7 +8,8 @@
  * A game that still has no ending after the maker's extra round is not called finished: the ready screen
  * says "This game does not end yet" in plain words, with a button that sends the fix through Change with AI.
  *
- * The flow state lives in module signals, so a build keeps going if the creator looks elsewhere.
+ * The flow state lives in module signals, so a build keeps going if the creator looks at another screen of the studio. It
+ * does not outlive the page: the answer streams to it, so the phone's screen is kept on meanwhile (awake.ts).
  */
 import { t as tr, tn } from '@sap/shared/i18n';
 import { said, saidTest } from '@/i18n/say';
@@ -25,8 +26,9 @@ import { go } from '../router';
 import { IconButton, TopBar } from '../components/ui';
 import { Icon } from '../components/icons';
 import { track } from '../metrics';
-import { SIGN_IN_URL } from '../account';
-import { aiReady, explainAiError, STAGE_WORDS } from '../ai-flow';
+import { accountsOn, SIGN_IN_URL } from '../account';
+import { AI_SILENT, aiReady, explainAiError, STAGE_WORDS } from '../ai-flow';
+import { stayAwake } from '../awake';
 import { changeShown, ENDING_WORDS, fixEnding, keepAiVersion, openChange } from '../change';
 
 type Phase = 'idea' | 'thinking' | 'questions' | 'outline' | 'building' | 'ready' | 'error';
@@ -146,6 +148,7 @@ async function build() {
   if (running) return;
   running = true;
   stopper = new AbortController();
+  const letSleep = stayAwake();
   set({ phase: 'building', progress: { stage: 'design' }, startedAt: Date.now(), error: null, summary: null, shots: [] });
   try {
     if (!(await aiReady())) throw new MakerError(tr('The AI is not set up.'), 'offline');
@@ -170,6 +173,7 @@ async function build() {
     // Stopped by the creator: the screen has already gone back to the outline.
     if (flow.value.phase === 'building') set({ phase: 'error', error: explain(e) });
   } finally {
+    letSleep();
     running = false;
     stopper = null;
     // Swipe & Play settles the build's answers to what they really used right after their last byte: ask again for what is left.
@@ -238,7 +242,7 @@ function Idea() {
       {aiMode.value === 'offline' ? (
         <div class="cw-offline-note" role="status">
           <b>{tr('The AI is offline')}</b>
-          <span>{tr('The game maker needs the AI service running on the computer that runs mMiner (npm run dev, with the Anthropic key in .env).')}</span>
+          <span>{accountsOn() ? AI_SILENT : tr('The game maker needs the AI service running on the computer that runs mMiner (npm run dev, with the Anthropic key in .env).')}</span>
           <button class="cw-ghost" onClick={() => void aiHealth()}>{tr('Check again')}</button>
         </div>
       ) : null}
@@ -387,7 +391,7 @@ function Building() {
         ))}
       </ol>
       {f.shots.length && cur >= 2 ? <><div class="cw-label">{tr('What the AI sees')}</div><Shots shots={f.shots} /></> : null}
-      <p class="cw-note">{tr('You can leave this screen; the build keeps going.')}</p>
+      <p class="cw-note">{tr('Keep Swipe & Play open until your game is ready. You can look at other screens of the game maker meanwhile.')}</p>
     </div>
   );
 }

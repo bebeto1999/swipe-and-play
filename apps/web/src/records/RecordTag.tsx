@@ -272,10 +272,12 @@ export interface RecordResultProps {
   onReport?: () => Promise<BestReportAnswer>;
 }
 
-/** The line under a beaten best the server would not show (no run it knew of, the day's claims spent, beaten first, offline). */
+/** The line under a beaten best the server would not show (no run it knew of, the day's claims spent, beaten first). */
 export const RECORD_REFUSED_LINE = t('This run wasn’t kept, so the best score stays as it was.');
 /** The same on a game nobody holds yet (2026-12-09: every new game; "stays as it was" would claim a best that isn't there). */
 export const RECORD_REFUSED_FIRST_LINE = t('This run wasn’t kept, so there’s no best score here yet.');
+/** The line under a beaten best whose claim did not get through: the run waits on the device and goes again (`waitingRuns.ts`). */
+export const RECORD_WAITING_LINE = t('We’ll send your score as soon as we can.');
 /** The line under a beaten best held for a look (a jump far past the best: shown only once the owner has looked). */
 export const RECORD_HELD_LINE = t('Big jump! It shows once we’ve had a look.');
 
@@ -285,7 +287,8 @@ export const RECORD_HELD_LINE = t('Big jump! It shows once we’ve had a look.')
  * score", so there is always a reachable target) then "@sam’s 1,300 still stands." and the holder's tappable tag; one's own
  * best standing says only "Your 1,340 is still the best score." (no rung above the top). The best is BEATEN: "You beat
  * @sam’s 1,300." and the tag "Best · you · 1,340" (the sticker's head says "You did it!" in the win green with "New best
- * score"); a claim not kept says so in one calm line (a held one: it waits for a look), and the old best's tag stays.
+ * score"); a claim not kept says so in one calm line (a held one: it waits for a look), and the old best's tag stays; one that
+ * could not be sent yet says when it will be.
  */
 export function RecordResult({ outcome, record, ladder, onOpenHolder, onArm, onChallenge, onReport }: RecordResultProps) {
   let lines: Array<{ key: string; text: string }>;
@@ -296,7 +299,8 @@ export function RecordResult({ outcome, record, ladder, onOpenHolder, onArm, onC
     // A refusal on a game nobody holds yet says only that (never "You set the first best score" before it).
     const open = outcome.was.score === null;
     const beat = kept || held || !open ? [{ key: 'beat', text: beatLine(outcome.was) }] : [];
-    lines = [...beat, ...(kept ? [] : [held ? { key: 'held', text: RECORD_HELD_LINE } : { key: 'refused', text: open ? RECORD_REFUSED_FIRST_LINE : RECORD_REFUSED_LINE }])];
+    const waiting = outcome.claim === 'waiting' ? [{ key: 'waiting', text: RECORD_WAITING_LINE }] : [];
+    lines = [...beat, ...waiting, ...(kept ? [] : [held ? { key: 'held', text: RECORD_HELD_LINE } : { key: 'refused', text: open ? RECORD_REFUSED_FIRST_LINE : RECORD_REFUSED_LINE }])];
     shown = kept ? (outcome.claim === 'kept' && record?.mine ? record : { game: outcome.was.game, score: outcome.score, holder: null, mine: true }) : outcome.was;
   } else if (outcome.kind === 'guest') {
     lines = [

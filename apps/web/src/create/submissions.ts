@@ -1,5 +1,4 @@
-import { told } from '@sap/shared/i18n';
-import { t } from '@sap/shared/i18n';
+import { mark, t, told } from '@sap/shared/i18n';
 import {
   SUBMISSION_MAX_BYTES,
   SUBMISSION_NOTE_MAX,
@@ -55,12 +54,16 @@ export async function readAccountBand(client: Pick<SupabaseClient, 'from'>, acco
   return band === 'teen' || band === 'adult' ? band : null;
 }
 
+/** Where a row stands: a submission's status, or `private`, a creator game its maker hid from players (2026-12-28: "Hide" in Your games; without it the row was gone from this list). */
+export type ItemStatus = SubmissionStatus | 'private';
+const itemStatus = (kind: SubmissionKind, status: unknown): ItemStatus | null => (isSubmissionStatus(status) ? status : kind === 'game' && status === 'private' ? 'private' : null);
+
 /** One row of "Your submissions": an uploaded build or a game made in Create. */
 export interface SubmissionItem {
   kind: SubmissionKind;
   id: string;
   title: string;
-  status: SubmissionStatus;
+  status: ItemStatus;
   reason: string | null;
   verdict: 'pass' | 'warn' | 'fail' | null;
   game: string | null;
@@ -75,13 +78,15 @@ export function parseSubmissionRows(json: unknown): SubmissionItem[] {
   const items: SubmissionItem[] = [];
   for (const raw of rows) {
     const row = raw as Record<string, unknown> | null;
-    if (!row || (row.kind !== 'build' && row.kind !== 'game') || typeof row.id !== 'string' || typeof row.title !== 'string' || !isSubmissionStatus(row.status)) continue;
+    if (!row || (row.kind !== 'build' && row.kind !== 'game') || typeof row.id !== 'string' || typeof row.title !== 'string') continue;
+    const status = itemStatus(row.kind, row.status);
+    if (!status) continue;
     const verdict = row.verdict === 'pass' || row.verdict === 'warn' || row.verdict === 'fail' ? row.verdict : null;
     items.push({
       kind: row.kind,
       id: row.id,
       title: row.title,
-      status: row.status,
+      status,
       reason: typeof row.reason === 'string' && row.reason ? row.reason : null,
       verdict,
       game: typeof row.game === 'string' ? row.game : null,
@@ -254,7 +259,9 @@ export const LENGTH_WORDS: Readonly<Record<string, string>> = { short: t('Short:
 export const CATEGORY_WORDS: Readonly<Record<string, string>> = { timing: t('Timing'), runner: t('Runner'), physics: t('Physics') };
 
 /** Where a submission stands, in a few words (the row's lime tag). */
-export const STATUS_WORDS: Readonly<Record<SubmissionStatus, string>> = { review: t('In review'), checked: t('Checked'), published: t('Published'), rejected: t('Not accepted') };
+export const STATUS_WORDS: Readonly<Record<ItemStatus, string>> = { review: t('In review'), checked: t('Checked'), published: t('Published'), rejected: t('Not accepted'), private: t('Hidden') };
+/** The reason `public.my_submissions()` writes for a game taken down without one: in English, said in the player's language by `told`. */
+export const REMOVED_REASON = mark('Removed by the review.');
 
 /** The row's line: what it is, and for a checked or rejected one, what happened. */
 export function submissionLine(item: SubmissionItem): string {
@@ -262,6 +269,7 @@ export function submissionLine(item: SubmissionItem): string {
   if (item.status === 'rejected') return item.reason ? `${what}. ${told(item.reason)}` : t`${what}. Not accepted by the review.`;
   if (item.status === 'checked') return item.verdict === 'fail' ? t`${what}. It didn’t pass every check: the review says why.` : t`${what}. It passed the checks: a decision comes next.`;
   if (item.status === 'published') return t`${what}. Live for players.`;
+  if (item.status === 'private') return t`${what}. Only you can see it, until you show it again.`;
   return t`${what}. Waiting for the checks and the review.`;
 }
 

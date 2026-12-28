@@ -151,7 +151,9 @@ export default defineConfig(({ mode }) => {
       preloadApp(),
       react(),
       VitePWA({
-        registerType: 'autoUpdate',
+        // 2026-12-28: a new release waits until the app takes it at a quiet moment (src/shell/quietUpdate.ts); with 'autoUpdate'
+        // the page loaded itself again the moment it was there, in the middle of whatever the player did.
+        registerType: 'prompt',
         includeAssets: ['icons/icon.svg', 'icons/maskable.svg'],
         manifest: {
           name: 'Swipe And Play',
@@ -171,6 +173,9 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          // The first install takes charge of the open page at once, as before ('autoUpdate' brought this with it): what the
+          // first visit loads is kept for the next.
+          clientsClaim: true,
           globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
           // The catalog (game JSON and stand-in assets) is game data, fetched by the game origin's
           // player: not part of the shell, not precached (the feed will cache what it prefetches).

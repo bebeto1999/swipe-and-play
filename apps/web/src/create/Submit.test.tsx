@@ -55,6 +55,12 @@ describe('Your submissions (step 41: one list for uploaded builds and creator ga
     expect(rows[2]!.textContent).toMatch(/Updated on /);
   });
 
+  it('lists a game its creator hid, as hidden (2026-12-28)', async () => {
+    await open(fakeApi([item({ kind: 'game', id: 'c-1', title: 'Dune Dash', status: 'private', game: 'c-1' })]));
+    expect(screen.getByTestId('submission-status').textContent).toBe('Hidden');
+    expect(screen.getByTestId('submission-row').textContent).toContain('Made in Create. Only you can see it, until you show it again.');
+  });
+
   it('says when there is nothing yet, when it cannot load (Try again asks again) and when there is no server', async () => {
     await open(fakeApi([]));
     expect(screen.getByTestId('submissions-empty').textContent).toBe(SUBMIT_COPY.mineEmpty);

@@ -142,6 +142,38 @@ describe('GameCard: Share my run (part 6)', () => {
     expect(within(card).getByTestId('moment-sent').textContent).toBe('Checking your moment…');
   });
 
+  it('the sheet closed while it is sent: "Checking your moment…" once it is in, and never under a later run’s result', async () => {
+    const { source } = moments();
+    const arrive: Array<() => void> = [];
+    source.post = vi.fn(() => new Promise<Awaited<ReturnType<MomentsSource['post']>>>((resolve) => arrive.push(() => resolve({ ok: true, id: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', status: 'queued', caption: '' }))));
+    const { card, sent, start, over, answerClip } = mount({ handle: 'robin_r', adult: true }, source);
+    const shareAndClose = async () => {
+      act(() => within(card).getByTestId('share-run').click());
+      await act(async () => screen.getByTestId('moment-post').click());
+      act(() => within(screen.getByTestId('moment-composer')).getByRole('button', { name: 'Close' }).click());
+      expect(screen.queryByTestId('moment-composer')).toBeNull();
+      expect(within(card).queryByTestId('moment-sent')).toBeNull();
+    };
+    await start();
+    await over(1400);
+    await answerClip();
+    await shareAndClose();
+    await act(async () => arrive[0]!());
+    expect(within(card).getByTestId('moment-sent').textContent).toBe('Checking your moment…');
+    const again = async (score: number) => {
+      act(() => within(card).getByRole('button', { name: 'Play again' }).click());
+      sent.length = 0;
+      await over(score);
+      await answerClip();
+    };
+    await again(1500);
+    await shareAndClose();
+    await again(1600);
+    await act(async () => arrive[1]!());
+    expect(within(card).queryByTestId('moment-sent'), 'this run was not shared').toBeNull();
+    expect(within(card).getByTestId('share-run')).toBeTruthy();
+  });
+
   it('under 16: the composer draws no reaction controls at all', async () => {
     const { source } = moments();
     const { card, start, over, answerClip } = mount({ handle: 'kid_k', adult: false }, source);

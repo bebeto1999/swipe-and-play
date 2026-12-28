@@ -4,7 +4,7 @@
  * worth keeping asks Save / Don't save / Keep editing. A draft survives a reload in its own slot.
  */
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The router and the session read location.hash: a stand-in for Node.
 (globalThis as { location?: { hash: string } }).location ??= { hash: '' };
@@ -175,5 +175,58 @@ describe('a reload', () => {
     expect(await listed()).toEqual([]);
     store.project.value = null;
     expect((await openGameById(id))?.name).toBe('Survivor');
+  });
+});
+
+describe('a full phone (2026-12-28)', () => {
+  /** A device that takes no more: My projects refuses every write, as a browser out of space does. */
+  function fullStorage() {
+    const put = IDBObjectStore.prototype.put;
+    return vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, value: unknown, key?: IDBValidKey) {
+      if (this.name === 'projects') throw new DOMException('full', 'QuotaExceededError');
+      return put.call(this, value, key);
+    });
+  }
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+  it('the back arrow asks, says why, and does what the creator answers; the game stays unsaved in memory', async () => {
+    await createEmpty('2d');
+    await store.keepProject();
+    store.update((d) => { d.name = 'Last change'; });
+    const put = fullStorage();
+    const asked = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    vi.stubGlobal('confirm', asked);
+
+    expect(await readyToLeave()).toBe(false);
+    expect(asked).toHaveBeenCalledWith('Your last changes could not be saved on this device. Leave without them?');
+    expect(store.toast.peek()).toMatchObject({ text: 'Could not save on this device' });
+    expect(store.saved.peek()).toBe('unsaved');
+    expect(store.project.peek()?.name).toBe('Last change');
+
+    // Room again: nothing is asked, and the change is kept.
+    put.mockRestore();
+    expect(await readyToLeave()).toBe(true);
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect((await listProjects()).map((s) => s.name)).toEqual(['Last change']);
+  });
+
+  it('left without the changes, the game is closed: no save comes after it, and the next game is neither asked about nor kept unasked', async () => {
+    await createEmpty('2d');
+    await store.keepProject();
+    const id = store.project.peek()!.id;
+    store.update((d) => { d.name = 'Given up'; });
+    const put = fullStorage();
+    const asked = vi.fn(() => true);
+    vi.stubGlobal('confirm', asked);
+    expect(await readyToLeave()).toBe(true);
+    expect(store.project.peek()).toBeNull();
+    put.mockRestore();
+    await createEmpty('2d');
+    expect(asked).toHaveBeenCalledTimes(1);
+    // Longer than the 600 ms the next save would have come after.
+    await new Promise((r) => setTimeout(r, 800));
+    expect(await listed()).toEqual([id]);
+    expect((await loadProject(id))?.name).toBe('My 2D game');
+    expect(store.kept.peek()).toBe(false);
   });
 });

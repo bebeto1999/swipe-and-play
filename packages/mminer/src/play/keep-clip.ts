@@ -343,8 +343,11 @@ export class Keeper {
     } catch {
       blob = null;
     }
-    this.segments = [];
-    this.stop();
+    // Play again may have started the next run while the file closed: that run's recorders are left alone.
+    if (this.source === source) {
+      this.segments = [];
+      this.stop();
+    }
     if (!blob || !blob.size) return { type: 'sap:clip', id, problem: 'failed' };
     return { type: 'sap:clip', id, clip: blob, ms, width, height, sound: oldest.segment.sound };
   }
@@ -515,6 +518,7 @@ export function openPageSource(win: KeeperWindow, frame?: (at: number) => void):
       }
       const chunks: Blob[] = [];
       let dropped = false;
+      let finishing = false;
       rec.ondataavailable = (ev) => { if (!dropped && ev.data && ev.data.size) chunks.push(ev.data); };
       try { rec.start(1000); } catch { return null; }
       return {
@@ -522,6 +526,7 @@ export function openPageSource(win: KeeperWindow, frame?: (at: number) => void):
         pause() { try { if (rec.state === 'recording') rec.pause(); } catch { /* gone */ } },
         resume() { try { if (rec.state === 'paused') rec.resume(); } catch { /* gone */ } },
         finish() {
+          finishing = true;
           return new Promise<Blob | null>((resolve) => {
             if (rec.state === 'inactive') { resolve(chunks.length ? new Blob(chunks, { type: rec.mimeType || mime }) : null); return; }
             rec.onstop = () => resolve(chunks.length ? new Blob(chunks, { type: rec.mimeType || mime }) : null);
@@ -531,6 +536,8 @@ export function openPageSource(win: KeeperWindow, frame?: (at: number) => void):
           });
         },
         drop() {
+          // A run that starts while this file closes: the file is on its way to the player, and the recorder stops by itself.
+          if (finishing) return;
           dropped = true;
           chunks.length = 0;
           try { if (rec.state !== 'inactive') rec.stop(); } catch { /* gone */ }

@@ -4,8 +4,8 @@ import { useId } from 'react';
 /**
  * Point 5 of the owner's polish plan (2026-12-09): a weekly challenge on the Create tab. Each week names one small thing that
  * makes a game feel good (one tap, a clear goal, juice, a short run), so a beginner has a target that is also a polish lesson.
- * Players are the judges: the games they keep playing become Players' picks (`feed/picks.ts`), with the chip on the card and
- * a place on Discover. No prizes yet (the money parts are not built). The week runs Monday to Sunday, UTC; every device picks
+ * Players are the judges: the games they keep playing become Players' picks (`feed/picks.ts`), with the chip on the
+ * card. No prizes yet (the money parts are not built). The week runs Monday to Sunday, UTC; every device picks
  * the same challenge from the date alone.
  */
 export interface Challenge {
@@ -26,7 +26,7 @@ export const CHALLENGES: readonly Challenge[] = [
 
 export const CHALLENGE_COPY = {
   title: t('This week’s challenge'),
-  judges: t('Players decide: games they keep playing become Players’ picks, with a badge and a place on Discover.'),
+  judges: t('Players decide: games they keep playing become Players’ picks, with a badge.'),
   daysLeft: (days: number): string => (days <= 1 ? t('Last day') : t`${days} days left`),
 };
 

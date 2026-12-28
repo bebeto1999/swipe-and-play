@@ -2,6 +2,7 @@ import { t as tr } from '@sap/shared/i18n';
 import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { crownAlertLine, milestoneKey, milestoneLine, type Challenge, type Milestone } from '@sap/shared';
 import { loadCatalogIndex, pictureUrls, type CatalogEntry } from '../catalog/catalog';
+import { CatalogFailed } from '../catalog/CatalogFailed';
 import type { StudioCatalog } from '../catalog/studioGames';
 import { useStudioGames } from '../catalog/useStudioGames';
 import { appEvents } from '../events/app';
@@ -248,6 +249,7 @@ type Lookup = { status: 'loading' } | { status: 'failed'; message: string } | { 
 
 export function Activity({ games, studio, social, profile: profileProp, accounts: accountsProp, ...rest }: ActivityProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? { status: 'found', games } : { status: 'loading' }));
+  const [tries, setTries] = useState(0);
   const [crowns, setCrowns] = useState<CrownAlert[]>([]);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   // Remix, rethought: who put themselves in the player's games.
@@ -339,14 +341,18 @@ export function Activity({ games, studio, social, profile: profileProp, accounts
         setLookup({ status: 'failed', message: reason instanceof Error ? reason.message : String(reason) });
       });
     return () => controller.abort();
-  }, [games]);
+  }, [games, tries]);
 
   if (lookup.status === 'loading') return <p className="feed__note">{tr('Finding your activity')}</p>;
   if (lookup.status === 'failed') {
     return (
-      <p className="feed__note" role="alert">
-        {tr('The catalog could not be read:')} {lookup.message}
-      </p>
+      <CatalogFailed
+        message={lookup.message}
+        onAgain={() => {
+          setLookup({ status: 'loading' });
+          setTries((n) => n + 1);
+        }}
+      />
     );
   }
   return <ActivityView games={listed ?? lookup.games} crowns={crowns} remixes={remixes} milestones={milestones} moments={moments} teasers={teasers} me={me} {...rest} />;

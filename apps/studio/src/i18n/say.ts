@@ -29,7 +29,7 @@ export const bothWords = (text: string | undefined, group?: WordGroup): string =
 /** Sentences that end a list of problems (export/checks.ts). */
 const TAILS = ['. It still exports; players need a connection for that part.', '. Those parts stay silent or plain.'] as const;
 /** Set words the engine puts inside its sentences; any other value is a name the maker gave, kept as it is. */
-const PIECES: ReadonlySet<string> = new Set(['The preview', 'no errors', 'never ended', 'the game', 'no play scene']);
+const PIECES: ReadonlySet<string> = new Set(['The preview', 'no errors', 'never ended', 'the game', 'no play scene', '(unknown)', 'the jump sound', 'the sound at the start', 'the sound at the end']);
 
 function value(text: string): string {
   if (PIECES.has(text)) return t(text);

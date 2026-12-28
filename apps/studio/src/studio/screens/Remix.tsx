@@ -271,7 +271,7 @@ export function RemixScreen({ gameId }: { gameId: string }) {
       </div>
       {sheet ? (
         <div class="mm-modal" onClick={(e) => { if (e.target === e.currentTarget) setSheet(null); }}>
-          <div class="mm-sheet mm-modal-sheet mm-fade-in" style={{ maxHeight: '86%', overflowY: 'auto' }} role="dialog" aria-label={sheet}>
+          <div class="mm-sheet mm-modal-sheet mm-fade-in" style={{ maxHeight: '86%', overflowY: 'auto' }} role="dialog" aria-label={doors.find((d) => d.id === sheet)?.label ?? t('Publish your remix')}>
             <div class="mm-handle" />
             {sheet === 'face' ? <FaceSheet p={mine} adult={adult} target={target} onClose={() => setSheet(null)} onSixteen={askSixteen} /> : null}
             {sheet === 'voice' ? <VoiceSheet p={mine} adult={adult} onClose={() => setSheet(null)} onSixteen={askSixteen} /> : null}

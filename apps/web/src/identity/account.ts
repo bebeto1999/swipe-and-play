@@ -4,6 +4,7 @@ import type { Tracker } from '../events/track';
 import type { ReportsStore } from '../moderation/reports';
 import type { HistoryStore } from '../profile/history';
 import { historyKey } from '../profile/history';
+import { waitingRunsKey, type WaitingRuns } from '../records/waitingRuns';
 import type { ChallengesStore } from '../social/challenges';
 import { challengesKey } from '../social/challenges';
 import type { ReactionsStore } from '../social/reactions';
@@ -31,21 +32,25 @@ import { cleanName, safeLocalStorage, type GuestStore, type KeyValueStore } from
  *    account the device's identity (`who` from now on; the guest id stays as `formerGuestId`), each
  *    store `adopt`s the guest's records (reactions, history, challenges, hidden games and queued
  *    reports) and the sync seams run (`cloud.ts` `syncAccount`): the account's history and challenges
- *    reach the server, a second device's come down.
+ *    reach the server, a second device's come down. 2026-12-28: the runs that beat a best as a guest
+ *    ("Sign in on your profile to hold the best score.") are the account's too, and are claimed now.
  * 3. The conflict: the Google identity already belongs to ANOTHER user (the player made an account on
  *    another device) and Supabase says `identity_already_exists`. Then the device signs in to that
  *    account with Google (`signInWithOAuth`, a second short trip) and `finish` merges this device's
  *    data into it through the same seams: the guest's records are adopted by the account (nothing is
  *    dropped: plays and time add up, the higher best wins), likes made here are pushed, the account's
  *    server likes, history and challenges come down; for likes only what the device changed offline
- *    wins over the server (the reactions' outbox). The anonymous user it leaves keeps its events.
+ *    wins over the server (the reactions' outbox). The anonymous user it leaves keeps its events, so
+ *    the server knows no run of that account for the guest's bests: those are not claimed.
  *    The player is told so in one plain line.
- * 4. `signOut()`: everything waiting is sent first; the device then forgets the session, the account
+ * 4. `signOut()`: everything waiting is sent first (the whole history and the challenges again: what an
+ *    earlier visit could not send is nowhere else); the device then forgets the session, the account
  *    and the guest and starts again as a FRESH guest (a new random id and anonymous user); the
  *    account's server data stays. The account's copies on the device go when they were all saved,
  *    else they stay (keyed by the account) until it signs in here again, and the player is told.
- * 5. `deleteMyData()`: `public.delete_my_data()` deletes the account's rows in every user table and
- *    marks its profile deleted; the device then forgets the account's copies, signs out and starts
+ * 5. `deleteMyData()`: the account's files leave the bucket first (pictures, stories, moments, zips and
+ *    its published games), then `public.delete_my_data()` deletes the account's rows in every user table
+ *    and marks its profile deleted; the device then forgets the account's copies, signs out and starts
  *    again as a fresh guest. The auth user itself is the owner's to delete (an admin key).
  *
  * The phone seam (the owner's later choice: an SMS one-time code, staying on Supabase Auth): a second
@@ -121,9 +126,11 @@ export interface LeaveResult {
 /** The stores the account takes over (the app's by default). */
 export interface AccountStores {
   reactions: Pick<ReactionsStore, 'adopt' | 'flush' | 'reload'>;
-  history: Pick<HistoryStore, 'adopt' | 'flush' | 'reload'>;
-  challenges: Pick<ChallengesStore, 'adopt' | 'flush' | 'reload'>;
+  history: Pick<HistoryStore, 'adopt' | 'flush' | 'reload' | 'resend'>;
+  challenges: Pick<ChallengesStore, 'adopt' | 'flush' | 'reload' | 'resend'>;
   reports: Pick<ReportsStore, 'adopt' | 'flush' | 'reload'>;
+  /** 2026-12-28: the runs over a best that wait to be claimed (`flush` claims them; true when none is left). */
+  runs?: Pick<WaitingRuns, 'adopt' | 'drop'> & { flush(): Promise<boolean> };
 }
 
 type Removable = KeyValueStore & Partial<Pick<Storage, 'removeItem' | 'key' | 'length'>>;
@@ -155,9 +162,10 @@ export interface AccountsOptions {
   /** How long sign out waits for the queues. */
   flushMs?: number;
   /**
-   * Step 37: Delete my data first deletes the account's checked pictures from the media bucket (the web
-   * origin's `DELETE /api/photos`, `supabase/photosApi.ts`), with the session's access token; best effort
-   * (a failure does not stop the deletion: the owner can clean `photos/<user>/` by hand, docs/safety.md).
+   * Step 37: Delete my data first deletes the account's files from the media bucket, with the session's
+   * access token: its checked pictures, stories and moments, its zips and its published games
+   * (`appAccounts.ts`). True only when all of them went: since 2026-12-28 anything else stops the
+   * deletion, because the rows say whose the files are, and without them nobody can find the rest.
    */
   deletePhotos?: (accessToken: string) => Promise<boolean>;
 }
@@ -302,6 +310,14 @@ export function createAccounts(options: AccountsOptions): Accounts {
     }
   };
 
+  // Back from Google's page with the phone's Back, some phones show this page again exactly as it was left: nobody is on the
+  // way to Google any more.
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && status === 'leaving') set('idle');
+    });
+  }
+
   // v1.1 step 3: a handle and avatar read from an account's profile while signing in, for the upgrade after it.
   const pickedIdentity = new Map<string, { handle: string; avatar: string }>();
 
@@ -387,6 +403,7 @@ export function createAccounts(options: AccountsOptions): Accounts {
         remove(storage, reactionsKey(account.id));
         remove(storage, historyKey(account.id));
         remove(storage, challengesKey(account.id));
+        remove(storage, waitingRunsKey(account.id));
       }
     }
     options.guest.forget();
@@ -497,6 +514,12 @@ export function createAccounts(options: AccountsOptions): Accounts {
       } catch {
         profiled = false; // written at the next start (`resume`)
       }
+      // The guest's runs over a best: the same user on the server when Google was linked to it, so they are claimed now (after
+      // the profile, an account's from then on; not waited for). Another account never played them, as far as the server knows.
+      const { runs } = options.stores();
+      if (merged) runs?.drop(pending.guest);
+      else runs?.adopt(pending.guest);
+      void runs?.flush();
       await adoptGuest(pending.guest);
       if (profiled) remove(storage, LINK_KEY);
       set('idle', merged ? ACCOUNT_NOTES.merged : ACCOUNT_NOTES.linked);
@@ -507,6 +530,8 @@ export function createAccounts(options: AccountsOptions): Accounts {
       const pending = readPending(storage, now());
       if (!pending) {
         remove(storage, LINK_KEY);
+        // A run over a best that could not be sent in an earlier visit goes now (an account's only).
+        if (view().kind === 'account') void options.stores().runs?.flush();
         return;
       }
       if (pending.step !== 'profile') {
@@ -524,6 +549,7 @@ export function createAccounts(options: AccountsOptions): Accounts {
         options.guest.upgrade(pending.account, { ...(identity.name ? { name: identity.name } : {}), band, ...pickedIdentity.get(pending.account) });
         remove(storage, LINK_KEY);
         notify();
+        void options.stores().runs?.flush();
       } catch {
         // Offline: tried again at the next start.
       }
@@ -533,8 +559,12 @@ export function createAccounts(options: AccountsOptions): Accounts {
       if (view().kind !== 'account') return { ok: false, message: 'Not signed in' };
       set('signing-out');
       const stores = options.stores();
+      // Only what this visit could not send is still pending; an earlier visit's is in the records alone. All of them go
+      // again (the server keeps the larger numbers), so "saved" is true and nothing unsent is removed below.
+      stores.history.resend();
+      stores.challenges.resend();
       const flushed = await withTimeout(
-        Promise.all([stores.reactions.flush(), stores.history.flush(), stores.challenges.flush()]).then((done) => done.every(Boolean)),
+        Promise.all([stores.reactions.flush(), stores.history.flush(), stores.challenges.flush(), stores.runs?.flush() ?? true]).then((done) => done.every(Boolean)),
         flushMs,
         false,
       );
@@ -552,10 +582,10 @@ export function createAccounts(options: AccountsOptions): Accounts {
       try {
         await options.session?.ready();
         const client = await options.client();
-        // Step 37: the checked pictures in the bucket first (the rows go with delete_my_data).
+        // Step 37: the files in the bucket first, all of them (the rows that name them go with delete_my_data).
         if (options.deletePhotos) {
           const token = (await client.auth.getSession().catch(() => null))?.data.session?.access_token;
-          if (token) await options.deletePhotos(token).catch(() => false);
+          if (!token || !(await options.deletePhotos(token).catch(() => false))) throw new Error('The account’s files could not be deleted');
         }
         const { error, status: code } = await client.rpc('delete_my_data');
         if (error) throw cloudError(error, code);

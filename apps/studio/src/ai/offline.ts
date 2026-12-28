@@ -2,6 +2,7 @@
  * The offline writer: when no AI service is reachable, sentences are matched against a library of
  * behaviour patterns. It covers the common things people ask for, and says so when it can't.
  */
+import { t } from '@sap/shared/i18n';
 import type { Action, Condition, Rule, SettingDef } from '@sap/mminer/core/schema';
 import { uid } from '@sap/mminer/core/ids';
 import type { BehaviourRequest, BehaviourResponse, RulesRequest, RulesResponse } from './types';
@@ -404,7 +405,7 @@ behaviour("New behaviour", {
 `,
     steps: ['The offline writer did not understand this sentence.', 'A starting script was made so you can edit the code, or try different words.'],
     settings: [S('speed', 'Speed', 1, 0, 10, 0.1)],
-    notes: ['No AI service is connected. Add ANTHROPIC_API_KEY to .env to write any behaviour from words.'],
+    notes: [t('The AI was not there to help. When it answers, it can write any behaviour from words.')],
     understood: false,
   };
 }

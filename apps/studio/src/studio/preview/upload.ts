@@ -11,6 +11,7 @@
  */
 import { t } from '@sap/shared/i18n';
 import { checkPreviewEdit, mimeBase, previewUploadPath, PREVIEW_UPLOAD_MAX_BYTES, type PreviewBand, type PreviewMediaInfo, type PreviewProblem } from '@sap/shared/preview';
+import { within } from '../publish';
 import type { PreviewRecord, MediaRef } from './keep';
 import { loadPreview, mediaBlob } from './keep';
 import { uploadEdit, withoutFaceAndVoice } from './timeline';
@@ -76,6 +77,13 @@ export async function buildPreviewUpload(
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
+/**
+ * How long a preview may take to go: just under the ten minutes the server gives one, as a story's (`TEASER_POST_TIMEOUT_MS`).
+ * A take is up to 24 MB and up to four face clips come with it, which three minutes would cut every time on a weak line;
+ * nothing on the screen waits for it.
+ */
+export const PREVIEW_SEND_LIMIT_MS = 570_000;
+
 export type PreviewSendResult = { ok: true; status: string } | { ok: false; problem: string };
 
 /** Sends a preview for a review the server already took (part 5b answers 202 `{preview: {status}}`). */
@@ -86,7 +94,7 @@ export async function sendPreview(reviewId: string, token: string, upload: Previ
   if (upload.consent) form.append('consent', 'yes');
   let res: Response;
   try {
-    res = await (opts.fetch ?? ((input, init) => fetch(input, init)))(previewUploadPath(reviewId), { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
+    res = await (opts.fetch ?? ((input, init) => fetch(input, init)))(previewUploadPath(reviewId), { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form, ...within(PREVIEW_SEND_LIMIT_MS) });
   } catch {
     return { ok: false, problem: 'network' };
   }

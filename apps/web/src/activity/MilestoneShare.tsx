@@ -1,6 +1,7 @@
 import { t } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import { APP_NAME, milestoneLine, milestoneNumber, type Milestone } from '@sap/shared';
+import { useOwnSheetBack } from '../shell/sheetBack';
 import { creatorHref } from '../social/CreatorLine';
 import { shareUrl } from '../social/share';
 import { makeMilestonePicture, pictureFileName, type MilestonePictureData } from './milestonePicture';
@@ -11,7 +12,7 @@ import { makeMilestonePicture, pictureFileName, type MilestonePictureData } from
  * milestone", the row's words, the picture as it will go (made on the phone: `milestonePicture.ts`), then the one coral
  * action: "Share picture" where the phone's share menu takes files (`navigator.share({files})`: WhatsApp is one of its
  * choices), else "Save picture" (a download) with "Send on WhatsApp" (a wa.me link carrying the words and the game's link)
- * beside it. Cancel, Escape and the scrim close it. Nothing is sent anywhere by the app itself.
+ * beside it. Cancel, Escape, the phone's Back and the scrim close it. Nothing is sent anywhere by the app itself.
  */
 export const MILESTONE_SHARE_COPY = {
   share: t('Share'),
@@ -78,6 +79,7 @@ export function MilestoneShareSheet({ data, onClose, onShared, env: envProp, mak
   const [picture, setPicture] = useState<Picture>({ status: 'making' });
   const close = useRef(onClose);
   close.current = onClose;
+  useOwnSheetBack(() => close.current());
   const first = useRef<HTMLButtonElement>(null);
   const [opener] = useState(() => (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null));
   const line = milestoneLine(data.milestone);

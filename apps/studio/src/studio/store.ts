@@ -93,6 +93,8 @@ export function openProject(p: Project, opts: { draft?: boolean; worth?: boolean
 }
 
 export function closeProject() {
+  // A save still to come is of the game that goes: on time it would write that one back, or keep the next one unasked.
+  if (saveTimer) clearTimeout(saveTimer);
   batch(() => {
     project.value = null;
     selectedId.value = null;
@@ -203,14 +205,19 @@ effect(() => {
   }, 600);
 });
 
-/** Saves a saved game's last changes now. A draft stays a draft: only the creator's Save lists it. */
-export async function saveNow() {
+/**
+ * Saves a saved game's last changes now. A draft stays a draft: only the creator's Save lists it. False when the device
+ * would not take them (its storage is full): the game stays open with its changes, and the creator is told.
+ */
+export async function saveNow(): Promise<boolean> {
   const p = project.value;
-  if (!p || !kept.peek()) return;
+  if (!p || !kept.peek()) return true;
   if (saveTimer) clearTimeout(saveTimer);
   saved.value = 'saving';
-  await saveProject(p);
+  try { await saveProject(p); }
+  catch { saved.value = 'unsaved'; showToast(t('Could not save on this device'), true); return false; }
   saved.value = 'saved';
+  return true;
 }
 
 // ---- convenience edits ----

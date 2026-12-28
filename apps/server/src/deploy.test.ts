@@ -102,6 +102,8 @@ describe('the release', () => {
     // Its commands (not its comments) never reach the tunnel, the firewall or SSH.
     const commands = activate.split('\n').filter((line) => !line.trim().startsWith('#')).join('\n');
     expect(commands).not.toMatch(/cloudflared|ufw|sshd|\/etc\/ssh|systemctl/);
+    // 2026-12-28: both images built before anything stops, and web swapped alone, never waiting for the review's last job.
+    expect(commands).toMatch(/compose current build && compose current up -d web && compose current up -d --remove-orphans && answers/);
   });
 
   it('runs two remote steps: the upload into releases/<stamp>, then its activate.sh', () => {

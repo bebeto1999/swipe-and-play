@@ -49,7 +49,8 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
-    mem_limit: 512m
+    # Six of the largest uploads at once take about 630 MB (apps/server/src/server.ts UPLOADS_AT_ONCE, which holds them to six).
+    mem_limit: 1g
     cpus: 2
     stop_grace_period: 30s
 

@@ -8,9 +8,25 @@
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <title>Swipe And Play</title>
+    <!-- 2026-12-28: what a first visit on a slow line looks at until the app's files have come: the name and a ring on the
+         app's dark ground (tokens.css: bg, text, line-3, accent). A page that opens at once shows none of it. The app takes
+         its place; src/i18n/start.ts writes here when a file does not come. When not even the first script comes, nothing can write:
+         after 20 s a link shows by itself that opens the same page again (no script needed, both languages in it). -->
+    <style>
+      html { background: #0E0A14; }
+      .start { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 24px; padding: 24px; color: #F6F1FF; font: 700 18px/1.4 system-ui, sans-serif; text-align: center; animation: start-in .2s .3s both; }
+      .start p { margin: 0; }
+      .start__ring { width: 40px; height: 40px; border: 4px solid rgba(255, 255, 255, .45); border-top-color: #FF6A4D; border-right-color: #FF6A4D; border-radius: 50%; animation: start-turn .9s linear infinite; }
+      .start button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 24px; background: #FF6A4D; color: #1A0B07; font: inherit; }
+      .start a { padding: 14px 24px; border-radius: 24px; background: #FF6A4D; color: #1A0B07; text-decoration: none; visibility: hidden; animation: start-late 0s 20s forwards; }
+      @keyframes start-late { to { visibility: visible; } }
+      @keyframes start-in { from { opacity: 0; } }
+      @keyframes start-turn { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .start__ring { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="start"><p>Swipe And Play</p><span class="start__ring" aria-hidden="true"></span><a href="">Try again · Réessayer</a></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { SUBMISSION_NOTE_MAX, storedZip } from '@sap/shared';
 import { PREVIEW_MUSIC } from '@sap/shared/preview';
-import { NOTE_TYPED_MAX, noteWithSong, SUBMIT_COPY, SUBMIT_RULES, createSubmissionsApi, fileIssue, formIssues, parseSubmissionRows, refusalWords, submissionLine, submitAccess, type SubmissionForm, type SubmissionItem } from './submissions';
+import { FR } from '../i18n/fr';
+import { NOTE_TYPED_MAX, REMOVED_REASON, STATUS_WORDS, noteWithSong, SUBMIT_COPY, SUBMIT_RULES, createSubmissionsApi, fileIssue, formIssues, parseSubmissionRows, refusalWords, submissionLine, submitAccess, type SubmissionForm, type SubmissionItem } from './submissions';
 
 // Step 41: the Submit a game page's client and checks, in jsdom with the function faked behind `fetch`.
 const ZIP = storedZip([['index.html', '<!doctype html>'], ['game.js', 'SAP.ready()']]);
@@ -30,6 +33,20 @@ describe('the list (step 41: builds and creator games in one place)', () => {
       { kind: 'game', id: 'c-1', title: 'Lantern Leap', status: 'rejected', reason: 'Copied art.', verdict: 'fail', game: null, createdAt: ROW.created_at, updatedAt: ROW.updated_at },
     ]);
     expect(() => parseSubmissionRows({})).toThrow();
+  });
+
+  it('keeps a game its creator hid from players (2026-12-28), and says who can see it', () => {
+    const [hidden, ...more] = parseSubmissionRows({ submissions: [{ ...ROW, kind: 'game', id: 'c-1', status: 'private' }, { ...ROW, status: 'private' }] });
+    expect(more).toEqual([]); // an uploaded build has no such state
+    expect(hidden).toMatchObject({ kind: 'game', id: 'c-1', status: 'private' });
+    expect(STATUS_WORDS.private).toBe('Hidden');
+    expect(submissionLine(hidden!)).toBe('Made in Create. Only you can see it, until you show it again.');
+  });
+
+  it('has the French of the reason the database writes for a game taken down without one', () => {
+    const sql = readFileSync(join(import.meta.dirname, '../../../../supabase/migrations/20261119020000_submissions.sql'), 'utf8');
+    expect(sql).toContain(`), '${REMOVED_REASON}'), 200)`);
+    expect(FR[REMOVED_REASON]).toBe('Retiré par la vérification.');
   });
 
   it('says what each one is and what happened', () => {

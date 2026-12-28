@@ -19,7 +19,8 @@ import { Unavailable, readProfile, rpcAs, verifyCaller, type Caller, type RpcRef
  * 3. `open_comment` opens the attempt: the daily limit (30) is enforced there, BEFORE any filter runs;
  * 4. the filter (`commentFilter.ts`): the word list and the patterns, then the Workers AI model; anything
  *    but a clean pass is not posted (fail closed). Refused: closed with what was flagged, the body never
- *    stored, and the answer never says why; the model unreachable: closed `error`, 503;
+ *    stored, and the answer never says why; the model unreachable, or not done `COMMENT_CHECK_MS` after the request came:
+ *    closed `error`, 503;
  * 5. passed: `close_comment` stores the body and shows it.
  * Since 2026-12-09 (comments like Instagram) a REPLY sends `parent` too (the comment's id): the same path, the same
  * limit and the same filter. `open_comment` checks the comment is visible on that game (a reply to a reply answers its
@@ -61,7 +62,14 @@ export async function handleComments(request: Request, env: Env, deps: Deps = {}
   return post(request, env, deps);
 }
 
+/**
+ * The check must be done this long after the request came (2026-12-28), or the comment is not posted. The app stops waiting
+ * after 15 seconds and says the comment could not be posted; one posted after that showed twice, once the player tried again.
+ */
+export const COMMENT_CHECK_MS = 10_000;
+
 async function post(request: Request, env: Env, deps: Deps): Promise<Response> {
+  const until = Date.now() + COMMENT_CHECK_MS;
   const supabase = target(env, deps);
   if (!supabase || !env.AI || !env.PHOTO_CHECK_SECRET) return problem(503, 'not-configured');
   const { AI, PHOTO_CHECK_SECRET: secret } = env;
@@ -127,8 +135,12 @@ async function post(request: Request, env: Env, deps: Deps): Promise<Response> {
     // 4. The model: only the comment goes to it (a reply's words after its "@handle "). Anything but a clean pass is refused.
     let verdict;
     let tokens: unknown;
+    let late: ReturnType<typeof setTimeout> | undefined;
     try {
-      const output = await AI.run(COMMENT_MODEL, commentScreeningInput(screened));
+      const output = await Promise.race([
+        AI.run(COMMENT_MODEL, commentScreeningInput(screened)),
+        new Promise<never>((_, reject) => (late = setTimeout(() => reject(new Error('the check took too long')), Math.max(0, until - Date.now())))),
+      ]).finally(() => clearTimeout(late));
       verdict = readCommentVerdict(output);
       tokens = (output as { usage?: { input_tokens?: unknown } } | null)?.usage?.input_tokens;
     } catch {

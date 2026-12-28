@@ -25,7 +25,7 @@ phone ──HTTPS──> Cloudflare (the <sub>.sholagames.com hostname; HTTPS en
                    the web origin (the studio's SDK and library list), the game origin (the runtimes)
 ```
 
-- **The static app.** The host serves `apps/web/dist-deploy` the way Pages does: its `_headers` file (the same rules, `!` removals and splats, the same default headers), clean URLs (`/about.html` becomes `/about`), the nearest `404.html` or else the app's `index.html` for an unknown path (the single-page fallback), ETags and `304`, ranges. The caching is whatever `_headers` says, so hashed assets stay `immutable` and `index.html` is revalidated.
+- **The static app.** The host serves `apps/web/dist-deploy` the way Pages does: its `_headers` file (the same rules, `!` removals and splats, the same default headers), clean URLs (`/about.html` becomes `/about`), the nearest `404.html` or else the app's `index.html` for an unknown path (the single-page fallback), ETags and `304`, ranges. The caching is whatever `_headers` says, so hashed assets stay `immutable` and `index.html` is revalidated. One difference from Pages (2026-12-28): a file missing under `/assets/` or `/studio/assets/` answers `404` with `no-store`, never the app's page.
 - **The functions.** `apps/api` is unchanged. The host maps its files to routes as Pages does (`[id]` params, `onRequest` and `onRequestGet`-style exports), gives each the same context (`request`, `env`, `params`, `waitUntil`), and finishes `waitUntil` work after the answer. The settings come from the container's environment. `MEDIA` and `AI` are the two Cloudflare bindings; the host gives the functions stand-ins with the same methods that go over R2's S3 API and Workers AI's REST API (`apps/server/src/r2.ts`, `workersAi.ts`).
 - **Bodies.** A request body above 15 MiB plus 64 KiB (the review's zip limit with its form overhead) is refused with `413` before any function sees it, whether the size is declared or not. Bodies are streamed, never held whole by the host.
 - **The visitor's address.** Cloudflare sends it as `CF-Connecting-IP`; the host passes the header through unchanged, as on Pages.
@@ -37,7 +37,7 @@ phone ──HTTPS──> Cloudflare (the <sub>.sholagames.com hostname; HTTPS en
 | `apps/server/` | The host (`@sap/server`): `src/main.ts` starts it; `headers.ts`, `static.ts` the Pages asset serving; `routes.ts`, `app.ts` the functions; `nodeHttp.ts`, `server.ts` Node's HTTP side; `r2.ts`, `workersAi.ts`, `env.ts` the bindings and settings. `npm run bundle -w @sap/server` makes one file, `dist/server.mjs`, with the functions built in. |
 | `apps/server/Dockerfile` | The `web` image: `node:22-alpine`, the bundle and the site, as the `node` user. |
 | `tools/review/Dockerfile` | The `review` image: `node:22-bookworm-slim` with Debian's ffmpeg (part 5b's game previews), `review-worker.mjs` and the six preview music tracks, as the `node` user. |
-| `infra/server/compose.yml` | The two containers: locked down (read-only, no capabilities, no new privileges), restarted unless stopped, logs rotated (5 × 10 MB), memory capped (web 512 MB, review 1 GB), health checks. `web` is published on `127.0.0.1:8081` only. |
+| `infra/server/compose.yml` | The two containers: locked down (read-only, no capabilities, no new privileges), restarted unless stopped, logs rotated (5 × 10 MB), memory capped (web 1 GB, review 1 GB), health checks. `web` is published on `127.0.0.1:8081` only. |
 | `infra/server/activate.sh` | Puts one release live on the server; also the rollback. |
 | `infra/server/web.env.example`, `review.env.example` | The names of the settings each container needs, with what each is. Names only. |
 | `infra/deploy.json` `server` | The ssh alias, the folder, the port, the address (a placeholder until chosen), how many releases stay, where the settings files are. |
@@ -92,7 +92,7 @@ The server already has Docker and Compose, the tunnel and the ssh alias `sholaga
 4. Assembles the release in `apps/server/dist/release`: `compose.yml`, `activate.sh`, `.env` (the release's stamp, the port, the origins, the Supabase URL, the bucket), `release.json` (stamp, commit, whether uncommitted changes went in), `env/` (the two templates), `web/` (its Dockerfile, `dist/server.mjs`, the app as `site/`) and `review/` (its Dockerfile and `dist/review-worker.mjs`).
 5. Without `--dry-run` only: streams the release as a tar over `ssh sholagames-server` into `~/sites/swipeandplay/releases/<stamp>` (unpacked beside, renamed when complete), then runs its `activate.sh` there.
 
-`activate.sh` points `current` at the new release, runs `sudo docker compose up -d --build`, and waits up to 90 seconds for `/healthz` to answer the new stamp. If it does not, `current` goes back and the previous release is started again. Then it keeps `previous`, removes releases beyond the newest five (never `current` or `previous`) and Docker's unused images.
+`activate.sh` points `current` at the new release, builds both images, swaps the web container and then the review's (`sudo docker compose build`, `up -d web`, `up -d`; the site is away only while web itself is swapped), and waits up to 90 seconds for `/healthz` to answer the new stamp. If it does not, `current` goes back and the previous release is started again. Then it keeps `previous`, removes releases beyond the newest five (never `current` or `previous`) and Docker's unused images.
 
 `--dry-run` does everything on the PC and prints the plan; nothing connects. It needs no network and no Wrangler sign-in. `--skip-build` uses the app already built. A stamp is `YYYYMMDD-HHMMSS-<commit>`.
 
@@ -135,6 +135,8 @@ alias sap='sudo docker compose --project-directory ~/sites/swipeandplay/current 
 
 ## How it differs from Pages
 
+- **Big uploads.** At most six bodies over 2 MB are taken at once (`UPLOADS_AT_ONCE` in `apps/server/src/server.ts`); the next one answers `503 {"error":"unavailable"}` without being read, and the app says to try again.
+- **Time limits.** A call to Supabase is given up after 20 seconds, one to Workers AI after 60 (a streamed answer has none), a stored file after 2 minutes and any other bucket call after 30 seconds; the function answers `503` then. A comment not checked within 10 seconds is never posted.
 - An `/api/...` path no function routes answers `404 {"error":"not-found"}`, and a method a function does not take answers `405 {"error":"method"}` with `Allow`. Pages would hand both to the app (`index.html`); the app never asks for either.
 - `_redirects`, `_routes.json`, `_worker.js` and `_middleware` functions are not supported; the deploy refuses a build that has them.
 - `MEDIA` and `AI` go over the public APIs with tokens instead of bindings. They cost the same (R2 operations; Workers AI neurons from the same daily allowance, shared with the review).

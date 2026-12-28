@@ -7,8 +7,8 @@
  */
 import { t } from '@sap/shared/i18n';
 import { signal } from '@preact/signals';
-import { useEffect } from 'preact/hooks';
-import { discardDraft, draftWorth, keepProject, kept, project, saveNow } from './store';
+import { useEffect, useRef } from 'preact/hooks';
+import { closeProject, discardDraft, draftWorth, keepProject, kept, project, saveNow } from './store';
 import { Button } from './components/ui';
 import { APP_CREATE_URL } from './account';
 
@@ -23,13 +23,20 @@ export function needsSavePrompt(): boolean {
 }
 
 /**
- * Settles the open game before it is left. A saved game saves its last changes; an untouched draft
- * goes quietly; a draft worth keeping asks. True when leaving may go on, false for Keep editing.
+ * Settles the open game before it is left. A saved game saves its last changes, and asks when the device would not take
+ * them (a full phone: the back arrow must still lead somewhere); an untouched draft goes quietly; a draft worth keeping
+ * asks. True when leaving may go on, false for Keep editing.
  */
 export async function readyToLeave(): Promise<boolean> {
   const p = project.peek();
   if (!p) return true;
-  if (kept.peek()) { await saveNow(); return true; }
+  if (kept.peek()) {
+    if (await saveNow()) return true;
+    if (!confirm(t('Your last changes could not be saved on this device. Leave without them?'))) return false;
+    // Closed, or it would go on trying to save, and ask the same again at the next game opened.
+    closeProject();
+    return true;
+  }
   if (!draftWorth.peek()) { await discardDraft(); return true; }
   const choice = await new Promise<Choice>((answer) => { savePrompt.value = { name: p.name, answer }; });
   savePrompt.value = null;
@@ -51,16 +58,20 @@ export async function leaveStudio(open: (url: string) => void = (url) => window.
 
 export function SavePrompt() {
   const q = savePrompt.value;
+  const sheet = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!q) return;
+    // The question takes the focus (a screen reader stays on the page behind it otherwise) and gives it back after.
+    const before = document.activeElement as HTMLElement | null;
+    sheet.current?.querySelector('button')?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') q.answer('stay'); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); before?.focus?.(); };
   }, [q]);
   if (!q) return null;
   return (
     <div class="mm-modal" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) q.answer('stay'); }}>
-      <div class="mm-sheet mm-modal-sheet mm-fade-in" role="dialog" aria-modal="true" aria-labelledby="mm-save-title" aria-describedby="mm-save-text">
+      <div ref={sheet} class="mm-sheet mm-modal-sheet mm-fade-in" role="dialog" aria-modal="true" aria-labelledby="mm-save-title" aria-describedby="mm-save-text">
         <div class="mm-handle" />
         <div class="mm-sheet-title" id="mm-save-title">{t`Save “${q.name}”?`}</div>
         <div class="mm-sheet-sub" id="mm-save-text">{t('It is not in My projects yet. Save it to keep it on this device and come back to it later.')}</div>

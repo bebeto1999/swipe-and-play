@@ -9,7 +9,7 @@ import type { CreatorPageData, SocialSource } from '../social/creators';
 import { createReactionsStore } from '../social/reactions';
 import { testTracker } from '../test/events';
 import type { ShareEnv } from '../social/share';
-import { CREATOR_GAMES_EMPTY, CREATOR_HOUSE_LINE, CREATOR_MISSING, CREATOR_PLAYER_LINE, CREATOR_RECORDS_EMPTY, CreatorPage, PLAY_THEIR_GAMES } from './CreatorPage';
+import { CREATOR_FAILED, CREATOR_GAMES_EMPTY, CREATOR_HOUSE_LINE, CREATOR_MISSING, CREATOR_PLAYER_LINE, CREATOR_RECORDS_EMPTY, CreatorPage, PLAY_THEIR_GAMES } from './CreatorPage';
 
 // v1.1 step 3: a creator's page: the house account's from the catalog, a player's from the server with
 // real counts (none under 20, none for a teen), Follow, Report, and the games playable in the usual player.
@@ -131,6 +131,20 @@ describe('the creator page', () => {
     expect(within(page).getByRole('tab', { name: 'Records' }).getAttribute('aria-selected')).toBe('true');
     expect(within(page).getByTestId('record-score').textContent).toContain('1,520');
     expect(within(page).queryByTestId('creator-games')).toBeNull();
+  });
+
+  it('an ask that gets no answer is not "no such creator": it says so, and Try again asks again', async () => {
+    const page: CreatorPageData = { handle: 'zoe_z', name: 'zoe_z', avatar: 'star-pink', house: false, games: [{ id: 'dune-dash', title: 'Dune Dash' }], plays: null, followers: null, following: false };
+    const creatorPage = vi.fn(async (): Promise<CreatorPageData | null> => page).mockRejectedValueOnce(new Error('offline'));
+    mount('zoe_z', social(null, { creatorPage }));
+    const failed = await screen.findByTestId('creator-failed');
+    expect(failed.textContent).toContain(CREATOR_FAILED.title);
+    expect(failed.textContent).toContain(CREATOR_FAILED.line);
+    expect(screen.getByTestId('creator-page').textContent).not.toContain(CREATOR_MISSING.title);
+    act(() => within(failed).getByRole('button', { name: CREATOR_FAILED.again }).click());
+    await screen.findByTestId('creator-games');
+    expect(creatorPage).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('creator-failed')).toBeNull();
   });
 
   it('a teen creator on the new server: no photo, no name, no counts; the bio and an empty Records tab', async () => {

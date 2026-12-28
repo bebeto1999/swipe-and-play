@@ -252,6 +252,20 @@ describe('perf: hold-20s, the key yes (step 16)', () => {
     expect(ring.samples().map((s) => s.metric)).toEqual(['play-start', 'hold-20s', 'play-exit']);
   });
 
+  it('a session that came to nothing is dropped (2026-12-28): no hold, no exit, whatever the clock does after', () => {
+    const { ring, holds } = setup();
+    ring.playStarted('a');
+    vi.advanceTimersByTime(3_000);
+    ring.playDropped('a');
+    vi.advanceTimersByTime(60_000);
+    ring.playResumed('a');
+    vi.advanceTimersByTime(60_000);
+    expect(holds()).toHaveLength(0);
+    expect(ring.playExited('a', 'over', { score: 3 })).toBeUndefined();
+    ring.playDropped('b'); // nothing open: nothing said
+    expect(ring.samples().map((s) => s.metric)).toEqual(['play-start']);
+  });
+
   it('a run that ends sooner writes none; a new run starts its own clock; a throttled timer is caught up at the exit', () => {
     const { ring, holds } = setup();
     ring.playStarted('a');

@@ -26,12 +26,14 @@ import type { TakenClip } from '../game/clip';
 import { CameraIcon, ClipIcon, CloseIcon, FaceIcon, FlipIcon, GalleryIcon, MusicIcon, MutedIcon, PlayIcon, SoundIcon, StickerIcon, TagIcon, TextIcon } from '../feed/icons';
 import { searchGames } from '../home/homeOrder';
 import { useSheetViewport } from '../shell/keyboard';
+import { SLOW_SEND_LINE, useSlowSend, whileSending } from '../shell/sending';
+import { useHoldBack } from '../shell/sheetBack';
 import { TeaserStickerArt } from './TeaserStickerArt';
 import { closeImport, importVideo, prepareImport, type ImportAnswer, type ImportProblem, type ImportSession } from './importVideo';
 import { appStoryCamera, type CameraFacing, type StoryCamera } from './storyCamera';
 import { makeStoryPhoto, takeStoryPhoto, type StoryPhotoAnswer, type StoryPhotoProblem } from './storyPhoto';
 import { teaserClipOk, useNewestRun, type TeaserAccount } from './teaserState';
-import { STORY_TRIES_TEXT, storyLimitReached, storyLimitText, storyPostProblemText, type TeasersSource } from './teaserSource';
+import { STORY_TRIES_TEXT, storyLimitReached, storyLimitText, storyPostProblemText, type TeaserPostAnswer, type TeasersSource } from './teaserSource';
 
 /**
  * Stories (docs/stories.md, the owner's feedback of 2026-12-11: "like an Instagram story, but anyone can publish anything"):
@@ -55,6 +57,7 @@ import { STORY_TRIES_TEXT, storyLimitReached, storyLimitText, storyPostProblemTe
  * most, a JPEG under 1.5 MB) as `source` `photo`; a video through the import (`importVideo.ts`: 720x1280, its first 15 s)
  * as `source` `import`, its own sound only from 16; a run as before, its game the run's. Each refusal says its own line
  * (`storyPostProblemText`); a caption that did not pass (422) keeps the story so it can be sent again with other words.
+ * While it is sent the maker can be closed: the upload goes on, and one that fails then says so in the app's note line.
  *
  * Under 16: no caption, no face, no own sound (the microphone is never asked), and the screen says it plainly: no people
  * in the picture. Five stories a day: the maker says which limit is reached (`today >= limit`, `opens >= opensLimit`).
@@ -143,12 +146,14 @@ export const STORY_MAKER_COPY = {
   left: (n: number) => tn(n, '1 more story today.', '{n} more stories today.'),
   share: tr('Share story'),
   sharing: tr('Sharing…'),
+  notShared: (why: string) => tr`Your story was not shared. ${why}`,
   checking: tr('Checking your story…'),
   checkingLine: tr('You’ll see in Activity when it’s live.'),
   done: tr('Done'),
   loading: tr('One moment…'),
   none: tr('Stories need an account with a name.'),
   unread: tr('Stories could not be read right now. Try again.'),
+  again: tr('Try again'),
   consentTitle: tr('Your face and voice'),
   consent: tr('Your face and voice will be checked before anyone sees them, and shown with your story for 24 hours. You can delete it any time.'),
   consentYes: tr('I understand'),
@@ -248,6 +253,8 @@ export interface StoryMakerProps {
   games?: () => Promise<readonly CatalogEntry[]>;
   onClose: () => void;
   onPosted: (id: string) => void;
+  /** The story was not shared, and the maker was closed while it was still sending: the line for the app to say. */
+  onFailed?: (line: string) => void;
   /** Tests: the story camera (the view, the shutter's video). */
   camera?: StoryCamera;
   /** Tests: the photo from the live view, and from a chosen picture (`storyPhoto.ts`). */
@@ -272,6 +279,12 @@ const play = (media: HTMLMediaElement | null) => {
 
 const stop = (event: SyntheticEvent) => event.stopPropagation();
 
+/**
+ * The stories on their way, by the file they send (2026-12-28). The maker can be closed meanwhile and the result still offers
+ * the same run: sent again unchanged, it waits for the answer of the first, so it is not there twice (and counted twice).
+ */
+const onTheWay = new Map<Blob, { like: readonly unknown[]; answer: Promise<TeaserPostAnswer> }>();
+
 export function StoryMaker({
   source,
   account,
@@ -282,6 +295,7 @@ export function StoryMaker({
   games: readGames,
   onClose,
   onPosted,
+  onFailed,
   camera = appStoryCamera,
   takePhoto = takeStoryPhoto,
   makePhoto = makeStoryPhoto,
@@ -346,6 +360,11 @@ export function StoryMaker({
   const first = useRef<HTMLButtonElement>(null);
   const doneButton = useRef<HTMLButtonElement>(null);
   const live = useRef(true);
+  /** The story whose answer was lost: it may be in all the same, and is looked for before it is sent again. */
+  const unsure = useRef<Media | null>(null);
+  /** The stories already there, by the last read of them. */
+  const known = useRef<Set<string> | null>(null);
+  const [tries, setTries] = useState(0);
   const close = useRef(onClose);
   close.current = onClose;
   const { style: viewportStyle, keyboard } = useSheetViewport();
@@ -365,7 +384,12 @@ export function StoryMaker({
     return () => {
       on = false;
     };
-  }, [source, statusProp]);
+  }, [source, statusProp, tries]);
+  const readAgain = () => {
+    setStatus(undefined);
+    setView('loading');
+    setTries((n) => n + 1);
+  };
   const reached = blocked ?? storyLimitReached(status);
   useEffect(() => {
     if (status === undefined) return;
@@ -379,6 +403,10 @@ export function StoryMaker({
   const adult = account.adult && status?.adult !== false;
   const shooting = shotMs !== null;
   const busy = view === 'photoing' || view === 'importing' || view === 'opening' || view === 'countdown' || view === 'recording' || view === 'posting' || shooting;
+  // An upload goes on without the maker: only what the camera or this screen is busy with keeps it open.
+  const locked = busy && view !== 'posting';
+  useHoldBack(locked);
+  const slow = useSlowSend(view === 'posting');
   const clip = media && media.kind !== 'photo' ? media.clip : null;
   const isRun = media?.kind === 'run';
   const game: GameTag | null = media?.kind === 'run' ? { id: media.game, title: media.title } : tag;
@@ -422,17 +450,17 @@ export function StoryMaker({
     if (view === 'checking') doneButton.current?.focus({ preventScroll: true });
   }, [view]);
 
-  // Keys stop at the sheet; Escape closes it when idle.
+  // Keys stop at the sheet; Escape closes it, but not while it records or prepares.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       event.stopPropagation();
-      if (event.key !== 'Escape' || busy) return;
+      if (event.key !== 'Escape' || locked) return;
       event.preventDefault();
       close.current();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [busy]);
+  }, [locked]);
 
   // ---------- the capture step's camera ----------
 
@@ -755,12 +783,37 @@ export function StoryMaker({
 
   // ---------- sharing ----------
 
-  const share = async () => {
-    if (!media || reached) return;
-    setProblem(null);
-    setView('posting');
+  /** A story like this one that was not there at the last read: its id, null (none), or undefined when it cannot be read. */
+  const lookForIt = async (sent: Media): Promise<string | null | undefined> => {
+    const read = await source.status().catch(() => null);
+    if (!read) return undefined;
+    const before = known.current ?? new Set(status?.recent.map((row) => row.id));
+    known.current = new Set([...before, ...read.recent.map((row) => row.id)]);
+    return read.recent.find((row) => !before.has(row.id) && row.kind === (sent.kind === 'photo' ? 'photo' : 'video') && row.game === (game?.id ?? null))?.id ?? null;
+  };
+  /** Sends it, once: when an answer is lost on the way the story may be in all the same, so it is looked for first. */
+  const send = async (sent: Media): Promise<TeaserPostAnswer> => {
+    if (unsure.current) {
+      const id = await lookForIt(sent);
+      if (id === undefined) return { ok: false, error: 'unavailable' };
+      const same = unsure.current === sent;
+      unsure.current = null;
+      if (id && same) return { ok: true, id, status: 'queued' };
+    }
+    const answer = await upload(sent);
+    if (answer.ok || answer.error !== 'unavailable') return answer;
+    const id = await lookForIt(sent);
+    if (id) return { ok: true, id, status: 'queued' };
+    unsure.current = sent;
+    return answer;
+  };
+  const upload = (media: Media): Promise<TeaserPostAnswer> => {
     const words = adult && shown ? { caption: shown } : {};
-    const answer = await source.post(
+    const file = media.kind === 'photo' ? media.blob : media.clip.blob;
+    const like = [game?.id ?? null, sticker, music, words.caption, face?.blob, corner];
+    const same = onTheWay.get(file);
+    if (same && same.like.every((value, i) => value === like[i])) return same.answer;
+    const answer = source.post(
       media.kind === 'photo'
         ? { game: game?.id ?? null, sticker, music: null, photo: media.blob, source: 'photo', ...words }
         : {
@@ -776,16 +829,30 @@ export function StoryMaker({
             ...words,
           },
     );
+    const sent = { like, answer };
+    onTheWay.set(file, sent);
+    const over = () => void (onTheWay.get(file) === sent && onTheWay.delete(file));
+    answer.then(over, over);
+    return answer;
+  };
+  const share = async () => {
+    if (!media || reached) return;
+    setProblem(null);
+    setView('posting');
+    const answer = await whileSending(send(media));
+    const line = answer.ok ? '' : storyPostProblemText(answer.error, { kind: media.kind === 'photo' ? 'photo' : 'video', why: answer.why, limit: status?.limit });
+    // The maker may be gone by now: the app still hears how it went.
+    if (answer.ok) onPosted(answer.id);
+    else if (!live.current) onFailed?.(STORY_MAKER_COPY.notShared(line));
     if (!live.current) return;
     if (!answer.ok) {
-      setProblem(storyPostProblemText(answer.error, { kind: media.kind === 'photo' ? 'photo' : 'video', why: answer.why, limit: status?.limit }));
+      setProblem(line);
       if (answer.error === 'limit' || answer.error === 'tries') setBlocked(answer.error);
       // A caption that did not pass: nothing was stored, the story stays, the words are right there to change.
       if (answer.error === 'caption' || answer.error === 'caption-long') setTool('text');
       return setView('ready');
     }
     setView('checking');
-    onPosted(answer.id);
   };
 
   const recordingFace = view === 'countdown' || view === 'recording';
@@ -824,7 +891,7 @@ export function StoryMaker({
     >
       <section className="story-make" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={step === 'preview' && view !== 'checking' ? rulesId : undefined}>
         <div className="story-make__head">
-          <button ref={first} type="button" className="story-make__icon" aria-label={STORY_MAKER_COPY.close} disabled={busy} onClick={() => close.current()} data-testid="story-close">
+          <button ref={first} type="button" className="story-make__icon" aria-label={STORY_MAKER_COPY.close} disabled={locked} onClick={() => close.current()} data-testid="story-close">
             <CloseIcon width={24} height={24} strokeWidth={2.4} />
           </button>
           <h2 className="story-make__title" id={titleId}>
@@ -848,9 +915,14 @@ export function StoryMaker({
             {STORY_MAKER_COPY.loading}
           </p>
         ) : view === 'none' ? (
-          <p className="story-make__note" role="status" data-testid="story-none">
-            {status === null ? STORY_MAKER_COPY.unread : STORY_MAKER_COPY.none}
-          </p>
+          <div className="story-make__note" role="status" data-testid="story-none">
+            <p className="story-make__note-line">{status === null ? STORY_MAKER_COPY.unread : STORY_MAKER_COPY.none}</p>
+            {status === null ? (
+              <button type="button" className="btn btn--ghost story-make__wide" onClick={readAgain} data-testid="story-again">
+                {STORY_MAKER_COPY.again}
+              </button>
+            ) : null}
+          </div>
         ) : view === 'limit' ? (
           <div className="story-make__note" role="status" data-testid="story-limit" data-limit={reached ?? undefined}>
             <p className="story-make__note-line">{limitLine}</p>
@@ -1230,6 +1302,10 @@ export function StoryMaker({
                   ) : limitLine ? (
                     <p className="moment__problem" role="alert" data-testid="story-problem">
                       {limitLine}
+                    </p>
+                  ) : slow ? (
+                    <p className="story-make__line" role="status" data-testid="story-slow">
+                      {SLOW_SEND_LINE}
                     </p>
                   ) : null}
                   <button type="button" className="btn btn--primary story-make__share" disabled={busy || !media || reached !== null} onClick={() => void share()} data-testid="story-share">
