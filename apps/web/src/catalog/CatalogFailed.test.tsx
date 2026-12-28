@@ -51,6 +51,27 @@ describe('a screen whose list of games did not come', () => {
     else await waitFor(() => expect(document.querySelector('.feed__note')?.textContent ?? '').not.toMatch(/^Finding/));
   });
 
+  it('the line comes back while a try that will fail is still under way: the screen tries once more by itself', async () => {
+    let asks = 0;
+    let fail = () => {};
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+      if (!String(input).endsWith('/catalog/index.json')) return new Response(JSON.stringify({ games: GAMES }), { status: 200 });
+      asks += 1;
+      if (asks === 1) throw new TypeError('Failed to fetch');
+      if (asks === 2) return new Promise<Response>((_, no) => (fail = () => no(new TypeError('Failed to fetch'))));
+      return new Response(JSON.stringify({ games: GAMES }), { status: 200 });
+    });
+    render(SCREENS.Feed!());
+    await screen.findByRole('alert');
+    act(() => screen.getByRole('button', { name: 'Try again' }).click());
+    await waitFor(() => expect(asks).toBe(2));
+    expect(screen.queryByRole('alert')).toBeNull();
+    act(() => void window.dispatchEvent(new Event('online')));
+    await act(async () => fail());
+    await waitFor(() => expect(document.querySelector('[data-game="pop-parade"]')).not.toBeNull());
+    expect(asks).toBe(3);
+  });
+
   it('the browser’s own words show with ?debug=1 only', async () => {
     failing(1);
     window.history.replaceState({}, '', '/?debug=1');

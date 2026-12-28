@@ -9,12 +9,23 @@ import { useEffect, useRef } from 'react';
 export const CATALOG_FAILED = t('No connection. Check your internet and try again.');
 export const CATALOG_AGAIN = t('Try again');
 
+/**
+ * The phone came back online while no failed screen was listening: a try was still under way (it may fail all the same,
+ * begun before the line was back), or the screen was only just drawn. The next failed screen then tries once by itself.
+ */
+let backOnline = false;
+if (typeof window !== 'undefined') window.addEventListener('online', () => (backOnline = true));
+
 export function CatalogFailed({ message, onAgain }: { message: string; onAgain: () => void }) {
   const again = useRef(onAgain);
   again.current = onAgain;
   useEffect(() => {
-    const online = () => again.current();
+    const online = () => {
+      backOnline = false;
+      again.current();
+    };
     window.addEventListener('online', online);
+    if (backOnline) online();
     return () => window.removeEventListener('online', online);
   }, []);
   return (
