@@ -112,7 +112,7 @@ function paint(st, game) {
     st.left[d] = n;
     const k = game.find("Pad " + d), cnt = game.find("Pad " + d + " count");
     if (k) k.setColor(n > 0 ? "#3D5AFE" : "#B9C2D9");
-    if (cnt) cnt.setText(n > 0 ? String(n) : "✓");
+    if (cnt) { cnt.setText(n > 0 ? String(n) : "✓"); cnt.setColor(n > 0 ? "#FFFFFF" : "#1F2A44"); }
   }
   game.set("notesOn", st.notesMode);
   if (feedMode(game)) {
@@ -120,7 +120,7 @@ function paint(st, game) {
     for (let i = 0; i < 81; i++) if (!st.given[i] && st.val[i] && st.val[i] === st.solution[i]) n++;
     if (n !== st.placedShown) { st.placedShown = n; game.set("placed", n); }
   }
-  const nl = game.find("Tool notes label"); if (nl) nl.setText(st.notesMode ? "✎ Notes ON" : "✎ Notes");
+  const nl = game.find("Tool notes label"); if (nl) nl.setText(st.notesMode ? "Notes ON" : "✎ Notes");
   const nb = game.find("Tool notes"); if (nb) nb.setColor(st.notesMode ? "#FF8A3D" : "#5C6B8A");
   const hl = game.find("Tool hint label"); if (hl) hl.setText("💡 Hint " + st.hints);
 }
@@ -164,7 +164,7 @@ function place(st, game, d) {
     game.vibrate(60);
     game.shake(0.06, 0.2);
     const xy = cellXY(i);
-    game.popText(st.mistakes >= MAX_MISTAKES ? "Out of mistakes" : "Mistake " + st.mistakes + "/" + MAX_MISTAKES, [xy[0], xy[1] + 0.6, 3], { color: "#FF6B6B", size: 0.42 });
+    game.popText(st.mistakes >= MAX_MISTAKES ? "Out of mistakes" : "Mistake " + st.mistakes + "/" + MAX_MISTAKES, [Math.max(-2.7, Math.min(2.7, xy[0])), xy[1] + (i < 9 ? -1.1 : 0.6), 3], { color: "#FF6B6B", size: 0.42 });
     game.wait(0.6, () => { if (c) { c.shownText = null; } paint(st, game); });
     if (st.mistakes >= MAX_MISTAKES) finish(st, game, false);
     return;
@@ -331,6 +331,7 @@ behaviour("Number place", {
     st.notes = st.val.map(() => ({}));
     st.sel = -1; st.notesMode = false; st.undo = []; st.mistakes = 0; st.hints = HINTS; st.hintsUsed = 0; st.t = 0; st.over = false; st.left = {};
     st.botCell = -1; st.botWait = 1.2; st.placedShown = -1;
+    frameScene(game, 7.8, LAY.gridY + 3.84, LAY.toolY - 0.64, 58, 10);
     game.set("diffLabel", D.label); game.set("mistakes", 0); game.set("hintsLeft", HINTS); game.set("clock", "0:00"); game.set("won", false);
     updateBestLine(game);
     st.cells = [];
@@ -385,7 +386,7 @@ behaviour("Number place", {
 // ---------- the project ----------
 
 const C = { bg: '#EAF0F8', board: '#2B3A55', thin: '#9AA8C2', pad: '#3D5AFE', tool: '#5C6B8A' };
-const POST: PostSettings = { enabled: true, bloom: 0.05, bloomThreshold: 0.9, vignette: 0.12, saturation: 1.03, contrast: 1.02, brightness: 1, fringing: 0, sharpen: 0.25 };
+const POST: PostSettings = { enabled: true, bloom: 0.05, bloomThreshold: 0.9, vignette: 0.12, saturation: 1.03, contrast: 1, brightness: 1, fringing: 0, sharpen: 0.25 };
 const COLORS: ScreenColors = { text: '#1F2A44', accent: '#3D5AFE', dim: '#4A5878', panel: 'rgba(240,244,252,0.95)', gold: '#C98A00' };
 
 function menuScreen(): Screen {
@@ -455,14 +456,14 @@ export function numberPlaceProject(): Project {
   const objs: SceneObject[] = [quad('Board', [0, L.gridY, -0.2], span, span, C.board, { ignoreTaps: true, about: 'The dark board: its gaps between cells are the grid lines (wider between boxes).' })];
   const cellTpl = tile('Cell', [0, 0, 0], L.cell, L.cell, '#FBF8F1', '', 0.72, { noLip: true, about: 'Template: one cell; the script copies it 81 times and writes its number.' });
   template(cellTpl[0]);
-  const note = template(label('Note', '1', [0, 0, 0.2], 0.3, '#5C6B8A'), 'Template: a pencil note (small candidate number).');
+  const note = template(label('Note', '1', [0, 0, 0.2], 0.34, '#4A5878'), 'Template: a pencil note (small candidate number).');
   objs.push(...cellTpl, note);
   for (let d = 1; d <= 9; d++) {
-    const parts = tile(`Pad ${d}`, [(d - 5) * L.padPitch, L.padY, 0], L.padW, L.padH, C.pad, String(d), 0.78, { lip: '#1C2C8A', textY: 0.1, about: `Number pad: ${d}.` });
-    objs.push(...parts, label(`Pad ${d} count`, '9', [0, -0.38, 0.02], 0.26, '#DDE4FF', parts[0].id));
+    const parts = tile(`Pad ${d}`, [(d - 5) * L.padPitch, L.padY, 0], L.padW, L.padH, C.pad, String(d), 0.78, { lip: '#1C2C8A', textY: 0.14, about: `Number pad: ${d}.` });
+    objs.push(...parts, label(`Pad ${d} count`, '9', [0, -0.36, 0.02], 0.38, '#FFFFFF', parts[0].id));
   }
   const toolText: Record<string, string> = { undo: '↶ Undo', erase: '⌫ Erase', notes: '✎ Notes', hint: `💡 Hint ${HINTS}` };
-  TOOLS.forEach((t, k) => objs.push(...tile(`Tool ${t}`, [(k - 1.5) * L.toolPitch, L.toolY, 0], L.toolW, L.toolH, C.tool, toolText[t], 0.33, { lip: '#2E3850', about: `Tool: ${t}.` })));
+  TOOLS.forEach((t, k) => objs.push(...tile(`Tool ${t}`, [(k - 1.5) * L.toolPitch, L.toolY, 0], L.toolW, L.toolH, C.tool, toolText[t], 0.42, { lip: '#2E3850', about: `Tool: ${t}.` })));
   const ctrl = newObject('group', 'Sudoku', [0, 0, 0]);
   ctrl.about = 'Runs the puzzle: the Number place script.';
   ctrl.behaviours = [newBehaviour('script', script.id, script.name, { seed: 0 })];

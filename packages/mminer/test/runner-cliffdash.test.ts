@@ -399,7 +399,10 @@ describe('Cliff Dash in a game feed', () => {
   it('feed play: a tap high jumps, a tap low slides, sideways drags lean; a cancelled release does nothing', () => {
     const { f, s, st, frame } = start('play');
     const run = st.run as Run;
-    expect(f.texts.some((t) => /Tap high/.test(t))).toBe(true);
+    // The start lines stand at the screen's foot for a moment (shown by the variable "tips").
+    const tip = cliffDashProject().screens.flatMap((x) => x.elements).find((e) => /Tap high/.test(e.text ?? ''));
+    expect(tip?.showWhen).toEqual({ name: 'tips', op: 'eq', value: true });
+    expect(f.vars.get('tips')).toBe(true);
     expect(f.vars.get('hint')).toBe(false);
     for (let i = 0; i < 40; i++) frame();
     s.on('pointerDown', { x: 195, y: 100 });

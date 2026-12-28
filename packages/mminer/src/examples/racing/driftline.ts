@@ -365,7 +365,8 @@ export function driftLineProject(): Project {
     el({ type: 'text', text: '{score} m', anchor: 'top', align: 'center', size: 'huge', color: '#FFFFFF' }),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
     el({ type: 'text', text: '{bestText}', anchor: 'top', align: 'center', size: 'small', color: '#FFFFFF' }),
-    el({ type: 'text', text: 'HOLD to steer right · LET GO to steer left', anchor: 'bottom', size: 'normal', color: '#FFFFFF', showWhen: { name: 'hint', op: 'eq', value: true } }),
+    el({ type: 'text', text: 'HOLD to steer right', anchor: 'bottom', size: 'normal', color: '#FFFFFF', showWhen: { name: 'hint', op: 'eq', value: true } }),
+    el({ type: 'text', text: 'LET GO to steer left', anchor: 'bottom', size: 'normal', color: '#FFFFFF', showWhen: { name: 'hint', op: 'eq', value: true } }),
     el({ type: 'text', text: '{speedText}', anchor: 'bottom', align: 'right', size: 'small', color: '#FFFFFF' }),
   ];
   const pause = endlessPause(COLORS, { scene: 'Menu', label: 'Showroom' });

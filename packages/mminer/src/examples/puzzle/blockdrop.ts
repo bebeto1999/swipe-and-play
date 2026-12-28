@@ -60,7 +60,7 @@ const LINE_POINTS = ${JSON.stringify(LINE_POINTS)};
 const GRACE = ${STREAK_GRACE};
 const MEDALS = ${JSON.stringify(MEDALS)};
 const COLORS = ["#FF5D73", "#FFA53D", "#FFD93D", "#4CD97B", "#3DC7FF", "#5B7CFF", "#B36BFF"];
-const EMPTY = "#222B63", DIM = "#555A78";
+const EMPTY = "#303C84", DIM = "#555A78";
 ${RNG_JS}
 function X(c) { return (c - (N - 1) / 2) * CELL; }
 function Y(r) { return BY + ((N - 1) / 2 - r) * CELL; }
@@ -355,6 +355,20 @@ function checkOver(st, game) {
   game.wait(1.8, () => game.showScreen("Results"));
 }
 
+// The camera. In a feed the score stands 64 px lower and the feed's own Skip tab (52 by 60 px) sits on the right edge
+// with its middle at 62% of the height: the board goes under the score, and its cells stay clear of the tab.
+function frame(game) {
+  const s = game.screen, w = s && s.width > 0 ? s.width : 390, h = s && s.height > 0 ? s.height : 844;
+  if (!game.feed.mode) { game.fitWidth(Math.max(7.6, 16.4 * w / h)); return; }
+  const half = N * CELL / 2, top = BY + half + 0.17, bottom = TRAY_Y - 1.45, over = 112, under = 38, tab = h * 0.62 - 30;
+  const beside = (w / 2 - 52) / half, above = (tab - over) / (2 * half + 0.17);
+  const px = Math.max(8, Math.min(w / 7.4, (h - over - under) / (top - bottom), Math.max(beside, above)));
+  let y = (h - over - under - (top - bottom) * px) * 0.25;
+  if (px > beside) y = Math.max(0, Math.min(y, tab - over - (2 * half + 0.17) * px));
+  game.fitWidth(w / px);
+  if (game.camera) game.camera.setPosition(0, top + (over + y - h / 2) / px, 10);
+}
+
 behaviour("Block drop", {
   settings: { seed: 0 },
   start(me, game) {
@@ -375,8 +389,7 @@ behaviour("Block drop", {
     st.drag = null; st.target = null; st.over = false;
     st.score = 0; st.streak = 0; st.bestStreak = 0; st.dry = 0; st.lines = 0; st.placed = 0; st.newBest = false;
     game.set("score", 0); game.set("streak", 0); game.set("lines", 0); game.set("newBest", false);
-    const scr = game.screen, aspect = scr && scr.height > 0 ? scr.width / scr.height : 390 / 844;
-    game.fitWidth(Math.max(7.6, 16.4 * aspect));
+    frame(game);
     game.wait(0.5, () => deal(st, game));
     // In a game feed the drag up is the feed's swipe: there a piece is tapped, then where it goes.
     st.bot = null; st.botWait = 0.4; st.press = null;
@@ -437,7 +450,7 @@ behaviour("Block drop", {
 
 const C = { bg: '#12183A', frame: '#3B4AA8', board: '#18205A', gold: '#FFD93D' };
 const COLORS: ScreenColors = { text: '#FFFFFF', accent: '#8FD8FF', dim: '#B9C2F0', panel: 'rgba(14,18,48,0.9)', gold: C.gold };
-export const BLOCK_DROP_POST: PostSettings = { enabled: true, bloom: 0.45, bloomThreshold: 0.62, vignette: 0.4, saturation: 1.15, contrast: 1.05, brightness: 1.0, fringing: 0.02, sharpen: 0.15 };
+export const BLOCK_DROP_POST: PostSettings = { enabled: true, bloom: 0.45, bloomThreshold: 0.62, vignette: 0.4, saturation: 1.15, contrast: 1, brightness: 1.0, fringing: 0.02, sharpen: 0.15 };
 const ORTHO = 8.2;
 const PALETTE = ['#FF5D73', '#FFA53D', '#FFD93D', '#4CD97B', '#3DC7FF', '#5B7CFF', '#B36BFF'];
 
@@ -471,9 +484,9 @@ export function blockDropProject(): Project {
   const hud = newScreen('Block HUD', 'hud');
   hud.elements = [
     el({ type: 'text', text: 'Best {bestScore}', anchor: 'top', align: 'left', size: 'small', color: C.gold, showWhen: { name: 'feedMode', op: 'eq', value: '' } }),
-    el({ type: 'text', text: '{score}', anchor: 'top', align: 'center', size: 'huge', color: '#FFFFFF' }),
+    el({ type: 'text', text: '{score}', anchor: 'top', align: 'center', size: 'big', color: '#FFFFFF' }),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
-    el({ type: 'text', text: 'Streak ×{streak}', anchor: 'top', align: 'center', size: 'small', color: '#FF8BD0', showWhen: { name: 'streak', op: 'gte', value: 2 } }),
+    el({ type: 'text', text: 'Streak ×{streak}', anchor: 'top', align: 'right', size: 'normal', color: '#FF8BD0', showWhen: { name: 'streak', op: 'gte', value: 2 } }),
     el({ type: 'text', text: '{tip}', anchor: 'bottom', size: 'small', color: COLORS.dim, showWhen: { name: 'score', op: 'lt', value: 8 } }),
   ];
   const pause = endlessPause(COLORS, [el({ type: 'text', text: 'Score {score} · {lines} lines', anchor: 'center', color: COLORS.accent })]);
@@ -494,8 +507,8 @@ export function blockDropProject(): Project {
   const board = quad('Board', [0, BOARD_Y, -0.25], span + 0.12, span + 0.12, C.board, { about: 'The board. The Block drop script runs on it.' });
   board.behaviours = [newBehaviour('script', script.id, script.name, { seed: 0 })];
   const tray = quad('Tray', [0, TRAY_Y, -0.25], 7.2, 2.9, '#1B2252', { asset: tileArt.id, about: 'Where the three pieces wait.' });
-  const slots = TRAY_X.map((x, i) => quad(`Tray slot ${i + 1}`, [x, TRAY_Y, -0.2], 2.2, 2.4, '#232C66', { asset: tileArt.id, ignoreTaps: true }));
-  const cell = template(quad('Cell', [0, 0, 0], CELL * 0.94, CELL * 0.94, '#222B63', { asset: tileArt.id, batch: true, about: 'Template: an empty cell of the board (the ghost tints it).' }));
+  const slots = TRAY_X.map((x, i) => quad(`Tray slot ${i + 1}`, [x, TRAY_Y, -0.2], 2.2, 2.4, '#2C3778', { asset: tileArt.id, ignoreTaps: true }));
+  const cell = template(quad('Cell', [0, 0, 0], CELL * 0.94, CELL * 0.94, '#303C84', { asset: tileArt.id, batch: true, about: 'Template: an empty cell of the board (the ghost tints it).' }));
   const block = template(quad('Block', [0, 0, 0], CELL * 0.96, CELL * 0.96, '#FF5D73', { asset: tileArt.id, batch: true, about: 'Template: one block of a piece; the script tints it.' }));
   play.objects.push(frame, board, tray, ...slots, cell, block);
   play.rules = [saveBestRule()];

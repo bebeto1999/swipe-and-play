@@ -18,6 +18,8 @@ import { RNG_JS, blockTileArt, endlessPause, endlessResults, saveBestRule, title
 export const PITCH = 1.62;
 export const TILE = 1.46;
 export const BOARD_Y = -0.55;
+/** The score and best boxes, and the line that names the goal, under the board. */
+export const BOX_Y = -5.72, GOAL_Y = -6.85;
 /** How long a slide takes; the next swipe waits for it. */
 export const SLIDE_TIME = 0.1;
 /** A run in a game feed is a round against the clock (a whole game runs far longer than a feed run). */
@@ -35,6 +37,26 @@ function colorOf(v) { return COLORS[v] || "#FF4FA3"; }
 function X(c) { return (c - 1.5) * P; }
 function Y(r) { return BY + (1.5 - r) * P; }
 function idx(r, c) { return r * N + c; }
+// Words ("Double merge!") pop in the strip between the board and the score boxes, never on the numbers.
+const POP_Y = BY - 2 * P - 0.98, BOX_Y = ${BOX_Y}, GOAL_Y = ${GOAL_Y};
+/**
+ * The camera. In a feed the clock stands 64 px lower and the feed's own Skip tab (52 by 60 px) sits on the right edge
+ * with its middle at 62% of the height: the board goes under the clock, and its cells and the boxes stay clear of the tab.
+ */
+function frame(game) {
+  const s = game.screen, w = s && s.width > 0 ? s.width : 390, h = s && s.height > 0 ? s.height : 844, feed = !!game.feed.mode;
+  const half = 1.5 * P + S / 2, top = BY + 2 * P + 0.23, bottom = GOAL_Y - 0.25, over = feed ? 114 : 58, under = 94, tab = h * 0.62 - 30;
+  const beside = feed ? (w / 2 - 52) / half : 999, above = (tab - over) / (top - BY + half);
+  const px = Math.max(8, Math.min(w / 7.2, (h - over - under) / (top - bottom), Math.max(beside, above)));
+  let y = (h - over - under - (top - bottom) * px) * 0.25, low = 0;
+  if (px > beside) {
+    y = Math.max(0, Math.min(y, tab - over - (top - BY + half) * px));
+    low = Math.max(0, (tab + 68 - over - y) / px - (top - BOX_Y - 0.73));   // the boxes start under the tab
+  }
+  for (const [n, at] of [["Score panel", BOX_Y], ["Best panel", BOX_Y], ["Goal line", GOAL_Y]]) { const a = game.find(n); if (a) a.setPosition(a.x, at - low, a.z); }
+  game.fitWidth(w / px);
+  if (game.camera) game.camera.setPosition(0, top + (over + y - h / 2) / px, 10);
+}
 
 /** The cells of line i in the order tiles travel through them: the first one is the wall they slide to. */
 function lineCells(dir, i) {
@@ -187,8 +209,8 @@ function move(st, game, dir) {
     const top = Math.max(...mergedAt.map((m) => m.v));
     game.sound(res.merges >= 2 ? "combo" : top >= 128 ? "coin" : "pop", res.merges >= 2 ? 0.7 : 0.5);
     st.streak++;
-    if (res.merges >= 2) game.popText(res.merges >= 3 ? "Triple merge!" : "Double merge!", [0, BY + 2 * P + 0.75, 0.6], { color: "#FFD86B", size: 0.55 });
-    else if (st.streak > 0 && st.streak % 6 === 0) game.popText("Streak " + st.streak + "!", [0, BY + 2 * P + 0.75, 0.6], { color: "#9FE8C4", size: 0.5 });
+    if (res.merges >= 2) game.popText(res.merges >= 3 ? "Triple merge!" : "Double merge!", [0, POP_Y, 0.6], { color: "#FFD86B", size: 0.62, rise: 0.35 });
+    else if (st.streak > 0 && st.streak % 6 === 0) game.popText("Streak " + st.streak + "!", [0, POP_Y, 0.6], { color: "#9FE8C4", size: 0.6, rise: 0.35 });
     game.vibrate(res.merges >= 2 ? 25 : 10);
   } else { st.streak = 0; game.sound("whoosh", 0.18); }
   setVars(st, game);
@@ -201,7 +223,7 @@ function afterMove(st, game) {
   if (top > st.maxSeen) {
     st.maxSeen = top;
     if (top >= 128) {
-      game.popText(top + "!", [0, BY + 2 * P + 0.75, 0.6], { color: colorOf(top), size: 0.9, life: 1.2 });
+      game.popText(top + "!", [0, POP_Y, 0.6], { color: colorOf(top), size: 0.9, life: 1.2, rise: 0.25 });
       game.flash(colorOf(top), 0.15); game.shake(0.12, 0.2);
       game.postPulse({ bloom: 0.9 }, 0.5);
     }
@@ -293,22 +315,21 @@ behaviour("Double up", {
     // A game feed's run: a round against the clock, taps on a side of the board slide that way.
     st.clock = FEED_SECONDS; st.botWait = 0.6;
     if (game.feed.mode === "play") { game.set("timeLeft", FEED_SECONDS); game.set("tip", "Swipe sideways or tap a side of the board"); }
-    const scr = game.screen, aspect = scr && scr.height > 0 ? scr.width / scr.height : 390 / 844;
-    game.fitWidth(Math.max(7.6, 16.4 * aspect));
+    frame(game);
     // Two tiles to start.
     game.wait(0.25, () => { addRandom(st, game); addRandom(st, game); setVars(st, game); game.sound("pop", 0.4); });
     setVars(st, game);
     me.undo = () => {
       if (st.over) return;
       if (!st.undo || st.undoLeft <= 0) {
-        game.popText(st.undoLeft <= 0 ? "No undo left" : "Nothing to undo", [0, BY - 2 * P - 0.6, 0.6], { color: "#FFFFFF", size: 0.45 });
+        game.popText(st.undoLeft <= 0 ? "No undo left" : "Nothing to undo", [0, POP_Y, 0.6], { color: "#FFFFFF", size: 0.55, rise: 0.35 });
         game.sound("fail", 0.4);
         return;
       }
       st.grid = st.undo.grid; st.score = st.undo.score; st.moves = st.undo.moves; st.undo = null; st.undoLeft--;
       redrawAll(st, game); setVars(st, game);
       game.sound("whoosh", 0.6);
-      game.popText("Undone", [0, BY + 2 * P + 0.75, 0.6], { color: "#9FC3FF", size: 0.5 });
+      game.popText("Undone", [0, POP_Y, 0.6], { color: "#9FC3FF", size: 0.6, rise: 0.35 });
     };
     // Hooks for the tests and the bot: the pure rules.
     st.core = { slide, canMove, maxOf, move: (dir) => move(st, game, dir) };
@@ -352,9 +373,9 @@ behaviour("Double up", {
 
 // ---------- the project ----------
 
-const C = { bg: '#1B1830', board: '#2B2747', cell: '#3A3560', frame: '#4A4475', gold: '#F5C842', text: '#FFFFFF' };
+const C = { bg: '#1B1830', board: '#2B2747', cell: '#433D6E', frame: '#4A4475', gold: '#F5C842', text: '#FFFFFF' };
 const COLORS: ScreenColors = { text: '#FFFFFF', accent: '#9FC3FF', dim: '#C9C3E6', panel: 'rgba(22,19,40,0.9)', gold: C.gold };
-export const DOUBLE_UP_POST: PostSettings = { enabled: true, bloom: 0.35, bloomThreshold: 0.7, vignette: 0.35, saturation: 1.1, contrast: 1.05, brightness: 1.0, fringing: 0, sharpen: 0.15 };
+export const DOUBLE_UP_POST: PostSettings = { enabled: true, bloom: 0.35, bloomThreshold: 0.7, vignette: 0.35, saturation: 1.1, contrast: 1, brightness: 1.0, fringing: 0, sharpen: 0.15 };
 const ORTHO = 8.2;
 
 function template(o: SceneObject): SceneObject { o.visible = false; o.position = [40, 40, 0]; return o; }
@@ -425,13 +446,13 @@ export function doubleUpProject(): Project {
   for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
     cells.push(quad(`Cell ${r * 4 + c + 1}`, [(c - 1.5) * PITCH, BOARD_Y + (1.5 - r) * PITCH, -0.2], TILE, TILE, C.cell, { asset: tileArt.id, batch: true, ignoreTaps: true }));
   }
-  // Score and best panels above the board (world text with live {variables}).
+  // Score and best panels under the board (world text with live {variables}).
   const panel = (name: string, x: number, label: string, value: string, color: string): SceneObject[] => {
-    const box = quad(`${name} panel`, [x, BOARD_Y + 2 * PITCH + 1.35, -0.2], 3.0, 1.45, C.board, { asset: tileArt.id });
-    return [box, words(`${name} label`, label, [0, 0.36, 0.05], 0.3, '#C9C3E6', box.id), words(`${name} value`, value, [0, -0.2, 0.05], 0.6, color, box.id)];
+    const box = quad(`${name} panel`, [x, BOX_Y, -0.2], 3.0, 1.45, C.board, { asset: tileArt.id });
+    return [box, words(`${name} label`, label, [0, 0.35, 0.05], 0.42, '#D8D3F0', box.id), words(`${name} value`, value, [0, -0.22, 0.05], 0.68, color, box.id)];
   };
   const panels = [...panel('Score', -1.65, 'SCORE', '{score}', '#FFFFFF'), ...panel('Best', 1.65, 'BEST', '{bestScore}', C.gold)];
-  const goal = words('Goal line', 'Join the numbers and get to 2048', [0, BOARD_Y - 2 * PITCH - 0.55, 0], 0.3, '#8D86B8');
+  const goal = words('Goal line', 'Join the numbers and get to 2048', [0, GOAL_Y, 0], 0.42, '#BDB6E2');
   const tile = template(quad('Tile', [0, 0, 0], TILE, TILE, '#3E4C74', { asset: tileArt.id, about: 'Template: a number tile. The script tints it by its value.' }));
   const number = template(words('Tile number', '2', [0, 0, 0], 0.66, '#FFFFFF'));
   number.about = 'Template: the number on a tile.';

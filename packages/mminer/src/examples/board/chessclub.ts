@@ -835,7 +835,7 @@ behaviour("Chess match", {
       game.set("won", false); game.set("canNext", false);
     }
     resetGame(st, game);
-    if (!st.view) game.wait(0.4, () => game.popText("vs " + st.L.who, [0, 2.2, 0], { color: "#FFFFFF", size: 0.8, life: 1.4 }));
+    if (!st.view) game.wait(0.4, () => game.popText("vs " + st.L.who, [0, 0.6, 1], { color: "#FFFFFF", size: 1.1, rise: 0.5, life: 1.4 }));
     me.undo = () => undo(st, game);
     me.hint = () => hint(st, game);
     me.promoteQueen = () => promote(st, game, QUEEN);
@@ -1003,7 +1003,7 @@ function boardDecor(): SceneObject[] {
     shape('Clock button L', 'cylinder', [-0.55, 0.42, 0], [0.24, 0.14, 0.24], '#D9473B', { parent: clock.id, ignoreTaps: true }),
     shape('Clock button R', 'cylinder', [0.55, 0.38, 0], [0.24, 0.06, 0.24], '#D9473B', { parent: clock.id, ignoreTaps: true }),
   );
-  o.push(shape('Notebook', 'box', [-3.2, -0.35, -7.0], [1.6, 0.05, 2.1], '#EDE6D6', { rot: [0, 12, 0], shadows: true, ignoreTaps: true, about: 'A score sheet. Decoration.' }));
+  o.push(shape('Notebook', 'box', [-3.2, -0.35, -6.2], [1.5, 0.05, 1.9], '#EDE6D6', { rot: [0, 12, 0], shadows: true, ignoreTaps: true, about: 'A score sheet. Decoration.' }));
   return o;
 }
 
@@ -1074,9 +1074,12 @@ export function chessClubProject(): Project {
     el({ type: 'text', text: 'Level {level}', anchor: 'top', align: 'left', size: 'normal', color: '#FFFFFF', showWhen: { name: 'feedMode', op: 'eq', value: '' } }),
     el({ type: 'text', text: '⏱ {feedClock} · {movesLeft} moves', anchor: 'top', align: 'left', size: 'normal', color: '#FFFFFF', showWhen: { name: 'feedMode', op: 'eq', value: 'play' } }),
     el({ type: 'text', text: '{levelName}', anchor: 'top', align: 'left', size: 'small', color: '#FFE08A' }),
-    el({ type: 'text', text: '{status}', anchor: 'top', align: 'center', size: 'normal', color: '#FFFFFF' }),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
-    el({ type: 'text', text: '{moveList}', anchor: 'bottom', align: 'center', size: 'small', color: '#F3E2C0' }),
+    // Right of the clock line, so that both fit on one line on a small phone.
+    el({ type: 'text', text: '{status}', anchor: 'top', align: 'right', size: 'normal', color: '#FFFFFF' }),
+    // A centre text longer than 18 characters gets a row of its own (overlays.ts): the marks without width make it
+    // so, and the two buttons under it keep one size while the moves change.
+    el({ type: 'text', text: '{moveList}' + '\u200B'.repeat(18), anchor: 'bottom', align: 'center', size: 'small', color: '#F3E2C0' }),
     el({ type: 'button', text: '↶ Undo', anchor: 'bottom', align: 'left', color: '#7A5A3A', actions: [act('playSound', { preset: 'click' }), act('callScript', { target: 'Match', method: 'undo' })] }),
     el({ type: 'button', text: '💡 Hint {hintsLeft}', anchor: 'bottom', align: 'right', color: '#3D7FB8', actions: [act('callScript', { target: 'Match', method: 'hint' })] }),
   ];

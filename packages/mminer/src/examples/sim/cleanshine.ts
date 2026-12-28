@@ -61,7 +61,7 @@ export const TOOLS = [
   { id: 'brush', name: 'Brush', r: 0.6, s: 0.3, for: ['rust'], unlock: 5, color: '#9A6B45' },
 ];
 
-export const CLEAN_LAYOUT = { obj: [0, 1.35] as [number, number], bar: { y: -6.55, xs: [-3.15, -1.05, 1.05, 3.15], w: 1.9, h: 1.9 } };
+export const CLEAN_LAYOUT = { obj: [0, 1.35] as [number, number], bar: { y: -6.55, xs: [-3.18, -1.06, 1.06, 3.18], w: 2, h: 2.9 } };
 
 export const CLEAN_PLAY_SOURCE = MEDALS_JS + `
 // ---- Clean & Shine: pick a tool, rub the dirt off, polish ----
@@ -79,6 +79,8 @@ function toolOf(id) { return TOOLS.find((t) => t.id === id) || null; }
 function toolFor(kind) { return TOOLS.find((t) => t.for.indexOf(kind) >= 0); }
 function starsFor(L, t) { return t <= L.par ? 3 : t <= L.par * 1.6 ? 2 : 1; }
 function layerName(i) { return "stage" + (i + 1); }
+/** Keeps a pop text's middle far enough from the sides that all of it is on the screen. */
+function inside(x, max) { return Math.max(-max, Math.min(max, x)); }
 function inBar(p) {
   for (let i = 0; i < 4; i++) if (Math.abs(p[0] - LAY.bar.xs[i]) <= LAY.bar.w / 2 && Math.abs(p[1] - LAY.bar.y) <= LAY.bar.h / 2) return i;
   return -1;
@@ -105,12 +107,12 @@ function pickTool(self, game, i) {
   const t = TOOLS[i];
   if (!t) return;
   if (t.unlock > self.level && !self.demo) {
-    game.popText(t.name + " opens on level " + t.unlock, [LAY.bar.xs[i], LAY.bar.y + 1.4, 6], { color: "#FFFFFF", size: 0.42 });
+    game.popText(t.name + " opens on level " + t.unlock, [inside(LAY.bar.xs[i], 2.2), LAY.bar.y + 2, 6], { color: "#FFFFFF", size: 0.55 });
     game.sound("fail", 0.4);
     return;
   }
   self.tool = t.id;
-  for (let k = 0; k < 4; k++) { const tile = game.find("Tool tile " + (k + 1)); if (tile) tile.setColor(k === i ? "#FFE08A" : TOOLS[k].unlock > self.level && !self.demo ? "#8FA3B5" : "#FFFFFF"); }
+  for (let k = 0; k < 4; k++) { const tile = game.find("Tool tile " + (k + 1)); if (tile) tile.setColor(k === i ? "#FFE08A" : TOOLS[k].unlock > self.level && !self.demo ? "#A9B9C6" : "#FFFFFF"); }
   const tile = game.find("Tool tile " + (i + 1));
   if (tile) { const s = tile.scale; game.tween(tile, { scale: [s[0] * 1.12, s[1] * 1.12, 1] }, 0.08, { then: () => game.tween(tile, { scale: [1, 1, 1] }, 0.2, { ease: "back" }) }); }
   if (!self.demo) { game.sound("click", 0.6); game.vibrate(8); }
@@ -151,7 +153,7 @@ function rub(self, game, a, b) {
   if (!right && d > 0.05 && game.time - (self.hintT || -9) > 2.5 && !self.demo) {
     self.hintT = game.time;
     const need = toolFor(kind);
-    game.popText("Try the " + need.name.toLowerCase() + "!", [b[0], b[1] + 1, 6], { color: "#FFFFFF", size: 0.45 });
+    game.popText("Try the " + need.name.toLowerCase() + "!", [inside(b[0], 2.8), Math.min(3.4, b[1] + 1), 6], { color: "#FFFFFF", size: 0.6 });
     const i = TOOLS.indexOf(need), tile = game.find("Tool tile " + (i + 1));
     if (tile) tile.flash("#FFFFFF", 0.3);
   }
@@ -261,12 +263,15 @@ behaviour("Cleaning", {
     for (let k = 0; k < 4; k++) {
       const locked = TOOLS[k].unlock > this.level && !this.demo;
       const tile = game.find("Tool tile " + (k + 1)), lock = game.find("Tool tile " + (k + 1) + " lock");
-      if (tile) tile.setColor(locked ? "#8FA3B5" : "#FFFFFF");
+      if (tile) tile.setColor(locked ? "#A9B9C6" : "#FFFFFF");
       if (lock) { if (locked) { lock.show(); lock.setText("Lv " + TOOLS[k].unlock); } else lock.hide(); }
     }
+    // The strip ends right under the texts, also on a tall phone.
+    const strip = game.find("Top strip"), end = strip && game.toWorld ? game.toWorld(0, 166) : null;
+    if (end) strip.setPosition(0, Math.max(4.75, end[1]) + 10, -3.9);
     restart(this, game);
     showTool(this, game, null);
-    if (!this.demo) game.popText(this.L.name, [0, LAY.obj[1] + this.L.h / 2 + 1.1, 6], { color: "#FFFFFF", size: 0.8, life: 1.4 });
+    if (!this.demo) game.popText(this.L.name, [0, Math.min(4.1, LAY.obj[1] + this.L.h / 2 + 1.1), 6], { color: "#FFFFFF", size: 0.8, life: 1.4 });
   },
   update(me, game, dt) {
     if (this.over) return;
@@ -294,7 +299,7 @@ behaviour("Cleaning", {
       if (this.over || this.demo || !p || !p.world) return;
       const i = inBar(p.world);
       if (i >= 0) { pickTool(this, game, i); return; }
-      if (!this.tool) { game.popText("Pick a tool first", [p.world[0], p.world[1] + 0.8, 6], { color: "#FFFFFF", size: 0.45 }); return; }
+      if (!this.tool) { game.popText("Pick a tool first", [inside(p.world[0], 2.6), Math.min(3.4, p.world[1] + 0.8), 6], { color: "#FFFFFF", size: 0.6 }); return; }
       this.down = true;
       this.last = [p.world[0], p.world[1], 1];
       showTool(this, game, this.last);
@@ -378,12 +383,14 @@ function stage(p: Project): SceneObject[] {
   out.push(...artTemplates(p));
   // The tool bar.
   const bar = CLEAN_LAYOUT.bar;
-  out.push(rect('Tool bar', [0, bar.y, 0.5], 9.2, 2.4, '#18435A'));
+  out.push(rect('Tool bar', [0, bar.y, 0.5], 8.7, 3.3, '#18435A'));
   TOOLS.forEach((t, i) => {
     const x = bar.xs[i];
-    out.push(rect(`Tool tile ${i + 1}`, [x, bar.y, 0.6], bar.w, bar.h, '#FFFFFF', { about: `${t.name}: tap to pick it.` }), label(`Tool tile ${i + 1} name`, t.name, [x, bar.y - 0.7, 0.8], 0.3, INK),
-      label(`Tool tile ${i + 1} lock`, '', [x, bar.y + 0.05, 1.2], 0.42, '#FFFFFF'));
-    out.push(...toolArt(t.id, `Tool icon ${t.id}`, [x - 0.15, bar.y - 0.2, 0.7], 0.62));
+    out.push(rect(`Tool tile ${i + 1}`, [x, bar.y, 0.6], bar.w, bar.h, '#FFFFFF', { about: `${t.name}: tap to pick it.` }), label(`Tool tile ${i + 1} name`, t.name, [x, bar.y - 1.02, 0.8], 0.5, INK));
+    // 'Lv 2' on a dark plate in the corner, clear of the tool's picture.
+    const lock = label(`Tool tile ${i + 1} lock`, '', [x - 0.42, bar.y + 1.14, 1.2], 0.54, '#FFFFFF');
+    out.push(lock, rect(`Tool tile ${i + 1} lock plate`, [0, 0, -0.02], 1.12, 0.56, INK, { parent: lock.id }));
+    out.push(...toolArt(t.id, `Tool icon ${t.id}`, [x - 0.15, bar.y - 0.3, 0.7], 0.78));
   });
   // The tool in the hand (shown at the finger while rubbing).
   for (const t of TOOLS) { const parts = toolArt(t.id, `Tool ${t.id}`, [0, -40, 3]); parts[0].visible = false; parts[0].about = `The ${t.name.toLowerCase()} at your finger.`; out.push(...parts); }
@@ -417,13 +424,14 @@ export function cleanShineProject(): Project {
 
   const hud = newScreen('Clean HUD', 'hud');
   hud.elements = [
-    el({ type: 'text', text: '{levelName}', anchor: 'top', align: 'left', size: 'small', color: INK }),
-    el({ type: 'text', text: '⏱ {timeLeft}', anchor: 'top', align: 'center', color: INK }),
+    // One row on the dark strip, the meter and the step below it: the object keeps its room.
+    el({ type: 'text', text: '{levelName}', anchor: 'top', align: 'left', color: '#FFFFFF' }),
+    el({ type: 'text', text: '⏱ {timeLeft}', anchor: 'top', align: 'center', color: '#FFFFFF' }),
     pauseButton(),
-    el({ type: 'text', text: '{pct}% clean', anchor: 'top', align: 'center', size: 'big', color: '#2F80ED' }),
-    el({ type: 'bar', bind: 'pct', max: 100, anchor: 'top', color: '#2F80ED' }),
-    el({ type: 'text', text: '{stageLine}', anchor: 'top', align: 'center', size: 'small', color: INK }),
-    el({ type: 'text', text: '{toolHint}', anchor: 'bottom', size: 'small', color: '#FFFFFF' }),
+    el({ type: 'text', text: '{pct}% clean', anchor: 'top', align: 'right', color: '#FFE08A' }),
+    el({ type: 'bar', bind: 'pct', max: 100, anchor: 'top', color: '#4FB4FF' }),
+    el({ type: 'text', text: `{stageLine}${' '.repeat(18)}`, anchor: 'top', align: 'center', size: 'small', color: '#FFFFFF' }),
+    el({ type: 'text', text: '{toolHint}', anchor: 'bottom', color: '#FFFFFF' }),
   ];
   const pause = pauseOverlay('rgba(225,243,252,0.92)', 'Title', [el({ type: 'text', text: '{levelName}', anchor: 'center', color: INK })]);
   pause.elements.splice(pause.elements.length - 1, 0, el({ type: 'button', text: 'Levels', anchor: 'center', style: 'ghost', actions: [act('hideScreen', { screen: 'Pause' }), act('goToScene', { scene: 'Levels' })] }));
@@ -456,7 +464,9 @@ export function cleanShineProject(): Project {
   const runner = group('Washer');
   runner.about = 'Runs the level: the Cleaning script.';
   runner.behaviours = [newBehaviour('script', play.id, play.name, { demo: false })];
-  scene.objects.push(...stage(p), runner);
+  // A dark strip behind the texts at the top, so they and the empty meter can be read.
+  const strip = rect('Top strip', [0, 14.75, -3.9], 40, 20, INK, { about: 'The dark strip behind the texts at the top.' });
+  scene.objects.push(...stage(p), strip, runner);
   scene.rules = [saveRule(), rule('Save coins', 'progress', [when('varChanged', { name: 'coins' })], [act('save')], 'Coins are kept on the device.'), rule('Hello', 'scene', [when('sceneStart')], [act('playSound', { preset: 'pop', volume: 0.4 })])];
 
   const title = flat2d('Title', BG, 9.6, [0, 0], POST);

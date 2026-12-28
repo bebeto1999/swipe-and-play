@@ -249,7 +249,7 @@ function submit(st, game) {
     return;
   }
   if (W || st.bonusFound[word]) {
-    game.popText("Already found", [0, LAY.previewY + 0.5, 2], { color: "#FFFFFF", size: 0.42 });
+    game.popText("Already found", [0, LAY.previewY + 0.5, 2], { color: "#E0267D", size: 0.6 });
     game.sound("pop", 0.4);
     if (W) for (const k of W.keys) { const cell = st.cells[k]; if (cell.a) cell.a.flash("#FFFFFF", 0.15); }
     setPreview(st, game, "", "");
@@ -409,6 +409,7 @@ behaviour("Word wheel", {
       }
     }
     game.set("wordsLeft", st.words.length);
+    frameScene(game, 7.8, LAY.gridTop, LAY.wheelY - LAY.wheelR - 0.2, 46, 80);
     // The wheel: the base word's letters, shuffled so the answer is not spelled out.
     let chars = L.base.split("");
     for (let tries = 0; tries < 8; tries++) { chars = shuffleList(chars, st.rnd); if (chars.join("") !== L.base) break; }
@@ -419,14 +420,14 @@ behaviour("Word wheel", {
     });
     paintPath(st, game, null);
     setPreview(st, game, "", "");
-    game.wait(0.3, () => game.popText("Level " + levelNo, [0, LAY.previewY + 0.4, 3], { color: "#FFFFFF", size: 0.6, life: 1.2 }));
+    game.wait(0.3, () => game.popText("Level " + levelNo, [0, LAY.previewY + 0.4, 3], { color: "#E0267D", size: 0.8, life: 1.2 }));
     me.shuffle = () => {
       if (st.over || feedMode(game) === "preview") return;
       me_shuffle(st, game);
     };
     me.hint = () => {
       if (st.over || feedMode(game) === "preview") return;
-      if (Number(game.get("coins") || 0) < LAY.hintCost) { game.popText("Need " + LAY.hintCost + " coins", [0, LAY.previewY + 0.5, 2], { color: "#FFFFFF", size: 0.45 }); game.sound("fail", 0.3); return; }
+      if (Number(game.get("coins") || 0) < LAY.hintCost) { game.popText("Need " + LAY.hintCost + " coins", [0, LAY.previewY + 0.5, 2], { color: "#E0267D", size: 0.6 }); game.sound("fail", 0.3); return; }
       // The first hidden letter of a word not found yet.
       const open = st.words.filter((w) => !w.found);
       if (!open.length) return;
@@ -498,7 +499,7 @@ behaviour("Word wheel", {
       if (feedMode(game) && st.path.length === 1 && !st.moved) {
         st.tapPath = true;
         paintPath(st, game, null);
-        if (!st.tapTold) { st.tapTold = true; game.popText("Tap letters · tap off to send", [0, LAY.previewY + 0.6, 2], { color: "#FFFFFF", size: 0.38 }); }
+        if (!st.tapTold) { st.tapTold = true; game.popText("Tap letters · tap off to send", [0, LAY.previewY + 0.6, 2], { color: "#E0267D", size: 0.58, life: 1.8 }); }
         return;
       }
       submit(st, game);
@@ -517,14 +518,14 @@ ${RNG_JS}
 // ---------- the project ----------
 
 const C = { sky: '#283466', skyLow: '#3B4A86', hill1: '#2E6B5E', hill2: '#3F8A6E', wheel: '#FDF6E3', cell: '#E9E4F5', link: '#FF8A3D', star: '#FFE9A8' };
-const POST: PostSettings = { enabled: true, bloom: 0.2, bloomThreshold: 0.8, vignette: 0.32, saturation: 1.08, contrast: 1.04, brightness: 1.02, fringing: 0, sharpen: 0.15 };
+const POST: PostSettings = { enabled: true, bloom: 0.2, bloomThreshold: 0.8, vignette: 0.32, saturation: 1.08, contrast: 1, brightness: 1.02, fringing: 0, sharpen: 0.15 };
 const COLORS: ScreenColors = { text: '#FFFFFF', accent: '#FFE1A8', dim: '#D9DDF5', panel: 'rgba(30,36,80,0.9)', gold: '#FFD166' };
 
 /** The evening sky: a lighter band low down, stars, a moon and two hills under the wheel. */
-function sky(prefix: string): SceneObject[] {
+function sky(prefix: string, moon: [number, number] = [2.75, 7.35]): SceneObject[] {
   const out: SceneObject[] = [
     quad(`${prefix} sky low`, [0, -4, -3], 12, 10, C.skyLow, { ignoreTaps: true }),
-    disc(`${prefix} moon`, [2.75, 7.35, -2.8], 0.9, '#FFF3C4', { ignoreTaps: true }),
+    disc(`${prefix} moon`, [moon[0], moon[1], -2.8], 0.9, '#FFF3C4', { ignoreTaps: true }),
     disc(`${prefix} hill back`, [-2.6, -10.6, -2.5], 9, C.hill1, { ignoreTaps: true }),
     disc(`${prefix} hill front`, [3, -11.2, -2.4], 9.5, C.hill2, { ignoreTaps: true }),
   ];
@@ -565,11 +566,11 @@ export function wordWheelProject(): Project {
   const hud = newScreen('Wheel HUD', 'hud');
   hud.elements = [
     el({ type: 'text', text: 'Level {level}', anchor: 'top', align: 'left', size: 'normal', color: '#FFFFFF' }),
-    el({ type: 'text', text: '{wordsLeft} to find', anchor: 'top', align: 'left', size: 'small', color: '#FFE1A8' }),
-    el({ type: 'text', text: '🪙 {coins}', anchor: 'top', align: 'center', size: 'big', color: '#FFD166' }),
+    el({ type: 'text', text: '★ Bonus {bonusCount}', anchor: 'top', align: 'left', size: 'small', color: '#7FE3FF' }),
+    el({ type: 'text', text: '{wordsLeft} to find', anchor: 'top', align: 'center', size: 'normal', color: '#FFE1A8' }),
+    el({ type: 'text', text: '🪙 {coins}', anchor: 'top', align: 'right', size: 'normal', color: '#FFD166' }),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
     el({ type: 'button', text: '⤨ Shuffle', anchor: 'bottom', align: 'left', color: '#7C6CFF', actions: [act('callScript', { target: 'Wheel', method: 'shuffle' })] }),
-    el({ type: 'text', text: '★ Bonus {bonusCount}', anchor: 'bottom', align: 'center', size: 'normal', color: '#7FE3FF' }),
     el({ type: 'button', text: '💡 Hint 25', anchor: 'bottom', align: 'right', color: '#FF8A3D', actions: [act('callScript', { target: 'Wheel', method: 'hint' })] }),
   ];
   const pause = pauseScreen(COLORS, [el({ type: 'text', text: 'Level {level} · 🪙 {coins}', anchor: 'center', color: '#FFE1A8' })]);
@@ -602,7 +603,7 @@ export function wordWheelProject(): Project {
   const ctrl = newObject('group', 'Wheel', [0, 0, 0]);
   ctrl.about = 'Runs the level: the Word wheel script. The Shuffle and Hint buttons call its shuffle and hint.';
   ctrl.behaviours = [newBehaviour('script', script.id, script.name, { level: 0, seed: 0 })];
-  play.objects.push(...sky('Play'), wheelRim, wheelBg, pill, preview, ...cellTpl, letterTpl, letterDisc, letterLabel, link, ctrl);
+  play.objects.push(...sky('Play', [-3.05, 0.15]), wheelRim, wheelBg, pill, preview, ...cellTpl, letterTpl, letterDisc, letterLabel, link, ctrl);
   play.rules = [saveProgressRule(), rule('Save coins', 'progress', [when('varChanged', { name: 'coins' })], [act('save')], 'Coins are saved the moment they change.')];
 
   // ---- levels ----

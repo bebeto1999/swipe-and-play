@@ -223,7 +223,7 @@ export const DEALS: Record<1 | 3, number[]> = {
 
 /** Card size and where the piles sit (metres; the camera shows 16.8 m top to bottom, 7.8 m across). */
 export const CARD = { w: 1.0, h: 1.4 };
-export const LAY = { dx: 1.08, topY: 5.3, tabY: 3.45, minY: -5.7, fanDown: 0.22, fanMin: 0.3, fanMax: 0.5, wasteFan: 0.27, floorY: -7.3 };
+export const LAY = { dx: 1.08, topY: 4.75, tabY: 2.9, minY: -5.7, fanDown: 0.22, fanMin: 0.3, fanMax: 0.5, wasteFan: 0.27, floorY: -7.3 };
 /** Par time (s) for the time star, per draw mode. */
 export const PAR: Record<1 | 3, number> = { 1: 300, 3: 420 };
 /**
@@ -326,7 +326,8 @@ function layout(st, game, speed) {
     if (!speed) { card.a.setPosition(t[0], t[1], t[2]); continue; }
     const p = card.a.position;
     card.a.setPosition(p[0], p[1], Math.max(p[2], 3 + t[2]));
-    game.tween(card.a, { position: [t[0], t[1], 3 + t[2]] }, speed, { ease: "out", then: () => { if (card.at === key) card.a.setPosition(t[0], t[1], t[2]); } });
+    // The scale too: one tween per card, so this one replaces the turning one (setFace) and has to finish it.
+    game.tween(card.a, { position: [t[0], t[1], 3 + t[2]], scale: [1, 1, 1] }, speed, { ease: "out", then: () => { if (card.at === key) card.a.setPosition(t[0], t[1], t[2]); } });
   }
   const slot = game.find("Stock again");
   if (slot) { if (!st.s.stock.length && st.s.waste.length) slot.show(); else slot.hide(); }
@@ -726,7 +727,7 @@ behaviour("Patience", {
 
 // ---------- the project ----------
 
-const C = { felt: '#17714A', feltDark: '#0F5A39', slot: '#0E5034', slotEdge: '#3E9A6E', face: '#FFFDF7', edge: '#B8AE9C', back: '#7A1F3D', backIn: '#A8324F', backGem: '#F6C453', court: '#F4D35E' };
+const C = { felt: '#17714A', feltDark: '#0F5A39', slot: '#0E5034', slotEdge: '#8FD9B2', slotMark: '#8FD9B2', kingMark: '#5DB88A', face: '#FFFDF7', edge: '#B8AE9C', back: '#7A1F3D', backIn: '#A8324F', backGem: '#F6C453', court: '#F4D35E' };
 const POST: PostSettings = { enabled: true, bloom: 0.1, bloomThreshold: 0.9, vignette: 0.38, saturation: 1.05, contrast: 1.04, brightness: 1.0, fringing: 0, sharpen: 0.25 };
 const ORTHO = 8.4;
 const COLORS: ScreenColors = { text: '#FFFFFF', accent: '#F6C453', dim: '#D6F0E2', panel: 'rgba(8,46,30,0.9)', gold: '#F6C453' };
@@ -761,7 +762,7 @@ function table(withSlots: boolean): SceneObject[] {
   const slot = (name: string, x: number, y: number, label: string, about: string) => {
     const s = quad(name, [x, y, -0.5], CARD.w, CARD.h, C.slot, { ignoreTaps: true, about });
     out.push(s, quad(`${name} rim`, [0, 0, -0.01], CARD.w + 0.06, CARD.h + 0.06, C.slotEdge, { parent: s.id, ignoreTaps: true }));
-    if (label) out.push(Object.assign(words(`${name} mark`, label, [0, 0, 0.01], 0.7, '#3E9A6E', s.id), { ignoreTaps: true }));
+    if (label) out.push(Object.assign(words(`${name} mark`, label, [0, 0, 0.01], 0.7, C.slotMark, s.id), { ignoreTaps: true }));
   };
   const cx = (i: number) => (i - 3) * LAY.dx;
   slot('Stock slot', cx(0), LAY.topY, '', 'The stock: tap it to draw.');
@@ -774,7 +775,7 @@ function table(withSlots: boolean): SceneObject[] {
   for (let i = 0; i < 7; i++) slot(`Column ${i + 1}`, cx(i), LAY.tabY, i === 0 ? 'K' : '', 'A column: build down in alternating colours; only a king goes into an empty column.');
   for (let i = 1; i < 7; i++) {
     const m = out.find((o) => o.name === `Column ${i + 1}`)!;
-    out.push(Object.assign(words(`Column ${i + 1} mark`, 'K', [0, 0, 0.01], 0.6, '#2E7D57', m.id), { ignoreTaps: true }));
+    out.push(Object.assign(words(`Column ${i + 1} mark`, 'K', [0, 0, 0.01], 0.6, C.kingMark, m.id), { ignoreTaps: true }));
   }
   return out;
 }
@@ -812,9 +813,9 @@ export function patienceProject(): Project {
     el({ type: 'text', text: 'Score {score}', anchor: 'top', align: 'left', size: 'normal', color: '#FFFFFF' }),
     el({ type: 'text', text: '⏱ {clock}', anchor: 'top', align: 'center', size: 'normal', color: '#F6C453' }),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
+    el({ type: 'text', text: 'Moves {moves}', anchor: 'top', align: 'right', size: 'normal', color: '#FFFFFF' }),
     el({ type: 'button', text: '↶ Undo', anchor: 'bottom', align: 'left', color: '#2F7FB8', actions: [act('callScript', { target: 'Table', method: 'undo' })] }),
-    el({ type: 'button', text: '💡 Hint', anchor: 'bottom', align: 'center', color: '#C4314B', actions: [act('callScript', { target: 'Table', method: 'hint' })] }),
-    el({ type: 'text', text: 'Moves {moves}', anchor: 'bottom', align: 'right', size: 'normal', color: '#FFFFFF' }),
+    el({ type: 'button', text: '💡 Hint', anchor: 'bottom', align: 'right', color: '#C4314B', actions: [act('callScript', { target: 'Table', method: 'hint' })] }),
   ];
   const pause = newScreen('Pause', 'overlay');
   pause.pausesGame = true;

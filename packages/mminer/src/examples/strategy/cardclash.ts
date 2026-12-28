@@ -148,7 +148,8 @@ function makeTowers(st, game) {
     e.barW = w;
     e.bar = game.spawn("Bar back", [e.x, T.height + 0.55, e.z]);
     e.fill = game.spawn(team > 0 ? "Bar fill blue" : "Bar fill red", [e.x, T.height + 0.55, e.z]);
-    e.label = game.spawn("Tower hp", [e.x, T.height + 0.95, e.z]);
+    // Right under the bar on the screen, and nearer to the camera than the roof and the flag.
+    e.label = game.spawn("Tower hp", [e.x * 0.95, T.height + 1.83, e.z + 1.06]);
     if (e.bar) e.bar.setScale(w + 0.08, 0.2, 0.03);
     st.towers.push(e); st.ents.push(e);
   }
@@ -509,13 +510,16 @@ function buildHand(st, game) {
   if (tray) tray.setScale(Wd * 1.2, H * 0.24, 0.01);
   st.slots = [];
   const make = (u, small) => {
-    const k = small ? 0.68 : 1, ch = CARD_H * H * k, cw = ch * 0.78, v = small ? CARD_V + 0.012 : CARD_V;
-    const slot = { u, v, small, ch, cw, frame: onCam(st, game, "Card", u, v, HAND_D), icon: onCam(st, game, "Card icon", u, v - CARD_H * 0.12 * k, HAND_D - 0.02),
-      name: onCam(st, game, "Card name", u, v + CARD_H * 0.3 * k, HAND_D - 0.02), drop: onCam(st, game, "Card cost", u - COST_DU * k, v - CARD_H * 0.42 * k, HAND_D - 0.03),
+    const k = small ? 0.85 : 1, ch = CARD_H * H * k, cw = ch * 0.78, v = small ? CARD_V + 0.012 : CARD_V;
+    const slot = { u, v, small, ch, cw, frame: onCam(st, game, "Card", u, v, HAND_D), icon: onCam(st, game, "Card icon", u, v - CARD_H * 0.17 * k, HAND_D - 0.02),
+      foot: onCam(st, game, "Card foot", u, v + CARD_H * 0.32 * k, HAND_D - 0.01), name: onCam(st, game, "Card name", u, v + CARD_H * 0.24 * k, HAND_D - 0.02),
+      name2: onCam(st, game, "Card name", u, v + CARD_H * 0.41 * k, HAND_D - 0.02), drop: onCam(st, game, "Card cost", u - COST_DU * k, v - CARD_H * 0.42 * k, HAND_D - 0.03),
       cost: onCam(st, game, "Card cost label", u - COST_DU * k, v - CARD_H * 0.42 * k, HAND_D - 0.04), card: "" };
     if (slot.frame) slot.frame.setScale(cw, ch, 0.01);
     if (slot.icon) slot.icon.setScale(k, k, k);
+    if (slot.foot) slot.foot.setScale(cw, ch * 0.36, 0.01);
     if (slot.name) slot.name.setScale(k, k, k);
+    if (slot.name2) slot.name2.setScale(k, k, k);
     if (slot.drop) slot.drop.setScale(0.034 * H * k, 0.01, 0.034 * H * k);
     if (slot.cost) slot.cost.setScale(k, k, k);
     return slot;
@@ -540,16 +544,21 @@ function paintSlot(st, game, slot, card, selected, pop) {
   if (slot.card !== card) {
     slot.card = card;
     if (slot.icon) slot.icon.setText(C.icon);
-    if (slot.name) slot.name.setText(C.name);
+    // The name on two lines: big enough to read on a small phone.
+    const w = C.name.split(" ");
+    slot.lines = w.length > 1 ? 2 : 1;
+    if (slot.name) slot.name.setText(w[0]);
+    if (slot.name2) slot.name2.setText(w.slice(1).join(" "));
     if (slot.cost) slot.cost.setText(String(C.cost));
-    if (pop && slot.frame) { for (const a of [slot.frame, slot.icon, slot.name, slot.drop, slot.cost]) if (a) { const sc = a.scale; a.setScale(sc[0] * 0.2, sc[1] * 0.2, sc[2]); game.tween(a, { scale: sc }, 0.25, { ease: "back" }); } }
+    if (pop && slot.frame) { for (const a of [slot.frame, slot.icon, slot.foot, slot.name, slot.name2, slot.drop, slot.cost]) if (a) { const sc = a.scale; a.setScale(sc[0] * 0.2, sc[1] * 0.2, sc[2]); game.tween(a, { scale: sc }, 0.25, { ease: "back" }); } }
   }
   if (slot.frame) slot.frame.setColor(slot.small ? "#4A5268" : ok ? C.color : "#5B6172");
   if (slot.icon) slot.icon.setOpacity(ok || slot.small ? 1 : 0.5);
   const lift = selected ? 0.016 : 0;
-  const parts = [[slot.frame, 0, HAND_D], [slot.icon, -CARD_H * 0.12, HAND_D - 0.02], [slot.name, CARD_H * 0.3, HAND_D - 0.02], [slot.drop, -CARD_H * 0.42, HAND_D - 0.03], [slot.cost, -CARD_H * 0.42, HAND_D - 0.04]];
-  const k = slot.small ? 0.68 : 1;
-  parts.forEach(([a, dv, d], n) => { if (!a) return; const p = handAt(st, slot.u - (n >= 3 ? COST_DU * k : 0), slot.v + dv * k - lift, d); a.setLocalPosition(p[0], p[1], p[2]); });
+  const parts = [[slot.frame, 0, HAND_D], [slot.icon, -CARD_H * 0.17, HAND_D - 0.02], [slot.name, CARD_H * (slot.lines > 1 ? 0.24 : 0.32), HAND_D - 0.02], [slot.drop, -CARD_H * 0.42, HAND_D - 0.03], [slot.cost, -CARD_H * 0.42, HAND_D - 0.04],
+    [slot.foot, CARD_H * 0.32, HAND_D - 0.01], [slot.name2, CARD_H * 0.41, HAND_D - 0.02]];
+  const k = slot.small ? 0.85 : 1;
+  parts.forEach(([a, dv, d], n) => { if (!a) return; const p = handAt(st, slot.u - (n === 3 || n === 4 ? COST_DU * k : 0), slot.v + dv * k - lift, d); a.setLocalPosition(p[0], p[1], p[2]); });
 }
 function refreshHand(st, game, pop) {
   if (!st.slots) return;
@@ -916,14 +925,16 @@ function templates(art: Art): SceneObject[] {
     if (rot) t.rotation = rot;
     return tpl(t, about);
   };
+  const hpLabel = (t: SceneObject) => [t, child(prim('Tower hp plate', 'box', [0, 0, -0.03], [1.3, 0.46, 0.02], '#1B1F2A', { unlit: true }), t)];
   out.push(
-    txt('Tower hp', 0.36, '#FFFFFF', [-TILT, 0, 0], 'Template: a tower\'s hit points over it.'),
+    ...hpLabel(txt('Tower hp', 0.5, '#FFFFFF', [-TILT, 0, 0], 'Template: a tower\'s hit points on a dark plate.')),
     txt('Ghost label', 0.7, '#FFFFFF', [-TILT, 0, 0], 'Template: the dragged card\'s icon over the ghost.'),
     // The hand: parts ride on the camera (the script attaches and lays them out for the screen).
     tpl(prim('Tray', 'box', [0, 0, 0], [1, 1, 0.01], '#1A2140', { unlit: true }), 'Template: the dark tray behind the cards.'),
     tpl(prim('Card', 'box', [0, 0, 0], [1, 1, 0.01], '#4F7BE8', { unlit: true }), 'Template: a card in your hand (tinted by rarity, grey while you cannot afford it).'),
     txt('Card icon', 0.09, '#FFFFFF', null, 'Template: a card\'s picture.'),
-    txt('Card name', 0.022, '#FFFFFF', null, 'Template: a card\'s name.'),
+    txt('Card name', 0.032, '#FFFFFF', null, 'Template: a line of a card\'s name.'),
+    tpl(prim('Card foot', 'box', [0, 0, 0], [1, 1, 0.01], '#141A33', { unlit: true }), 'Template: the dark foot of a card, behind its name.'),
     tpl(prim('Card cost', 'cylinder', [0, 0, 0], [1, 0.01, 1], '#C03BE0', { unlit: true, rot: [90, 0, 0] }), 'Template: the elixir drop with a card\'s cost.'),
     txt('Card cost label', 0.034, '#FFFFFF', null, 'Template: a card\'s cost.'),
     tpl(prim('Elixir back', 'box', [0, 0, 0], [1, 1, 0.01], '#2A1638', { unlit: true }), 'Template: the elixir bar\'s track.'),
@@ -996,11 +1007,11 @@ export function cardClashProject(): Project {
   // ---- screens ----
   const hud = newScreen('Clash HUD', 'hud');
   hud.elements = [
-    el({ type: 'text', text: '🔴 {foeCrowns} 👑', anchor: 'top', align: 'left', size: 'big', color: '#FF8A80' }),
-    el({ type: 'text', text: '⏱ {timeText}', anchor: 'top', align: 'center', size: 'big', color: '#FFFFFF' }),
+    el({ type: 'text', text: '🔴\u2009{foeCrowns}\u2009👑', anchor: 'top', align: 'left', color: '#FF8A80' }),
+    el({ type: 'text', text: '⏱\u2009{timeText}', anchor: 'top', align: 'right', color: '#FFFFFF' }),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
-    el({ type: 'text', text: '🔵 {myCrowns} 👑', anchor: 'top', align: 'left', size: 'big', color: '#9CC4FF' }),
-    el({ type: 'text', text: '{phase}', anchor: 'top', align: 'center', size: 'small', color: '#F0A6FF', showWhen: { name: 'phase', op: 'ne', value: '' } }),
+    el({ type: 'text', text: '🔵\u2009{myCrowns}\u2009👑', anchor: 'top', align: 'left', color: '#9CC4FF' }),
+    el({ type: 'text', text: '{phase}', anchor: 'top', align: 'right', size: 'small', color: '#F0A6FF', showWhen: { name: 'phase', op: 'ne', value: '' } }),
   ];
   const pause = pauseScreen(COLORS, [el({ type: 'text', text: 'Arena {level} · {arenaName}', anchor: 'center', color: '#FFD23C' })]);
   const results = resultsScreen(COLORS);

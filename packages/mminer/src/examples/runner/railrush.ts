@@ -546,7 +546,7 @@ behaviour("Rail run", {
     game.set("score", 0); game.set("coins", 0); game.set("mult", 1); game.set("distance", 0); game.set("newBest", false);
     game.set("powerOn", false); game.set("powerName", ""); game.set("powerPct", 0); game.set("hasBoard", false); game.set("double", false);
     // In a game feed the vertical swipe is the feed's (next game): a tap high jumps, a tap low rolls.
-    if (feedMode(game) === "play") { game.popText("Swipe ← → to switch", [0, 4.6, -9], { color: "#FFFFFF", size: 0.7, life: 1.6 }); game.popText("Tap high: jump · low: roll", [0, 3.7, -9], { color: "#FFD23C", size: 0.6, life: 1.6 }); }
+    if (feedMode(game) === "play") { game.set("tips", true); game.wait(1.6, () => game.set("tips", false)); }
     else if (!feedMode(game)) game.popText("Swipe to dodge!", [0, 4.2, -9], { color: "#FFFFFF", size: 0.9, life: 1.3 });
     st.botN = 0; st.downY = null;
     game.wait(1.2, () => { game.popText("GO!", [0, 4, -12], { color: "#FFD23C", size: 1.6, life: 0.7 }); game.sound("whistle", 0.5); });
@@ -719,7 +719,7 @@ export function railRushProject(): Project {
     newVariable('best', 0, true), newVariable('bank', 0, true), newVariable('saveTick', 0),
     newVariable('score', 0), newVariable('coins', 0), newVariable('mult', 1), newVariable('distance', 0),
     newVariable('powerOn', false), newVariable('powerName', ''), newVariable('powerPct', 0), newVariable('hasBoard', false), newVariable('double', false),
-    newVariable('newBest', false), newVariable('medal', ''), newVariable('resultStars', ''), newVariable('resultTitle', ''), newVariable('resultLine', ''),
+    newVariable('newBest', false), newVariable('tips', false), newVariable('medal', ''), newVariable('resultStars', ''), newVariable('resultTitle', ''), newVariable('resultLine', ''),
   ];
 
   const play = newScript('Rail run', 'developer', RAIL_PLAY_SOURCE);
@@ -747,6 +747,9 @@ export function railRushProject(): Project {
     el({ type: 'text', text: '{powerName}', anchor: 'bottom', align: 'center', size: 'small', color: '#FFFFFF', showWhen: { name: 'powerOn', op: 'eq', value: true } }),
     el({ type: 'bar', bind: 'powerPct', max: 100, anchor: 'bottom', align: 'center', color: '#FF9A1F', showWhen: { name: 'powerOn', op: 'eq', value: true } }),
     el({ type: 'text', text: '{distance} m', anchor: 'bottom', align: 'right', size: 'small', color: '#E6EEF7' }),
+    // The feed's two start lines (a play in a feed shows them for a moment).
+    el({ type: 'text', text: 'Swipe ← → to switch', anchor: 'bottom', align: 'center', color: '#FFFFFF', showWhen: { name: 'tips', op: 'eq', value: true } }),
+    el({ type: 'text', text: 'Tap high: jump · low: roll', anchor: 'bottom', align: 'center', color: '#FFD23C', showWhen: { name: 'tips', op: 'eq', value: true } }),
   ];
   const pause = newScreen('Pause', 'overlay');
   pause.pausesGame = true;

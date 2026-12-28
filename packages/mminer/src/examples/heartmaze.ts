@@ -13,7 +13,7 @@
  * the pause button, the progress save and the hints are rules. The levels are data: corridors
  * carved as polylines through a grid of solid cells, with the features placed on cells.
  */
-import { newBehaviour, newObject, newProject, newScreen, newScript, newVariable } from '../core/defaults';
+import { defaultPhysics, newBehaviour, newObject, newProject, newScreen, newScript, newVariable } from '../core/defaults';
 import type { PostSettings, Project, SceneObject } from '../core/schema';
 import {
   LEVEL_PICKER_SOURCE, PROGRESS_JS, act, el, flatScene, levelTiles, levelsHud, levelsScene, packArt, pauseScreen, progressVariables, quad,
@@ -267,6 +267,7 @@ export const HEART_MAZE_SOURCE = `// Heart maze: draw one line from the glowing 
 const LEVELS = __LEVELS__;
 const CELL = 1, OY = ${MAZE_OY}, INTRO = ${INTRO}, REACH = ${SPARK_REACH}, CUT = ${CUT_BACK};
 const KEY_COLORS = { a: "#4FD1FF", b: "#FFC93C", c: "#7CFF8A" };
+const KEY_WORDS = { a: "#0B6E99", b: "#8A5A00", c: "#1F7A3A" };
 ${PROGRESS_JS}
 function X(L, c) { return (c - (L.cols - 1) / 2) * CELL; }
 function Y(L, r) { return OY + ((L.rows - 1) / 2 - r) * CELL; }
@@ -345,6 +346,11 @@ function blockedWhy(st, c, r, dc, dr, t) {
 function fmt(s) { return s.toFixed(1) + " s"; }
 /** x of a hint above cell column c, kept on the screen. */
 function hintX(L, c) { return Math.max(X(L, 0) + 1.3, Math.min(X(L, L.cols - 1) - 1.3, X(L, c))); }
+/** A short hint beside the tip of the line: above it; on the top row above the maze where the HUD (and the level's name, at the start) leaves room, else below it. Dark words: the theme draws a white outline. */
+function hint(st, game, text) {
+  const h = head(st), over = st.above > 0.62 && !(st.above > 0.9 && st.t < 1.6);
+  game.popText(text, [hintX(st.L, h[0]), Y(st.L, h[1]) + (h[1] > 0 ? 0.6 : over ? 1.16 : -0.9), 0.6], { color: "#8E1B63", size: 0.42, rise: h[1] > 0 ? 0.3 : 0.2, life: 0.9 });
+}
 
 function head(st) { return st.line[st.line.length - 1]; }
 
@@ -393,11 +399,11 @@ function extend(st, game, c, r) {
     game.set("gems", st.gems);
     game.tween(g.a, { scale: 1.8 }, 0.18, { ease: "out", then: () => g.a.hide() });
     game.burst(at, { color: "#FF6FB5", color2: "#FFFFFF", count: 22, speed: 3, shape: "star" });
-    game.popText(st.gems === st.gemTotal ? "All gems!" : "+1", at, { color: "#FFD1E8", size: 0.55 });
+    game.popText(st.gems === st.gemTotal ? "All gems!" : "+1", at, { color: "#C2185B", size: 0.55 });
     game.sound("coin", 0.6);
     game.vibrate(15);
   }
-  if (st.keyAt[K(c, r)]) { game.sound("select", 0.6); game.popText("Gate open!", at, { color: KEY_COLORS[st.keyAt[K(c, r)]], size: 0.5 }); }
+  if (st.keyAt[K(c, r)]) { game.sound("select", 0.6); game.popText("Gate open!", at, { color: KEY_WORDS[st.keyAt[K(c, r)]], size: 0.5 }); }
   refreshGates(st, game);
   redrawLine(st, game);
   if (c === L.heart[0] && r === L.heart[1]) finish(st, game, true, "");
@@ -417,7 +423,7 @@ function bump(st, game, why, c, r, dc, dr) {
   if (!BUMP_TEXT[why] || st.t - st.lastBump < 0.9) return;
   st.lastBump = st.t;
   const L = st.L;
-  game.popText(BUMP_TEXT[why], [X(L, c) + dc * 0.5, Y(L, r) - dr * 0.5, 0.5], { color: "#FFFFFF", size: 0.42 });
+  game.popText(BUMP_TEXT[why], [X(L, c) + dc * 0.5, Y(L, r) - dr * 0.5, 0.5], { color: "#8E1B63", size: 0.42 });
   game.sound("pop", 0.3);
   game.vibrate(10);
 }
@@ -460,7 +466,7 @@ function hurt(st, game, why) {
   game.sound("hit", 0.9);
   game.postPulse({ fringing: 0.6, bloom: 0.5 }, 0.4);
   retractTo(st, game, st.line.length - CUT);
-  game.popText(st.lives > 0 ? (why === "spark" ? "Zap! −" + CUT : "Crunch! −" + CUT) : "Heartbroken", at, { color: "#FF8FB1", size: 0.6 });
+  game.popText(st.lives > 0 ? (why === "spark" ? "Zap! −" + CUT : "Crunch! −" + CUT) : "Heartbroken", at, { color: "#B3123F", size: 0.6 });
   if (st.lives <= 0) finish(st, game, false, "Heartbroken");
 }
 
@@ -489,7 +495,7 @@ function finish(st, game, won, why) {
     game.sound("clear", 0.9);
     game.wait(0.35, () => game.sound("cheer", 0.6));
     for (let k = 0; k < 5; k++) game.wait(0.15 + k * 0.14, () => game.burst([game.random(-3, 3), game.random(-4, 4), 0.6], { color: game.pick(["#FF3D8B", "#FFC93C", "#4FD1FF", "#B07CFF"]), color2: "#FFFFFF", count: 26, speed: 4, shape: "star" }));
-    game.popText(stars === 3 ? "★ ★ ★" : "Lovely!", [at[0], at[1] + 1, 0.6], { color: "#FFD23C", size: 0.9, life: 1.4 });
+    game.popText(stars === 3 ? "★ ★ ★" : "Lovely!", [at[0], at[1] + 1, 0.6], { color: stars === 3 ? "#FFB400" : "#C2185B", size: 0.9, life: 1.4 });
   } else {
     game.set("resultTitle", why || "Out of time");
     game.set("resultLine1", "Reach the heart to clear it");
@@ -595,9 +601,28 @@ behaviour("Heart maze", {
     st.gemAt = {}; st.keyAt = {}; st.keys = []; st.gates = []; st.doorActors = []; st.sparkActors = []; st.blockActors = [];
     game.set("level", levelNo); game.set("levelName", L.name); game.set("gems", 0); game.set("gemTotal", st.gemTotal);
     game.set("lives", 3); game.set("livesText", "♥♥♥"); game.set("timeLeft", L.time); game.set("won", false); game.set("canNext", false);
-    // The camera shows the whole maze, with room for the HUD above and below (portrait or not).
-    const scr = game.screen, aspect = scr && scr.height > 0 ? scr.width / scr.height : 390 / 844;
-    game.fitWidth(Math.max(L.cols * CELL + 1.3, (L.rows * CELL + 4.6) * aspect));
+    // The camera shows the whole maze in the space between the HUD's rows and the level's name, in pixels:
+    // the feed's band, two rows of chips above, one below.
+    const scr = game.screen, W = scr && scr.width > 0 ? scr.width : 390, H = scr && scr.height > 0 ? scr.height : 844;
+    const inFeed = !!game.feed.mode, top = (inFeed ? 64 : 0) + 88, foot = 44, room = Math.max(120, H - top - foot);
+    const across = Math.max(L.cols * CELL + 1.3, (L.rows * CELL + 0.95) * W / room), px = W / across;
+    game.fitWidth(across);
+    const halfW = (L.cols * CELL + 0.75) / 2 * px, halfH = (L.rows * CELL + 0.75) / 2 * px;
+    const lowest = Math.max(top + halfH, H - foot - halfH);
+    let mid = Math.max(top + halfH, Math.min(lowest, H / 2 - OY * px)), left = 0;
+    if (inFeed) {
+      // The feed's Skip tab lies on the right edge (52 px wide, 60 px high, at 62 % of the height): the maze
+      // steps aside where there is room, else up or down until nothing to collect is under the tab.
+      left = Math.max(0, Math.min(W / 2 - halfW - 4, W / 2 + halfW - (W - 56)));
+      const rows = L.gems.concat(L.keys.map((k) => k.at), [L.heart, L.start]).filter((c) => c[0] === L.cols - 1).map((c) => ((L.rows - 1) / 2 - c[1]) * CELL * px);
+      const free = (m) => W / 2 + halfW - left <= W - 52 || !rows.some((y) => Math.abs(m - y - H * 0.62) < 30 + 0.35 * px);
+      for (let d = 0; d < H / 2 && !free(mid); d += 4) {
+        const m = [mid - d, mid + d].find((v) => v >= top + halfH && v <= lowest && free(v));
+        if (m !== undefined) { mid = m; break; }
+      }
+    }
+    if (game.camera) game.camera.setPosition(left / px, OY + (mid - H / 2) / px, 10);
+    st.above = (mid - halfH - top) / px;   // the free space between the HUD's rows and the maze, in cells
     // The board, solid cells and walls.
     const board = game.find("Board");
     if (board) { board.setPosition(0, OY, -0.2); board.setScale(L.cols * CELL + 0.5, L.rows * CELL + 0.5, 1); }
@@ -666,7 +691,8 @@ behaviour("Heart maze", {
       sliderOn: (c, r, t) => L.blocks.some((b) => sliderCovers(b, t, c, r)),
       sparkAt, sliderAt,
     };
-    game.wait(0.3, () => game.popText(L.name, [0, Y(L, -1) + 0.4, 0.6], { color: "#FFD1E8", size: 0.7, life: 1.3 }));
+    // The level's name: above the maze where there is room, else over its middle, clear of the first hint.
+    game.wait(0.3, () => game.popText(L.name, [0, st.above > 0.9 ? Y(L, 0) + 1.3 : OY - 0.6, 0.6], { color: "#C2185B", size: 0.7, life: 1.3, rise: 0.2 }));
     game.wait(INTRO, () => { if (!st.over) { game.sound("whoosh", 0.5); if (st.pen) game.tween(st.pen, { scale: 1.6 }, 0.15, { then: () => game.tween(st.pen, { scale: 1 }, 0.3, { ease: "back" }) }); } });
   },
   update(me, game, dt) {
@@ -701,7 +727,7 @@ behaviour("Heart maze", {
     if (t >= st.safeUntil) { const why = hurtAt(L, h[0], h[1], t); if (why) hurt(st, game, why); }
     if (game.feed.mode === "preview") { demoStep(st, game, dt); return; }
     // A nudge when nothing has been drawn for a while.
-    if (st.line.length === 1 && !st.drawing && t - st.lastHint > 4) { st.lastHint = t; game.popText("Drag from here", [hintX(L, h[0]), Y(L, h[1]) + 0.6, 0.6], { color: "#FFFFFF", size: 0.4 }); }
+    if (st.line.length === 1 && !st.drawing && t - st.lastHint > 4) { st.lastHint = t; hint(st, game, "Drag from here"); }
   },
   on: {
     pointerDown(me, game, p) {
@@ -714,7 +740,7 @@ behaviour("Heart maze", {
       const h = head(st);
       if (Math.abs(cell[0] - h[0]) + Math.abs(cell[1] - h[1]) <= 1) { st.drawing = true; stepToward(st, game, cell[0], cell[1]); return; }
       st.drawing = false;
-      if (st.t - st.lastHint > 0.8) { st.lastHint = st.t; game.popText("Start from the glow", [hintX(st.L, h[0]), Y(st.L, h[1]) + 0.6, 0.6], { color: "#FFFFFF", size: 0.4 }); if (st.pen) st.pen.flash("#FFFFFF", 0.2); }
+      if (st.t - st.lastHint > 0.8) { st.lastHint = st.t; hint(st, game, "Start from the glow"); if (st.pen) st.pen.flash("#FFFFFF", 0.2); }
     },
     pointerMove(me, game, p) {
       const st = this;
@@ -735,6 +761,16 @@ const C = { bg: '#2C0A36', board: '#4A1550', frame: '#FF7EB3', solid: '#330D3B',
 export const MAZE_POST: PostSettings = { enabled: true, bloom: 0.55, bloomThreshold: 0.55, vignette: 0.45, saturation: 1.15, contrast: 1.05, brightness: 1.0, fringing: 0.04, sharpen: 0.1 };
 const ORTHO = 8.2;
 const COLORS: ScreenColors = { text: '#FFFFFF', accent: '#FFD1E8', dim: '#E7B6CF', panel: 'rgba(34,7,42,0.86)', gold: C.gold };
+
+/** A flat see-through disc facing the camera (a cylinder turned to face +z), `d` across: a round glow. */
+function glowDisc(name: string, pos: [number, number, number], d: number, color: string, opacity: number): SceneObject {
+  const o = newObject('primitive', name, pos);
+  o.scale = [d, 0.04, d];
+  o.rotation = [90, 0, 0];
+  o.render = { primitive: 'cylinder', material: { color, gloss: 0.2, unlit: true, opacity }, castShadows: false, receiveShadows: false };
+  o.physics = { ...defaultPhysics('none', 'box'), lockZ: true, lockRotation: true };
+  return o;
+}
 
 function template(o: SceneObject): SceneObject { o.visible = false; o.position = [40, 40, 0]; return o; }
 
@@ -801,10 +837,10 @@ export function heartMazeProject(): Project {
   const penGlow = quad('Pen glow', [0, 0, 0], 0.62, 0.62, '#FF7EB3', { rot: 45, parent: pen.id });
   const penCore = quad('Pen core', [0, 0, 0.01], 0.34, 0.34, C.pen, { rot: 45, parent: pen.id });
   const heart = quad('Heart', [0, 0, 0.15], 0.82, 0.71, '#FFFFFF', { asset: heartArt.id, about: 'The goal: the line has to reach it.' });
-  const heartGlow = quad('Heart glow', [0, 0, -0.02], 0.95, 0.95, '#FF3D8B', { rot: 45, parent: heart.id });
-  heartGlow.behaviours = [newBehaviour('builtin', 'spin', 'Spin', { speed: 40, axis: 'z' })];
-  const startPad = quad('Start pad', [0, 0, -0.05], 0.8, 0.8, '#FF7EB3', { rot: 45, about: 'Where the line starts.' });
-  startPad.behaviours = [newBehaviour('builtin', 'spin', 'Spin', { speed: -60, axis: 'z' })];
+  const heartGlow = glowDisc('Heart glow', [0, 0, -0.02], 0.98, '#FF3D8B', 0.45);
+  heartGlow.parent = heart.id;
+  const startPad = glowDisc('Start pad', [0, 0, -0.05], 0.9, '#FF7EB3', 0.6);
+  startPad.about = 'Where the line starts.';
   const T = 0.16;
   const templates = [
     template(quad('Wall H', [0, 0, 0], 1 + T, T, C.wall, { batch: true, about: 'Template: a wall along the top or bottom of a cell.' })),
@@ -833,7 +869,7 @@ export function heartMazeProject(): Project {
   play.objects.push(frame, board, startPad, heart, heartGlow, pen, penGlow, penCore, ...templates, maze);
   play.rules = [
     saveProgressRule(),
-    rule('Last seconds', 'level', [when('varCompare', { name: 'timeLeft', op: 'lte', value: 5 }), when('varCompare', { name: 'timeLeft', op: 'gt', value: 0 })], [act('popText', { text: 'Hurry!', at: 'Heart', color: '#FFFFFF', size: 0.6 }), act('postPulse', { vignette: 0.4, seconds: 0.6 })], 'Five seconds left: a little warning.'),
+    rule('Last seconds', 'level', [when('varCompare', { name: 'timeLeft', op: 'lte', value: 5 }), when('varCompare', { name: 'timeLeft', op: 'gt', value: 0 })], [act('popText', { text: 'Hurry!', at: 'Heart', color: '#C2185B', size: 0.6 }), act('postPulse', { vignette: 0.4, seconds: 0.6 })], 'Five seconds left: a little warning.'),
   ];
 
   // ---- levels ----

@@ -107,6 +107,18 @@ function swing(me, game, sh) {
 }
 `;
 
+/** The match camera's view across, for phones narrower than 9:16: the near side lines stay inside the picture. */
+export const COURT_VIEW_SOURCE = `// Court view: on a screen narrower than 9 to 16 the camera opens up until the court's near side
+// lines (and the player running along them) are inside the picture, as they are at 9 to 16.
+behaviour("Court view", {
+  settings: { across: 6.24, distance: 10 },
+  start(me, game) {
+    const s = game.screen;
+    if (s && s.height > 0 && s.width / s.height < 0.5625) game.fitWidth(this.across, this.distance);
+  },
+});
+`;
+
 function aiScript(name: string, source: string, words: string, steps: string[], settings: Script['settings'] = [], notes: string[] = []): Script {
   const s = newScript(name, 'ai', source);
   s.words = words; s.steps = steps; s.settings = settings; s.notes = notes;
@@ -262,7 +274,13 @@ export function badmintonProject(): Project {
     'Only in a game feed (Swipe & Play), where a vertical swipe moves to the next game: a tap while the shuttle is within reach hits a deep clear to the far corner away from the opponent.',
     'On the feed\'s preview card the player hits every shuttle that comes within reach by itself.',
   ];
-  p.scripts = [returnShuttle, stamina, wear, orbit, feedSwing];
+  const courtView = newScript('Court view', 'developer', COURT_VIEW_SOURCE);
+  courtView.steps = ['On a narrow phone, open the camera up until the near side lines of the court are inside the picture.'];
+  courtView.settings = [
+    { key: 'across', label: 'Metres across', value: 6.24, min: 3, max: 20, step: 0.01, unit: 'm' },
+    { key: 'distance', label: 'At a distance of', value: 10, min: 1, max: 40, step: 0.5, unit: 'm' },
+  ];
+  p.scripts = [returnShuttle, stamina, wear, orbit, feedSwing, courtView];
 
   // ---- screens ----
   const scoreboard = newScreen('Scoreboard', 'hud');
@@ -271,7 +289,9 @@ export function badmintonProject(): Project {
     { id: uid('e'), type: 'button', text: 'Pause', anchor: 'top', align: 'center', style: 'ghost', actions: [act('showScreen', { screen: 'Pause' })] },
     { id: uid('e'), type: 'text', text: 'rally {rally}', anchor: 'top', align: 'center', size: 'small' },
     { id: uid('e'), type: 'text', text: '{cpuScore} CPU', anchor: 'top', align: 'right', size: 'big', color: '#B9A6FF' },
-    { id: uid('e'), type: 'text', text: 'Swipe up to hit · first to 11', anchor: 'bottom', size: 'small' },
+    // In a game feed a tap swings (see FEED_SWING_SOURCE), so each place gets the hint that is true there.
+    { id: uid('e'), type: 'text', text: 'Swipe up to hit · first to 11', anchor: 'bottom', size: 'small', showWhen: { name: 'feedMode', op: 'eq', value: '' } },
+    { id: uid('e'), type: 'text', text: 'Tap to hit · first to 11', anchor: 'bottom', size: 'small', showWhen: { name: 'feedMode', op: 'ne', value: '' } },
   ];
   const pause = newScreen('Pause', 'overlay');
   pause.pausesGame = true;
@@ -327,8 +347,9 @@ export function badmintonProject(): Project {
   const match = newScene('Match');
   match.about = 'A badminton court in a city. The player is at the near end (+z), the opponent at the far end (-z). The net is at z = 0.';
   match.hud = [scoreboard.id];
-  const cam = camera([0, 5.6, 11.8], [-23, 0, 0], 58);
-  cam.about = 'Fixed angle behind the player, looking down the court.';
+  const cam = camera([0, 8, 13.6], [-27, 0, 0], 58);
+  cam.about = 'Fixed angle behind the player, high and far enough that the whole near half of the court fits a phone.';
+  cam.behaviours = [newBehaviour('script', courtView.id, courtView.name, { across: 6.24, distance: 10 })];
 
   const player = newObject('character', 'Player', [0, 0, 4.6]);
   player.tags = ['player'];
@@ -387,7 +408,7 @@ export function badmintonProject(): Project {
     return rule(name, 'scoring', [when('lands', { target: 'Shuttle', side, in: inOut }), stillPlaying], [
       act('maxVar', { name: 'longestRally', from: 'rally' }),
       act('addVar', { name: you ? 'playerScore' : 'cpuScore', value: 1 }),
-      act('popText', { text: inOut === 'out' ? (you ? 'Out! +1' : 'Out!') : (you ? '+1' : '+1 CPU'), at: 'Shuttle', color: you ? '#9BE0BC' : '#FF9B9B', lift: 0.8 }),
+      act('popText', { text: inOut === 'out' ? (you ? 'Out! +1' : 'Out!') : (you ? '+1' : '+1 CPU'), ...(inOut === 'out' ? { at: 'net-top', lift: -0.9, size: 1.1 } : { at: 'Shuttle', lift: 0.8 }), color: you ? '#9BE0BC' : '#FF9B9B' }),
       act('burst', { at: 'Shuttle', color: you ? '#F2B33D' : '#8B6FE8', color2: you ? '#9BE0BC' : '#FF9B9B', count: you ? 40 : 20, speed: you ? 4 : 2.5, shape: you ? 'star' : 'dot' }),
       you ? act('playSound', { target: 'Point sound' }) : act('playSound', { preset: 'fail', volume: 0.6 }),
       ...(you ? [] : [act('shake', { strength: 0.08, seconds: 0.25 })]),

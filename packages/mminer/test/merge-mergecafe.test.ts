@@ -5,7 +5,7 @@
  * the café is saved and loads back the same; the fridge opens on day 3.
  */
 import { describe, expect, it } from 'vitest';
-import { BOARD, CHAINS, ENERGY, MERGE_CAFE_SOURCE, dayPlan, mergeCafeProject, newCafe } from '../src/examples/merge/mergecafe';
+import { BIN, BOARD, CHAINS, ENERGY, MERGE_CAFE_SOURCE, dayPlan, mergeCafeProject, newCafe } from '../src/examples/merge/mergecafe';
 import { EXAMPLES } from '../src/examples';
 import { FakeActor, fakeGame, runScript } from './helpers/fake-game';
 
@@ -176,7 +176,7 @@ describe('Merge Café', () => {
     expect(st.cells[1][2]).toMatchObject({ c: 1, l: 2 });
     expect(st.cells[3][3]).toMatchObject({ c: 0, l: 2 });
     const coins = st.coins;
-    drag(g, [3, 3], [2.75, -6.55]); // the bin
+    drag(g, [3, 3], [BIN.x, BIN.y]);
     expect(st.cells[3][3]).toBeNull();
     expect(st.coins).toBeGreaterThan(coins);
     // The last item of a chain does not merge further.

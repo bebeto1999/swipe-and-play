@@ -16,7 +16,7 @@ import { ANSWERS, WORDS_BY_LENGTH, packWords } from './words';
 
 export const ROWS = 6, COLS = 5;
 /** Grid and keyboard placement (world units). */
-export const FIVE_LAYOUT = { cell: 1.0, pitch: 1.1, top: 5.85, msgY: -0.55, keyW: 0.68, keyH: 1.12, keyPitch: 0.76, wideW: 1.05, widePitch: 1.12, keyRows: [-1.75, -3.0, -4.25] };
+export const FIVE_LAYOUT = { cell: 1.0, pitch: 1.1, top: 5.85, msgY: -0.78, keyW: 0.68, keyH: 1.12, keyPitch: 0.76, wideW: 1.05, widePitch: 1.12, keyRows: [-1.75, -3.0, -4.25] };
 export const KEY_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 /** Day 0 of the daily numbering (1 Dec 2026), as days since 1970. */
 export const DAILY_EPOCH = 20788;
@@ -56,7 +56,7 @@ const ANSWERS = "__ANSWERS__".split(" ");
 const LAY = ${JSON.stringify(FIVE_LAYOUT)};
 const KEYS = ${JSON.stringify(keyLayout())};
 const EPOCH = ${DAILY_EPOCH};
-const COLORS = { empty: "#1F2A3A", typed: "#2E3B50", hit: "#3FAF6A", near: "#D9A93A", miss: "#4A5262", key: "#7D879A", keyHit: "#3FAF6A", keyNear: "#D9A93A", keyMiss: "#323947" };
+const COLORS = { empty: "#2B3950", typed: "#3D537A", hit: "#3FAF6A", near: "#D9A93A", miss: "#4A5262", key: "#7D879A", keyHit: "#3FAF6A", keyNear: "#D9A93A", keyMiss: "#323947" };
 ${RNG_JS}
 ${WORD_KIT_JS}
 function scoreGuess(guess, answer) {
@@ -96,7 +96,7 @@ function paintKey(st, game, k) {
 }
 
 function shakeRow(st, game, why) {
-  game.popText(why, [0, LAY.msgY, 3], { color: "#FFFFFF", size: 0.45, life: 1.1 });
+  game.popText(why, [0, LAY.msgY, 3], { color: "#FFFFFF", size: 0.55, life: 1.1, rise: 0.12 });
   game.sound("fail", 0.35);
   game.vibrate(40);
   st.shakes++;
@@ -185,7 +185,7 @@ function finish(st, game, won, fresh) {
     game.sound("clear", 0.8);
     game.wait(0.4, () => game.sound("cheer", 0.5));
   } else if (fresh) {
-    game.popText(st.answer.toUpperCase(), [0, LAY.msgY, 3], { color: "#FFE07A", size: 0.7, life: 2 });
+    game.popText(st.answer.toUpperCase(), [0, LAY.msgY, 3], { color: "#FFE07A", size: 0.8, life: 2, rise: 0.1 });
     game.sound("over", 0.6);
   }
   game.wait(fresh ? 1.2 : 0.6, () => game.showScreen("Results"));
@@ -233,6 +233,7 @@ behaviour("Five letters", {
     st.answer = st.mode === "daily" ? dailyAnswer(st.day) : ANSWERS[Math.floor(st.rnd() * ANSWERS.length)];
     st.guesses = []; st.current = ""; st.row = 0; st.over = false; st.busy = false; st.keyState = {}; st.shakes = 0;
     st.botWord = ""; st.botWait = 1.2;
+    frameScene(game, 7.8, LAY.top + LAY.cell / 2, LAY.keyRows[2] - LAY.keyH / 2 - 0.2, 48, 10);
     if (feedMode(game)) game.set("score", 0);
     game.set("won", false);
     game.set("modeLabel", st.mode === "daily" ? "Daily #" + Math.max(1, st.day - EPOCH + 1) : "Practice");
@@ -244,7 +245,7 @@ behaviour("Five letters", {
       const won = st.guesses[st.guesses.length - 1] === st.answer;
       if (won || st.row >= 6) {
         st.over = true;
-        game.popText("Today's word is done", [0, LAY.msgY, 3], { color: "#FFE07A", size: 0.45, life: 2 });
+        game.popText("Today's word is done", [0, LAY.msgY, 3], { color: "#FFE07A", size: 0.55, life: 2, rise: 0.12 });
         finish(st, game, won, false);
       }
     } else if (st.mode === "daily") { game.set("dailyDay", st.day); game.set("dailyGuesses", ""); }
@@ -307,8 +308,8 @@ behaviour("Stats board", {
 
 // ---------- the project ----------
 
-const C = { bg: '#141C28', band: '#1A2433', empty: '#1F2A3A', key: '#7D879A' };
-const POST: PostSettings = { enabled: true, bloom: 0.12, bloomThreshold: 0.85, vignette: 0.25, saturation: 1.05, contrast: 1.03, brightness: 1, fringing: 0, sharpen: 0.2 };
+const C = { bg: '#141C28', band: '#1A2433', empty: '#2B3950', key: '#7D879A' };
+const POST: PostSettings = { enabled: true, bloom: 0.12, bloomThreshold: 0.85, vignette: 0.25, saturation: 1.05, contrast: 1, brightness: 1, fringing: 0, sharpen: 0.2 };
 const COLORS: ScreenColors = { text: '#FFFFFF', accent: '#FFE07A', dim: '#C9D2E3', panel: 'rgba(16,22,34,0.94)', gold: '#FFD166' };
 
 function menuScreen(): Screen {
@@ -417,7 +418,7 @@ export function fiveLettersProject(): Project {
   }
   for (const k of keyLayout()) {
     const text = k.key === 'enter' ? 'ENTER' : k.key === 'back' ? '⌫' : k.key.toUpperCase();
-    objs.push(...tile(`Key ${k.key}`, [k.x, k.y, 0], k.w, L.keyH, C.key, text, k.key === 'enter' ? 0.34 : 0.62, { lip: '#0B111A', lipDrop: 0.07 }));
+    objs.push(...tile(`Key ${k.key}`, [k.x, k.y, 0], k.w, L.keyH, C.key, text, k.key === 'enter' ? 0.4 : 0.66, { lip: '#0B111A', lipDrop: 0.07 }));
   }
   const ctrl = newObject('group', 'Board', [0, 0, 0]);
   ctrl.about = 'Runs the game: the Five letters script (keys, guesses, colours, stats).';

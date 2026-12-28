@@ -289,7 +289,7 @@ function cross(st, me, game, s0) {
         game.set("gates", st.gates); game.set("combo", st.combo); game.set("score", st.score + (st.endless ? Math.floor(st.s) : 0));
         o.taken = true; dropObstacle(st, o);
         game.burst(at, { color: "#FFE066", color2: "#FFFFFF", count: 22, speed: 4, shape: "star", gravity: 0, life: 0.5 });
-        game.popText((st.combo >= 3 ? "x" + st.combo + "  " : "") + "+" + pts, say, { color: st.combo >= 3 ? "#FF8AF0" : "#FFE066", size: 0.5, life: 0.7 });
+        game.popText((st.combo >= 3 ? "x" + st.combo + "  " : "") + "+" + pts, say, { color: st.combo >= 3 ? "#FF8AF0" : "#FFE066", size: 0.65, life: 0.7 });
         game.sound("coin", 0.55); game.vibrate(8);
         game.postPulse({ bloom: 0.35 }, 0.3);
       } else if (st.combo) { st.combo = 0; game.set("combo", 0); }
@@ -300,7 +300,7 @@ function cross(st, me, game, s0) {
     else if (blockedAt(o, st.px, st.py, st.t, GLIDER_R + 0.42)) {
       st.score += 30;
       game.set("score", st.score + (st.endless ? Math.floor(st.s) : 0));
-      game.popText("CLOSE! +30", say, { color: "#7FF6FF", size: 0.4, life: 0.6 });
+      game.popText("CLOSE! +30", say, { color: "#7FF6FF", size: 0.65, life: 0.6 });
       game.sound("whoosh", 0.35);
     }
   }
@@ -319,7 +319,7 @@ function crash(st, me, game, at) {
   // Steer the glider away from what it hit a little.
   st.tx = st.px * 0.6; st.ty = st.py * 0.6;
   if (st.shields <= 0) finish(st, me, game, false);
-  else game.popText(st.shields === 1 ? "LAST SHIELD!" : "SHIELD DOWN", (() => { const c = centre(st.spec, st.s + 10); return [c[0], c[1] + 1.2, -(st.s + 10)]; })(), { color: "#FF5A7A", size: 0.6, life: 0.9 });
+  else game.popText(st.shields === 1 ? "LAST SHIELD!" : "SHIELD DOWN", (() => { const c = centre(st.spec, st.s + 10); return [c[0], c[1] + 1.2, -(st.s + 10)]; })(), { color: "#FFFFFF", size: 0.9, life: 0.9 });
 }
 
 // ---- the feed's preview card flies itself ----
@@ -683,14 +683,14 @@ export function tunnelGlideProject(): Project {
   const isEndless = { name: 'endless', op: 'eq', value: true } as const;
   const hud = newScreen('Flight HUD', 'hud');
   hud.elements = [
-    el({ type: 'text', text: '{levelName}', anchor: 'top', align: 'left', size: 'small', color: '#BFA8FF' }),
+    el({ type: 'text', text: '{levelName}', anchor: 'top', align: 'left', color: '#E4DAFF' }),
     el({ type: 'text', text: '{shieldText}', anchor: 'top', align: 'left', color: '#FF5A9A' }),
-    el({ type: 'text', text: '{score}', anchor: 'top', align: 'center', size: 'big' }),
+    el({ type: 'text', text: '{score}', anchor: 'top', align: 'center', size: 'big', color: '#FFFFFF' }),
     el({ type: 'bar', bind: 'progress', max: 100, anchor: 'top', align: 'center', color: '#38E1FF', showWhen: notEndless }),
     el({ type: 'text', text: '{dist} m', anchor: 'top', align: 'center', size: 'small', color: '#38E1FF', showWhen: isEndless }),
     el({ type: 'button', text: '❚❚', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
-    el({ type: 'text', text: 'combo ×{combo}', anchor: 'top', align: 'right', size: 'small', color: '#FF8AF0', showWhen: { name: 'combo', op: 'gte', value: 2 } }),
-    el({ type: 'text', text: 'Drag anywhere to steer', anchor: 'bottom', size: 'small', color: '#BFA8FF', showWhen: { name: 'dist', op: 'lt', value: 40 } }),
+    el({ type: 'text', text: 'combo ×{combo}', anchor: 'top', align: 'right', color: '#FF8AF0', showWhen: { name: 'combo', op: 'gte', value: 2 } }),
+    el({ type: 'text', text: 'Drag anywhere to steer', anchor: 'bottom', color: '#E4DAFF', showWhen: { name: 'dist', op: 'lt', value: 40 } }),
   ];
   const pause = pauseScreen('rgba(8,2,20,0.84)', [el({ type: 'text', text: '{levelName} · {score} points', anchor: 'center', color: '#BFA8FF' })]);
   const results = resultsScreen('rgba(8,2,20,0.78)', '#FFE066', '#5A4A7A', [

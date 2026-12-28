@@ -27,9 +27,13 @@ export const CHAINS = [
   { name: 'Kitchen', gen: 'Grill', color: '#9BC53D', light: '#EDF7D6', day: 5, items: [['Carrot', 'food-carrot'], ['Burger', 'food-burger'], ['Pizza', 'food-pizza']] },
 ];
 export const CUSTOMERS = ['pet-cat', 'pet-dog', 'pet-rabbit', 'farm-pig', 'farm-duck', 'farm-sheep', 'pet-frog', 'farm-chicken'];
-export const BOARD = { cols: 7, rows: 9, cell: 0.96, cy: -1.32 };
-export const CARDS = { y: 4.75, xs: [-2.42, 0, 2.42], w: 2.3, h: 2.5 };
-export const BIN = { x: 2.75, y: -6.55 };
+/** The board and the cards: below the row of texts at the top, a little left so that the last column stays clear of the feed's Skip tab. */
+export const BOARD = { cols: 7, rows: 9, cell: 0.96, cx: -0.25, cy: -1.75 };
+export const CARDS = { y: 4.2, xs: [-2.67, -0.25, 2.17], w: 2.3, h: 2.2 };
+/** The bin: in the gap between the energy button and the coins. */
+export const BIN = { x: 0.95, y: -7.35 };
+/** What the camera shows at least (metres): the board and a strip for the Skip tab across, the whole café top to bottom. */
+export const VIEW = { w: 8.6, h: 16.8 };
 export const ENERGY = { max: 40, refill: 15, buyCost: 30, buyAmount: 10 };
 /** Coins for serving an item of each level (1-based). */
 export const ITEM_COINS = [0, 2, 4, 8, 14, 22, 34];
@@ -59,17 +63,21 @@ export const MERGE_CAFE_SOURCE = `// Café: tap a generator for an item (one ene
 // chain, drag finished items onto a customer's card to serve them. Crates open when you merge next
 // to them; the bin takes items you do not need. Serve the day's customers before closing time.
 const CHAINS = ${JSON.stringify(CHAINS.map((c) => ({ name: c.name, gen: c.gen, day: c.day, items: c.items.map((i) => i[0]) })))};
-const B = ${JSON.stringify(BOARD)}, CARDS = ${JSON.stringify(CARDS)}, BIN = ${JSON.stringify(BIN)}, EN = ${JSON.stringify(ENERGY)};
+const B = ${JSON.stringify(BOARD)}, CARDS = ${JSON.stringify(CARDS)}, BIN = ${JSON.stringify(BIN)}, VIEW = ${JSON.stringify(VIEW)}, EN = ${JSON.stringify(ENERGY)};
 const COINS = ${JSON.stringify(ITEM_COINS)};
 const NEW_CAFE = ${JSON.stringify(newCafe())};
 const CUSTOMER_COUNT = ${CUSTOMERS.length};
 const GEN_SPOTS = [[2, 4], [4, 4], [3, 6], [5, 6]];
+// Words that pop up: dark, for the theme draws a white edge around them.
+const SAY = "#8A1F5C", GAIN = "#B0286A", COIN = "#7A3412";
+// What the energy button answers: over the last row of the board, clear of the button and the bin.
+const BY_BUTTON = [B.cx, B.cy - ((B.rows - 1) / 2) * B.cell, 2];
 ${RNG_JS}
 function dayPlan(day) { const goal = Math.min(10, 3 + day); return { goal, time: 60 + goal * 50, par: goal * 32 }; }
-function cellX(c) { return (c - (B.cols - 1) / 2) * B.cell; }
+function cellX(c) { return B.cx + (c - (B.cols - 1) / 2) * B.cell; }
 function cellY(r) { return B.cy + ((B.rows - 1) / 2 - r) * B.cell; }
 function cellAt(w) {
-  const c = Math.round(w[0] / B.cell + (B.cols - 1) / 2), r = Math.round((B.rows - 1) / 2 - (w[1] - B.cy) / B.cell);
+  const c = Math.round((w[0] - B.cx) / B.cell + (B.cols - 1) / 2), r = Math.round((B.rows - 1) / 2 - (w[1] - B.cy) / B.cell);
   return c >= 0 && r >= 0 && c < B.cols && r < B.rows && Math.abs(w[0] - cellX(c)) <= B.cell / 2 + 0.01 && Math.abs(w[1] - cellY(r)) <= B.cell / 2 + 0.01 ? [c, r] : null;
 }
 function cardAt(w) {
@@ -141,13 +149,13 @@ function tapGenerator(st, game, c, r) {
   const g = st.cells[r][c];
   if (st.energy <= 0) {
     const wait = Math.ceil(EN.refill - st.refillT);
-    game.popText("No energy · +1 in " + wait + " s", [cellX(c), cellY(r) + 0.7, 2], { color: "#FFFFFF", size: 0.38 });
+    game.popText("No energy · +1 in " + wait + " s", [cellX(c), cellY(r) + 0.7, 2], { color: SAY, size: 0.5 });
     game.sound("fail", 0.4);
     if (g.a) g.a.flash("#FF6B6B", 0.15);
     return false;
   }
   const spot = freeNear(st, c, r);
-  if (!spot) { game.popText("No room! Merge or bin", [cellX(c), cellY(r) + 0.7, 2], { color: "#FFFFFF", size: 0.38 }); game.sound("fail", 0.4); return false; }
+  if (!spot) { game.popText("No room! Merge or bin", [cellX(c), cellY(r) + 0.7, 2], { color: SAY, size: 0.5 }); game.sound("fail", 0.4); return false; }
   st.energy--; game.set("energy", st.energy);
   const lvl = st.rnd() < 0.12 ? 2 : 1;
   place(st, game, spot[0], spot[1], { k: "i", c: g.c, l: lvl }, false);
@@ -155,7 +163,7 @@ function tapGenerator(st, game, c, r) {
   if (it.a) { it.a.setPosition(cellX(c), cellY(r), 1.5); it.a.setScale(0.4); game.tween(it.a, { position: [cellX(spot[0]), cellY(spot[1]), 0.1], scale: 1 }, 0.25, { ease: "out" }); }
   if (g.a) { g.a.setScale(0.88); game.tween(g.a, { scale: 1 }, 0.2, { ease: "back" }); }
   game.sound("pop", 0.5); game.vibrate(8);
-  if (lvl === 2) game.popText("Lucky!", [cellX(spot[0]), cellY(spot[1]) + 0.6, 2], { color: "#FFE066", size: 0.38 });
+  if (lvl === 2) game.popText("Lucky!", [cellX(spot[0]), cellY(spot[1]) + 0.6, 2], { color: GAIN, size: 0.5 });
   st.spawns++;
   save(st, game);
   return true;
@@ -180,7 +188,7 @@ function dropOnCell(st, game, fc, fr, tc, tr) {
     game.sound(a.l + 1 >= 4 ? "combo" : "coin", 0.45 + a.l * 0.08);
     game.vibrate(12);
     st.merges++;
-    if (a.l + 1 === maxLevel(a.c)) game.popText(CHAINS[a.c].items[a.l] + "!", [at[0], at[1] + 0.7, 2], { color: "#FFE066", size: 0.45 });
+    if (a.l + 1 === maxLevel(a.c)) game.popText(CHAINS[a.c].items[a.l] + "!", [at[0], at[1] + 0.7, 2], { color: GAIN, size: 0.55 });
     openCratesAround(st, game, tc, tr);
     refreshCards(st, game);
     save(st, game);
@@ -204,7 +212,7 @@ function toBin(st, game, c, r) {
   clear(st, c, r);
   st.coins += coins; game.set("coins", st.coins);
   game.burst([BIN.x, BIN.y + 0.3, 1], { color: "#B0B0B0", color2: "#FFFFFF", count: 10, speed: 2 });
-  game.popText("+" + coins, [BIN.x, BIN.y + 0.8, 2], { color: "#FFE066", size: 0.4 });
+  game.popText("+" + coins, [BIN.x, BIN.y + 0.8, 2], { color: COIN, size: 0.55 });
   game.sound("whoosh", 0.4);
   save(st, game);
   return true;
@@ -231,7 +239,7 @@ function newOrder(st, game, i) {
     const px = n === 1 ? x + 0.45 : x + 0.05 + k * 0.85, py = y - 0.55;
     nd.pos = [px, py];
     nd.a = game.spawn("Item " + (nd.c + 1) + "-" + nd.l, [px, py, 0.3]);
-    if (nd.a) nd.a.setScale(0.78);
+    if (nd.a) nd.a.setScale(n === 1 ? 1 : 0.78);
   });
   card.label = game.spawn("Reward label", [x + 0.5, y + 0.55, 0.35]);
   if (card.label) card.label.setText("+" + card.reward);
@@ -269,7 +277,7 @@ function serve(st, game, c, r, i) {
     game.set("coins", st.coins); game.set("served", st.served);
     const at = [CARDS.xs[i], CARDS.y, 1];
     game.burst(at, { color: "#FFD166", color2: "#FF8FA3", count: 40, speed: 4, shape: "star" });
-    game.popText("+" + card.reward + " coins", [at[0], at[1] + 1, 2], { color: "#FFE066", size: 0.5 });
+    game.popText("+" + card.reward + " coins", [at[0], at[1] + 1, 2], { color: COIN, size: 0.6 });
     game.sound("cheer", 0.6); game.vibrate(30);
     if (card.face) game.tween(card.face, { scale: 1.3 }, 0.15, { then: () => card.face && game.tween(card.face, { scale: 0.01 }, 0.25, { ease: "in" }) });
     game.wait(0.45, () => {
@@ -298,19 +306,19 @@ function unlockChains(st, game) {
     if (old && old.k === "i") { const spot = freeNear(st, gc, gr); clear(st, gc, gr); if (spot) place(st, game, spot[0], spot[1], { k: "i", c: old.c, l: old.l }, false); }
     else if (old) clear(st, gc, gr);
     place(st, game, gc, gr, { k: "g", c }, true);
-    game.wait(0.6, () => game.popText("New: " + CHAINS[c].gen + "!", [cellX(gc), cellY(gr) + 0.8, 2], { color: "#FFE066", size: 0.55, life: 1.6 }));
+    game.wait(0.6, () => game.popText("New: " + CHAINS[c].gen + "!", [cellX(gc), cellY(gr) + 0.8, 2], { color: GAIN, size: 0.65, life: 1.6 }));
     game.wait(0.6, () => game.sound("cheer", 0.6));
   }
 }
 
 function buyEnergy(st, game) {
   if (st.over) return;
-  if (st.energy >= EN.max) { game.popText("Energy is full", [0, BIN.y, 2], { color: "#FFFFFF", size: 0.4 }); return; }
-  if (st.coins < EN.buyCost) { game.popText("Need " + EN.buyCost + " coins", [0, BIN.y, 2], { color: "#FFFFFF", size: 0.4 }); game.sound("fail", 0.4); return; }
+  if (st.energy >= EN.max) { game.popText("Energy is full", BY_BUTTON, { color: SAY, size: 0.6 }); return; }
+  if (st.coins < EN.buyCost) { game.popText("Need " + EN.buyCost + " coins", BY_BUTTON, { color: SAY, size: 0.6 }); game.sound("fail", 0.4); return; }
   st.coins -= EN.buyCost; st.energy = Math.min(EN.max, st.energy + EN.buyAmount);
   game.set("coins", st.coins); game.set("energy", st.energy);
   game.sound("coin", 0.7);
-  game.popText("+" + EN.buyAmount + " energy", [0, BIN.y, 2], { color: "#7CFF8A", size: 0.5 });
+  game.popText("+" + EN.buyAmount + " energy", BY_BUTTON, { color: "#1F7A3A", size: 0.6 });
   save(st, game);
 }
 
@@ -373,7 +381,7 @@ function dropPicked(st, game, d, w) {
   const card = cardAt(w);
   if (card >= 0) {
     if (serve(st, game, s.c, s.r, card)) return true;
-    game.popText("Not on the order", [w[0], w[1] + 0.5, 2], { color: "#FFFFFF", size: 0.38 }); game.sound("fail", 0.3);
+    game.popText("Not on the order", [w[0], w[1] + 0.5, 2], { color: SAY, size: 0.5 }); game.sound("fail", 0.3);
     setDown(st, game, s); return true;
   }
   if (onBin(w) && toBin(st, game, s.c, s.r)) return true;
@@ -419,6 +427,8 @@ behaviour("Café", {
   settings: { seed: 0 },
   start(me, game) {
     const st = this;
+    const scr = game.screen, aspect = scr && scr.height > 0 ? scr.width / scr.height : 390 / 844;
+    if (game.fitWidth) game.fitWidth(Math.max(VIEW.w, VIEW.h * aspect));
     st.rnd = makeRng(st.seed);
     st.day = Math.max(1, Math.floor(Number(game.get("level") || 1)));
     st.plan = dayPlan(st.day);
@@ -431,7 +441,7 @@ behaviour("Café", {
     game.set("energy", st.energy); game.set("energyMax", EN.max); game.set("coins", st.coins); game.set("won", false); game.set("canNext", false);
     game.set("refillIn", "");
     for (let i = 0; i < 3; i++) game.wait(0.3 + i * 0.35, () => { if (!st.over && !st.cards[i]) newOrder(st, game, i); });
-    game.wait(0.2, () => game.popText("Day " + st.day + ": serve " + st.plan.goal, [0, BOARD_TOP, 2], { color: "#FFFFFF", size: 0.6, life: 1.6 }));
+    game.wait(0.2, () => game.popText("Day " + st.day + ": serve " + st.plan.goal, [B.cx, BOARD_TOP, 2], { color: SAY, size: 0.75, life: 1.6 }));
     save(st, game);
     me.buyEnergy = () => { if (feedMode(game) !== "preview") buyEnergy(st, game); };
     st.core = {
@@ -485,9 +495,9 @@ behaviour("Café", {
       const w = p && p.world ? p.world : d.at;
       if (!d.moved && Math.hypot(w[0] - d.at[0], w[1] - d.at[1]) < 0.25) {
         if (d.x.k === "g") tapGenerator(st, game, d.c, d.r);
-        else if (d.x.k === "x") { game.popText("Merge next to it to open", [cellX(d.c), cellY(d.r) + 0.6, 2], { color: "#FFFFFF", size: 0.36 }); if (d.x.a) d.x.a.flash("#FFFFFF", 0.1); }
+        else if (d.x.k === "x") { game.popText("Merge next to it to open", [cellX(d.c), cellY(d.r) + 0.6, 2], { color: SAY, size: 0.5 }); if (d.x.a) d.x.a.flash("#FFFFFF", 0.1); }
         else if (feedMode(game)) pickUp(st, game, d);
-        else if (d.x.a) { game.tween(d.x.a, { scale: 1 }, 0.15, { ease: "back" }); game.popText(CHAINS[d.x.c].items[d.x.l - 1] + " · " + d.x.l + "/" + maxLevel(d.x.c), [cellX(d.c), cellY(d.r) + 0.6, 2], { color: "#FFFFFF", size: 0.34 }); }
+        else if (d.x.a) { game.tween(d.x.a, { scale: 1 }, 0.15, { ease: "back" }); game.popText(CHAINS[d.x.c].items[d.x.l - 1] + " · " + d.x.l + "/" + maxLevel(d.x.c), [cellX(d.c), cellY(d.r) + 0.6, 2], { color: SAY, size: 0.5 }); }
         return;
       }
       if (d.x.k !== "i") return;
@@ -496,7 +506,7 @@ behaviour("Café", {
       if (onBin(w) && toBin(st, game, d.c, d.r)) return;
       const cell = cellAt(w);
       if (cell && dropOnCell(st, game, d.c, d.r, cell[0], cell[1]) !== "none") return;
-      if (card >= 0) { game.popText("Not on the order", [w[0], w[1] + 0.5, 2], { color: "#FFFFFF", size: 0.38 }); game.sound("fail", 0.3); }
+      if (card >= 0) { game.popText("Not on the order", [w[0], w[1] + 0.5, 2], { color: SAY, size: 0.5 }); game.sound("fail", 0.3); }
       if (d.x.a) game.tween(d.x.a, { position: [cellX(d.c), cellY(d.r), 0.1], scale: 1 }, 0.15, { ease: "out" });
     },
   },
@@ -539,14 +549,14 @@ export function mergeCafeProject(): Project {
   // ---- screens ----
   const hud = newScreen('Café HUD', 'hud');
   hud.elements = [
-    el({ type: 'text', text: 'Day {level}', anchor: 'top', align: 'left', size: 'normal', color: '#FFFFFF' }),
-    el({ type: 'text', text: '🙂 {served}/{goal}', anchor: 'top', align: 'left', size: 'small', color: '#FFE066' }),
-    el({ type: 'text', text: '⚡ {energy}/{energyMax}', anchor: 'top', align: 'center', size: 'big', color: '#FFFFFF' }),
-    el({ type: 'text', text: '{refillIn}', anchor: 'top', align: 'center', size: 'small', color: '#F6E7D8' }),
+    // One row only at the top: the customers stand right below it on a small phone.
+    el({ type: 'text', text: 'Day {level} 🙂{served}/{goal}', anchor: 'top', align: 'left', size: 'normal', color: '#FFFFFF' }),
+    el({ type: 'text', text: '⚡ {energy}/{energyMax}', anchor: 'top', align: 'center', size: 'normal', color: '#FFFFFF' }),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
-    el({ type: 'text', text: '🪙 {coins}', anchor: 'top', align: 'right', size: 'small', color: '#FFE066' }),
+    el({ type: 'text', text: '⏱ {timeLeft}', anchor: 'top', align: 'right', size: 'normal', color: '#FFFFFF' }),
     el({ type: 'button', text: `⚡+${ENERGY.buyAmount} · ${ENERGY.buyCost}🪙`, anchor: 'bottom', align: 'left', color: '#E76F51', actions: [act('callScript', { target: 'Café', method: 'buyEnergy' })] }),
-    el({ type: 'text', text: '⏱ {timeLeft}', anchor: 'bottom', align: 'right', size: 'big', color: '#FFFFFF' }),
+    el({ type: 'text', text: '🪙 {coins}', anchor: 'bottom', align: 'right', size: 'normal', color: '#FFE066' }),
+    el({ type: 'text', text: '⚡ {refillIn}', anchor: 'bottom', align: 'right', size: 'small', color: '#F6E7D8' }),
   ];
   const pause = endlessPause(COLORS, [el({ type: 'text', text: 'Day {level} · {served}/{goal} served', anchor: 'center', color: '#FFE066' })]);
   const results = newScreen('Results', 'overlay');
@@ -575,15 +585,15 @@ export function mergeCafeProject(): Project {
   play.hud = [hud.id];
   const W = BOARD.cols * BOARD.cell, H = BOARD.rows * BOARD.cell;
   const scenery: SceneObject[] = [
-    quad('Wall', [0, 5.5, -3], 12, 7, '#F2C6B4', { ignoreTaps: true, about: 'The café wall behind the counter.' }),
-    quad('Floor', [0, -2.5, -3], 12, 12, C.floor, { ignoreTaps: true }),
-    quad('Counter', [0, 3.3, -2], 12, 0.5, C.counter, { ignoreTaps: true, about: 'The counter the customers stand at.' }),
-    quad('Counter top', [0, 3.6, -1.9], 12, 0.16, C.counterTop, { ignoreTaps: true }),
-    quad('Board frame', [0, BOARD.cy, -1], W + 0.3, H + 0.3, C.board, { ignoreTaps: true, about: 'The merge board.' }),
+    quad('Wall', [0, 7, -3], 12, 10, '#F2C6B4', { ignoreTaps: true, about: 'The café wall behind the counter.' }),
+    quad('Floor', [0, -4.5, -3], 12, 16, C.floor, { ignoreTaps: true }),
+    quad('Counter', [0, 2.9, -2], 12, 0.5, C.counter, { ignoreTaps: true, about: 'The counter the customers stand at.' }),
+    quad('Counter top', [0, 3.2, -1.9], 12, 0.16, C.counterTop, { ignoreTaps: true }),
+    quad('Board frame', [BOARD.cx, BOARD.cy, -1], W + 0.3, H + 0.3, C.board, { ignoreTaps: true, about: 'The merge board.' }),
   ];
-  for (let i = 0; i < 6; i++) scenery.push(quad(`Awning ${i + 1}`, [-5 + i * 2, 7.9, -2.5], 1, 1.6, i % 2 ? '#FFFFFF' : '#E76F51', { ignoreTaps: true }));
+  for (let i = 0; i < 6; i++) scenery.push(quad(`Awning ${i + 1}`, [-5 + i * 2, 8.8, -2.5], 1, 3.4, i % 2 ? '#FFFFFF' : '#E76F51', { ignoreTaps: true }));
   for (let r = 0; r < BOARD.rows; r++) for (let c = 0; c < BOARD.cols; c++) {
-    scenery.push(quad(`Cell ${c + 1}-${r + 1}`, [(c - 3) * BOARD.cell, BOARD.cy + (4 - r) * BOARD.cell, -0.9], BOARD.cell - 0.05, BOARD.cell - 0.05, (r + c) % 2 ? C.cellB : C.cellA, { ignoreTaps: true, batch: true }));
+    scenery.push(quad(`Cell ${c + 1}-${r + 1}`, [BOARD.cx + (c - 3) * BOARD.cell, BOARD.cy + (4 - r) * BOARD.cell, -0.9], BOARD.cell - 0.05, BOARD.cell - 0.05, (r + c) % 2 ? C.cellB : C.cellA, { ignoreTaps: true, batch: true }));
   }
   CARDS.xs.forEach((x, i) => {
     scenery.push(
@@ -591,10 +601,10 @@ export function mergeCafeProject(): Project {
       quad(`Card ${i + 1} edge`, [x + 0.05, CARDS.y - 0.07, -0.05], CARDS.w + 0.08, CARDS.h + 0.08, C.cardEdge, { ignoreTaps: true }),
     );
   });
-  const bin = quad('Bin', [BIN.x, BIN.y, 0], 1.0, 1.0, '#7D8597', { about: 'Drop an item here to sell it for a coin or two.' });
-  const binLid = quad('Bin lid', [0, 0.52, 0.01], 1.15, 0.18, '#5C6370', { parent: bin.id });
+  const bin = quad('Bin', [BIN.x, BIN.y, 0], 1.2, 1.0, '#454C5E', { about: 'Drop an item here to sell it for a coin or two.' });
+  const binLid = quad('Bin lid', [0, 0.52, 0.01], 1.35, 0.18, '#2F3544', { parent: bin.id });
   const binLabel = newObject('text', 'Bin label', [0, -0.05, 0.02]);
-  binLabel.text = { text: 'SELL', size: 0.26, color: '#FFFFFF', align: 'center' };
+  binLabel.text = { text: 'SELL', size: 0.46, color: '#FFFFFF', align: 'center' };
   binLabel.parent = bin.id;
 
   const templates: SceneObject[] = [];
@@ -617,7 +627,7 @@ export function mergeCafeProject(): Project {
   const tick = template(newObject('text', 'Tick', [0, 0, 0]), 'Template: the tick on a served item.');
   tick.text = { text: '✓', size: 0.5, color: '#2BA84A', align: 'center' };
   const reward = template(newObject('text', 'Reward label', [0, 0, 0]), 'Template: what the customer pays.');
-  reward.text = { text: '+0', size: 0.32, color: C.ink, align: 'center' };
+  reward.text = { text: '+0', size: 0.52, color: C.ink, align: 'center' };
   templates.push(tick, reward);
   const ctrl = newObject('group', 'Café', [0, 0, 0]);
   ctrl.about = 'Runs the café: the Café script. The energy button calls its buyEnergy.';

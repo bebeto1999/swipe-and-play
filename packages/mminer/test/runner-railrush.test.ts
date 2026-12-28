@@ -474,8 +474,12 @@ describe('Rail Rush in a game feed', () => {
 
   it('feed play: sideways swipes switch tracks, a tap high jumps, a tap low rolls; a cancelled release does nothing', () => {
     const { f, s, st, frame } = start('play');
-    expect(f.texts.some((t) => /Tap high/.test(t))).toBe(true);
+    // The start lines stand at the screen's foot for a moment (shown by the variable "tips").
+    const tip = railRushProject().screens.flatMap((x) => x.elements).find((e) => /Tap high/.test(e.text ?? ''));
+    expect(tip?.showWhen).toEqual({ name: 'tips', op: 'eq', value: true });
+    expect(f.vars.get('tips')).toBe(true);
     for (let i = 0; i < 60 * 2; i++) frame();
+    expect(f.vars.get('tips')).toBe(false);
     const lane0 = st.run.lane;
     s.on('swipe', { dirX: lane0 === 0 ? 1 : -1, dirY: 0.1, speed: 900 });
     frame(); frame();

@@ -488,7 +488,7 @@ behaviour("Ludo table", {
     if (!st.view) {
       game.set("level", levelNo);
       game.set("levelName", L.name); game.set("tokensEach", st.goal); game.set("won", false); game.set("canNext", false);
-      game.set("dieValue", 0); game.set("speedLabel", st.speed > 1 ? "⏩ Fast" : "▶ Normal");
+      game.set("dieValue", 0); game.set("speedLabel", st.speed > 1 ? "⏩\u00A0Fast" : "▶\u00A0Normal");
       game.wait(0.4, () => game.popText(L.name, W(7, 7, 2.4), { color: "#FFFFFF", size: 0.7, life: 1.4 }));
       game.wait(0.7, () => game.popText(st.feedRun ? "First pawn home wins!" : L.blurb, W(7, 8.2, 2.0), { color: "#FFD9A0", size: 0.45, life: 1.2 }));
       if (st.feedRun) game.set("score", feedScore(st));
@@ -499,7 +499,7 @@ behaviour("Ludo table", {
     me.toggleSpeed = () => {
       st.speed = st.speed > 1 ? 1 : 2;
       game.set("fast", st.speed > 1);
-      game.set("speedLabel", st.speed > 1 ? "⏩ Fast" : "▶ Normal");
+      game.set("speedLabel", st.speed > 1 ? "⏩\u00A0Fast" : "▶\u00A0Normal");
       game.sound("click", 0.5);
     };
     st.core = {
@@ -607,7 +607,7 @@ function boardObjects(): SceneObject[] {
   plates.forEach(([text], k) => {
     const c = YARD[k];
     const near = c[1] < 7 ? 5 : 14;
-    out.push(flatText(`Yard ${k + 1} name`, text, at(c[0], near, TOP + 0.04), 0.42, '#FFFFFF', -70));
+    out.push(flatText(`Yard ${k + 1} name`, text, at(c[0], near, TOP + 0.04), 0.66, '#3A2212', -70));
   });
   return out;
 }
@@ -699,7 +699,7 @@ export function ludoRaceProject(): Project {
   p.variables = [
     ...progressVariables(),
     newVariable('levelName', ''), newVariable('turnSeat', 0), newVariable('hint', ''), newVariable('dieValue', 0), newVariable('canRoll', false),
-    newVariable('fast', false, true), newVariable('speedLabel', '▶ Normal'), newVariable('tokensEach', 4),
+    newVariable('fast', false, true), newVariable('speedLabel', '▶\u00A0Normal'), newVariable('tokensEach', 4),
     newVariable('homeYou', 0), newVariable('home1', 0), newVariable('home2', 0), newVariable('home3', 0),
     newVariable('score', 0),
   ];
@@ -732,10 +732,11 @@ export function ludoRaceProject(): Project {
     turnText(0, '● Your turn'), turnText(1, '● Mint’s turn'), turnText(2, '● Sunny’s turn'), turnText(3, '● Sky’s turn'),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
     el({ type: 'text', text: 'Turns: You ▸ Mint ▸ Sunny ▸ Sky', anchor: 'top', align: 'center', size: 'small', color: '#F3E6D6' }),
-    el({ type: 'text', text: '{hint}', anchor: 'bottom', align: 'center', size: 'normal', color: '#FFE8B0' }),
-    el({ type: 'button', text: '{speedLabel}', anchor: 'bottom', align: 'left', style: 'ghost', actions: [act('callScript', { target: 'Ludo', method: 'toggleSpeed' })] }),
+    // The blanks make it a long text, which gets a line of its own above the buttons (runtime/overlays.ts).
+    el({ type: 'text', text: `{hint}${' '.repeat(18)}`, anchor: 'bottom', align: 'center', size: 'normal', color: '#FFE8B0' }),
+    el({ type: 'button', text: '{speedLabel}', anchor: 'bottom', align: 'left', size: 'small', style: 'ghost', actions: [act('callScript', { target: 'Ludo', method: 'toggleSpeed' })] }),
     el({ type: 'button', text: '🎲 Roll', anchor: 'bottom', align: 'center', size: 'big', showWhen: { name: 'canRoll', op: 'eq', value: true }, actions: [act('callScript', { target: 'Ludo', method: 'roll' })] }),
-    el({ type: 'text', text: '🎲 {dieValue}', anchor: 'bottom', align: 'center', size: 'big', color: '#FFFFFF', showWhen: { name: 'canRoll', op: 'eq', value: false } }),
+    el({ type: 'text', text: '\u00A0\u00A0\u00A0🎲\u00A0{dieValue}\u00A0\u00A0\u00A0', anchor: 'bottom', align: 'center', size: 'big', color: '#FFFFFF', showWhen: { name: 'canRoll', op: 'eq', value: false } }),
     el({ type: 'text', text: 'Home {homeYou}/{tokensEach}', anchor: 'bottom', align: 'right', size: 'normal', color: '#FFD23C' }),
   ];
   const pause = pauseScreen(COLORS, [el({ type: 'text', text: 'Level {level} · {levelName}', anchor: 'center', color: '#FFD9A0' })]);

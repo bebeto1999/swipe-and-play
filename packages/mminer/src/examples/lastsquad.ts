@@ -255,7 +255,7 @@ behaviour("Last Squad", {
     // March and steer.
     if (march) {
       this.az = Math.max(this.stopZ, this.az - SPEED * dt);
-      if (this.az <= this.stopZ) { this.phase = "boss"; game.showScreen("Boss bar"); game.popText("BOSS!", [0, 3.2, this.az - 5], { color: "#FF4D5E", size: 1.4, life: 1.2 }); game.sound("whistle", 0.8); }
+      if (this.az <= this.stopZ) { this.phase = "boss"; game.showScreen("Boss bar"); game.popText("BOSS!", [0, 0.4, this.az - 5], { color: "#FF4D5E", size: 1.4, life: 1.2 }); game.sound("whistle", 0.8); }
     }
     const lim = Math.max(0, HALF - radiusOf(n));
     if (this.feedMode === "preview" && fighting) this.tx = demoSteer(this);
@@ -334,7 +334,7 @@ behaviour("Last Squad", {
       this.lastPop += dt;
       if (this.bossAcc > 0 && this.lastPop > 0.2) {
         this.lastPop = 0;
-        game.popText("-" + this.bossAcc, [boss.x + game.random(-1.2, 1.2), boss.y + game.random(2.6, 3.6), boss.z + 1], { color: "#FFE066", size: 0.7, rise: 1.4 });
+        game.popText("-" + this.bossAcc, [boss.x + game.random(-1.2, 1.2), boss.y + game.random(1.2, 2.2), boss.z + 1], { color: "#FFE066", size: 0.7, rise: 1.4 });
         this.bossAcc = 0;
       }
       this.bossPulse = Math.max(0, this.bossPulse - dt * 6);
@@ -454,12 +454,13 @@ function gatePair(i: number, z: number, left: number, right: number, gate: { id:
   const out: SceneObject[] = [];
   for (const [side, x, n] of [['L', -1.6, left], ['R', 1.6, right]] as const) {
     const name = `Gate ${i} ${side}`;
-    const panel = prim(name, 'box', [x, 1.2, z], [2.9, 2.2, 0.12], n >= 0 ? '#3D8BFF' : '#FF4D5E', { opacity: 0.55, gloss: 0.8, shadows: false, emissive: n >= 0 ? '#0E2A66' : '#5A0E16' });
+    const panel = prim(name, 'box', [x, 1.2, z], [2.9, 2.2, 0.12], n >= 0 ? '#3D8BFF' : '#FF4D5E', { opacity: 0.72, gloss: 0.8, shadows: false, emissive: n >= 0 ? '#0E2A66' : '#5A0E16' });
     panel.tags = ['gate'];
     panel.about = `A gate: walking through it ${n >= 0 ? 'adds' : 'removes'} ${Math.abs(n)} soldiers. Change the number in its Gate settings (and its label).`;
     panel.behaviours = [newBehaviour('script', gate.id, gate.name, { amount: n })];
     out.push(panel);
-    out.push(text(`${name} label`, n >= 0 ? `+${n}` : `${n}`, [x, 1.35, z + 0.1], 1.1, '#FFFFFF'));
+    // Dark numbers: white ones could not be read on the see-through panels.
+    out.push(text(`${name} label`, n >= 0 ? `+${n}` : `${n}`, [x, 1.3, z + 0.1], 1.6, n >= 0 ? '#061A45' : '#4A0610'));
   }
   out.push(prim(`Gate ${i} post`, 'box', [0, 1.3, z], [0.2, 2.6, 0.2], '#E8ECF2', { batch: true }));
   out.push(prim(`Gate ${i} post left`, 'box', [-3.15, 1.3, z], [0.2, 2.6, 0.2], '#E8ECF2', { batch: true }));
@@ -537,11 +538,16 @@ export function lastSquadProject(): Project {
   hud.elements = [
     { id: uid('e'), type: 'text', text: 'Stage {stage}', anchor: 'top', align: 'left' },
     // The squad count floats over the crowd (a world text attached to the squad), not up here.
-    { id: uid('e'), type: 'bar', bind: 'progress', max: 100, anchor: 'top', color: '#7FC4FF' },
+    // Low, clear of the gates and enemies ahead; gone at the boss, whose own bar comes there.
+    { id: uid('e'), type: 'bar', bind: 'progress', max: 100, anchor: 'bottom', color: '#7FC4FF', showWhen: { name: 'progress', op: 'lt', value: 100 } },
     { id: uid('e'), type: 'button', text: 'Pause', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] },
   ];
   const hint = newScreen('Hint', 'hud');
-  hint.elements = [{ id: uid('e'), type: 'text', text: 'Drag left and right to steer · pick the blue gates', anchor: 'bottom' }];
+  // The spacers keep the hint above the progress bar of the Squad HUD.
+  hint.elements = [
+    { id: uid('e'), type: 'text', text: 'Drag left and right to steer · pick the blue gates', anchor: 'bottom' },
+    { id: uid('e'), type: 'spacer', anchor: 'bottom' }, { id: uid('e'), type: 'spacer', anchor: 'bottom' },
+  ];
   const bossBar = newScreen('Boss bar', 'hud');
   bossBar.elements = [
     { id: uid('e'), type: 'text', text: 'BOSS', anchor: 'bottom', size: 'big', color: '#FF6B7A' },
@@ -606,7 +612,7 @@ export function lastSquadProject(): Project {
   boss.tags = ['boss'];
   const sign = text('Boss sign', 'BOSS', [0, 0.6, -126.25], 0.8, '#3A2A10');
   // Live counters in the world: {variable} text attached to what it counts (local units under the parent).
-  const bossLabel = text('Boss hp label', '{bossHp}', [0, BOSS_LABEL_Y, 0], 0.42, '#FF4D5E');
+  const bossLabel = text('Boss hp label', '{bossHp}', [0, BOSS_LABEL_Y, 0], 0.5, '#8A0F1E');
   bossLabel.parent = boss.id;
   bossLabel.about = 'The giant\'s hit points, floating over his head (attached to the Boss).';
   const squadLabel = text('Squad count', '{squad}', [0, 2.2, 0], 1.1, '#1F4FD6');

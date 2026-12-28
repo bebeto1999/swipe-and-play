@@ -281,8 +281,8 @@ export function trafficRushProject(): Project {
     el({ type: 'text', text: '{comboText}', anchor: 'top', align: 'center', size: 'big', color: '#7CFF6B' }),
     el({ type: 'text', text: 'Drag left and right to change lanes · pass close for points!', anchor: 'bottom', size: 'normal', color: '#FFFFFF', showWhen: { name: 'hint', op: 'eq', value: true } }),
     el({ type: 'text', text: '{speedText}', anchor: 'bottom', align: 'left', size: 'big', color: '#FFFFFF' }),
-    el({ type: 'button', text: '👁 Bonnet view', anchor: 'bottom', align: 'right', style: 'ghost', showWhen: { name: 'camView', op: 'ne', value: 'hood' }, actions: [act('setVar', { name: 'camView', value: 'hood' }), act('playSound', { preset: 'click' })] }),
-    el({ type: 'button', text: '👁 Chase view', anchor: 'bottom', align: 'right', style: 'ghost', showWhen: { name: 'camView', op: 'eq', value: 'hood' }, actions: [act('setVar', { name: 'camView', value: 'chase' }), act('playSound', { preset: 'click' })] }),
+    el({ type: 'button', text: '👁 Bonnet', anchor: 'bottom', align: 'right', style: 'ghost', size: 'small', showWhen: { name: 'camView', op: 'ne', value: 'hood' }, actions: [act('setVar', { name: 'camView', value: 'hood' }), act('playSound', { preset: 'click' })] }),
+    el({ type: 'button', text: '👁 Chase', anchor: 'bottom', align: 'right', style: 'ghost', size: 'small', showWhen: { name: 'camView', op: 'eq', value: 'hood' }, actions: [act('setVar', { name: 'camView', value: 'chase' }), act('playSound', { preset: 'click' })] }),
   ];
   const pause = endlessPause(COLORS, { scene: 'Menu', label: 'Menu' }, [el({ type: 'text', text: '{modeName} · {bestText}', anchor: 'center', color: '#E2E8F0' })]);
   const results = endlessResults(COLORS, { scene: 'Menu', label: 'Menu' });

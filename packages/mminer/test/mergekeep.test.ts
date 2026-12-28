@@ -129,7 +129,7 @@ describe('Merge Keep project', () => {
     for (const s of p.scenes) {
       const cam = s.objects.find((o) => o.camera?.main)!;
       expect(cam.camera!.ortho).toBe(true);
-      expect(cam.camera!.orthoHeight).toBe(8);
+      expect(cam.camera!.orthoHeight).toBe(s.name === 'Battle' ? 8.3 : 8);
     }
   });
 

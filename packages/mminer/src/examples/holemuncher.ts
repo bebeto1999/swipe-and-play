@@ -223,6 +223,9 @@ behaviour("Hole Muncher", {
   start(me, game) {
     // Portrait screens: fit the floor's width (10.6 m, seen from the camera's distance) to the screen.
     if (game.camera && game.screen.width < game.screen.height) game.fitWidth(10.6, game.camera.distanceTo([0, 0, -1.1]));
+    // A short phone (up to 375 x 667): the picture slides down a little, as far as the front row stays clear of the hint.
+    if (game.camera && game.screen.height < 680 && game.screen.width < game.screen.height) { const c = game.camera.position; game.camera.setPosition(c[0], c[1], c[2] - 0.4); }
+    game.set("narrow", game.screen.width < 380);   // the HUD's count is a size smaller there, clear of the clock
     const levelNo = Math.max(1, Math.floor(Number(game.get("level") ?? 1)));
     const lap = Math.floor((levelNo - 1) / LEVELS.length);
     const L = LEVELS[(levelNo - 1) % LEVELS.length];
@@ -396,7 +399,7 @@ export function holeMuncherProject(): Project {
   p.variables = [
     newVariable('level', 1, true), newVariable('eaten', 0), newVariable('total', 1), // total starts at 1: a 0 of 0 bar reads full
     newVariable('timeLeft', 60), newVariable('size', 1), newVariable('stars', '☆ ☆ ☆'), newVariable('starCount', 0),
-    newVariable('bestStars', 0, true), newVariable('result', ''), newVariable('bonus', 0),
+    newVariable('bestStars', 0, true), newVariable('result', ''), newVariable('bonus', 0), newVariable('narrow', false),
     newVariable('canNext', false), // a game feed's run goes on to the next level (settings.feed.results)
   ];
 
@@ -420,7 +423,9 @@ export function holeMuncherProject(): Project {
   hud.elements = [
     { id: uid('e'), type: 'text', text: 'Level {level}', anchor: 'top', align: 'left', color: '#3B2414' },
     { id: uid('e'), type: 'text', text: 'Size {size}', anchor: 'top', align: 'left', size: 'small', color: '#7A4A2A' },
-    { id: uid('e'), type: 'text', text: '{eaten} / {total}', anchor: 'top', size: 'big' },
+    // A big count beside the big clock needs 380 px across: a narrower phone gets it in the size and colour of the level.
+    { id: uid('e'), type: 'text', text: '{eaten} / {total}', anchor: 'top', size: 'big', showWhen: { name: 'narrow', op: 'eq', value: false } },
+    { id: uid('e'), type: 'text', text: '{eaten} / {total}', anchor: 'top', color: '#3B2414', showWhen: { name: 'narrow', op: 'eq', value: true } },
     { id: uid('e'), type: 'bar', bind: 'eaten', maxVar: 'total', anchor: 'top', color: '#3DDC84' },
     { id: uid('e'), type: 'text', text: '⏱ {timeLeft}', anchor: 'top', align: 'right', size: 'big' },
     { id: uid('e'), type: 'button', text: 'Pause', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] },

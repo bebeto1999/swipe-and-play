@@ -870,8 +870,9 @@ export function unscrewProject(): Project {
   // ---- screens ----
   const hud = newScreen('Screw HUD', 'hud');
   hud.elements = [
-    { id: uid('e'), type: 'text', text: 'Level {level} · {levelName}', anchor: 'top', align: 'left', size: 'small' },
     { id: uid('e'), type: 'button', text: 'Restart', anchor: 'top', align: 'right', showWhen: { name: 'feedMode', op: 'eq', value: '' }, actions: [act('playSound', { preset: 'click', volume: 0.4 }), act('restartScene')] },
+    // Below the board: at the top it would lie on the first holes of the tray.
+    { id: uid('e'), type: 'text', text: 'Level {level} · {levelName}', anchor: 'bottom', size: 'small' },
     { id: uid('e'), type: 'text', text: 'Moves {moves}   ·   Plates left {platesLeft}', anchor: 'bottom', size: 'small', color: '#C9D3DE' },
   ];
   const menuScreen = newScreen('Menu screen', 'hud');

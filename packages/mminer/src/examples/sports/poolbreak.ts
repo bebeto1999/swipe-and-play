@@ -20,6 +20,7 @@ import {
   LEVEL_PICKER_SOURCE, PROGRESS_JS, act, el, flatScene, levelTiles, levelsHud, levelsScene, packArt, pauseScreen, progressVariables, quad, resultsScreen, rule, saveProgressRule, when, words,
   type ScreenColors,
 } from '../arcadekit';
+import { FRAME_JS } from '../word/common';
 
 // ---------- the opponents ----------
 
@@ -461,7 +462,7 @@ function starsFor(m) {
 
 // ---------- the play script: drawing, touch, juice ----------
 
-export const POOL_PLAY_SOURCE = POOL_CORE + PROGRESS_JS + `
+export const POOL_PLAY_SOURCE = POOL_CORE + PROGRESS_JS + FRAME_JS + `
 // ---- the table on screen: balls, cue, guide, controls ----
 const COLORS = ["#F7F3E8", "#F2C12E", "#2B59C3", "#D7263D", "#6A3FB5", "#F26B1D", "#1E8C4E", "#7A1F2B", "#111317"];
 function colorOf(n) { return n === 0 ? COLORS[0] : COLORS[n > 8 ? n - 8 : n]; }
@@ -527,7 +528,7 @@ function drawAim(self, game) {
     if (show || self.striking) {
       const pull = self.striking ? self.strikePull : 0.035 + self.power * 0.22;
       if (!A.cue.visible) A.cue.show();
-      A.cue.setPosition(c.x - ux * (R + pull), c.y - uy * (R + pull), 0.3);
+      A.cue.setPosition(c.x - ux * (R + pull), c.y - uy * (R + pull), 0.24); // under the control strip, so its words stay free
       A.cue.setRotation(0, 0, deg(self.angle));
     } else if (A.cue.visible) A.cue.hide();
   }
@@ -621,12 +622,12 @@ function react(self, me, game, ev) {
     const a = self.ballArt[ev.n];
     if (a) game.tween(a, { position: [p[0], p[1], 0.05], scale: [0.4, 0.4, 0.4] }, 0.18, { then: () => { a.hide(); a.setScale(1, 1, 1); self.sinking[ev.n] = false; } });
     game.sound("pop", 0.7); game.vibrate(15);
-    if (ev.n === 0) { game.popText("Scratch!", [p[0] * 0.75, p[1] * 0.85, 1], { color: "#FF5A4F", size: 0.09, life: 0.9 }); return; }
+    if (ev.n === 0) { game.popText("Scratch!", [p[0] * 0.75, p[1] * 0.85, 1], { color: "#FF5A4F", size: 0.09, rise: 0.14, life: 0.9 }); return; }
     self.shotPots++;
     game.burst([p[0], p[1], 0.5], { color: colorOf(ev.n), color2: "#FFFFFF", count: 14, speed: 0.6, size: 0.02, gravity: 0 });
     const mineNow = m.groups[m.shot.who] === null || groupOf(ev.n) === m.groups[m.shot.who] || ev.n === 8;
     if (!self.demo) game.note(["C5", "E5", "G5", "C6", "E6"][Math.min(4, self.shotPots - 1)], 0.12, { wave: "triangle", volume: 0.2 });
-    game.popText(self.shotPots > 1 ? self.shotPots + " in!" : ev.n === 8 ? "The 8!" : "In!", [p[0] * 0.7, p[1] * 0.82, 1], { color: mineNow ? "#FFE066" : "#C9D2DE", size: 0.09 + Math.min(0.05, self.shotPots * 0.01), life: 0.8 });
+    game.popText(self.shotPots > 1 ? self.shotPots + " in!" : ev.n === 8 ? "The 8!" : "In!", [p[0] * 0.7, p[1] * 0.82, 1], { color: mineNow ? "#FFE066" : "#C9D2DE", size: 0.09 + Math.min(0.05, self.shotPots * 0.01), rise: 0.14, life: 0.8 });
     return;
   }
 }
@@ -636,18 +637,18 @@ function rulesSaid(self, me, game) {
   for (const ev of m.events) {
     if (ev.e === "foul") {
       game.sound("fail", 0.55); game.flash("#FF3B30", 0.15); game.vibrate(40);
-      game.popText("Foul: " + ev.why, [0, 0.25, 1], { color: "#FF6B5E", size: 0.085, life: 1.4 });
+      game.popText("Foul: " + ev.why, [0, 0.25, 1], { color: "#FF6B5E", size: 0.085, rise: 0.14, life: 1.4 });
     } else if (ev.e === "groups") {
       const g = m.groups.p;
-      game.popText("You: " + (g === "solids" ? "Solids" : "Stripes"), [0, -0.1, 1], { color: "#FFFFFF", size: 0.1, life: 1.4 });
+      game.popText("You: " + (g === "solids" ? "Solids" : "Stripes"), [0, -0.1, 1], { color: "#FFFFFF", size: 0.1, rise: 0.14, life: 1.4 });
       game.sound("select", 0.6);
     } else if (ev.e === "turn") {
       const who = ev.who === "p" && !self.demo ? "Your shot" : (ev.who === "p" ? nm.p : nm.c) + "'s shot";
-      game.wait(ev.inHand ? 0.55 : 0.15, () => game.popText(who + (ev.inHand ? " · ball in hand" : ""), [0, -0.05, 1], { color: "#E6EEF7", size: 0.08, life: 1.1 }));
+      game.wait(ev.inHand ? 0.55 : 0.15, () => game.popText(who + (ev.inHand ? " · ball in hand" : ""), [0, -0.05, 1], { color: "#E6EEF7", size: 0.08, rise: 0.14, life: 1.1 }));
     } else if (ev.e === "again") {
       if (ev.n > 1 && !self.demo) game.sound("combo", 0.5);
     } else if (ev.e === "respot") {
-      game.popText("8 back on the spot", [0, FOOT_Y - 0.12, 1], { color: "#FFFFFF", size: 0.07 });
+      game.popText("8 back on the spot", [0, FOOT_Y - 0.12, 1], { color: "#FFFFFF", size: 0.08, rise: 0.14 });
     } else if (ev.e === "win") {
       finish(self, me, game);
     }
@@ -726,7 +727,7 @@ function strike(self, game, angle, power, spin) {
     shoot(m, angle, power, spin);
     game.sound("hit", 0.3 + power * 0.6);
     if (power > 0.85) { game.shake(0.01, 0.15); game.vibrate(25); }
-    if (m.shot && m.shot.brk) game.popText("Break!", [m.cue.x, m.cue.y + 0.18, 1], { color: "#FFFFFF", size: 0.09, life: 0.7 });
+    if (m.shot && m.shot.brk) game.popText("Break!", [m.cue.x, m.cue.y + 0.18, 1], { color: "#FFFFFF", size: 0.09, rise: 0.14, life: 0.7 });
   });
 }
 
@@ -745,10 +746,12 @@ behaviour("Pool table", {
     this.drag = null; this.badPlace = false;
     newRack(this, game);
     if (!this.demo) {
+      // Under the names at the top: the turn line, the potted balls, the table and the controls.
+      frameScene(game, 1.2, 1.275, -1.365, game.feed && game.feed.mode ? 34 : 78, 4);
       const o = this.match.opp;
       game.set("oppName", o.name + " · " + o.title);
-      game.popText("vs " + o.name, [0, 0.35, 1], { color: "#FFFFFF", size: 0.13, life: 1.4 });
-      game.popText(o.title, [0, 0.2, 1], { color: "#FFE066", size: 0.08, life: 1.4 });
+      game.popText("vs " + o.name, [0, 0.2, 1], { color: "#FFFFFF", size: 0.13, rise: 0.1, life: 1.4 });
+      game.popText(o.title, [0, 0.05, 1], { color: "#FFE066", size: 0.08, rise: 0.1, life: 1.4 });
       game.sound("whistle", 0.4);
     }
   },
@@ -822,7 +825,7 @@ function setSpin(self, x, y) {
 
 const BG = '#0C1A26';
 const CLOTH = '#1F7A4D', CUSHION = '#16603B', WOOD = '#5A3420', WOOD_DARK = '#3C2214';
-const POST: PostSettings = { enabled: true, bloom: 0.22, bloomThreshold: 0.82, vignette: 0.3, saturation: 1.08, contrast: 1.05, brightness: 1.0, fringing: 0, sharpen: 0.2 };
+const POST: PostSettings = { enabled: true, bloom: 0.22, bloomThreshold: 0.82, vignette: 0.3, saturation: 1.08, contrast: 1, brightness: 1.0, fringing: 0, sharpen: 0.2 };
 const BALL_COLORS = ['#F7F3E8', '#F2C12E', '#2B59C3', '#D7263D', '#6A3FB5', '#F26B1D', '#1E8C4E', '#7A1F2B', '#111317'];
 const W = 0.96, L = 1.92, R = 0.03;
 
@@ -916,18 +919,19 @@ function cueAndGuide(): SceneObject[] {
 function controls(): SceneObject[] {
   const y = -1.2;
   const out: SceneObject[] = [
-    q('Control band', [0, y, 0.25], 1.6, 0.27, '#0A141E', { about: 'The control strip under the table.' }),
-    q('Power track', [(-0.22 + 0.56) / 2, y, 0.3], 0.78 + 0.05, 0.075, '#26323F', { about: 'Power: drag the handle to the left to pull the cue back, let go to shoot.' }),
+    q('Control band', [0, y - 0.115, 0.25], 2.8, 0.5, '#0A141E', { about: 'The control strip under the table.' }),
+    q('Power track edge', [(-0.22 + 0.56) / 2, y, 0.29], 0.78 + 0.066, 0.091, '#7F95AB'),
+    q('Power track', [(-0.22 + 0.56) / 2, y, 0.3], 0.78 + 0.05, 0.075, '#33475A', { about: 'Power: drag the handle to the left to pull the cue back, let go to shoot.' }),
     q('Power fill', [0.56, y, 0.32], 0.001, 0.055, '#4BD37B'),
     q('Power handle', [0.56, y, 0.34], 0.05, 0.11, '#F4F1E6'),
-    words('Power label', 'PULL ◀ TO SHOOT', [0.17, y - 0.085, 0.33], 0.035, '#8FA3B8'),
+    words('Power label', 'PULL ◀ TO SHOOT', [0.17, y - 0.103, 0.33], 0.07, '#E6EEF7'),
     disc('Spin ball', [-0.45, y, 0.3], 0.1, '#F4F1E6'),
     disc('Spin cross h', [-0.45, y, 0.31], 0.1, '#D9D2C2', { sy: 0.03 }),
     disc('Spin cross v', [-0.45, y, 0.31], 0.003, '#D9D2C2', { sy: 33 }),
     disc('Spin dot', [-0.45, y, 0.34], 0.018, '#D7263D'),
-    words('Spin label', 'SPIN', [-0.45, y - 0.13, 0.33], 0.032, '#8FA3B8'),
+    words('Spin label', 'SPIN', [-0.45, y - 0.133, 0.33], 0.06, '#E6EEF7'),
   ];
-  out[5].about = 'Spin: touch where the cue hits the ball (top: follow, bottom: draw back, sides: english).';
+  out.find((o) => o.name === 'Spin ball')!.about = 'Spin: touch where the cue hits the ball (top: follow, bottom: draw back, sides: english).';
   // Group icons: yours left, theirs right, the 8 in the middle.
   for (let k = 1; k <= 7; k++) {
     out.push(disc(`Icon you ${k}`, [-0.5 + (k - 1) * 0.058, 1.135, 0.3], 0.022, '#55606E', { opacity: 0.25 }));
@@ -946,7 +950,7 @@ function tableScene(name: string, demo: boolean, scriptId: string, scriptName: s
   const balls: SceneObject[] = [];
   for (let n = 0; n <= 15; n++) balls.push(...ball(n, [0, -3 - n * 0.1, 0.1]));
   s.objects.push(
-    q('Backdrop glow', [0, 0, -0.2], 1.8, 2.5, '#12283A'),
+    q('Backdrop glow', [0, 0, -0.2], 2.8, 4, '#12283A'),
     ...table(), ...balls, ...cueAndGuide(), ...controls(), ctrl,
   );
   return s;
@@ -986,7 +990,6 @@ export function poolBreakProject(): Project {
     el({ type: 'text', text: '{youLine}', anchor: 'top', align: 'left', size: 'small', color: '#FFFFFF' }),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
     el({ type: 'text', text: '{cpuLine}', anchor: 'top', align: 'right', size: 'small', color: '#C9D6E4' }),
-    el({ type: 'text', text: '{turnLine}', anchor: 'top', align: 'center', size: 'normal', color: '#FFD23C' }),
   ];
   const pause = pauseScreen(COLORS, [el({ type: 'text', text: 'vs {oppName}', anchor: 'center', color: '#B8C6D6' })]);
   const results = resultsScreen(COLORS);
@@ -1006,6 +1009,9 @@ export function poolBreakProject(): Project {
   const game = tableScene('Play', false, play.id, play.name);
   game.about = 'One match of 8-ball against the chosen opponent. The Pool table script runs the physics, the rules and the opponent and moves the balls, the cue and the guide.';
   game.hud = [hud.id];
+  const turn = words('Turn line', '{turnLine}', [0, 1.215, 0.33], 0.085, '#FFD23C');
+  turn.about = 'Whose turn it is, in a row of its own between the names and the potted balls.';
+  game.objects.push(turn);
   game.rules = [saveProgressRule()];
 
   const menu = tableScene('Menu', true, play.id, play.name);

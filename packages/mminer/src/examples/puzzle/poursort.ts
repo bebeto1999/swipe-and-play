@@ -282,7 +282,7 @@ function afterPour(st, game, an) {
   if (isDone(st.tubes[an.b])) cork(st, game, an.b);
   if (solved(st.tubes)) { win(st, game); return; }
   if (!anyMove(st.tubes)) {
-    game.popText(st.extraUsed ? "Stuck! Undo a few pours" : "Stuck! Undo or add a tube", [0, 3.6, 0.5], { color: "#FFFFFF", size: 0.5, life: 2 });
+    game.popText(st.extraUsed ? "Stuck! Undo a few pours" : "Stuck! Undo or add a tube", [0, 3.6, 0.5], { color: "#E0267D", size: 0.58, life: 2 });
     game.sound("fail", 0.4);
   }
 }
@@ -344,7 +344,7 @@ function tap(st, game, i) {
   const a = st.sel;
   st.sel = -1;
   if (a === i) { drop(st, game, a, true); return; }
-  if (!pour(st, game, a, i)) { drop(st, game, a, false); shake(st, game, i); game.popText(st.tubes[i].length >= CAP ? "Full" : "Colours don't match", [st.homes[i].x, st.homes[i].y + H + 0.7, 0.5], { color: "#FFFFFF", size: 0.36 }); }
+  if (!pour(st, game, a, i)) { drop(st, game, a, false); shake(st, game, i); const full = st.tubes[i].length >= CAP, x = st.homes[i].x; game.popText(full ? "Full" : "Colours don't match", [full ? x : Math.max(-1.4, Math.min(1.4, x)), st.homes[i].y + H + 0.7, 0.5], { color: "#E0267D", size: 0.56 }); }
 }
 
 // ---------- the feed's preview ----------
@@ -413,10 +413,10 @@ behaviour("Pour sort", {
     st.stream = game.spawn("Stream", [0, 30, 0]);
     if (st.stream) st.stream.hide();
     st.tubes.forEach((t, i) => { if (isDone(t)) cork(st, game, i); });
-    game.wait(0.4, () => game.popText(L.name, [0, 4.4, 0.5], { color: "#FFFFFF", size: 0.6, life: 1.4 }));
+    game.wait(0.4, () => game.popText(L.name, [0, 3.5, 0.5], { color: "#E0267D", size: 0.8, life: 1.4 }));
     me.undo = () => {
       if (st.over || st.busy) return;
-      if (!st.history.length) { game.popText("Nothing to undo", [0, 3.6, 0.5], { color: "#FFFFFF", size: 0.45 }); game.sound("fail", 0.3); return; }
+      if (!st.history.length) { game.popText("Nothing to undo", [0, 3.6, 0.5], { color: "#E0267D", size: 0.6 }); game.sound("fail", 0.3); return; }
       if (st.sel >= 0) { drop(st, game, st.sel, false); st.sel = -1; }
       st.tubes = st.history.pop();
       st.undos++; st.moves = Math.max(0, st.moves - 1);
@@ -426,7 +426,7 @@ behaviour("Pour sort", {
     };
     me.addTube = () => {
       if (st.over || st.busy) return;
-      if (st.extraUsed) { game.popText("One extra tube per level", [0, 3.6, 0.5], { color: "#FFFFFF", size: 0.45 }); game.sound("fail", 0.3); return; }
+      if (st.extraUsed) { game.popText("One extra tube per level", [0, 3.6, 0.5], { color: "#E0267D", size: 0.6 }); game.sound("fail", 0.3); return; }
       st.extraUsed = true;
       game.set("extraLeft", 0);
       st.tubes.push([]);
@@ -435,7 +435,7 @@ behaviour("Pour sort", {
       const T = spawnTube(st, game, st.tubes.length - 1);
       T.tw.delay = 0.1;
       game.sound("place", 0.6);
-      game.popText("+1 tube", [st.homes[T.i].x, st.homes[T.i].y + H + 0.6, 0.5], { color: "#9BE15D", size: 0.5 });
+      game.popText("+1 tube", [st.homes[T.i].x, st.homes[T.i].y + H + 0.6, 0.5], { color: "#3FA34D", size: 0.6 });
     };
     st.core = { pourAmount, solved, anyMove, isDone, tap: (i) => tap(st, game, i), homes: () => st.homes };
     game.set("undos", 0);
@@ -470,7 +470,7 @@ behaviour("Pour sort", {
 
 const C = { bg: '#14203A', shelf: '#22355C', shelfEdge: '#3B5A8F', gold: '#FFD93D' };
 const COLORS: ScreenColors = { text: '#FFFFFF', accent: '#BFE6FF', dim: '#9FB6D6', panel: 'rgba(14,24,46,0.9)', gold: C.gold };
-export const POUR_POST: PostSettings = { enabled: true, bloom: 0.45, bloomThreshold: 0.6, vignette: 0.35, saturation: 1.15, contrast: 1.05, brightness: 1.02, fringing: 0, sharpen: 0.1 };
+export const POUR_POST: PostSettings = { enabled: true, bloom: 0.45, bloomThreshold: 0.6, vignette: 0.35, saturation: 1.15, contrast: 1, brightness: 1.02, fringing: 0, sharpen: 0.1 };
 const ORTHO = 8.2;
 
 function template(o: SceneObject): SceneObject { o.visible = false; o.position = [40, 40, 0]; return o; }

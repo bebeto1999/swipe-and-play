@@ -179,7 +179,7 @@ describe('sync files', () => {
   it('names script and asset files stably and round-trips the header', () => {
     const p = badmintonProject();
     const names = scriptFileNames(p);
-    expect([...names.values()].map((n) => n.source)).toEqual(['scripts/return-the-shuttle.js', 'scripts/stamina.js', 'scripts/wear-the-chosen-character.js', 'scripts/slow-camera-orbit.js', 'scripts/feed-swing.js']);
+    expect([...names.values()].map((n) => n.source)).toEqual(['scripts/return-the-shuttle.js', 'scripts/stamina.js', 'scripts/wear-the-chosen-character.js', 'scripts/slow-camera-orbit.js', 'scripts/feed-swing.js', 'scripts/court-view.js']);
     const s = p.scripts[0];
     const text = scriptHeader(s) + s.source;
     expect(scriptIdOf(text)).toBe(s.id);

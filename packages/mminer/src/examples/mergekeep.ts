@@ -75,8 +75,8 @@ function slotAt(st, w) {
 }
 const towerScale = (lvl) => 0.8 + 0.08 * (lvl - 1);
 function coinTarget(game) {
-  const w = game.toWorld ? game.toWorld(46, 22) : null;
-  return w ? [w[0], w[1], 1] : [-3.1, 7.6, 1];
+  const w = game.toWorld && game.screen ? game.toWorld(46, game.screen.height - 56) : null;
+  return w ? [w[0], w[1], 1] : [-3.1, -6.6, 1];
 }
 function say(game, text, at, color, size) { game.popText(text, at, { color: color || "#FFFFFF", size: size || 0.45, life: 1.1 }); }
 
@@ -377,7 +377,15 @@ behaviour("Merge Keep", {
     game.wait(0.4, () => { placeTower(st, game, st.slots[5], el, 1); });
     game.wait(0.6, () => { placeTower(st, game, st.slots[6], el, 1); });
     const hint = game.feed.mode === "play" ? "Tap a tower, then its twin, to merge!" : "Drag a tower onto its twin to merge!";
-    game.wait(1.2, () => say(game, hint, [0, -1.4, 2], "#FFFFFF", 0.36));
+    // On its own dark plate over the lower bend: nothing walks there yet.
+    const plate = game.find("Merge hint");
+    if (plate && game.feed.mode !== "preview") {
+      const at = hint.indexOf("twin") + 5, l1 = game.find("Merge hint line 1"), l2 = game.find("Merge hint line 2");
+      if (l1) l1.setText(hint.slice(0, at).trim());
+      if (l2) l2.setText(hint.slice(at).trim());
+      game.wait(1.2, () => plate.show());
+      game.wait(5.7, () => plate.hide());
+    }
   },
   update(me, game, dt) {
     const st = this;
@@ -574,18 +582,19 @@ function animated(name: string, art: Art, clips: Array<[string, string]>, pos: V
 
 const SKY = '#2E5A3A';
 
-function forestScene(name: string, art: Art): Scene {
+/** `view`: half the height the camera shows; `up`: how far above the middle it looks. */
+function forestScene(name: string, art: Art, view = 8, up = 0): Scene {
   const s = newScene(name, '2d');
   s.look = 'flat';
   s.lookOverrides = { sky: SKY, horizon: SKY };
   s.gravity = 0;
   s.floorY = null;
-  const cam = newObject('camera', 'Camera', [0, 0, 10]);
-  cam.position = [0, 0, 10];
+  const cam = newObject('camera', 'Camera', [0, up, 10]);
+  cam.position = [0, up, 10];
   cam.rotation = [0, 0, 0];
-  cam.camera = { fov: 50, ortho: true, orthoHeight: 8, near: 0.1, far: 100, clearColor: SKY, main: true };
+  cam.camera = { fov: 50, ortho: true, orthoHeight: view, near: 0.1, far: 100, clearColor: SKY, main: true };
   cam.about = 'A flat portrait view: x -3.7..3.7, y -8..8 on a phone.';
-  const bg = pic('Background', art.img('bg-forest'), [0, 0, -6], 17, { about: 'The forest picture behind everything.' });
+  const bg = pic('Background', art.img('bg-forest'), [0, up, -6], 2 * view + 1, { about: 'The forest picture behind everything.' });
   bg.locked = true;
   s.objects = [cam, bg];
   return s;
@@ -598,7 +607,7 @@ function pathTiles(art: Art): SceneObject[] {
   const seen = new Set<string>();
   const put = (x: number, y: number) => {
     const key = `${x.toFixed(2)},${y.toFixed(2)}`;
-    if (seen.has(key) || y > 8.6) return;
+    if (seen.has(key) || y > 9) return;
     seen.add(key);
     const t = pic(`Path ${out.length + 1}`, dirt, [x, y, -1], 0.98, { tags: ['path'] });
     t.locked = true;
@@ -651,12 +660,14 @@ export function mergeKeepProject(): Project {
   // ---- screens ----
   const hud = newScreen('Battle HUD', 'hud');
   hud.elements = [
-    { id: uid('e'), type: 'text', text: 'Coins {coins}', anchor: 'top', align: 'left', color: '#FFD54A' },
-    { id: uid('e'), type: 'text', text: 'Wave {wave}', anchor: 'top', align: 'center', size: 'big', showWhen: { name: 'feedMode', op: 'eq', value: '' } },
+    // One row at the top: the first pads stand right below it on a small phone.
+    { id: uid('e'), type: 'text', text: 'Wave {wave}', anchor: 'top', align: 'center', showWhen: { name: 'feedMode', op: 'eq', value: '' } },
     // A feed run is eight waves.
-    { id: uid('e'), type: 'text', text: 'Wave {wave}/8', anchor: 'top', align: 'center', size: 'big', showWhen: { name: 'feedMode', op: 'ne', value: '' } },
+    { id: uid('e'), type: 'text', text: 'Wave {wave}/8', anchor: 'top', align: 'center', showWhen: { name: 'feedMode', op: 'ne', value: '' } },
     { id: uid('e'), type: 'text', text: 'Keep {baseHp}/20', anchor: 'top', align: 'right' },
-    { id: uid('e'), type: 'bar', bind: 'baseHp', max: 20, anchor: 'top', align: 'right', color: '#FF5A4D' },
+    { id: uid('e'), type: 'bar', bind: 'baseHp', max: 20, anchor: 'top', align: 'right', color: '#FF5A4D', showWhen: { name: 'feedMode', op: 'eq', value: '' } },
+    // The coins next to what they buy.
+    { id: uid('e'), type: 'text', text: 'Coins {coins}', anchor: 'bottom', align: 'left', color: '#FFD54A' },
     // The price is part of the button and updates by itself.
     { id: uid('e'), type: 'button', text: 'Summon ({towerCost})', anchor: 'bottom', size: 'big', actions: [act('callScript', { target: 'Keep', method: 'buy' })] },
   ];
@@ -678,7 +689,7 @@ export function mergeKeepProject(): Project {
   p.screens = [hud, menuScreen, overScreen];
 
   // ---- battle ----
-  const battle = forestScene('Battle', art);
+  const battle = forestScene('Battle', art, 8.3, 0.3);
   battle.about = 'A winding dirt path from the top (x -2.9) down to the keep at the bottom (0, -5.4), with 16 stone pads for towers between its bends. HUD: coins, wave, keep HP, a Summon button.';
   const stone = art.img('tiles-stone-block');
   const pads: SceneObject[] = [];
@@ -710,7 +721,10 @@ export function mergeKeepProject(): Project {
     tpl(quad('Bar back', [0, 0, 0.6], 0.72, 0.12, '#1B1B22'), 'the dark back of a monster HP bar.'),
     tpl(quad('Bar fill', [0, 0, 0.62], 0.66, 0.07, '#4CD964'), 'the coloured part of a monster HP bar.'),
   ];
-  battle.objects.push(...pathTiles(art), ...pads, ...keep, ...templates);
+  // How to merge, in words, on a dark plate for the first seconds (the script writes and shows it).
+  const plate = quad('Merge hint', [0, -0.75, 1.5], 5.8, 1.36, '#2B1A10', { hidden: true, about: 'How to merge: shown for the first seconds of a battle.' });
+  const line = (n: number, y: number) => { const o = newObject('text', `Merge hint line ${n}`, [0, y, 0.02]); o.text = { text: '', size: 0.6, color: '#FFFFFF', align: 'center' }; o.parent = plate.id; return o; };
+  battle.objects.push(...pathTiles(art), ...pads, ...keep, plate, line(1, 0.3), line(2, -0.3), ...templates);
   battle.hud = [hud.id];
   battle.rules = [
     rule('Fanfare', 'battle', [when('sceneStart')], [act('playSound', { preset: 'select', volume: 0.5 })]),
