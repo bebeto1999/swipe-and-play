@@ -32,6 +32,9 @@ namespace Sap
         struct Strip { public Vector2 p, v; public float a, spin, turn, flip, life, len, id; public Color c; } struct Husk { public Vector2 p, v; public float t, a, id; public int k; } struct Flash { public Vector2 p; public float t, size, id; public Color c; }
         readonly List<Strip> strips = new(); readonly List<Husk> husks = new(); readonly List<Flash> flashes = new(); readonly float[] lamp = new float[FoilRules.MAXPARTY]; Rng eye = new(3); Mesh sheet; Material over_; bool touched; float idle, sceneT, endT, shown, bump, grandT, partyT; int tickWas;
         protected override void Build() { sheet = new Mesh { name = "sheet", vertices = new Vector3[] { new(-.5f, -.5f), new(.5f, -.5f), new(.5f, .5f), new(-.5f, .5f) }, triangles = new[] { 0, 2, 1, 0, 3, 2 } }; sheet.RecalculateBounds(); over_ = new Material(art.extra) { renderQueue = 2900 }; over_.SetFloat("_Src", 5); over_.SetFloat("_Dst", 10); over_.SetFloat("_Zw", 0); }
+        bool middle; readonly List<int> kinds_ = new();
+        /// <summary>The balloon to begin with, for somebody who has not touched yet: the one that sets off the longest chain.</summary>
+        FoilRules.Balloon Ringed(FoilRules.Row w) { kinds_.Clear(); foreach (var b in w.b) kinds_.Add(b.kind); int at = -1, top = 0; for (int i = 0; i < w.b.Count; i++) { int n = FoilHand.Links(kinds_, i); if (n > top) { top = n; at = i; } } middle = at >= 0 && at == w.b.Count / 2 && w.b.Count % 2 == 1 && !w.grand; return at < 0 ? null : w.b[at]; }
         void LookBegin() { strips.Clear(); husks.Clear(); flashes.Clear(); System.Array.Clear(lamp, 0, lamp.Length); eye = new Rng(3); touched = false; idle = sceneT = endT = shown = bump = partyT = 0; grandT = -1; tickWas = 0; pair = 0; Eye(); }
         void Eye() { Rig.hfov = 17; float a = Mathf.Min(cam.aspect, .72f); Rig.Look(new Vector3(0, 0, -(Hud.H / PerUnit * a) / 2 / Mathf.Tan(8.5f * Mathf.Deg2Rad)), Vector3.zero, Vector3.up); }
         void Burst(Vector2 p, int k, float hard, int many)
@@ -48,8 +51,8 @@ namespace Sap
                     Burst(e.at, e.kind, Mathf.Min(4, e.n), 12 + 2 * Mathf.Min(4, e.n)); { float up = Snd.Step5(Mathf.Min(12, e.n - 1)); Snd.Play((int)Sfx.Pair, .6f, 1 + .05f * Mathf.Min(6, e.n), .05f, e.at.x / 9); Snd.Play((int)Sfx.Note, .5f, up, .05f); Snd.Play((int)Sfx.Snap, .4f, 1, .05f); bump = 1; if (!Bridge.calm) Rig.Shake(.05f + .03f * Mathf.Min(6, e.n)); if (e.n > 1) flashes.Add(new Flash { p = e.at, size = 4 + e.n, c = Gold, id = eye.F() }); }
                     if (e.kind >= 0 && ++pair % 2 == 0) Hud.PopWorld("+" + e.pts * 2, new Vector3(e.at.x, e.at.y + .3f, -.5f), .74f + .13f * Mathf.Min(6, e.n), e.n > 2 ? Gold : White, Ink, .8f, 1.2f); break;
                 case FoilRules.Ev.Bump: Snd.Play((int)Sfx.Knock, .5f, 1, .05f, e.at.x / 9); break;
-                case FoilRules.Ev.Clear: Snd.Play((int)Sfx.Clear, .42f, 1, .1f); if (e.n >= 5) Hud.PopHud(e.n >= 13 ? "THE WHOLE GARLAND!" : e.n >= 7 ? "FANTASTICO!" : "BRAVO!", 206, Hud.H * .305f, e.n >= 13 ? 34 : 38, Gold, Ink, 1.1f); break;
-                case FoilRules.Ev.Party: partyT = 0; if (e.n > 0) { Snd.Play((int)Sfx.Up, .55f); Hud.PopHud("PARTY X" + e.n, 206, Hud.H * .24f, 38, White, Ink, 1.2f); for (int i = 0; i < 26; i++) Fall(); } else Snd.Play((int)Sfx.Down, .5f); break;
+                case FoilRules.Ev.Clear: Snd.Play((int)Sfx.Clear, .42f, 1, .1f); if (e.n >= 5) Hud.PopHud(e.n >= 13 ? "THE WHOLE GARLAND!" : e.n >= 7 ? "FANTASTICO!" : "BRAVO!", 206, Mathf.Max(Hud.H * .305f, Hud.Top + 184), e.n >= 13 ? 34 : 38, Gold, Ink, 1.1f); break;
+                case FoilRules.Ev.Party: partyT = 0; if (e.n > 0) { Snd.Play((int)Sfx.Up, .55f); Hud.PopHud("PARTY X" + e.n, 206, Mathf.Max(Hud.H * .24f, Hud.Top + 134), 38, White, Ink, 1.2f); for (int i = 0; i < 26; i++) Fall(); } else Snd.Play((int)Sfx.Down, .5f); break;
                 case FoilRules.Ev.Away: Snd.Play((int)Sfx.Away, .35f, 1, .1f); break;
                 case FoilRules.Ev.Grand: grandT = 0; Snd.Play((int)Sfx.Grand, .6f); break;
             }
@@ -84,7 +87,7 @@ namespace Sap
             foreach (var h in husks) { float s = FoilRules.R * 2.32f * (1.06f - .62f * h.t); Put(h.p, h.a + h.t * 40, s, s * (1 - .3f * h.t), FOIL[h.k].A(1 - h.t * h.t), new Vector4(h.k, h.id, 2, .35f + h.t)); }
             foreach (var f in flashes) { float s = f.size * (.5f + .7f * Ease.Out(f.t)); Put(f.p, f.id * 360, s, s, f.c.A(.85f * (1 - f.t)), new Vector4(f.id, 0, 7, 0)); }
             foreach (var s in strips) Put(s.p, s.a, s.len, .13f * Mathf.Max(.12f, Mathf.Abs(Mathf.Cos(s.turn))), s.c.A(Mathf.Clamp01(s.life * 3)), new Vector4(s.turn, s.id, 3, 0));
-            if (!Bot && !Over && !touched && idle > .7f && R.rows.Count > 0 && R.rows[0].b.Count >= 3) { var b = R.rows[0].b[R.rows[0].b.Count / 2]; float u = idle * 1.4f % 1; Put(b.p, 0, FoilRules.R * (2.3f + 1.0f * u), FoilRules.R * (2.3f + 1.0f * u), White.A(1 - u), new Vector4(0, 0, 6, 0)); }
+            middle = false; if (!Bot && !Over && !touched && idle > .7f && R.rows.Count > 0 && Ringed(R.rows[0]) is { } first) { float u = idle * 1.4f % 1; Put(first.p, 0, FoilRules.R * (2.3f + 1.0f * u), FoilRules.R * (2.3f + 1.0f * u), White.A(1 - u), new Vector4(0, 0, 6, 0)); }
             HudDraw();
         }
         static float Id(int i) => (i * .61803f + .13f) % 1;
@@ -95,8 +98,8 @@ namespace Sap
             float px = PerUnit; Vector2 P(float x, float up) => new((x - 206) / px, (Hud.H / 2 - up) / px); for (int i = 0; i < 5; i++) { float u = (i - 2) * 34, sag = 40 - Mathf.Abs(i - 2) * 4; if (i < 4) { float u2 = (i - 1) * 34, sag2 = 40 - Mathf.Abs(i - 1) * 4; Ribbon(P(206 + u, y + sag - 9), P(206 + u2, y + sag2 - 9), .05f, C("#3a2030"), 0, 0); } float s = (24 + 9 * Mathf.Max(0, .3f - partyT) * (i == R.party - 1 ? 3 : 0)) / px * 2.1f; Put(P(206 + u, y + sag), 0, s, s, Color.Lerp(C("#ff9a2e"), Gold, i / 4f), new Vector4(lamp[i], 0, 5, 0)); } if (R.party > 1) Hud.Text("X" + R.party, 206 + 106, y + 34, 24, Gold, Ink);
             if (preview) return; if (!Over) { int left = Mathf.CeilToInt(R.Left); Hud.Text(left.ToString(), 392, y, 27, left <= 14 ? Gold : White, Ink, 1); }
             if (grandT is >= 0 and < 1.9f) Hud.Text("THE GREAT GARLAND", 206, Hud.H * .5f + 4, 33 * Ease.Back(Mathf.Clamp01(grandT * 4)) * Mathf.Clamp01((1.9f - grandT) * 5), White, Ink);
-            if (!Over && !touched && !Bot && idle > .7f) Hud.Text("POP THE MIDDLE ONE", 206, Hud.H - 60, 26, White.A(Mathf.Clamp01((idle - .7f) * 3)), Ink);
-            if (Over) { float k = Ease.Back(Mathf.Clamp01((endT - .3f) * 3)); if (k > 0) { Hud.Text(R.longest * 2 + 1 + " IN ONE TAP", 206, Hud.H * .44f, 40 * k, Gold, Ink); Hud.Text(R.clears + " RIBBONS   " + R.popped + " BALLOONS", 206, Hud.H * .44f + 44, 23 * k, White, Ink); } }
+            if (!Over && !touched && !Bot && idle > .7f && middle) Hud.Text("POP THE MIDDLE ONE", 206, Hud.H - 60, 26, White.A(Mathf.Clamp01((idle - .7f) * 3)), Ink);
+            if (Over) { float k = Ease.Back(Mathf.Clamp01((endT - .3f) * 3)); if (k > 0) { if (R.longest > 0) Hud.Text(R.longest * 2 + 1 + " IN ONE TAP", 206, Hud.H * .44f, 40 * k, Gold, Ink); Hud.Text(R.clears + " RIBBONS   " + R.popped + " BALLOONS", 206, Hud.H * .44f + 44, 23 * k, White, Ink); } }
         }
     }
 }

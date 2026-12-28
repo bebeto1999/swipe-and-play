@@ -18,7 +18,7 @@ namespace Sap
         public sealed class Row { public readonly List<Balloon> b = new(); public readonly List<float> pull = new(); public float x, speed, sway, hang; public int chain, size, id, pulled; public bool linked, lost, grand; public Vector2[] seat; }
 
         public readonly List<Row> rows = new(); public readonly List<Event> events = new(); public readonly float H; readonly Rng rng;
-        public float t; public int points, party = 1, lamps, clears, away, longest, popped, taps, made, grands; public bool over, grand; float wait = .1f; int ids, lastLane = -1;
+        public float t; public int points, party = 1, lamps, clears, away, longest, popped, taps, made, grands; public bool over, grand; float wait = .1f; int ids, lastLane = -1; List<int> next;
         /// <summary>So many good ribbons take the party a step up.</summary>
         public int Need => party;
         public float Left => Mathf.Max(0, RUN + GRAND - t);
@@ -39,11 +39,12 @@ namespace Sap
         }
         void Send()
         {
-            var l = Pattern(); int lane; do lane = rng.I(3); while (lane == lastLane || Busy(lane)); lastLane = lane; float whole = Mathf.Lerp(6.8f, 4.4f, Mathf.Clamp01(t / RUN)); // so many seconds one sees a ribbon from end to end, on a tall phone and on a short one
+            next ??= Pattern(); var l = next; int lane = -1, from = rng.I(3); for (int i = 0; i < 6 && lane < 0; i++) { int k = (from + i) % 3; if ((i > 2 || k != lastLane) && !Busy(k, l.Count)) lane = k; } if (lane < 0) return; next = null; wait = Mathf.Lerp(1.8f, .8f, t / RUN); lastLane = lane; float whole = Mathf.Lerp(6.8f, 4.4f, Mathf.Clamp01(t / RUN)); // so many seconds one sees a ribbon from end to end, on a tall phone and on a short one
             var w = new Row { x = made == 0 ? 0 : (lane - 1) * 3.1f, speed = Mathf.Max(.7f, (H - (l.Count - 1) * GAP - 2 * R) / whole), sway = rng.R(0, 6.28f), size = l.Count, id = ++ids }; for (int i = 0; i < l.Count; i++) { w.b.Add(new Balloon { kind = l[i], id = ++ids, born = t, p = new Vector2(w.x + Mathf.Sin(i * .9f + w.sway) * .25f, -H / 2 - R - i * GAP + (made == 0 ? 3.5f : 0)) }); if (i > 0) w.pull.Add(0); }
             rows.Add(w); made++;
         }
-        bool Busy(int lane) { float x = (lane - 1) * 3.1f; foreach (var w in rows) if (!w.grand && Mathf.Abs(w.x - x) < 2 && w.b.Count > 0 && w.b[^1].p.y < -H / 2 + R * 1.6f) return true; return false; }
+        /// <summary>A lane is free when the tail in it is so high that a whole new ribbon fits under it.</summary>
+        bool Busy(int lane, int count) { float x = (lane - 1) * 3.1f; foreach (var w in rows) if (!w.grand && Mathf.Abs(w.x - x) < 2 && w.b.Count > 0 && w.b[^1].p.y < -H / 2 + (count - 1) * GAP + R * 4) return true; return false; }
         /// <summary>The great garland: an open ring that bursts from its top down both sides, if the strangers are out of it first.</summary>
         void SendGrand()
         {
@@ -59,7 +60,7 @@ namespace Sap
         }
         public bool Tap(Vector2 at)
         {
-            if (over) return false; taps++; if (Under(at, out var w, out int i) is not { } b) return false; w.chain = 0; Gain(1, b, Ev.Tap, 0); Out(w, i); Cleared(w); return true;
+            if (over) return false; taps++; if (Under(at, out var w, out int i) is not { } b) return false; if (i > 0 && w.pull[i - 1] > 0 || i < w.pull.Count && w.pull[i] > 0) return true; /* the ribbon is snapping shut there: a second tap at once must not break the chain */ w.chain = 0; Gain(1, b, Ev.Tap, 0); Out(w, i); Cleared(w); return true;
         }
         void Gain(int n, Balloon b, Ev e, int link) { int p = e == Ev.Tap ? 1 : n * party; points += p; popped++; events.Add(new Event { e = e, at = b.p, kind = b.kind, n = link, pts = p }); foreach (var w in rows) foreach (var o in w.b) if (o != b) { var d = o.p - b.p; float m = d.magnitude; if (m < 3.4f && m > .01f) o.v += d / m * (3.4f - m) * 1.5f; } }
         /// <summary>Takes balloon i off its ribbon; the piece left between its neighbours snaps shut.</summary>
@@ -79,12 +80,12 @@ namespace Sap
         void Tick(float dt)
         {
             t += dt; wait -= dt; int cap = t < 7 ? 1 : t < 34 ? 2 : 3, live = 0; foreach (var w in rows) if (w.b.Count > 0) live++;
-            if (t < RUN - 5) { if (live < cap && wait <= 0 && !(Busy(0) && Busy(1) && Busy(2))) { Send(); wait = Mathf.Lerp(1.8f, .8f, t / RUN); } } else if (t >= RUN && live == 0 && Left > 5 || t >= RUN + .5f && !grand) SendGrand();
+            if (t < RUN - 5) { if (live < cap && wait <= 0) Send(); } else if (live == 0 && Left > 5 || t >= RUN + .5f && !grand) SendGrand(); else if (grand && live == 0 && Left > 1.8f) Send(); // a last small one instead of an empty sky
             foreach (var w in rows) Move(w, dt); rows.RemoveAll(w => w.b.Count == 0); if (t >= RUN + GRAND) { bool busy = false; foreach (var w in rows) foreach (float p in w.pull) if (p > 0) busy = true; if (!busy) { over = true; events.Add(new Event { e = Ev.Over }); } }
         }
         void Move(Row w, float dt)
         {
-            if (w.b.Count == 0) return; bool snapping = false; foreach (float p in w.pull) if (p > 0) snapping = true; w.hang = Mathf.MoveTowards(w.hang, snapping ? 1 : 0, dt * (snapping ? 9 : 2.5f)); float up = w.speed * (1 - .75f * w.hang); if (!w.grand && w.b[^1].p.y < -H / 2 + R) up = Mathf.Max(up, 7.5f);
+            if (w.b.Count == 0) return; bool snapping = false; foreach (float p in w.pull) if (p > 0) snapping = true; w.hang = Mathf.MoveTowards(w.hang, snapping ? 1 : 0, dt * (snapping ? 9 : 2.5f)); float up = w.speed * (1 - .75f * w.hang); if (!w.grand) { if (w.b[^1].p.y < -H / 2 + R) up = Mathf.Max(up, 7.5f); foreach (var o in rows) if (o != w && !o.grand && o.b.Count > 0 && Mathf.Abs(o.x - w.x) < 2 && o.b[^1].p.y > w.b[0].p.y) { float room = o.b[^1].p.y - w.b[0].p.y - R * 2.2f; if (room < 1.5f) up = Mathf.Min(up, Mathf.Max(0, o.b[^1].v.y + room)); } }
             for (int i = 0; i < w.b.Count; i++)
             {
                 var b = w.b[i]; Vector2 want; if (w.grand) { int s = w.size > 1 ? Mathf.Clamp(Mathf.RoundToInt(i * (w.size - 1f) / Mathf.Max(1, w.b.Count - 1)), 0, w.size - 1) : 0; want = snapping ? b.v * .2f : (w.seat[s] - b.p) * 2.2f; if (want.magnitude > 14) want *= 14 / want.magnitude; }

@@ -13,7 +13,7 @@ public sealed class SnakeRules {
   public struct Event { public Ev e; public double x, y, v; public int id, by; } public readonly List<Event> events = new(); void Tell(Ev e, double x, double y, double v = 0, int id = 0, int by = 0) => events.Add(new Event { e = e, x = x, y = y, v = v, id = id, by = by });
   /// <summary>Where the rim is now, how fast it comes, how clever the rivals are.</summary>
   public double Rim { get; private set; } = ArenaR; public double Skill => Math.Min(.72, .12 + t / RUN * .75); double Heavy => 10 + t * .35;
-  public double peak = StartMass, charge, free, near; public int crowns, skins = 1; public double safe; public bool waiting = true, leader; public int Length => (int)Math.Floor(peak);
+  public double peak = StartMass, charge, free, near; public int crowns, skins = 1; double crownT = -99; public double safe; public bool waiting = true, leader; public int Length => (int)Math.Floor(peak);
   public const double ArenaR = 26, Speed = 4.6, Boost = 8.8, Turn = 250, BoostCost = 6, MinBoost = 12, StartMass = 10, Calm = 8, Magnet = 1.4, Cell = 2, Respawn = 3, DropEvery = .16, TAU = Math.PI * 2; public const int MaxSegs = 140, Orbs = 150;
   public sealed class Orb { public bool on, drop; public double x, y, v, age; public int kind; public float born; }
   public sealed class Snake { public int id; public bool bot, alive, boost, me; public double x, y, ang, want, mass = StartMass, r = RadiusOf(StartMass), dropT, respawn, think; public bool fast; public int kills; public double pulse; public List<(double x, double y)> pts = new(); }
@@ -22,7 +22,7 @@ public sealed class SnakeRules {
   readonly Dictionary<(int, int), List<(double x, double y, double r, int id)>> grid = new();
   static double Clamp(double v, double a, double b) => Math.Max(a, Math.Min(b, v)); static double Hypot(double x, double y) => Math.Sqrt(x * x + y * y);
   static double WrapA(double a) { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; } public static double RadiusOf(double m) => .3 + Math.Min(.45, m * .0025) + Math.Min(.3, Math.Max(0, m - 180) * .0008); public static int CountOf(double m) => Math.Min(MaxSegs, 6 + (int)Math.Floor(m * .6));
-  void Place(Orb o, double x, double y, double v, bool drop) { o.on = true; o.born = (float)t; o.x = x; o.y = y; o.v = v; o.drop = drop; o.age = 0; }
+  void Place(Orb o, double x, double y, double v, bool drop) { o.on = true; o.born = waiting ? -1 : (float)t; o.x = x; o.y = y; o.v = v; o.drop = drop; o.age = 0; }
   (double x, double y) RandomSpot(double margin) { double a = R() * TAU, d = Math.Sqrt(R()) * (Rim - margin); return (Math.Cos(a) * d, Math.Sin(a) * d); }
   Orb FreeOrb() { foreach (var o in orbs) if (!o.on) return o; if (orbs.Count >= 420) return null; var n = new Orb(); orbs.Add(n); return n; }
   void DropOrb(double x, double y, double v, int kind) { double d = Hypot(x, y); if (d > Rim - 1) { x *= (Rim - 1) / d; y *= (Rim - 1) / d; } var o = FreeOrb(); if (o == null) return; o.kind = kind; Place(o, x, y, v, true); }
@@ -53,7 +53,7 @@ public sealed class SnakeRules {
     s = (uint)(seed * 7349 + 3); if (s == 0) s = 1; for (int i = 0; i < 8; i++) R(); for (int i = 0; i < Orbs; i++) SeedFood(null); for (int i = 0; i <= BOTS; i++) snakes.Add(new Snake { id = i + 1, bot = i > 0, me = i == 0 }); me = snakes[0]; Spawn(me, 0, 0, StartMass); me.ang = me.want = Math.PI / 2;
     for (int i = 1; i < snakes.Count; i++) { double a = (double)i / BOTS * TAU + .3, d = 11 + R() * 9; Spawn(snakes[i], Math.Cos(a) * d, Math.Sin(a) * d, 10 + R() * 12); }
   }
-  /// <summary>One frame. want: the heading the thumb asks for (none: straight on). Until the first touch the snake goes round in a circle and the clock stands.</summary>
+  /// <summary>One frame. want: the heading the thumb asks for (none: straight on). Until the first touch the snake goes round in a circle, the clock stands and nobody grows.</summary>
   public void Step(double dt, double? want, bool boost)
   {
     dt = Math.Min(dt, .05); if (over || dt <= 0) return; var m = me; if (want != null) waiting = false; if (!waiting) { double was = t; t += dt; if (was < CLOSE && t >= CLOSE) Tell(Ev.Closing, 0, 0); }
@@ -62,7 +62,7 @@ public sealed class SnakeRules {
     foreach (var q in snakes)
     {
       q.pulse = Math.Max(0, q.pulse - dt * 4); if (!q.alive) { if (q.bot && t < SHUT - 8 && (q.respawn -= dt) <= 0) { var p = RandomSpot(Math.Min(4, Rim * .3)); for (int k = 0; k < 10 && Hypot(p.x - m.x, p.y - m.y) < Math.Min(14, Rim * .8); k++) p = RandomSpot(4); Spawn(q, p.x, p.y, 10 + R() * Heavy); Tell(Ev.Spawn, q.x, q.y, q.mass, q.id); } continue; }
-      if (q.bot && (q.think -= dt) <= 0) { double skill = Skill * (.75 + .5 * ((q.id * 37 % 11) / 10.0)); q.think = .28 - Math.Min(1, skill) * .18; var d = Steer(q, skill); q.want = d.ang; q.boost = d.boost; } Move(q, dt);
+      if (q.bot && (q.think -= dt) <= 0) { double skill = Skill * (.75 + .5 * ((q.id * 37 % 11) / 10.0)); q.think = .28 - Math.Min(1, skill) * .18; var d = Steer(q, skill); q.want = d.ang; q.boost = d.boost && !waiting; } Move(q, dt);
     }
     BuildGrid(); var dead = new List<(Snake, Snake, string)>();
     foreach (var q in snakes)
@@ -70,10 +70,10 @@ public sealed class SnakeRules {
       if (!q.alive) continue; double lim = Rim - q.r * .6; if (q.x * q.x + q.y * q.y > lim * lim) { if (q.me && (waiting || safe > 0)) { q.ang = q.want = Math.Atan2(-q.y, -q.x); double d = Hypot(q.x, q.y); q.x *= lim / d; q.y *= lim / d; continue; } dead.Add((q, null, "rim")); continue; } if (q.me && (waiting || safe > 0)) continue;
       var o = BodyAt(q.x, q.y, q.r * (q.me ? .6 : .8), q); if (o != null) { if (o.me && (waiting || safe > 0)) continue; dead.Add((q, o, "body")); continue; } foreach (var h in snakes) { if (h == q || !h.alive || h.me && safe > 0) continue; if (Hypot(h.x - q.x, h.y - q.y) < (h.r + q.r) * (q.me ? .7 : .85) && q.mass <= h.mass) { dead.Add((q, h, "body")); break; } }
     }
-    foreach (var (q, by, h) in dead) Kill(q, by, h); if (over) return; foreach (var q in snakes) if (q.alive) Eat(q, dt); foreach (var o in orbs) if (o.on && o.drop && (o.age += dt) > 40) o.on = false;
+    foreach (var (q, by, h) in dead) Kill(q, by, h); if (over) return; if (!waiting) foreach (var q in snakes) if (q.alive) Eat(q, dt); foreach (var o in orbs) if (o.on && o.drop && (o.age += dt) > 40) o.on = false;
     // riding close: about a second and a half of it is a dash for nothing and a piece of length
     gap = waiting ? 99 : Beside(m, out besideX, out besideY); if (gap < NEAR) { near += dt; charge += dt / 1.3; Tell(Ev.Near, besideX, besideY, charge); if (charge >= 1) { charge = 0; free = Math.Min(FREE * 2, free + FREE); m.mass += CLOSEPAY; closes++; Tell(Ev.Charged, m.x, m.y, CLOSEPAY); } } else { near = 0; charge = Math.Max(0, charge - dt * .25); }
-    peak = Math.Max(peak, m.mass); bool lead = true; foreach (var q in snakes) if (q.bot && q.alive && q.mass >= m.mass) lead = false; if (lead && !leader && t > 3) { crowns++; Tell(Ev.Crown, m.x, m.y); } leader = lead; if (t >= RUN) { over = won = true; how = "time"; Tell(Ev.Time, m.x, m.y); }
+    peak = Math.Max(peak, m.mass); bool lead = true; foreach (var q in snakes) if (q.bot && q.alive && q.mass >= m.mass) lead = false; if (lead && !leader && t > 3 && t - crownT > 15) { crownT = t; crowns++; Tell(Ev.Crown, m.x, m.y); } leader = lead; if (t >= RUN) { over = won = true; how = "time"; Tell(Ev.Time, m.x, m.y); }
   }
   public int closes;
 }
