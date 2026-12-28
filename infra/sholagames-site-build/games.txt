@@ -466,6 +466,37 @@ The big number is the greatest length you have had in this run. It starts at 10 
 - Turn early. A long snake turns more slowly, and a dash makes every curve wider.
 - Move towards the middle before 0:40. The floor falls fastest at the start.
 
+=== paintgrab | reflex | Paint Grab
+short: Draw loops with a tin of paint and get home before your line is cut.
+desc: How to play Paint Grab: drive a paint tin, draw a loop and come home to fill it. Three brushes, rivals, paint pots, golden hour, scoring and tips.
+alt: Paint Grab: a pink paint tin with big eyes on its own glossy pink paint on a wooden floor, with a blue, a yellow and a green tin close by
+lead: You have a tin of pink paint, a wooden floor and 90 seconds. Every loop you close fills with your colour, but until you are home, a rival can cut your line.
+fact: Controls | Slide your thumb to steer, or tap a place
+fact: A run | 90 seconds, with three brushes
+fact: Score | 10 for each percent of the floor you fill
+more: snakearena, glowcoil, tankbrawl
+## How to play Paint Grab
+Slide your thumb to turn the pink tin, or tap the place it should head for. Without your thumb it drives straight on. Until your first touch, everything stands still.
+Drive out of your paint and the tin draws an open line. Come back to any part of your paint, and the whole loop turns pink, even a rival's paint inside it.
+You lose a brush and the whole line when a rival drives over it or closes a loop around it, or when you cross it yourself. A second later you are back on your paint. Lose the third brush and the run ends early.
+## The rivals
+Three rivals start with you. A fourth joins after about 28 seconds and a fifth after about 52. They get faster, but never as fast as you.
+A red exclamation mark over a rival means that it is coming for your line. It gives up as soon as you are home, or after three seconds.
+Rivals leave open lines too. Drive over one, or close your loop around it, for 25 points. That rival loses all its paint and is gone for a few seconds.
+## Paint pots
+Now and then a pot appears, with golden rings around it. A pink dot near the edge of the screen shows the way to one you can't see. Reach it, and it bursts into a round pink patch worth about 26 points. Your line turns into paint too, so you are home at once.
+## How the score works
+Every percent of the floor you fill pays 10 points. From 3 percent in one go it is a BIG POUR and pays half as much again. From 6 percent it is a HUGE POUR and pays double. A square loop of two seconds brings about 10 points, one of five seconds about 125.
+Your score never goes down, even when rivals paint over your floor. The small map at the top left shows who holds what.
+## Golden hour
+In the last 15 seconds everything counts double. What matters is the moment you come home, so a loop you began earlier counts too. A line still open at zero pays nothing.
+## Tips
+- Make your first loop a big one. In the first six seconds no rival goes for your line.
+- Later, look for a place with no tin near. Rivals only go for lines close to them.
+- When you see the red mark, turn straight for home. The rival needs a moment to get going.
+- After a pot, drive home by another way. The floor between the two ways fills as well.
+- Come home from a big loop as soon as the clock shows 15. The 125 points are then 250.
+
 === slippyderby | reflex | Slippy Derby
 short: Race nine rivals down a water slide and fly over the bends.
 desc: How to play Slippy Derby: race nine animals down a giant water slide, use the boosters, jump over bends for shortcuts and finish in the top three.
@@ -963,25 +994,35 @@ The first jump is a plain one. From the second jump on, the crowd asks for a tri
 - With one life left, skip the trick and just land.
 
 === swinghook | physics | Swing Hook
-short: Swing from hook to hook and fly over the green goo.
-desc: How to play Swing Hook: hold to throw your rope, let go to fly. When to let go, how stars work, and the twelve levels of the game.
-alt: Swing Hook: a small figure hanging from a yellow hook on a long rope over a green valley
-lead: Hold to throw your rope, let go to fly. It feels wrong for the first minute, and then suddenly it feels like flying.
-fact: Controls | Hold to hook, let go to fly
-fact: A run ends | When you touch the goo
-fact: Score | Up to three stars for each level
-more: hillclimber, helixfall, beatcube
+short: Swing a frog from lantern to lantern and stay ahead of the great wave.
+desc: How to play Swing Hook: hold to swing, let go to fly. When to let go, the great wave, the carp that saves you, scoring and tips.
+alt: Swing Hook: a green frog with a red scarf swinging on a rope from an orange lantern above the sea, with a big red sun and a snowy mountain behind
+lead: A frog with a red scarf swings across the sea from lantern to lantern, and a great wave follows. The whole game is knowing when to let go.
+fact: Controls | Hold to swing, let go to fly
+fact: A run ends | When the wave gets you, or you fall without the carp
+fact: Score | 1 a metre, plus turns in the air and skims
+more: whooshfish, hillclimber, stuntbike
 ## How to play Swing Hook
-Hold anywhere on the screen and your rope catches the nearest hook above you. You swing like a pendulum, and each swing pushes you a little further forward. Let go and you fly on in the direction you were moving. Reach the gate at the end without touching the goo.
-Each level you finish leads to the next, so one good run can take you through several. A fall into the goo ends the run, and you keep the stars you won.
+Press and hold wherever you like, and the frog's rope catches a lantern. Let go, and you fly on. A ring marks the lantern that the rope will catch next.
+Every 50 metres or so you pass a red gate, and the scene changes: noon, evening, rain, night, snow and morning again.
 ## When to let go
-This is the whole game. Let go at the bottom of the swing and you go fast, but low. Let go at the very top and you hang in the air and drop. The best moment is in between: when you are moving forward and up, about halfway from the lowest point to the highest.
-## Stars and par times
-Every level has a par time, and most are around seven seconds. Beat it for three stars, come close for two, and finish at all for one. The first level, First Swing, is a straight row of hooks to practise on. Later you meet spring pads, bumpers, low roofs, moving hooks and a maze of walls.
+Think of the rope as the hand of a clock. Straight down is six. Let go when it has swung up to five, or a little further. Any earlier, and you fly too low. Much later, and you lose speed.
+On your first swing, LET GO! shows you the moment. If you miss it, you swing back and lose almost four seconds.
+## The wave and the carp
+The wave starts slowly, but after two minutes it is more than twice as fast, and few runs last much longer. It is never more than 20 metres behind you. When it is closer than seven, you hear a deep roll.
+The red fish at the top right is your carp. If you fall into the sea, it throws you back up once. Gates 3, 6, 9 and so on bring it back. It can't save you from the wave.
+## What else is on the way
+- **Drums:** they throw you up and forwards. No lantern hangs above them, so let yourself fall onto them.
+- **Umbrellas:** they do the same, but knock you off the rope.
+- **Roofs and posts:** you bounce off and lose speed.
+If an umbrella or the carp throws you while you hold, lift your finger before you hold again.
+## How the score works
+Each metre further on brings 1 point. The frog turns over in the air by itself, and whole turns pay: 5 points for the first, 10 for the second and so on, and 25 each from the fifth on. The count starts again when the rope catches a lantern, but goes on over drums and umbrellas. Three turns or more are common there.
+A skim pays 10 points: swing until your feet almost touch the water, and come up again on the rope.
 ## Tips
-- Throw the next rope early, while you still have some height. A late rope catches you just above the goo.
-- Don't hold on for a second swing unless you have to. One clean swing per hook is the fast way.
-- If you are low and slow, hook at once. Any swing is better than the goo.
+- Don't hold again at once. If the rope catches you while you still rise, you lose speed. Wait until you begin to fall, and you often get a whole turn too.
+- But don't fall too far. The rope keeps its length, and if it reaches from the lantern down to the water, you swing into the sea.
+- Try a skim while you have the carp. Without it, stay higher.
 
 === helixfall | physics | Helix Fall
 short: Turn the tower so the ball drops through the gaps.
@@ -1269,6 +1310,36 @@ Every guest who gets all their pizzas is worth one point. Money doesn't count. T
 - Nothing you can buy on this day brings in more guests. Fetch money and go shopping when nobody is waiting.
 - A good pace is eight guests by the time the bar is half full.
 - When the bar turns red, about 22 seconds are left. Stay near the counter until the end.
+
+=== armymerge | plan | Army Merge
+short: Drag twin fighters together and lead your army across a Greek vase.
+desc: How to play Army Merge: buy soldiers and archers, drag twins together, blow the horn and send reserves. Ranks, coins, the giant, scoring and tips.
+alt: Army Merge: black soldiers and archers with red, yellow and blue shields on orange clay, facing orange fighters and a bull-headed giant with a red club
+lead: Two small armies face each other on an old Greek vase, and you lead the black one. Merge your fighters into stronger ones, because the enemy grows with every battle.
+fact: Controls | Drag fighters, tap the buttons below
+fact: A run ends | With the first battle you lose
+fact: Score | 10 an enemy, 100 a battle, more for speed
+more: mergecafe, kingdomguard, arrowhero
+## How to play Army Merge
+Two soldiers stand ready. Drag one onto the other, and they become one stronger soldier. The buttons at the bottom buy more, soldiers on the left and archers on the right. Then tap the horn between them, and your army marches off and fights by itself.
+The ring around the horn is a clock. It gives you 16 seconds from your first touch, 10 before the second battle, and later as little as 6.5. When it runs out, the horn blows by itself.
+After a victory your whole army comes back, even the fallen.
+## Twins and ranks
+Twins are two fighters of one kind and rank. Together they make one of the next rank, a little stronger than the two were. The dots on the shield show the rank. Rank 3 takes four fighters, rank 4 takes eight, and rank 8 is the highest.
+- **Soldiers:** strong and tough, but they have to get close. They cost 10 coins, then 14, then 18 and so on.
+- **Archers:** they shoot from a distance, but fall sooner. They cost 14 coins, then 19, then 24 and so on.
+You can have 15 fighters at most, so merge to make room.
+## While they fight
+You can go on buying during a battle. New fighters wait on the tiles as reserves, and you can merge them there. Tap the horn again to send them. If your last fighter in the battle falls, they march by themselves.
+Every enemy that falls pays coins, and the victory pays a little less than all of them together. One of the beaten soldiers or archers also joins you, if a tile is free.
+Every fifth battle brings a giant with a bull's head. He is slow, but his club hits everyone near the fighter he aims at.
+## How the score works
+Every enemy that falls is worth 10 points. A victory pays 100, plus 10 for every second under 12. Win in five seconds, and that is 70 extra. Coins and ranks don't count.
+## Tips
+- Buy two soldiers with your first 30 coins. With the two you have, they make one of rank 3 before the first battle.
+- The merged fighter stands where you let go. Drag soldiers forwards and archers back, because enemies go for whoever is nearest.
+- Blow the horn as soon as you have no twins left and can't buy another fighter. After 25 seconds of play the enemy also grows with time, so waiting only helps the other side.
+- Two numbers at the patterned border show how strong the armies are, yours on the left. While yours is black, merge your reserves. When it turns red, send them.
 
 === kingdomguard | plan | Kingdom Guard
 short: Build towers along the road and keep the raiders out.
