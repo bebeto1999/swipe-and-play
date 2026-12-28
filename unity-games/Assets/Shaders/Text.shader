@@ -1,12 +1,12 @@
 Shader "Sap/Text"
 {
-    Properties { _MainTex("Sheet", 2D) = "black" {} }
+    Properties { _MainTex("Sheet", 2D) = "black" {} [HideInInspector] _ZTest("ZTest", Float) = 8 }
     SubShader
     {
         Tags { "RenderPipeline" = "UniversalPipeline" "Queue" = "Transparent+100" }
         Pass
         {
-            Tags { "LightMode" = "UniversalForward" } Blend One OneMinusSrcAlpha ZWrite Off ZTest Always Cull Off
+            Tags { "LightMode" = "UniversalForward" } Blend One OneMinusSrcAlpha ZWrite Off ZTest [_ZTest] Cull Off
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag

@@ -1,6 +1,6 @@
 # The Unity games
 
-`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal`, `ropetroop`, `snowplop`, `toppletrain`, `clatterline`, `snugpot`, `whooshfish`, `zestyloop`, `ticktrot`, `crownswap` (a remake: same id as the old studio game) `quartetto` and `bopalong`, `puzzle` (a remake), `nightswarm` (a remake), `tankbrawl` (a remake), `sneakylevel` (a remake), `gridiron` (a remake), `hauntedkeep` (a remake) are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
+`glowcoil`, `slippyderby`, `chophop`, `noodlepup`, `skydip`, `octogoal`, `ropetroop`, `snowplop`, `toppletrain`, `clatterline`, `snugpot`, `whooshfish`, `zestyloop`, `ticktrot`, `crownswap` (a remake: same id as the old studio game), `foilfiesta`, `snakearena` (a remake), `hoopflick` (a remake), `quartetto` and `bopalong`, `puzzle` (a remake), `nightswarm` (a remake), `tankbrawl` (a remake), `sneakylevel` (a remake), `gridiron` (a remake), `hauntedkeep` (a remake) are made in Unity 6000.7.1f1 (URP) and run in the feed like every other
 build: `apps/games/public/builds/<id>/`. This folder holds their whole source. There are no hand-made assets: meshes, colours,
 letters, sounds, music, scenes and settings are all made by code.
 
@@ -17,6 +17,7 @@ letters, sounds, music, scenes and settings are all made by code.
 | `tools/mix.ts` | Mixes the sounds a recorded take triggered into one WAV, as the page would play them |
 | `tools/clip.ts` | Turns the frames and that WAV into the catalog's preview clip |
 | `tools/touch.ts` | Touches a finished build in Edge at places seen in a screenshot, and checks that the right thing happens |
+| `tools/start.ts` | How a game begins on a weak phone: Edge with the processor slowed, how long until its sounds are made and how smooth the picture is until then. Compare it with another game in the same go |
 | `tools/song.ts` | Listens in Edge how far a game's recorded song is from the game's clock, over a whole run, and when the song is fetched |
 | `tools/loops.ts` | Listens in Edge whether motor, wind and crowd are heard in every run, also after the card went back to its preview |
 
@@ -99,7 +100,7 @@ npm run catalog
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
 Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 9.4, Rope Troop from 2.6,
 Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2, Snug Pot from 2.5, Whooshfish from 5.2, Zesty Loop from 7.2, Tick Trot from 5.5,
-Hill Climber from 9.7, Stunt Bike from 8.6, Drive Over from 7.6, Neon Wave from 10.6, Burger Stack from 6.4, Brick Blitz from 9, Pin Pull from 7, Idle Mine from 12, Quartetto from 62, Beat Cube from 10.6 (`set.from=4 set.beat=124`, `song=1`) and Bopalong from 41.5 (longer takes with the song, `secs=76` and `secs=54`: the flight from one song into the next).
+Hill Climber from 9.7, Stunt Bike from 8.6, Drive Over from 7.6, Neon Wave from 10.6, Burger Stack from 6.4, Brick Blitz from 9, Pin Pull from 7, Idle Mine from 12, Spice Spill from 19.7 (sweeping a tray), Quartetto from 62, Beat Cube from 10.6 (`set.from=4 set.beat=124`, `song=1`) and Bopalong from 41.5 (longer takes with the song, `secs=76` and `secs=54`: the flight from one song into the next).
 
 The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
 have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
@@ -120,6 +121,7 @@ to the rules. So:
 
 - A simulated thumb touches with `Thumb(...)` or `Tap(...)` in `Game.cs`, at a place of the picture; `Seen(world)` gives the place of a
   thing the camera shows. `Send` is only for pause and resume.
+- Sounds are made while the player already plays: `Synth` works 12 ms a frame, so a long loop yields null when `Synth.Late` says so, and a tone used by many notes is made once into a table. Check with `tools/start.ts`.
 - A game that aims at something on the screen, or moves something up and down, gets a check in `tools/touch.ts`, run on the finished build:
 
 ```
@@ -238,6 +240,14 @@ the page 11 ms after its time (middle value; mostly 5 to 15), and the tile is on
 - **Brick Blitz.** The only lamp is the ball. The shader works out the wall behind each pane, moves it by the cut edges and tints it, so the glass bends the brass lines without a second camera; each ball throws the colour of a pane on the wall on the far side. The bar glows by itself: clear glass vanished in front of a bright wall. `check=Glass` says how long each window takes.
 - **Pin Pull.** Up to 90 round drops push each other apart 120 times a second. They are painted as soft dots on a small texture, one channel each for gold, lava, water and stone; the shader draws an edge where a channel is dense enough and lights it by its slope, so the drops look like one liquid. The steel, the pins and the cast pieces are distances in the same shader. A plate is one line in `SHOP` with one way to solve it; `check=Foundry` tries that way at three speeds and 24 orders by luck.
 - **Idle Mine.** The whole earth is one shader: six layers, each with its own strokes (waves, dots, bricks, slate, columns, cross strokes), whose width makes the shade. What has been dug is a strip of 112 x 256 bytes that is used round and round; the shaft and the crew's galleries are painted into it with soft circles, so they join by themselves. Low light draws the strokes together from the edges. `check=Shaft` plays six demo runs, looks for the narrowest place beside the rocks in 20 mines, and compares frame rates.
+- **Spice Spill.** Everything but the chalk letters is drawn by one shader: slate, wood, brush, plate and every grain. The brush runs after the thumb and feels its speed over a moment (`FOLLOW`, `QUICKER`, `SLOWER` in `SpiceRules.cs`), because phones report touches unevenly and the speed decides what is carried: slow takes saffron, firm takes all, a flick throws pepper and slips over the rest. `SpiceSweeper.cs` holds the simulated hands; `check=Sort` and `check=Aim` measure sorting and where the brush lies.
+- **Foil Fiesta.** `FoilRules.cs`: balloons on a ribbon, one tap pops one, the ribbon snaps shut and equal neighbours burst, link by link. Foil, street and crowd are one shader. `check=Aim` touches every balloon; `FoilHand` holds the simulated hands.
+- **Snake Arena.** `SnakeRules.cs` began as an exact port of the old game (`tools/port-group8.ts`), the changes are listed at its top. The floor is a mosaic worked out per point, so it can lose its stones from the edge. A thumb that lands turns the snake that way; one that lands in the lowest third is a stick and does not. `check=Aim`, `check=Dash`, `check=Shows` (finds a good run for the preview).
+- **Hoop Flick.** `HoopRules.cs`, the same way. The court is twelve boxes worked out per point with one sun, so shadows cost no shadow map. The flick is timed with the device's own clock, never with the game's (slow motion and slow phones would make it stronger).
+- **One count, compiled once.** Every new shader for instanced quads says `#pragma instancing_options assumeuniformscaling forcemaxcount:125 nolightprobe nolightmap`. Without the fixed count Unity compiles the whole shader again each time more things are drawn together (2, 32, 64, 96 ...), in the middle of play. The number 125 also fits the small buffers of phones. Everything must be drawn in the first frame at the latest, so that it is compiled before "ready"; `Fx` draws one empty quad for that.
+- **Long shaders.** What is called three times stands in the shader three times, loops are written out. Arrow Hero's had 409,569 characters and took a computer up to 18 s, again and again (2026-12-28: ready after 35.6 s; now 3.1 s). Ask for the costly function once, choose first which figure is near, and split into a few variants (`multi_compile_local_fragment`, one material each) where the drawing order allows it.
+- **`tools/firststart.ts`** measures the very first start with an empty Edge profile: ready, longest stop, which shaders are compiled when. Run it on every new game: no shader "again", none during play.
+- **Whole numbers in shaders.** On the web a whole number given back by a function, or read from a constant list, came out as 0 (Edge, 2026-12-28; the editor is right). Give back colours or use decimals, and look at the built game in Edge.
 - **Letters.** A game with `public static Pen Letters()` in its art class gets its own lettering from `Editor/Strokes.cs`: our own letter paths, drawn with that game's pen (weight, thin strokes, width, slant, serifs, shaky hand). No font file and no licence. Without it a game has Bowlby One SC.
 
 ## Sources and licences

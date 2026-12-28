@@ -10,7 +10,7 @@ namespace Sap
     public sealed partial class PinPull : Game
     {
         const int GOLD = 0, LAVA = 1, WATER = 2, STONE = 3, PLATES = 12, MOST = 3; const float R = .15f, WALL = .17f, BOLT = .15f, STEP = 1 / 120f, TALL = 9.6f, G = 24;
-        struct Drop { public Vector2 p, was; public int kind; public bool gone; public float age; } struct Wall { public Vector2 a, b; } sealed class Bolt { public Vector2 a, b; public Vector2 end; public char id; public bool drawn; public float open; }
+        struct Drop { public Vector2 p, was; public int kind; public bool gone; public float age; } struct Wall { public Vector2 a, b; } sealed class Bolt { public Vector2 a, b; public Vector2 end, tapped; public char id; public bool drawn; public float open; }
         /// <summary>A plate: what hangs in the left, middle and right column (upper, lower: g gold, l lava, w water), the ramps under the outer ones (w a wall, p a bolt, - none), whether a bolt slopes under the middle one, and one way to do it.</summary>
         readonly struct Plate { public readonly string l, c, r, sol; public readonly char rl, rr; public readonly bool lid; public Plate(string l, string c, string r, char rl, char rr, bool lid, string sol) { this.l = l; this.c = c; this.r = r; this.rl = rl; this.rr = rr; this.lid = lid; this.sol = sol; } }
         static readonly Plate[][] SHOP =
@@ -21,7 +21,7 @@ namespace Sap
             new[] { new Plate("lw", "gl", "", 'w', '-', false, "acd") }, new[] { new Plate("lg", "gl", "", 'w', '-', true, "aczd") }, new[] { new Plate("gl", "gw", "", 'w', '-', false, "cabd"), new Plate("gl", "gl", "w", 'w', 'w', false, "ecabd") },
         };
         readonly List<Drop> drops = new(); readonly List<Wall> walls = new(); readonly List<Bolt> bolts = new(); readonly List<Vector4> solid = new(); Plate now; int plate, level, spare, row, best, gold0, inPot, lavaPot, need, pick; bool mirror, over, all, begun; string how = ""; public static float from; public static int variant = -1;
-        float fuse, fuseAll, acc, entering, lone, wonT, lostT, held, hot, sy = 1, baseY, quiet; string why = ""; const float HEAD = .37f, NEAR = .85f;
+        float fuse, fuseAll, acc, entering, lone, wonT, lostT, held, hot, sy = 1, baseY, quiet; string why = ""; const float HEAD = .37f, NEAR = .85f, AGAIN = .3f;
         public override string Hand => "tap"; protected override float OverDelay => 1.9f; float High => Hud.H / PerUnit;
 
         protected override void Begin() { plate = level = preview ? 5 : Mathf.Clamp((int)from - 1, 0, PLATES - 1); spare = MOST - 1; row = best = 0; over = all = begun = false; how = ""; acc = lone = 0; cooled = 0; Layout(); LookBegin(); New(); }
@@ -45,9 +45,9 @@ namespace Sap
         // ------------------------------------------------------------------ a tap draws the nearest bolt
         static float ToLine(Vector2 p, Vector2 a, Vector2 b, out float t) { var d = b - a; t = Mathf.Clamp01(Vector2.Dot(p - a, d) / Mathf.Max(1e-6f, d.sqrMagnitude)); return (p - a - d * t).magnitude; }
         /// <summary>How far a tap is from what is drawn of a pin: below 0 on it. On a round head no other pin can be nearer.</summary>
-        static float Off(Bolt b, Vector2 p) => Mathf.Min((p - b.a).magnitude - HEAD, ToLine(p, b.a, b.end, out _) - BOLT);
-        /// <summary>The nearest pin is drawn. One that is out already still takes the taps on its place: a second tap is never a tap on its neighbour. Once the time is up nothing more is drawn.</summary>
-        void Touch(Vector2 p) { if (entering > .05f || wonT > 0 || lostT > 0 || over || fuse <= 0) return; Bolt near = null; float d = NEAR; foreach (var b in bolts) { float k = Off(b, p); if (k < d) { d = k; near = b; } } if (near == null) Missed(p); else if (!near.drawn) Pull(near); }
+        static float Off(Bolt b, Vector2 p) { float k = Mathf.Min((p - b.a).magnitude - HEAD, ToLine(p, b.a, b.drawn ? Vector2.Lerp(b.end, b.a, Ease.S(b.open)) : b.end, out _) - BOLT); return b.drawn ? Mathf.Min(k, (p - b.tapped).magnitude - AGAIN) : k; }
+        /// <summary>The nearest pin is drawn. One that is out already still takes the taps on what is seen of it and on the spot where it was tapped: a second tap is never a tap on its neighbour, but the empty place of a pin that is gone takes nothing from one that is there. Once the time is up nothing more is drawn.</summary>
+        void Touch(Vector2 p) { if (entering > .05f || wonT > 0 || lostT > 0 || over || fuse <= 0) return; Bolt near = null; float d = NEAR; foreach (var b in bolts) { float k = Off(b, p); if (k < d) { d = k; near = b; } } if (near == null) Missed(p); else if (!near.drawn) { near.tapped = p; Pull(near); } }
         void Pull(Bolt b) { b.drawn = begun = true; quiet = 0; Pulled(b); }
         protected override void Step(float dt)
         {
@@ -105,6 +105,6 @@ namespace Sap
         static void Keep(ref Drop d, Vector2 a, Vector2 b, float r) { var e = b - a; float t = Mathf.Clamp01(((d.p.x - a.x) * e.x + (d.p.y - a.y) * e.y) / Mathf.Max(1e-6f, e.x * e.x + e.y * e.y)); float dx = d.p.x - a.x - e.x * t, dy = d.p.y - a.y - e.y * t, m = dx * dx + dy * dy; if (m >= r * r || m < 1e-8f) return; m = Mathf.Sqrt(m); d.p.x += dx / m * (r - m); d.p.y += dy / m * (r - m); }
 
         // ------------------------------------------------------------------ the demo
-        float botT; void BotMove(float h) { botT += h; if (botT < 1.0f || wonT > 0) return; foreach (char c in now.sol) { var b = bolts.Find(q => q.id == c); if (b == null || b.drawn) continue; botT = 0; Pull(b); return; } }
+        float botT; void BotMove(float h) { botT += h; if (botT < 1.0f || wonT > 0) return; foreach (char c in now.sol) { var b = bolts.Find(q => q.id == c); if (b == null || b.drawn) continue; botT = 0; b.tapped = b.a; Pull(b); return; } }
     }
 }

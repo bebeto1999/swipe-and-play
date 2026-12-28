@@ -16,6 +16,7 @@ export const FR_GAMES: Words = {
   'Drag to dodge, let go to shoot, and clear room after room of slimes and mages.': 'Glisse pour esquiver, relâche pour tirer, et nettoie salle après salle de slimes et de mages.',
   'A fast badminton rally: chase the shuttle and send it past your opponent.': 'Un échange de badminton rapide : cours après le volant et place-le hors de portée de l’adversaire.',
   'Tap to the song and your cube travels through seven printed worlds, one song after another.': 'Tape en rythme et ton cube traverse sept mondes imprimés, une chanson après l’autre.',
+  'One brush, three strokes: sweep, flick or go slowly to sort spilled spices and pattern a plate.': 'Un pinceau, trois gestes : balaie, lance ou va doucement pour trier les épices et décorer une assiette.',
   'Drag the pieces onto the board, burst full lines and chain big combos.': 'Pose les pièces sur la grille, fais éclater les lignes pleines et enchaîne les combos.',
   'Fit three pieces at a time on the board and clear rows and columns until nothing fits.': 'Place trois pièces à la fois et vide lignes et colonnes jusqu’à ce que plus rien ne rentre.',
   'Five quick brain games for focus, maths, memory and speed. Watch your score grow.': 'Cinq petits jeux pour la concentration, le calcul, la mémoire et la vitesse. Regarde ton score monter.',

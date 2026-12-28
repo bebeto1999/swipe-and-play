@@ -54,10 +54,10 @@
 
   // ---- one finger; positions as on a screen 412 wide, y up from the bottom. Listeners are passive: the browser keeps its swipe.
   // A second finger comes as the same events, 10 higher (20 to 23): only games that ask for it look at them.
-  var finger = null, second = null;
+  var finger = null, second = null, mouse = false;
   function at(e, type) { var b = touch.getBoundingClientRect(), k = 412 / (b.width || 1); push(type, (e.clientX - b.left) * k, (b.bottom - e.clientY) * k, Math.min(performance.now(), e.timeStamp || 1e15)); }
   var passive = { passive: true };
-  touch.addEventListener('pointerdown', function (e) { if (e.button > 0) return; var two = finger !== null && finger !== e.pointerId; if (two && second !== null) return; if (two) second = e.pointerId; else finger = e.pointerId; try { touch.setPointerCapture(e.pointerId); } catch (_) {} at(e, EV.down + (two ? 10 : 0)); if (SAP.mode === 'play') sound.wake(); }, passive);
+  touch.addEventListener('pointerdown', function (e) { if (e.button > 0) return; var two = finger !== null && finger !== e.pointerId; if (two && second !== null) return; if (two) second = e.pointerId; else { finger = e.pointerId; mouse = e.pointerType === 'mouse'; } try { touch.setPointerCapture(e.pointerId); } catch (_) {} at(e, EV.down + (two ? 10 : 0)); if (SAP.mode === 'play') sound.wake(); }, passive);
   touch.addEventListener('pointermove', function (e) { if (e.pointerId === finger) at(e, EV.move); else if (e.pointerId === second) at(e, EV.move + 10); }, passive);
   touch.addEventListener('pointerup', function (e) { if (e.pointerId === finger) { finger = null; at(e, EV.up); } else if (e.pointerId === second) { second = null; at(e, EV.up + 10); } if (SAP.mode === 'play') sound.wake(); }, passive);
   touch.addEventListener('pointercancel', function (e) { if (e.pointerId === finger) { finger = null; at(e, EV.cancel); } else if (e.pointerId === second) { second = null; at(e, EV.cancel + 10); } }, passive);
@@ -227,6 +227,7 @@
     score: function (n) { SAP.score(n); },
     over: function (n) { SAP.over(n, { seconds: clock.end() }); },
     firstFrame: function () { requestAnimationFrame(function () { SAP.firstFrame(); }); },
+    mouse: function () { return mouse ? 1 : 0; }, // a mouse hides nothing of the picture, a finger does
     safeTop: function () { return SAP.safeArea().top * 412 / (touch.clientWidth || 412); },
     sndLoad: sound.load, sndPlay: sound.play, sndLoop: sound.loop, sndFade: sound.fade,
     songNow: song.now, songAt: song.at, songBus: song.bus, songCut: song.cut, songLag: song.lag, songFile: tune.state, songWant: tune.want, songTrack: song.track, songAdd: song.add, songEnd: song.end, songLine: song.line, songWants: song.wants

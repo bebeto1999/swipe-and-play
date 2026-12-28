@@ -27,6 +27,18 @@ namespace Sap
             }
             log($"CIRCLE leaps that began with a back under the circle and fell: {string.Join(", ", n.Select((x, i) => $"leap {i + 1}: {fell[i]} of {x}"))}; gold circle on a duck without a key {dull} of {gold}");
         }
+        /// <summary>A pause in the first three leaps, then a touch: does a lift at the first LIFT NOW! really leap? And two thumbs: the second steers on when the first is lifted, and only the last one leaps.</summary>
+        public void Back(Action<string> log)
+        {
+            autoplay = false; string whys = ""; int shown = 0, dead = 0, early = 0, thumbs = 0, stuck = 0, sprung = 0; for (int run = 0; run < 400; run++)
+            {
+                var q = new Rng(run + 5); seedOverride = 11 + run * 7; Restart(false); bool two = run % 2 == 1; Send(Bridge.Ev.Down, 206, 300); Send(Bridge.Ev.Move, 226, 300); Sim(1 / 60f); Send(Bridge.Ev.Move, 206, 300); float at = q.R(.4f, 1.4f); while (T < at && !ended) Sim(1 / 60f); if (ended || leaping || rescue > 0) continue;
+                if (two) { thumbs++; Send(Bridge.Ev.Down2, 300, 400); Sim(1 / 60f); Send(Bridge.Ev.Up, 206, 300); Sim(1 / 60f); if (leaping) { sprung++; continue; } float w0 = want; Send(Bridge.Ev.Move2, w0 > 0 ? 270 : 330, 400); Sim(1 / 60f); if (Mathf.Abs(want - w0) < .1f) stuck++; continue; }
+                Send(Bridge.Ev.Pause, 0, 0); Sim(1 / 60f); Send(Bridge.Ev.Resume, 0, 0); for (int i = 0; i < 12; i++) { Sim(1 / 60f); if (LiftNow) early++; } Send(Bridge.Ev.Down, 206, 300); Sim(1 / 60f); if (LiftNow) early++; Send(Bridge.Ev.Move, 216, 300); Sim(1 / 60f); if (LiftNow) early++; Send(Bridge.Ev.Move, 206, 300);
+                for (int i = 0; i < 240 && !ended && !leaping && rescue <= 0; i++) { Sim(1 / 60f); Mark(); if (!LiftNow) continue; shown++; int l0 = leaps; Send(Bridge.Ev.Up, 206, 300); Sim(1 / 60f); if (leaps == l0) { dead++; whys += $" [run {run}: leaps {leaps}, since landing {sinceLand:0.00}, held {finger.heldTime:0.00} of {least:0.00}, target {Under(on.x, on.z + Reach(on.kind), Help, AIR, out _, out _) != null}, rescue {rescue:0.0}, ended {ended}]"; } break; }
+            }
+            log($"BACK after a pause LIFT NOW! came {shown} times, {dead} lifts at it did nothing, {early} times it stood there before the touch counted; two thumbs {thumbs} times: {sprung} leaps when the first was lifted, {stuck} times the second did not steer{whys}"); seedOverride = 0;
+        }
         /// <summary>After the end, once the rug stands still: how far do the toys still slide sideways before the card comes?</summary>
         public void After(Action<string> log)
         {

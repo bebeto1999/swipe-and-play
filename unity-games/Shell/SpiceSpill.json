@@ -1,0 +1,26 @@
+{
+  "background": "#1c130d",
+  "volume": 0.6,
+  "accent": "#ffc94f",
+  "manifest": {
+    "id": "spicespill",
+    "title": "Spice Spill",
+    "length": "medium",
+    "moods": [
+      "chill",
+      "brainy"
+    ],
+    "category": "physics",
+    "palette": [
+      "#1c130d",
+      "#3b4654",
+      "#d8883e",
+      "#1d6a70",
+      "#ffc94f",
+      "#f4efe2"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

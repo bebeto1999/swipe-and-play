@@ -129,12 +129,14 @@ namespace Sap
             }
         }
 
+        /// <summary>A lift at this moment is a leap onto a back.</summary>
+        bool LiftNow => (Bot || dragged && finger.held && finger.heldTime > least) && markOn != null && sinceLand > (leaps == 0 ? .25f : .5f);
         void HudDraw()
         {
             float top = Hud.Top + 26; Hud.Text(Score.ToString(), 206, top, 40, Color.white, Ink); if (chain > 1) Hud.Text("x" + chain, 396, top, 27 + 5 * flash, Gold, Ink, 1);
             if (!preview && !ended) { float w = rescue > 0 || leaping ? 0 : on.wind, y = top + 38; bool low = w * on.full < .9f && !leaping && rescue <= 0; if (!leaping && rescue <= 0) { Hud.Box(206, y, 132, 15, 7.5f, Ink.A(.75f), Ink); if (w > .04f) Hud.Box(143 + 63 * w, y, 126 * w, 9, 4.5f, low ? Red : Gold, low ? Red : Gold); } }
             if (!preview && !ended && rescue <= 0 && leaps < 3 && !leaping) { // only what works at this moment
-                bool now = (Bot || dragged && finger.held) && markOn != null && sinceLand > (leaps == 0 ? .25f : .5f); Hud.Text(now ? "LIFT NOW!" : Bot || finger.held || !dragged ? "DRAG TO STEER" : "TOUCH AND DRAG", 206, Hud.H - (Hud.H < 700 ? 34 : 64), now ? 31 : 26, now ? Gold : Color.white, Ink); }
+                bool now = LiftNow; Hud.Text(now ? "LIFT NOW!" : Bot || finger.held || !dragged ? "DRAG TO STEER" : "TOUCH AND DRAG", 206, Hud.H - (Hud.H < 700 ? 34 : 64), now ? 31 : 26, now ? Gold : Color.white, Ink); }
             if (Over && !preview) { float k = Ease.Back(Mathf.Clamp01((endT - .3f) * 3)), y = KeyY; if (k > 0) { Hud.Text(leaps + (leaps == 1 ? " LEAP" : " LEAPS"), 206, y + 62, 34 * k, Color.white, Ink); Hud.Text(keys + (keys == 1 ? " KEY WOUND" : " KEYS WOUND"), 206, y + 100, 22 * k, Gold, Ink); } }
         }
     }

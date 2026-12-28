@@ -1005,6 +1005,96 @@
       "clipSound": true
     },
     {
+      "id": "arrowhero",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Arrow Hero",
+      "description": "Drag to dodge, let go to shoot, and clear room after room of slimes and mages.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "aim",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/arrowhero.json",
+      "build": "/builds/arrowhero/",
+      "preview": {
+        "poster": "/catalog/assets/arrowhero/poster.svg",
+        "clip": "/catalog/assets/arrowhero/preview.webm",
+        "clips": [
+          "/catalog/assets/arrowhero/preview.mp4",
+          "/catalog/assets/arrowhero/preview.webm"
+        ],
+        "still": "/catalog/assets/arrowhero/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-28",
+      "clipSound": true
+    },
+    {
+      "id": "pizzarush",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Pizza Rush",
+      "description": "Bake, serve and collect the cash, then grow your little pizza shop.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/pizzarush.json",
+      "build": "/builds/pizzarush/",
+      "preview": {
+        "poster": "/catalog/assets/pizzarush/poster.svg",
+        "clip": "/catalog/assets/pizzarush/preview.webm",
+        "clips": [
+          "/catalog/assets/pizzarush/preview.mp4",
+          "/catalog/assets/pizzarush/preview.webm"
+        ],
+        "still": "/catalog/assets/pizzarush/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-28",
+      "clipSound": true
+    },
+    {
+      "id": "spicespill",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Spice Spill",
+      "description": "One brush, three strokes: sweep, flick or go slowly to sort spilled spices and pattern a plate.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/spicespill.json",
+      "build": "/builds/spicespill/",
+      "preview": {
+        "poster": "/catalog/assets/spicespill/poster.svg",
+        "clip": "/catalog/assets/spicespill/preview.webm",
+        "clips": [
+          "/catalog/assets/spicespill/preview.mp4",
+          "/catalog/assets/spicespill/preview.webm"
+        ],
+        "still": "/catalog/assets/spicespill/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-28",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1138,34 +1228,6 @@
           "/catalog/assets/armymerge/preview.webm"
         ],
         "still": "/catalog/assets/armymerge/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "arrowhero",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Arrow Hero",
-      "description": "Drag to dodge, let go to shoot, and clear room after room of slimes and mages.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "aim",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/arrowhero.json",
-      "build": "/builds/arrowhero/",
-      "preview": {
-        "poster": "/catalog/assets/arrowhero/poster.svg",
-        "clip": "/catalog/assets/arrowhero/preview.webm",
-        "clips": [
-          "/catalog/assets/arrowhero/preview.mp4",
-          "/catalog/assets/arrowhero/preview.webm"
-        ],
-        "still": "/catalog/assets/arrowhero/preview.webp",
         "seconds": 7
       },
       "handleMode": true
@@ -1991,34 +2053,6 @@
           "/catalog/assets/patience/preview.webm"
         ],
         "still": "/catalog/assets/patience/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "pizzarush",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Pizza Rush",
-      "description": "Bake, serve and collect the cash, then grow your little pizza shop.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/pizzarush.json",
-      "build": "/builds/pizzarush/",
-      "preview": {
-        "poster": "/catalog/assets/pizzarush/poster.svg",
-        "clip": "/catalog/assets/pizzarush/preview.webm",
-        "clips": [
-          "/catalog/assets/pizzarush/preview.mp4",
-          "/catalog/assets/pizzarush/preview.webm"
-        ],
-        "still": "/catalog/assets/pizzarush/preview.webp",
         "seconds": 7
       },
       "handleMode": true

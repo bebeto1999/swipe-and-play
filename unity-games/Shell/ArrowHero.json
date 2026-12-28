@@ -1,0 +1,16 @@
+{
+  "background": "#120a0c",
+  "volume": 0.6,
+  "accent": "#ffc53a",
+  "manifest": {
+    "id": "arrowhero",
+    "title": "Arrow Hero",
+    "length": "medium",
+    "moods": ["aim", "quick-reflex"],
+    "category": "timing",
+    "palette": ["#3f6b3c", "#2b2146", "#ffc53a", "#e8362c", "#8a63ee", "#f6e9c8"],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

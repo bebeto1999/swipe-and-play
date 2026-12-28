@@ -21,5 +21,7 @@
     "still": "/catalog/assets/pizzarush/preview.webp",
     "seconds": 7
   },
-  "handleMode": true
+  "handleMode": true,
+  "added": "2026-12-28",
+  "clipSound": true
 }

@@ -37,7 +37,7 @@ namespace Sap
         /// <summary>`check=Heads`: taps all over every head and shank of every plate, both ways round: the pin that is tapped is drawn and no other, and a second tap on the same place, at once or a second later, draws nothing.</summary>
         public void Heads(System.Action<string> log)
         {
-            autoplay = false; int taps = 0, wrong = 0, none = 0, twice = 0; string first = ""; float close = 99; var seen = new HashSet<string>(); for (int q = 0; q < PLATES; q++) for (int v = 0; v < SHOP[q].Length; v++) { bool[] did = new bool[2]; for (int k = 0; k < 12 && !(did[0] && did[1]); k++)
+            autoplay = false; int taps = 0, wrong = 0, none = 0, twice = 0, beside = 0, lost = 0; string gone = ""; string first = ""; float close = 99; var seen = new HashSet<string>(); for (int q = 0; q < PLATES; q++) for (int v = 0; v < SHOP[q].Length; v++) { bool[] did = new bool[2]; for (int k = 0; k < 12 && !(did[0] && did[1]); k++)
                     {
                         from = q + 1; variant = v; Setup(k); if (did[mirror ? 1 : 0]) continue; did[mirror ? 1 : 0] = true; foreach (var b in bolts) foreach (var o in bolts) if (o != b) close = Mathf.Min(close, Mathf.Min((b.a - o.a).magnitude - 2 * HEAD, ToLine(b.a, o.a, o.end, out _) - HEAD - BOLT));
                         foreach (var b in bolts)
@@ -48,8 +48,14 @@ namespace Sap
                                 foreach (var o in bolts) { o.drawn = false; o.open = 0; } fuse = fuseAll; wonT = lostT = 0; over = false; var seenAt = Seen(p); void Hit() { Thumb(Bridge.Ev.Down, seenAt); Thumb(Bridge.Ev.Up, seenAt); foreach (var e in new[] { 0, 1 }) { Pump_(); } } Hit(); taps++; int out_ = 0; foreach (var o in bolts) if (o.drawn) out_++; if (!b.drawn) { if (out_ == 0) none++; else wrong++; if (first == "") first = $"plate {q + 1}{(char)('a' + v)} pin {b.id} at {p - b.a}"; } Hit(); int now_ = 0; foreach (var o in bolts) if (o.drawn) now_++; if (now_ > Mathf.Max(1, out_)) twice++;
                             }
                         }
+                        // beside a head, after a neighbour was drawn and is no longer seen: the pin that is still there is drawn
+                        foreach (var b in bolts) foreach (var o in bolts) if (o != b) for (int i = 0; i < 48; i++)
+                        {
+                            float a = i * .3927f, r = HEAD + .12f + .16f * (i / 16); var p = b.a + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r; foreach (var x in bolts) { x.drawn = false; x.open = 0; } bool mine = (p - o.a).magnitude > r; foreach (var x in bolts) if (x != b && x != o && Off(x, p) <= Off(b, p)) mine = false; if (!mine) continue;
+                            fuse = fuseAll; wonT = lostT = 0; over = false; o.tapped = o.a; o.drawn = true; o.open = 1; var at = Seen(p); Thumb(Bridge.Ev.Down, at); Thumb(Bridge.Ev.Up, at); Pump_(); Pump_(); beside++; if (!b.drawn) { lost++; if (gone == "") gone = $" (plate {q + 1}{(char)('a' + v)}, {o.id} out, beside {b.id} at {p - b.a})"; }
+                        }
                     } }
-            log($"HEADS {Hud.H:0} high: {taps} taps, {wrong} drew another pin, {none} drew nothing, {twice} second taps drew a neighbour; {first} the nearest pin is {close * PerUnit:0} px from a head"); variant = -1; from = 0; seedOverride = 0;
+            log($"HEADS {Hud.H:0} high: {taps} taps, {wrong} drew another pin, {none} drew nothing, {twice} second taps drew a neighbour, {lost} of {beside} taps beside a head were swallowed by a pin that is out{gone}; {first} the nearest pin is {close * PerUnit:0} px from a head"); variant = -1; from = 0; seedOverride = 0;
         }
         void Pump_() { foreach (var e in Bridge.queue) if (e.type == Bridge.Ev.Down) Touch(OnPlane(new Vector2(e.x, Hud.H - e.y))); Bridge.queue.Clear(); }
         /// <summary>`check=Late`: the last pin is drawn with so much time left: does the pour still count? And with nothing pouring, does the clock end the plate at once?</summary>

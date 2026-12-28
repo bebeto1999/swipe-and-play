@@ -30,6 +30,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-28-b-spice-spill',
+    date: '2026-12-28',
+    title: t('Spice Spill is here, two games look new'),
+    lines: [
+      t('Spice Spill is a new game: sweep, flick or go slowly to sort the spilled spices.'),
+      t('Arrow Hero and Pizza Rush have a whole new look and new sounds.'),
+      t('In Arrow Hero, one run now takes you through all three chapters.'),
+      t('Colour Match, Quiz Duel and Meldrop have better music.'),
+    ],
+  },
+  {
     id: '2026-12-28-a-music-and-steadier',
     date: '2026-12-28',
     title: t('New music and sounds, a steadier app'),

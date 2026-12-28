@@ -108,7 +108,7 @@ describe('remixCopy', () => {
 
 describe('the hero and the face', () => {
   it('finds the hero a face goes on, in the scene a run starts in', () => {
-    for (const id of ['runner', 'followme', 'sneakylevel', 'skysweep', 'nightswarm']) {
+    for (const id of ['runner', 'followme', 'skysweep', 'badminton', 'dropshot']) {
       const { project } = house(id);
       const hero = heroOf(project);
       expect(hero, id).not.toBeNull();
@@ -150,7 +150,7 @@ describe('the hero and the face', () => {
   });
 
   it('wears the face on a 3D character\'s own face plate, and floats it over other 3D things facing the camera', () => {
-    const p = remixCopy(house('arrowhero').project, { of: 'arrowhero', title: 'T' });
+    const p = remixCopy(house('badminton').project, { of: 'badminton', title: 'T' });
     const face = addAsset(p, 'My face', 'image', 'image/png', { face: true });
     const char = p.scenes.flatMap((s) => s.objects).find((o) => o.kind === 'character' && !o.character?.asset)!;
     expect(setFace(p, char.id, face)).toBe(true);

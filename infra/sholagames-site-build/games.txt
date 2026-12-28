@@ -78,6 +78,35 @@ The first plate is worth 40 points, and each later plate 10 more than the one be
 - When water and lava are both there, let them meet before you release the gold.
 - After a ruined casting the plate is exactly the same, so change the order of your pins.
 
+=== spicespill | puzzle | Spice Spill
+short: Sort spilled spices with one soft brush and three kinds of strokes.
+desc: How to play Spice Spill: sweep pepper, rice, anise and saffron to their sides with slow, firm and quick strokes. Rules, clock, scoring and tips.
+alt: Spice Spill: a soft brush over rice and saffron threads on a dark slate, with peppercorns above and the names Saffron, Rice and Pepper on the wooden frame
+lead: Pepper, rice, anise and saffron lie mixed up on a slate, and you have one soft brush to sort them. How fast you move it decides which spice comes along.
+fact: Controls | Drag to sweep: slowly, firmly or quickly
+fact: A run | Seven trays, up to 50 seconds each
+fact: Score | 2 to 6 a spice, plus a bonus for clean trays
+more: puzzle, pinpull, snugpot
+## How to play Spice Spill
+Drag to move the brush. It works a little above your finger, so you can see what you push. Sweep every spice to the side of the tray that shows its name and picture. A side without a name is just a wall.
+When only about a fifth of the spices are left, a second portion falls onto the slate. The last ones of each kind go home by themselves.
+## The three strokes
+- **Slow:** at least two and a half seconds from left to right, or three and a half from top to bottom. Only saffron comes along.
+- **Firm:** about one second from left to right. Everything under the brush moves, with the heavy anise a little behind.
+- **Flick:** about half a second. Pepper rolls away, but rice and anise mostly stay where they are.
+Saffron clings to the brush at any speed, until you lift it. If it lies on pepper, take it off with a slow stroke first.
+## The seven trays
+The first four trays have two spices each, always a different pair. On the fifth, a stone mortar stands in the middle and you have to sweep around it. The last two have three spices. The sides may be swapped in your next run, so read the names first.
+## How the score works
+Pepper and rice are worth 2 points each, saffron 4 and anise 6. A spice on the wrong side costs double its points.
+A tray is clean if you finish it in time with no more than three spices on the wrong side. That pays 40 points, plus 2 for every second left. With more mistakes you get only 1 point for each second.
+When a tray's time is up there is no bonus, but the next one still comes. The run only ends early if not one spice got home.
+## Tips
+- When pepper lies mixed with rice or anise, flick it out first. A short flick is enough, because pepper rolls on after the brush stops.
+- Put the brush down behind the saffron, not on top of it. Then more of the threads reach their side.
+- If pepper or rice trembles a lot under a slow brush, you are nearly too fast.
+- On the fourth tray you can flick the saffron too. The threads cling, the rice stays, and you save time.
+
 === puzzle | puzzle | Colour Match
 short: Slide paint from patch to patch until the whole monster is one colour.
 desc: How to play Colour Match: slide paint from patch to patch until the monster is one colour. Splashes, the clock, wishes, scoring and tips.
@@ -592,6 +621,43 @@ A moth is worth 10 points, a frog 20, a beetle 30, a puffball 50 and the queen 5
 - Keep moving, and walk in wide curves so that the swarm stays behind you.
 - When a beetle stops, get ready to step to the side.
 - Go back for the dew once the way is clear. More dew means more gifts.
+
+=== arrowhero | reflex | Arrow Hero
+short: Walk to dodge, stand still to shoot, and fight your way to the king.
+desc: How to play Arrow Hero: drag to dodge, let go to shoot and choose skills between the rooms. Three chapters, enemies, bosses, scoring and tips.
+alt: Arrow Hero: a small archer in a yellow cloak on a green woven floor, shooting three arrows up at a grey golem with orange eyes
+lead: A small archer walks through rooms woven from thread, and something waits in every one of them. You can walk or you can shoot, but never both at once.
+fact: Controls | Drag to walk, let go to shoot
+fact: A run | Three chapters, 20 rooms in all
+fact: Score | One point an enemy, 106 at most
+more: nightswarm, tankbrawl, hauntedkeep
+## How to play Arrow Hero
+Drag anywhere to walk. Let go, and you stand still and shoot by yourself at the nearest enemy you can hit. Beat everyone in the room, choose one of three skills, and walk through the gate at the top. There is no clock.
+You start with 100 health. Shots and enemies that touch you take some, and it does not come back by itself. With none left, your run ends.
+The first two chapters have five rooms each, the last one has ten. A new chapter fills up your health, but it takes away your skills, and the enemies are tougher.
+## Who waits in the rooms
+- **Slimes:** they stop, then rush at you in a straight line.
+- **Mages:** they throw one pink shot in chapter one, and three at once after that.
+- **Orange blobs:** slow, but a beaten one splits into two small, faster ones.
+- **Bats:** from chapter three. They fly in a zigzag, even over the pools.
+- **The golem:** the grey boss in room five of every chapter. It sends out a ring of 12 shots, then rushes at you, and starts again.
+- **The king:** he waits in the very last room. He sends out rings of shots, then a fan of five, then calls two slimes.
+## Skills to choose from
+- **Multishot:** one more arrow with every shot, up to twice.
+- **Ricochet:** arrows bounce on to another enemy nearby.
+- **Piercing:** arrows fly through one enemy and can hit the next.
+- **Fire arrows:** an enemy you hit burns for two seconds.
+- **Quick draw:** you shoot 25 percent faster, up to three times.
+- **Heal:** 35 health back, but only offered once you have lost more than 15.
+## How the score works
+Every enemy is worth one point. An orange blob gives three, with its two small ones. The chapters hold 21, 25 and 60 points. The slimes that the king calls don't count.
+## Tips
+- An enemy that flashes red is about to attack. A slime then rushes in a straight line, so step to the side. The golem takes turns: first a ring of shots, then a rush.
+- The bow gets ready while you walk. A short step between two arrows costs almost no time.
+- Stay well away from the golem. The further its shots spread, the wider the gaps.
+- Ricochet and Piercing don't help against the golem, because it is alone. Multishot and Quick draw do.
+- Blocks stop arrows and shots, pools don't.
+- Every run has the same rooms and enemies, so remember what comes next.
 
 === tankbrawl | reflex | Tank Brawl
 short: Drive a wind-up tank around a table and bounce your shells into the others.
@@ -1108,6 +1174,37 @@ The first yellow line is 18 yards up the field. Cross it and you get a try back,
 - Wait for the dive, then move away from the red ring. Defenders aim at where you are heading when they jump.
 - Don't weave all the time. Running sideways slows you down, and defenders behind you can catch up.
 - On your last try, take a safe catch that gets you over the yellow line.
+
+=== pizzarush | plan | Pizza Rush
+short: Carry pizzas from the oven to the counter and serve every guest in time.
+desc: How to play Pizza Rush: carry pizzas to the counter, serve hungry guests and buy more for your pizzeria. Rules, prices, the goal and tips for day one.
+alt: Pizza Rush: a chef in red with a tall white hat in a small restaurant at night, with two glowing brick ovens at the back and guests waiting at a marble counter
+lead: It is the first day in your small pizzeria, and you are the cook and the waiter. Carry, serve and pick up the money before the place closes.
+fact: Controls | Drag to walk, or tap where to go
+fact: A run | One day, 150 seconds long
+fact: Score | One point a guest, with a goal of 8
+more: mergecafe, sunnyfarm, burgerstack
+## How to play Pizza Rush
+Drag your thumb and the chef walks that way, or tap the floor and he goes there. The oven bakes a pizza about every three seconds. Walk up to it and he takes them by himself, up to four at a time. Carry them to the round mat behind the counter and he puts them down.
+Every guest wants one or two pizzas. The bar at the top fills up as the day goes by. Once it is full, the pizzeria closes and your run ends.
+## How guests are served
+- **Be there:** guests only get their pizzas while the chef stands behind the counter.
+- **Watch the numbers:** the number over a guest shows how many pizzas are still missing. It turns gold after 25 seconds, and later red.
+- **Too slow:** a guest waits 50 seconds, counted from the door, and then leaves.
+## What to do with the money
+A guest pays $5 a pizza. The money lies on the floor to the right of the counter until you walk over it. The slate on the floor shows what you can buy next. Stand on it to pay. You can pay in parts.
+- **Oven 2 ($30):** a second oven, as fast as the first.
+- **A table ($40):** a guest can sit down to eat, and leaves a tip of $2 a pizza beside it.
+- **Bigger tray ($60):** the chef carries six pizzas instead of four.
+One day rarely brings in enough for more. Every run is day one again, and you start with no money.
+## How the score works
+Every guest who gets all their pizzas is worth one point. Money doesn't count. The goal is 8 guests, but the day goes on after that. On most days 17 to 19 guests come in, so a top score means that you hardly missed one.
+## Tips
+- Put a few pizzas on the counter before you need them. It holds ten.
+- An oven stops baking when five pizzas wait on it, so don't leave them there too long.
+- Nothing you can buy on this day brings in more guests. Fetch money and go shopping when nobody is waiting.
+- A good pace is eight guests by the time the bar is half full.
+- When the bar turns red, about 22 seconds are left. Stay near the counter until the end.
 
 === kingdomguard | plan | Kingdom Guard
 short: Build towers along the road and keep the raiders out.

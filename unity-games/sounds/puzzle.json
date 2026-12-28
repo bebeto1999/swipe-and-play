@@ -99,6 +99,6 @@
       { "src": "tube", "t": 0.26, "midi": 53, "to": 2, "glide": 0.06, "g": 0.4, "len": 0.15, "rel": 0.1, "lp": 1500 }
     ] }
   },
-  "music": { "bpm": 116, "prompt": "Instrumental, bouncy dance of friendly jelly monsters: hopping riff on tuned plastic tubes, rubbery fretless bass, finger snaps, soft bongos and light shaker, a few small bubbly answers, curious, funny and warm, clear hopping groove, 116 BPM, 4/4, F major" },
+  "music": { "bpm": 116, "prompt": "Instrumental, happy hopping tune of friendly jelly monsters over a warm soft organ chord that is held underneath from the first second to the last: round fretless bass on every beat, steady shaker and soft bongos, a short friendly marimba riff that comes back every two bars, small bubbly synth answers, smooth, full and even sound, curious, funny and warm, 116 BPM, 4/4, F major" },
   "why": "Jelly monsters in wet paint: hollow plastic tubes play every tuned note, small pops of a puffed cheek end on F, A, C and D like the splash of today, and the monsters sing along with a small doo, say wow at a granted wish and sigh when the paint runs out. All of it stands in F with the steps and chords of today, and nothing in the code follows the beat."
 }

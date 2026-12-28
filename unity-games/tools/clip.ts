@@ -70,7 +70,7 @@ function levelled(limit: number): string {
 const out = join(catalog, 'assets', id);
 mkdirSync(out, { recursive: true });
 /** The picture's quality (CRF, lower is better), from the best worth having to the worst: the best one inside the budget is searched for. */
-const QUALITY: Record<string, [number, number]> = { mp4: [22, 40], webm: [31, 56] };
+const QUALITY: Record<string, [number, number]> = { mp4: [22, 40], webm: [31, 62] };
 const files: ClipEntry['files'] = [];
 const said: string[] = [];
 for (const ext of ['mp4', 'webm']) {
