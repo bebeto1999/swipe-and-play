@@ -17,7 +17,7 @@ namespace Sap
         public static float rooms1 = 5, rooms2 = 5, rooms3 = 10, keep = 0;
         static ArrowRules Chapter(int ci) => new(ci) { rooms = (int)(ci == 0 ? rooms1 : ci == 1 ? rooms2 : rooms3) };
 
-        protected override bool AnyThumb => true; protected override float OverDelay => 2.2f; public override string Hand => "drag";
+        protected override bool AnyThumb => true; /** <summary>While the cards hang there nothing moves: the first touch after a pause takes one.</summary> */ protected override bool WaitsBack => R.state != ArrowRules.State.Pick; protected override float OverDelay => 2.2f; public override string Hand => "drag";
 
         protected override void Begin()
         {

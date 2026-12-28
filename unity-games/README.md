@@ -17,6 +17,7 @@ letters, sounds, music, scenes and settings are all made by code.
 | `tools/mix.ts` | Mixes the sounds a recorded take triggered into one WAV, as the page would play them |
 | `tools/clip.ts` | Turns the frames and that WAV into the catalog's preview clip |
 | `tools/touch.ts` | Touches a finished build in Edge at places seen in a screenshot, and checks that the right thing happens |
+| `tools/start.ts` | How a game begins on a weak phone: Edge with the processor slowed, how long until its sounds are made and how smooth the picture is until then. Compare it with another game in the same go |
 | `tools/song.ts` | Listens in Edge how far a game's recorded song is from the game's clock, over a whole run, and when the song is fetched |
 | `tools/loops.ts` | Listens in Edge whether motor, wind and crowd are heard in every run, also after the card went back to its preview |
 
@@ -120,6 +121,7 @@ to the rules. So:
 
 - A simulated thumb touches with `Thumb(...)` or `Tap(...)` in `Game.cs`, at a place of the picture; `Seen(world)` gives the place of a
   thing the camera shows. `Send` is only for pause and resume.
+- Sounds are made while the player already plays: `Synth` works 12 ms a frame, so a long loop yields null when `Synth.Late` says so, and a tone used by many notes is made once into a table. Check with `tools/start.ts`.
 - A game that aims at something on the screen, or moves something up and down, gets a check in `tools/touch.ts`, run on the finished build:
 
 ```

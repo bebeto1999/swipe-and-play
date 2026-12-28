@@ -107,7 +107,7 @@ namespace Sap
     public static class Hud
     {
         static Mesh mesh; static readonly System.Collections.Generic.List<Vector3> v = new(); static readonly System.Collections.Generic.List<Color> c = new();
-        static readonly System.Collections.Generic.List<Color> edge = new(); static readonly System.Collections.Generic.List<Vector4> uv = new(); static readonly System.Collections.Generic.List<int> tri = new();
+        static readonly System.Collections.Generic.List<Color> edge = new(); static readonly System.Collections.Generic.List<Vector4> uv = new(); static readonly System.Collections.Generic.List<int> tri = new(), low = new(); static bool lies; static Mesh lying; static Material lyingMat;
         static readonly System.Collections.Generic.Dictionary<int, Art.Glyph> gl = new();
         static Camera cam; public static float Top = 64;
         public static float H => overrideAspect > 0 ? 412f / overrideAspect : 412f * Screen.height / Mathf.Max(1, Screen.width);
@@ -151,9 +151,11 @@ namespace Sap
             for (int i = 0; i < 4; i++) { c.Add(col); edge.Add(edgeCol); }
             Tri(b);
         }
-        static void Tri(int b) { tri.Add(b); tri.Add(b + 1); tri.Add(b + 2); tri.Add(b); tri.Add(b + 2); tri.Add(b + 3); }
+        static void Tri(int b) { var tri = lies ? low : Hud.tri; tri.Add(b); tri.Add(b + 1); tri.Add(b + 2); tri.Add(b); tri.Add(b + 2); tri.Add(b + 3); }
         public static void World(string s, Vector3 at, float size, Color col, Color edgeCol, float tilt = 0) => Put(s, at, cam.transform.right, cam.transform.up, size, col, edgeCol, .5f, tilt, 0);
         public static void On(string s, Vector3 at, Vector3 right, Vector3 up, float size, Color col, Color edgeCol) => Put(s, at, right, up, size, col, edgeCol, .5f, 0, 0);
+        /// <summary>As On, but written on the thing itself: whoever stands before it or on it hides the letters.</summary>
+        public static void Under(string s, Vector3 at, Vector3 right, Vector3 up, float size, Color col, Color edgeCol) { lies = true; Put(s, at, right, up, size, col, edgeCol, .5f, 0, 0); lies = false; }
         static void Put(string s, Vector3 at, Vector3 r, Vector3 u, float size, Color col, Color e, float align, float tilt, float wave)
         {
             if (tilt != 0) { float cs = Mathf.Cos(tilt), sn = Mathf.Sin(tilt); var r2 = r * cs + u * sn; u = u * cs - r * sn; r = r2; }
@@ -191,6 +193,11 @@ namespace Sap
             mesh.Clear(true); mesh.SetVertices(v); mesh.SetColors(c); mesh.SetUVs(0, uv);
             e4.Clear(); foreach (var e in edge) e4.Add(e);
             mesh.SetUVs(1, e4); mesh.SetTriangles(tri, 0, false); mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 9999);
+            if (low.Count > 0)
+            {
+                if (!lying) { lying = new Mesh { indexFormat = IndexFormat.UInt32 }; lying.MarkDynamic(); lyingMat = new Material(Gfx.art.text); lyingMat.SetFloat("_ZTest", 4); }
+                lying.Clear(true); lying.SetVertices(v); lying.SetColors(c); lying.SetUVs(0, uv); lying.SetUVs(1, e4); lying.SetTriangles(low, 0, false); lying.bounds = mesh.bounds; low.Clear(); Gfx.One(lying, Matrix4x4.identity, lyingMat, false, false);
+            }
             v.Clear(); c.Clear(); uv.Clear(); edge.Clear(); tri.Clear();
             Gfx.One(mesh, Matrix4x4.identity, Gfx.art.text, false, false);
         }

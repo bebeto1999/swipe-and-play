@@ -5,7 +5,7 @@ namespace Sap
 {
     /// <summary>
     /// A hand with a brush, for the preview and the checks. The careful one imagines a few strokes before it makes one, and misses a little, as people do; the hasty one goes for the thickest heap at full speed;
-    /// the novice sweeps at one speed towards the trough of what lies under the brush. "gentle", "firm" and "quick" are careful hands that know only one speed. The learned one plans nothing: it has only understood the three speeds, looks for a way that is free of other kinds, and flicks or strokes gently where there is none.
+    /// the novice sweeps at one speed towards the trough of what lies under the brush. "gentle", "firm" and "quick" are careful hands that know only one speed. The learned one plans nothing: it has only understood the three speeds (as "show" it is the pale hand of tray 1: one gentle stroke for saffron, one firm one for rice), looks for a way that is free of other kinds, and flicks or strokes gently where there is none.
     /// </summary>
     public sealed class SpiceSweeper
     {
@@ -14,10 +14,11 @@ namespace Sap
         public Vector2? Next(SpiceRules r, float dt)
         {
             if (r.over || r.rest > 0) { stage = 0; wait = .5f; seen.Clear(); return null; } if (r.tray != tray) { tray = r.tray; stage = 0; wait = Plans ? .7f : .4f; seen.Clear(); }
+            if (who == "show" && stage == 0 && strokes >= 2) return null;
             if (stage == 0)
             {
-                wait -= dt; if (Plans) { int n = 6; for (int i = 0; i < n && seen.Count < 100; i++) Imagine(r); } if (wait > 0) return null; if (Plans) { if (seen.Count < 80) return null; var best = seen[0]; foreach (var s in seen) if (s.worth > best.worth) best = s; from = best.a; to = best.b; pace = best.v; } else if (who == "learned") Know(r); else Rush(r);
-                seen.Clear(); if (r.grains.Count == 0) return null; float off = who == "hasty" ? .30f : who == "novice" ? .28f : .10f; from += dice.Disc() * off * 1.4f; to += dice.Disc() * off * 1.4f; pace *= 1 + .10f * dice.G(); at = from; stage = 1; strokes++; return from;
+                wait -= dt; if (Plans) { int n = 6; for (int i = 0; i < n && seen.Count < 100; i++) Imagine(r); } if (wait > 0) return null; if (Plans) { if (seen.Count < 80) return null; var best = seen[0]; foreach (var s in seen) if (s.worth > best.worth) best = s; from = best.a; to = best.b; pace = best.v; } else if (who == "learned") Know(r); else if (who == "show") Know(r, strokes == 0 ? SpiceRules.Kind.Saffron : SpiceRules.Kind.Rice); else Rush(r);
+                seen.Clear(); if (r.grains.Count == 0) return null; float off = who == "show" ? 0 : who == "hasty" ? .30f : who == "novice" ? .28f : .10f; from += dice.Disc() * off * 1.4f; to += dice.Disc() * off * 1.4f; if (who != "show") pace *= 1 + .10f * dice.G(); at = from; stage = 1; strokes++; return from;
             }
             at = Vector2.MoveTowards(at, to, pace * dt); if ((at - to).sqrMagnitude > .0001f) return at; stage = 0; wait = who switch { "hasty" => .10f, _ => .45f }; return null;
         }
@@ -36,17 +37,17 @@ namespace Sap
             if (dice.Chance(.15f)) b = a + (Vector2)(o * dice.R(.5f, 2) + x * dice.R(-2.5f, 2.5f)); return (a, b, v);
         }
         /// <summary>What a person can see: a lane from a grain to its trough, and who else lies in it.</summary>
-        void Know(SpiceRules r)
+        void Know(SpiceRules r, SpiceRules.Kind? only = null)
         {
-            if (r.grains.Count == 0) return; float best = -1e9f; for (int i = 0; i < 24; i++)
+            if (r.grains.Count == 0) return; float best = -1e9f; for (int i = 0; i < (only == null ? 24 : 120); i++)
             {
-                var g = r.grains[dice.I(r.grains.Count)]; if (g.home || g.air > 0) continue; int side = r.Side(g.k); var o = SpiceRules.OUT[side]; var x = new Vector2(o.y, -o.x); float room = (side < 2 ? SpiceRules.W : SpiceRules.H) - Vector2.Dot(g.p, o); int own = 0, near = 0, other = 0; float last = 0;
+                var g = r.grains[dice.I(r.grains.Count)]; if (g.home || g.air > 0 || only != null && g.k != only) continue; int side = r.Side(g.k); var o = SpiceRules.OUT[side]; var x = new Vector2(o.y, -o.x); float room = (side < 2 ? SpiceRules.W : SpiceRules.H) - Vector2.Dot(g.p, o); int own = 0, near = 0, other = 0; float last = 0;
                 foreach (var q in r.grains) { var e = q.p - g.p; float y = Vector2.Dot(e, o), s = Mathf.Abs(Vector2.Dot(e, x)); if (y < -.9f || s > SpiceRules.B + .1f) continue; if (q.k == g.k) { own++; if (y < 1.3f) { near++; last = Mathf.Max(last, y); } } else other++; }
                 foreach (var (p, m) in r.stones) { var e = p - g.p; if (Vector2.Dot(e, o) > 0 && Mathf.Abs(Vector2.Dot(e, x)) < m + .4f) other += 3; }
                 Vector2 a = g.p - o * .8f, b = g.p + o * (room + .5f); float v = 9, worth = own - other * 6; if (g.k == SpiceRules.Kind.Saffron) { v = 3; worth = own * 2 - room * .3f; } else if (g.k == SpiceRules.Kind.Pepper && other > 0) { v = 15; b = g.p + o * (last + .5f); worth = near - other * .4f; }
                 if (worth > best) { best = worth; from = a; to = b; pace = v; }
             }
-            if (best > -4) return;
+            if (best > -4 || only != null) return;
             // no way is free: a heap is drawn aside, away from the wrong trough
             { var g = r.grains[dice.I(r.grains.Count)]; var o = SpiceRules.OUT[r.Side(g.k)]; var x = new Vector2(o.y, -o.x) * (dice.Chance(.5f) ? 1 : -1); from = g.p - x * .6f; to = g.p + x * 1.6f + o * .8f; pace = 8; }
         }

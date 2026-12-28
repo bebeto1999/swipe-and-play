@@ -80,7 +80,7 @@ namespace Sap
                     }
                 }
             }
-            foreach (var (k, x, z) in plan) AddFoe(k, x, z); hero.x = 0; hero.z = STARTZ; hero.face = 180; hero.cd = .5; hero.target = null; state = State.Enter; stateT = .9; doorOpen = false; Say(Ev.Room, n: n, big: isBoss);
+            foreach (var (k, x, z) in plan) AddFoe(k, x, z); hero.x = 0; hero.z = STARTZ; hero.face = 180; hero.cd = .5; hero.target = null; state = State.Enter; stateT = .9; doorOpen = false; used = 0; Say(Ev.Room, n: n, big: isBoss);
         }
         Foe AddFoe(Kind kind, double x, double z)
         {
@@ -202,13 +202,15 @@ namespace Sap
         // ------------------------------------------------------------------ finding a way (a tap walks there), and the preview's archer
         double lastX = double.NaN, lastZ, stuckT; int side = 1;
         bool Fits(double x, double z) { const double r = HR + .04; if (Math.Abs(x) > HW - r || z > BOTTOM - r) return false; if (z < TOP + r && !(doorOpen && Math.Abs(x) < DOOR - r)) return false; foreach (var b in boxes) if (Math.Abs(x - b.x) < b.hx + r && Math.Abs(z - b.z) < b.hz + r) return false; return true; }
-        /// <summary>Chapters 2 and 3 (nobody played them before) have walls as wide as half a room, before which the old way of turning aside goes to and fro for ever: there the way leads round the nearest corner.</summary>
+        /// <summary>Chapters 2 and 3 (nobody played them before) have walls as wide as half a room, before which the old way of turning aside goes to and fro for ever: there the way leads round the nearest corner. A corner once reached is not offered again for the same goal, or he would go to and fro at it.</summary>
+        int used; double usedX, usedZ, usedT;
         void Around(ref double tx, ref double tz)
         {
-            var h = hero; foreach (var b in boxes)
+            if (tx != usedX || tz != usedZ || t - usedT > .1) used = 0; usedX = tx; usedZ = tz; usedT = t; var h = hero; for (int n = 0; n < boxes.Count; n++)
             {
+                var b = boxes[n];
                 const double pad = HR + .02, off = HR + .16; if (Math.Abs(tx - b.x) < b.hx + pad && Math.Abs(tz - b.z) < b.hz + pad || SegBox(h.x, h.z, tx, tz, b, pad) < 0) continue; double best = 1e9, bx = tx, bz = tz;
-                for (int i = 0; i < 4; i++) { double cx = b.x + (i % 2 == 0 ? -1 : 1) * (b.hx + off), cz = b.z + (i < 2 ? -1 : 1) * (b.hz + off), way = Hyp(cx - h.x, cz - h.z); if (way < .12 || !Fits(cx, cz) || SegBox(h.x, h.z, cx, cz, b, pad) >= 0) continue; way += Hyp(tx - cx, tz - cz); if (way < best) { best = way; bx = cx; bz = cz; } } if (best < 1e9) { tx = bx; tz = bz; return; }
+                for (int i = 0; i < 4; i++) { double cx = b.x + (i % 2 == 0 ? -1 : 1) * (b.hx + off), cz = b.z + (i < 2 ? -1 : 1) * (b.hz + off), way = Hyp(cx - h.x, cz - h.z); int bit = 1 << (n * 4 + i); if (way < .12) used |= bit; if ((used & bit) != 0 || !Fits(cx, cz) || SegBox(h.x, h.z, cx, cz, b, pad) >= 0) continue; way += Hyp(tx - cx, tz - cz); if (way < best) { best = way; bx = cx; bz = cz; } } if (best < 1e9) { tx = bx; tz = bz; return; }
             }
         }
         /// <summary>A walking direction towards a place that turns round the blocks in the way; false once there.</summary>

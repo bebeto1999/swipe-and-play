@@ -20,7 +20,7 @@ namespace Sap
         }
         static IEnumerable<float[]> One(float secs, Func<float, float> f)
         {
-            var d = new float[(int)(secs * RATE)]; for (int i = 0; i < d.Length; i++) d[i] = Mathf.Clamp(f(i / (float)RATE), -1, 1);
+            var d = new float[(int)(secs * RATE)]; for (int i = 0; i < d.Length; i++) { d[i] = Mathf.Clamp(f(i / (float)RATE), -1, 1); if (i % 500 == 499 && Late) yield return null; }
             int tail = Mathf.Min(400, d.Length); for (int i = 0; i < tail; i++) d[d.Length - 1 - i] *= i / (float)tail;
             yield return d;
         }
@@ -28,16 +28,23 @@ namespace Sap
         public void Loop(int id, IEnumerable<float[]> parts) => jobs.Add(new Job { id = id, loop = true, make = () => parts });
         public void Music(int id, Song s) => jobs.Add(new Job { id = id, loop = true, make = s.Render });
 
+        // ---- the player may already be playing while the sounds are made: work a few thousandths of a second, then let a frame pass
+        static readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew(); static double since; const double SPELL = 12;
+        static void Rest() => since = clock.Elapsed.TotalMilliseconds;
+        /// <summary>This frame has worked long enough: whoever makes a long sound yields null now.</summary>
+        public static bool Late => clock.Elapsed.TotalMilliseconds - since > SPELL;
         public IEnumerator Render()
         {
-            foreach (var j in jobs)
+            // the short effects first: each can be heard as soon as it is made; what goes on and on, and the music, after them
+            Rest(); for (int turn = 0; turn < 2; turn++) foreach (var j in jobs)
             {
+                if (j.loop != (turn == 1)) continue;
                 float[] last = null;
-                foreach (var part in j.make()) { last = part; yield return null; }
-                Bridge.SndLoad(j.id, last, RATE, j.loop);
-                yield return null;
+                foreach (var part in j.make()) { if (part != null) last = part; else { yield return null; Rest(); } }
+                Bridge.SndLoad(j.id, last, RATE, j.loop); if (!j.loop) Snd.Made(j.id);
+                if (Late) { yield return null; Rest(); }
             }
-            Snd.ready = true; if (Snd.wantMusic) Snd.StartMusic();
+            jobs.Clear(); Snd.ready = true; if (Snd.wantMusic) Snd.StartMusic();
         }
 
         // ---- building blocks for effects
@@ -62,21 +69,20 @@ namespace Sap
 
         public IEnumerable<float[]> Render()
         {
-            float spb = 60 / bpm; int total = Mathf.RoundToInt(bars * 4 * spb * Synth.RATE); var d = new float[total]; int budget = 0;
+            float spb = 60 / bpm; int total = Mathf.RoundToInt(bars * 4 * spb * Synth.RATE); var d = new float[total];
             foreach (var n in notes)
             {
                 int at = Mathf.RoundToInt(n.beat * spb * Synth.RATE); float len = n.len * spb; int c = (int)((len + n.tail) * Synth.RATE); float hz = Synth.Hz(n.midi);
                 for (int i = 0; i < c; i++)
                 {
-                    float t = i / (float)Synth.RATE, a = t < len ? 1 : 1 - (t - len) / n.tail; d[(at + i) % total] += n.v(t, hz, len) * n.vol * a;
+                    float t = i / (float)Synth.RATE, a = t < len ? 1 : 1 - (t - len) / n.tail; d[(at + i) % total] += n.v(t, hz, len) * n.vol * a; if (i % 500 == 499 && Synth.Late) yield return null;
                 }
-                if ((budget += c) > 60000) { budget = 0; yield return null; }
             }
             // A short room, then a soft ceiling.
             int d1 = (int)(.113f * Synth.RATE), d2 = (int)(.187f * Synth.RATE); float lp = 0;
-            for (int pass = 0; pass < 1; pass++) for (int i = 0; i < total; i++) { float w = d[(i - d1 + total) % total] * .13f + d[(i - d2 + total) % total] * .09f; lp += (w - lp) * .35f; d[i] += lp; }
-            yield return null;
-            for (int i = 0; i < total; i++) { float x = d[i] * gain; d[i] = x / (1 + Mathf.Abs(x)) * 1.2f; }
+            for (int pass = 0; pass < 1; pass++) for (int i = 0; i < total; i++) { float w = d[i < d1 ? i - d1 + total : i - d1] * .13f + d[i < d2 ? i - d2 + total : i - d2] * .09f; lp += (w - lp) * .35f; d[i] += lp; if (i % 2000 == 1999 && Synth.Late) yield return null; }
+            if (Synth.Late) yield return null;
+            for (int i = 0; i < total; i++) { float x = d[i] * gain; d[i] = x / (1 + Mathf.Abs(x)) * 1.2f; if (i % 2000 == 1999 && Synth.Late) yield return null; }
             yield return d;
         }
 
@@ -106,6 +112,7 @@ namespace Sap
         public static bool muted = true, ready, wantMusic; public static float musicVol = .5f;
         static readonly double[] last = new double[64]; static double now; public static double Time => now;
         public static void Step(float dt) => now += dt;
+        static readonly bool[] made = new bool[64]; public static void Made(int id) => made[id] = true;
         // ---- a song on the audio clock: Song is the time heard right now, At plays a note at such a time, Bus turns a group of them down, Cut stops what is planned
         public static double Song => Bridge.SongNow();
         public static void At(int id, double when, float vol, float pitch, int bus = 0, float pan = 0) { if (ready && !muted) Bridge.SongAt(id, when, vol, pitch, bus, pan); }
@@ -128,7 +135,7 @@ namespace Sap
         public static float Ahead => .35f + Bridge.SongLag();
         public static void Play(int id, float vol = 1, float pitch = 1, float gap = .03f, float pan = 0)
         {
-            if (muted || !ready) return; if (now - last[id] < gap && now >= last[id]) return; last[id] = now; Bridge.SndPlay(id, vol, pitch, pan);
+            if (muted || !ready && !made[id]) return; if (now - last[id] < gap && now >= last[id]) return; last[id] = now; Bridge.SndPlay(id, vol, pitch, pan);
         }
         /// <summary>Up the scale with every step of a combo: a major pentatonic.</summary>
         public static float Step5(int n) { int[] s = { 0, 2, 4, 7, 9 }; n = Mathf.Clamp(n, 0, 17); return Mathf.Pow(2, (s[n % 5] + 12 * (n / 5)) / 12f); }

@@ -12,7 +12,7 @@ namespace Sap
     {
         public enum Kind { Pepper, Rice, Star, Saffron }
         /// <summary>Half the slate; the reach of the brush; the seconds a tray may take.</summary>
-        public const float W = 3.7f, H = 5.1f, B = .85f, LONG = 50; /** <summary>So many wrong ones may lie in the troughs of a clean tray; the seconds between two trays.</summary> */ public const int NEAT = 3; public const float REST = 2.6f; public const int TRAYS = 7; static readonly int[] POURS = { 2, 3, 3, 2, 2, 3, 3 };
+        public const float W = 3.7f, H = 5.1f, B = .85f, LONG = 50; /** <summary>So many wrong ones may lie in the troughs of a clean tray; the seconds between two trays.</summary> */ public const int NEAT = 3; public const float REST = 2.6f; public const int TRAYS = 7; const int POURS = 2;
         /// <summary>A stroke slower than GENTLE takes only saffron; one quicker than SLIP goes over rice and anise.</summary>
         public const float GENTLE = 3.6f, SLIP = 11;
         /// <summary>The brush runs after the thumb by so much a second, and its speed is felt over a moment: touches come unevenly, and one late event must not make a firm stroke gentle or let it slip.</summary>
@@ -38,10 +38,10 @@ namespace Sap
             tray = n; t = 0; rest = 0; trayRight = trayWrong = 0; grains.Clear(); stones.Clear(); down = false; vb = default; pours = 0; all = left = 0; for (int i = 0; i < 4; i++) { sides[i] = default; leftOf[i] = 0; } S = rng.Chance(.5f) ? -1 : 1; void Trough_(Kind k, int side) => sides[S < 0 ? side ^ 1 : side] = new Trough { k = k, any = true };
             switch (n)
             {
-                case 0: Trough_(Kind.Pepper, 0); Trough_(Kind.Rice, 1); break;
+                case 0: Trough_(Kind.Saffron, 0); Trough_(Kind.Rice, 1); break;
                 case 1: Trough_(Kind.Pepper, 2); Trough_(Kind.Rice, 3); break;
                 case 2: Trough_(Kind.Pepper, 0); Trough_(Kind.Star, 1); break;
-                case 3: Trough_(Kind.Saffron, 2); Trough_(Kind.Rice, 3); break;
+                case 3: Trough_(Kind.Saffron, 2); Trough_(Kind.Pepper, 3); break;
                 case 4: Trough_(Kind.Pepper, 0); Trough_(Kind.Star, 1); stones.Add((default, 1.25f)); break;
                 case 5: Trough_(Kind.Pepper, 2); Trough_(Kind.Rice, 0); Trough_(Kind.Saffron, 1); break;
                 default: Trough_(Kind.Star, 3); Trough_(Kind.Pepper, 0); Trough_(Kind.Rice, 1); break;
@@ -51,22 +51,22 @@ namespace Sap
         /// <summary>A portion tipped on the slate; the second one comes when little of the first is left.</summary>
         void Pour()
         {
-            int was = grains.Count; bool two = pours++ > 0; float U = pours == 3 ? -1 : 1; switch (tray)
+            int was = grains.Count; bool two = pours++ > 0; switch (tray)
             {
-                case 0: // sweep: each kind for itself, across the slate from its trough
-                    if (!two) { Heap(new(S * .9f, 2.5f), Kind.Pepper, 15); Heap(new(S * -.9f, .1f), Kind.Rice, 18); Heap(new(S * .9f, -2.4f), Kind.Pepper, 15); } else { Heap(new(S * -.9f, 2.2f), Kind.Rice, 16); Heap(new(S * .9f, -1.4f), Kind.Pepper, 15); } break;
+                case 0: // gentle or firm: threads of saffron lie across a heap of rice, and more rice lies for itself
+                    if (!two) { Mix(new(S * .3f, -.2f), Kind.Saffron, 7, Kind.Rice, 14); Heap(new(S * -.4f, 2.7f), Kind.Rice, 13); } else { Mix(new(S * .3f, -2.0f), Kind.Saffron, 7, Kind.Rice, 14); } break;
                 case 1: // flick: pepper and rice in one heap; pepper rolls out of it
-                    if (!two) { Mix(new(-1.6f, S * -.6f), Kind.Pepper, 12, Kind.Rice, 12); Mix(new(1.6f, S * -.2f), Kind.Pepper, 12, Kind.Rice, 12); } else Mix(new(U * 1.2f, S * -.4f), Kind.Pepper, 14, Kind.Rice, 14); break;
+                    if (!two) { Mix(new(-1.6f, S * -.6f), Kind.Pepper, 12, Kind.Rice, 10); Mix(new(1.6f, S * -.2f), Kind.Pepper, 12, Kind.Rice, 10); } else Mix(new(S * 1.2f, S * -.4f), Kind.Pepper, 13, Kind.Rice, 12); break;
                 case 2: // slip: a quick brush takes the pepper off the heavy anise
-                    if (!two) { Mix(new(S * .5f, 2.3f), Kind.Star, 5, Kind.Pepper, 18); Mix(new(S * .5f, -2.3f), Kind.Star, 5, Kind.Pepper, 18); } else Mix(new(S * .5f, U * 1.6f), Kind.Star, 5, Kind.Pepper, 18); break;
-                case 3: // gentle: threads of saffron lie in the rice
-                    if (!two) { Mix(new(-1.6f, S * -.8f), Kind.Saffron, 8, Kind.Rice, 18); Mix(new(1.6f, S * .6f), Kind.Saffron, 8, Kind.Rice, 18); } else Mix(new(0, 0), Kind.Saffron, 8, Kind.Rice, 18); break;
+                    if (!two) { Mix(new(S * .5f, 2.3f), Kind.Star, 5, Kind.Pepper, 17); Mix(new(S * .5f, -2.3f), Kind.Star, 5, Kind.Pepper, 17); } else Mix(new(S * .5f, 1.0f), Kind.Star, 5, Kind.Pepper, 16); break;
+                case 3: // gentle, then a flick: threads of saffron lie in the pepper
+                    if (!two) { Mix(new(-1.6f, S * -.8f), Kind.Saffron, 8, Kind.Pepper, 16); Mix(new(1.6f, S * .6f), Kind.Saffron, 8, Kind.Pepper, 16); } else Mix(new(0, 0), Kind.Saffron, 8, Kind.Pepper, 16); break;
                 case 4: // round the mortar: it stands in the middle, and every heap lies on the far side
-                    if (!two) { Heap(new(S * 2.3f, .9f), Kind.Pepper, 18); Heap(new(S * 2.3f, -2.6f), Kind.Pepper, 16); Heap(new(S * -2.2f, 2.4f), Kind.Star, 5); Heap(new(S * -2.2f, -1.0f), Kind.Star, 5); } else { Heap(new(S * 2.3f, 0), Kind.Pepper, 11); Heap(new(S * -2.2f, 0), Kind.Star, 3); } break;
+                    if (!two) { Heap(new(S * 2.3f, .9f), Kind.Pepper, 14); Heap(new(S * 2.3f, -2.9f), Kind.Pepper, 13); Heap(new(S * -2.2f, 2.6f), Kind.Star, 4); Heap(new(S * -2.2f, -1.8f), Kind.Star, 3); } else { Heap(new(S * 2.3f, 2.2f), Kind.Pepper, 9); Heap(new(S * -2.2f, 2.4f), Kind.Star, 2); } break;
                 case 5: // three kinds, two of them in one heap
-                    if (!two) { Mix(new(0, .8f), Kind.Pepper, 15, Kind.Rice, 13); Heap(new(S * -1.4f, -2.9f), Kind.Saffron, 9); Heap(new(S * 1.5f, -2.9f), Kind.Rice, 12); } else { if (U > 0) Mix(new(0, -1.2f), Kind.Saffron, 8, Kind.Rice, 16); else Mix(new(0, -.6f), Kind.Pepper, 14, Kind.Rice, 12); }; break;
+                    if (!two) { Mix(new(0, .8f), Kind.Pepper, 15, Kind.Rice, 13); Heap(new(S * -1.4f, -2.9f), Kind.Saffron, 9); Heap(new(S * 1.5f, -2.9f), Kind.Rice, 12); } else { Mix(new(0, -1.2f), Kind.Saffron, 8, Kind.Rice, 14); Heap(new(S * .3f, 2.2f), Kind.Pepper, 9); } break;
                 default: // all that was learned
-                    if (!two) { Mix(new(0, 2.6f), Kind.Star, 5, Kind.Rice, 16); Mix(new(0, -1.2f), Kind.Pepper, 13, Kind.Rice, 13); } else { if (U > 0) Mix(new(0, 1), Kind.Star, 5, Kind.Pepper, 15); else Mix(new(0, -.4f), Kind.Pepper, 13, Kind.Rice, 13); }; break;
+                    if (!two) { Mix(new(0, 2.6f), Kind.Star, 5, Kind.Rice, 16); Mix(new(0, -1.2f), Kind.Pepper, 15, Kind.Rice, 13); } else { Mix(new(0, 1), Kind.Star, 4, Kind.Pepper, 15); Heap(new(S * .6f, -2.4f), Kind.Rice, 8); } break;
             }
             for (int i = 0; i < 60; i++) { Part(true); Edges(); } for (int i = was; i < grains.Count; i++) { var g = grains[i]; g.air = .25f + .5f * rng.F(); grains[i] = g; leftOf[(int)g.k]++; all++; left++; } poured = true;
         }
@@ -83,10 +83,10 @@ namespace Sap
             var now = move / dt; vb = down ? Vector2.Lerp(vb, now, 1 - Mathf.Exp(-Mathf.Min(dt * 45, 1))) : default; speed = down ? Mathf.Lerp(speed, now.magnitude, 1 - Mathf.Exp(-Mathf.Min(dt * (now.magnitude > speed ? QUICKER : SLOWER), .8f))) : 0; int n = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(move.magnitude / .10f, dt / .009f)), 1, 8); moving = 0;
             for (int s = 0; s < n; s++) { if (down) { brush = Clear(brush + move / n); Take(dt / n); } Roll(dt / n); Part(false); }
             for (int i = 0; i < grains.Count; i++) if (grains[i].v.sqrMagnitude > 1) moving++;
-            if (pours < POURS[tray] && !dream && left <= all * .22f) Pour();
+            if (pours < POURS && !dream && left <= all * .22f) Pour();
             // the last few of a kind find their own way: nobody hunts crumbs
             for (int k = 0; k < 4; k++) if (leftOf[k] > 0 && leftOf[k] <= (k == (int)Kind.Star ? 1 : k == (int)Kind.Saffron ? 2 : 4)) for (int i = 0; i < grains.Count; i++) if ((int)grains[i].k == k) { var g = grains[i]; g.home = true; g.held = false; grains[i] = g; }
-            if (left == 0 && pours >= POURS[tray] || t >= LONG) { bool neat = left == 0 && trayWrong <= NEAT; int more = left == 0 ? (neat ? 40 : 0) + Mathf.CeilToInt(Mathf.Max(0, LONG - t) * (neat ? 2 : 1)) : 0; if (neat) clean++; points = Mathf.Max(0, points + more); trayPoints = more; rest = REST; down = false; if (left > 0 && trayRight == 0) { rest = 0; over = true; } }
+            if (left == 0 && pours >= POURS || t >= LONG) { bool neat = left == 0 && trayWrong <= NEAT; int more = left == 0 ? (neat ? 40 : 0) + Mathf.CeilToInt(Mathf.Max(0, LONG - t) * (neat ? 2 : 1)) : 0; if (neat) clean++; points = Mathf.Max(0, points + more); trayPoints = more; rest = REST; down = false; if (left > 0 && trayRight == 0) { rest = 0; over = true; } }
         }
         /// <summary>A touch between two trays: go on. The ring on the plate is always seen to its end.</summary>
         public void Hurry() { if (rest > .35f && rest < REST - 1.5f) rest = .35f; }

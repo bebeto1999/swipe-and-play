@@ -1268,32 +1268,32 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/pizzarush/preview.mp4",
-          "bytes": 563175,
-          "sha256": "7c92c54cd1dd328ab00f24e4c98d60ae2deb491a0e0f0c355a125d41c2984ed5"
+          "bytes": 562598,
+          "sha256": "d685575e39a1405f50073794fed47482c45e41aefa819423bf8f01ba3915649f"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/pizzarush/preview.webm",
-          "bytes": 601258,
-          "sha256": "7d4a6060a80128aae61ebd124439923526f35ba5c61c2df30a7d3946620e7d08"
+          "bytes": 609344,
+          "sha256": "835093cc8e3df73b60c4aca5a434f8fd71cd30f8fa85f037c1d1fa217b74f51f"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/pizzarush/preview.webp",
-        "bytes": 90456,
-        "sha256": "a5dc54dd0b3b8a3290bd66d0697f14cb1b82729a7433f80b50361b499c98a73e"
+        "bytes": 90278,
+        "sha256": "d6d04282f8294da68c3429902a58212c1ede1a55aeac123f21207168abedca3a"
       },
       "seconds": 7,
       "window": {
         "from": 45.52,
         "to": 52.52
       },
-      "liveliness": 0.887,
-      "recordedAt": "2026-12-26T22:51:27.418Z",
+      "liveliness": 0.888,
+      "recordedAt": "2026-12-28T11:12:02.592Z",
       "from": "real-play",
       "take": {
-        "seconds": 60.04,
+        "seconds": 56.04,
         "fps": 25,
         "firstFrame": true
       }
@@ -1304,32 +1304,32 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/spicespill/preview.mp4",
-          "bytes": 606458,
-          "sha256": "3d82bb504b2405c0f62c0c507568a3988e77910be7841152511a6f82f2b05f18"
+          "bytes": 500230,
+          "sha256": "44de8060b39abd881953e5bf1a904e35b7b51b053a498f53812800ad58126746"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/spicespill/preview.webm",
-          "bytes": 503125,
-          "sha256": "8089ed283a23100f77f321a749b8636b9d864a29f6eb5340166909bae90da4c4"
+          "bytes": 466175,
+          "sha256": "7a08526a2468b726528195706bfb649e1c7a1d03106e0bb4ef183c156d47056a"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/spicespill/preview.webp",
-        "bytes": 45432,
-        "sha256": "e8b14d6def212bbd3692570097c1b27ab11806c8882bd92a74fba825ff42f29a"
+        "bytes": 66024,
+        "sha256": "a609f037a743511a8d722eed3950ffe827d3a801870952fb5b2c5cb7e539cf37"
       },
       "seconds": 7,
       "window": {
-        "from": 34.52,
-        "to": 41.52
+        "from": 26.52,
+        "to": 33.52
       },
-      "liveliness": 0.35,
-      "recordedAt": "2026-12-28T09:59:58.978Z",
+      "liveliness": 0.311,
+      "recordedAt": "2026-12-28T11:13:54.698Z",
       "from": "real-play",
       "take": {
-        "seconds": 52.04,
+        "seconds": 56.04,
         "fps": 25,
         "firstFrame": true
       }

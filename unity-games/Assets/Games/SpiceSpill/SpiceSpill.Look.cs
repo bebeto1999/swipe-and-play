@@ -25,11 +25,11 @@ namespace Sap
 
         // ------------------------------------------------------------------ what happens
         static Color C(string h) => Gfx.Hex(h); static readonly Color Chalk = C("#f4efe2"), Gold = C("#ffc94f"), Rust = C("#ff7a52"), Burn = C("#2a0f05"); static readonly string[] NAME = { "PEPPER", "RICE", "ANISE", "SAFFRON" };
-        static readonly string[] SAY = { "EACH SPICE TO ITS TROUGH", "FLICK: ONLY PEPPER ROLLS", "FLICK: ANISE IS TOO HEAVY", "SLOWLY: ONLY SAFFRON CLINGS", "ROUND THE MORTAR", "FLICK, SWEEP, STROKE SLOWLY", "THE LAST TRAY" };
+        static readonly string[] SAY = { "EACH SPICE TO ITS TROUGH", "FLICK: ONLY PEPPER ROLLS", "FLICK: ANISE IS TOO HEAVY", "SLOWLY FIRST, THEN FLICK", "ROUND THE MORTAR", "FLICK, SWEEP, STROKE SLOWLY", "THE LAST TRAY" };
         struct Lying { public SpiceRules.Kind k; public Vector2 from, p; public float a, id, t; public bool ok; }
-        readonly List<Lying> lying = new(); readonly Vector4[] ring = new Vector4[7]; readonly int[] gain = new int[4], lose = new int[4]; readonly float[] quiet = new float[4]; Rng eye = new(3); Mesh sheet; Material over_; int trayWas, tickWas, notes, minus; float side_ = 1.1f, rub, noteT, lift, fade, sinceLay, endT, flash, sceneT; Vector2 brushAt, lean; bool poured;
+        readonly List<Lying> lying = new(); readonly Vector4[] ring = new Vector4[7]; readonly int[] gain = new int[4], lose = new int[4]; readonly float[] quiet = new float[4]; Rng eye = new(3); Mesh sheet; Material over_; int trayWas, tickWas, notes, minus; float side_ = 1.1f, rub, noteT, lift, fade, sinceLay, endT, flash, sceneT; Vector2 brushAt, lean, paleLean; bool poured; SpiceRules dream; SpiceSweeper shows; float idle, pale; int seenWrong;
         protected override void Build() { sheet = new Mesh { name = "sheet", vertices = new Vector3[] { new(-.5f, -.5f), new(.5f, -.5f), new(.5f, .5f), new(-.5f, .5f) }, triangles = new[] { 0, 2, 1, 0, 3, 2 } }; sheet.RecalculateBounds(); over_ = new Material(art.extra) { renderQueue = 2900 }; over_.SetFloat("_Src", 5); over_.SetFloat("_Dst", 10); over_.SetFloat("_Zw", 0); }
-        void LookBegin() { lying.Clear(); for (int i = 0; i < 7; i++) { ring[i] = Ring(i); ring[i].z = i < R.tray ? 1.001f : 0; ring[i].w = 1; } for (int i = 0; i < 4; i++) { gain[i] = lose[i] = 0; quiet[i] = 0; } eye = new Rng(3); trayWas = R.tray; tickWas = notes = minus = 0; rub = noteT = lift = fade = sinceLay = endT = flash = sceneT = 0; brushAt = lean = default; poured = false; side_ = 1.1f; Eye(); }
+        void LookBegin() { lying.Clear(); for (int i = 0; i < 7; i++) { ring[i] = Ring(i); ring[i].z = i < R.tray ? 1.001f : 0; ring[i].w = 1; } for (int i = 0; i < 4; i++) { gain[i] = lose[i] = 0; quiet[i] = 0; } eye = new Rng(3); trayWas = R.tray; tickWas = notes = minus = 0; rub = noteT = lift = fade = sinceLay = endT = flash = sceneT = 0; brushAt = lean = paleLean = default; poured = false; dream = null; shows = null; idle = 1.6f; pale = 0; seenWrong = 0; side_ = 1.1f; Eye(); }
         float px = 45, mid;
         /// <summary>The board fits between the numbers above and the line of chalk below, on every phone.</summary>
         void Eye() { float top = Hud.Top + 44, foot = 36, tall = 2 * SpiceRules.H + 2 * DEEP + .10f; px = Mathf.Min(412 / (2 * SpiceRules.W + 2 * DEEP + .16f), (Hud.H - top - foot) / tall); float spare = Hud.H - top - foot - tall * px, cy = Hud.H - foot - spare * .22f - tall * px / 2; mid = (cy - Hud.H / 2) / px; Rig.hfov = 17; float a = Mathf.Min(cam.aspect, .72f); Rig.Look(new Vector3(0, mid, -(Hud.H / px * a) / 2 / Mathf.Tan(8.5f * Mathf.Deg2Rad)), new Vector3(0, mid, 0), Vector3.up); }
@@ -49,15 +49,29 @@ namespace Sap
             if (Real - noteT > .7f && R.fell.Count == 0) notes = 0; rub -= 1 / 60f; if (R.moving > 3 && rub <= 0) { rub = .085f; Snd.Play((int)Sfx.Slide, Mathf.Min(.55f, .10f + R.moving * .024f), Mathf.Clamp(.8f + R.speed * .022f, .8f, 1.25f), .04f, R.brush.x / 9); }
             int left = Mathf.CeilToInt(SpiceRules.LONG - R.t); if (R.rest <= 0 && left <= 5 && left != tickWas) { tickWas = left; Snd.Play((int)Sfx.Tick, .5f); }
         }
+        /// <summary>Tray 1, while nobody touches: a pale hand strokes slowly and only saffron comes along, then firmly and the rice comes. It plays on a copy of the rules, so it shows what the same stroke of a thumb would do. After a shove that went wrong it is back sooner.</summary>
+        void Show(float dt)
+        {
+            if (dt <= 0) return; pale = Mathf.MoveTowards(pale, dream != null && dream.down ? 1 : 0, dt * 6); if (dream != null) paleLean = Vector2.Lerp(paleLean, dream.down ? Vector2.ClampMagnitude(dream.vb / 14, 1) : default, Ease.K(12, dt));
+            if (Bot || Over || R.tray != 0 || R.rest > 0 || R.leftOf[(int)SpiceRules.Kind.Saffron] < 3) { dream = null; pale = 0; return; } if (held) { dream = null; pale = 0; idle = 0; return; }
+            if (R.trayWrong > seenWrong) { seenWrong = R.trayWrong; idle = Mathf.Max(idle, 1.6f); } if (dream == null) { idle += dt; if (idle > 2.4f) { dream = new SpiceRules(R); shows = new SpiceSweeper("show", 3); } return; }
+            dream.Step(dt, shows.Next(dream, dt)); if (shows.strokes >= 2 && !dream.down) { idle += dt; if (idle > 3.4f) { dream = null; idle = 1.4f; } } else idle = 2.4f;
+        }
+        /// <summary>What the brush is about to take trembles under it: saffron at any speed, the others the more, the nearer the stroke comes to a firm one.</summary>
+        float Shiver(in SpiceRules.Grain g)
+        {
+            var r = dream ?? R; if (!r.down || g.held || g.home || g.air > 0 || (g.p - r.brush).sqrMagnitude > SpiceRules.B * SpiceRules.B * 1.2f || g.v.sqrMagnitude > 1) return 0; float k = g.k == SpiceRules.Kind.Saffron ? 1 : Mathf.Clamp01((r.speed - 1.2f) / (SpiceRules.GENTLE - 1.2f)) * (g.k == SpiceRules.Kind.Star ? .5f : 1); return k * Mathf.Sin(sceneT * 58 + g.id * 2.4f);
+        }
         void Lively(float dt)
         {
+            Show(dt);
             sinceLay += dt; sceneT += dt; flash = Mathf.MoveTowards(flash, 0, dt * 3); if (Over) endT += dt; bool on = R.down && R.rest <= 0; if (on) { if (lift <= .01f) brushAt = R.brush; brushAt = R.brush; } lift = Mathf.MoveTowards(lift, on ? 1 : 0, dt * (on ? 14 : 6)); lean = Vector2.Lerp(lean, on ? Vector2.ClampMagnitude(R.vb / 14, 1) : default, Ease.K(12, dt));
             for (int i = 0; i < lying.Count; i++) { var l = lying[i]; l.t = Mathf.Min(1, l.t + dt * 6); lying[i] = l; }
             for (int i = 0; i < 4; i++) { quiet[i] += dt; if (quiet[i] < .34f && R.rest <= 0 || gain[i] == 0 && lose[i] == 0) continue; var o = SpiceRules.OUT[i]; side_ = -side_; var at_ = new Vector3(o.x * (SpiceRules.W - .9f), o.y * (SpiceRules.H - .9f), -.5f) + (i < 2 ? Vector3.up : Vector3.right) * side_; if (gain[i] > 0) Hud.PopWorld("+" + gain[i], at_, gain[i] >= 30 ? .95f : .66f, gain[i] >= 30 ? Gold : Chalk, C("#1a2430").A(.8f), .9f, .5f); if (lose[i] > 0) Hud.PopWorld("-" + lose[i], at_ + Vector3.down * (gain[i] > 0 ? .8f : 0), .8f, Rust, C("#1a2430").A(.8f), 1.1f, .3f); gain[i] = lose[i] = 0; }
             if (R.rest > 0) { float u = SpiceRules.REST - R.rest; var g = Ring(R.tray); float full = g.w > .5f ? 1.001f : Mathf.Clamp01(R.trayRight / (float)Mathf.Max(1, R.all)) * .97f; if (!poured && u > .45f) { poured = true; Snd.Play((int)(g.w > .5f ? Sfx.Clean : Sfx.Done), .6f); Snd.Play((int)Sfx.Plate, .5f); } g.z = Ease.S(Mathf.Clamp01((u - .45f) / 1.0f)) * full; ring[R.tray] = g; }
             else if (Over) { var g = Ring(R.tray); if (R.left == 0 || R.trayRight > 0) { g.z = g.w > .5f ? 1.001f : R.trayRight / (float)Mathf.Max(1, R.all) * .97f; ring[R.tray] = g; } }
         }
-        Vector4 Ring(int n) { int[,] two = { { 0, 1 }, { 1, 0 }, { 2, 0 }, { 3, 1 }, { 0, 2 }, { 1, 3 }, { 3, 2 } }; return new Vector4(two[n, 0], two[n, 1], 0, R.left == 0 && R.trayWrong <= SpiceRules.NEAT ? 1 : 0); }
+        Vector4 Ring(int n) { int[,] two = { { 3, 1 }, { 1, 0 }, { 2, 0 }, { 3, 0 }, { 0, 2 }, { 1, 3 }, { 3, 2 } }; return new Vector4(two[n, 0], two[n, 1], 0, R.left == 0 && R.trayWrong <= SpiceRules.NEAT ? 1 : 0); }
         void Ended() { Snd.Duck(.35f, 1, .3f); Snd.Play((int)Sfx.End, .8f); }
 
         // ------------------------------------------------------------------ the picture
@@ -70,7 +84,7 @@ namespace Sap
             if (k == SpiceRules.Kind.Rice || k == SpiceRules.Kind.Saffron) { var d = new Vector2(Mathf.Cos(turn * Mathf.Deg2Rad), Mathf.Sin(turn * Mathf.Deg2Rad)) * (k == SpiceRules.Kind.Rice ? .16f : .27f); for (int s = -1; s <= 1; s++) One(p + d * s, a * .62f); } else One(p, a);
             void One(Vector2 q, float al) => Put(q + AWAY * (len * r / 2 + far), 0, FLAT, (len + 2) * r, 2 * r, Color.white.A(al), new Vector4(len, 0, 3, 0));
         }
-        void Spice(SpiceRules.Kind k, Vector2 p, float turn, float id, float air, float size = 1) => Put(p + new Vector2(0, air * 1.6f), 0, turn, QUAD[(int)k] * size * (1 + air * .7f), QUAD[(int)k] * size * (1 + air * .7f), Color.white, new Vector4((int)k, id, 2, air));
+        void Spice(SpiceRules.Kind k, Vector2 p, float turn, float id, float air, float size = 1, float solid = 1) => Put(p + new Vector2(0, air * 1.6f), 0, turn, QUAD[(int)k] * size * (1 + air * .7f), QUAD[(int)k] * size * (1 + air * .7f), Color.white.A(solid), new Vector4((int)k, id, 2, air));
         static float Id(int i) => (i * .61803f + .13f) % 1;
         protected override void Draw()
         {
@@ -79,13 +93,17 @@ namespace Sap
             foreach (var (p, r) in R.stones) { Put(p + AWAY * .75f, 0, 0, r * 2.5f, r * 2.5f, Color.white.A(.8f), new Vector4(.45f, 0, 6, 0)); Put(p, 0, 0, r * 2.04f, r * 2.04f, Color.white, new Vector4(0, 0, 7, 0)); }
             for (int i = 0; i < 4; i++) { var s = R.sides[i]; if (!s.any) continue; bool tall = i < 2; var o = SpiceRules.OUT[i]; float v = (tall ? SpiceRules.W : SpiceRules.H) + DEEP / 2; float half = Hud.Width(NAME[(int)s.k], .40f) / 2 + .16f; var at_ = tall ? new Vector2(o.x * v, SpiceRules.H - half) : new Vector2(-SpiceRules.W + half, o.y * v); Hud.On(NAME[(int)s.k], new Vector3(at_.x, at_.y, -.1f), tall ? Vector3.up * -Mathf.Sign(-o.x) : Vector3.right, tall ? Vector3.right * Mathf.Sign(-o.x) : Vector3.up, .40f, Burn.A(.92f), Color.clear); }
             foreach (var l in lying) Shade(l.k, Vector2.Lerp(l.from, l.p, Ease.Out(l.t)), l.a, 0, .55f); foreach (var l in lying) Spice(l.k, Vector2.Lerp(l.from, l.p, Ease.Out(l.t)), l.a, l.id, 0, l.k == SpiceRules.Kind.Star ? .78f : .92f);
-            foreach (var g in R.grains) Shade(g.k, g.p, g.a * Mathf.Rad2Deg, Mathf.Max(0, g.air), 1); foreach (var g in R.grains) if (g.k != SpiceRules.Kind.Saffron) Spice(g.k, g.p, g.a * Mathf.Rad2Deg, Id(g.id), Mathf.Max(0, g.air)); foreach (var g in R.grains) if (g.k == SpiceRules.Kind.Saffron) Spice(g.k, g.p, g.a * Mathf.Rad2Deg, Id(g.id), Mathf.Max(0, g.air));
-            if (lift > .01f)
-            {
-                float up = 1 - lift, s = 1 + .25f * up; var p = brushAt - lean * .16f + Vector2.up * up * .4f; Put(brushAt + AWAY * (.42f + up * .5f), 0, 0, 2.5f, 2.5f, Color.white.A(.55f * lift), new Vector4(.25f, 0, 6, 0)); Put(p, 0, 0, SpiceRules.B * 2.16f * s, SpiceRules.B * 2.16f * s, Color.white.A(lift), new Vector4(lean.x, lean.y, 4, 0));
-                var h = new Vector2(.42f, -.91f); float turn = Mathf.Atan2(h.y, h.x) * Mathf.Rad2Deg; var c = brushAt + lean * .10f + Vector2.up * up * .4f + h * 1.22f; Put(c + AWAY * .55f, 0, turn, 2.7f, .85f, Color.white.A(.35f * lift), new Vector4(.2f, 0, 6, 0)); Put(c, 0, turn, 2.7f, .62f, Color.white.A(lift), new Vector4(0, 0, 4, 1));
-            }
+            foreach (var g in R.grains) Shade(g.k, g.p, g.a * Mathf.Rad2Deg, Mathf.Max(0, g.air), 1);
+            for (int top = 0; top < 2; top++) foreach (var g in R.grains) if ((g.k == SpiceRules.Kind.Saffron) == (top == 1)) { float q = Shiver(g); Spice(g.k, g.p + new Vector2(.045f, .025f) * q, g.a * Mathf.Rad2Deg + q * 6, Id(g.id), Mathf.Max(0, g.air)); }
+            if (dream != null) foreach (var g in dream.grains) if (g.held || g.v.sqrMagnitude > .3f) Spice(g.k, g.p, g.a * Mathf.Rad2Deg, Id(g.id), 0, 1, .62f);
+            if (pale > .01f && dream != null) Bristles(dream.brush, paleLean, pale, .60f);
+            if (lift > .01f) Bristles(brushAt, lean, lift, 1);
             Dish(); HudDraw();
+        }
+        void Bristles(Vector2 brushAt, Vector2 lean, float lift, float solid)
+        {
+                float up = 1 - lift, s = 1 + .25f * up; lift *= solid; var p = brushAt - lean * .16f + Vector2.up * up * .4f; Put(brushAt + AWAY * (.42f + up * .5f), 0, 0, 2.5f, 2.5f, Color.white.A(.55f * lift), new Vector4(.25f, 0, 6, 0)); Put(p, 0, 0, SpiceRules.B * 2.16f * s, SpiceRules.B * 2.16f * s, Color.white.A(lift), new Vector4(lean.x, lean.y, 4, 0));
+                var h = new Vector2(.42f, -.91f); float turn = Mathf.Atan2(h.y, h.x) * Mathf.Rad2Deg; var c = brushAt + lean * .10f + Vector2.up * up * .4f + h * 1.22f; Put(c + AWAY * .55f, 0, turn, 2.7f, .85f, Color.white.A(.35f * lift), new Vector4(.2f, 0, 6, 0)); Put(c, 0, turn, 2.7f, .62f, Color.white.A(lift), new Vector4(0, 0, 4, 1));
         }
         /// <summary>The plate: small above the board where a phone has the room, and large in the middle while a tray's spices run onto it.</summary>
         void Dish()
@@ -98,6 +116,7 @@ namespace Sap
             float y = Hud.Top + 20; var edge = C("#120b07").A(.55f); Hud.Text(Score.ToString(), 206, y, 44, Chalk, edge); if (preview) return;
             if (!Over) { Hud.Text((R.tray + 1) + "/" + SpiceRules.TRAYS, 20, y, 27, Chalk.A(.9f), edge, 0); if (R.rest <= 0) { int left = Mathf.CeilToInt(Mathf.Max(0, SpiceRules.LONG - R.t)); Hud.Text(left.ToString(), 392, y, 27, left <= 10 ? Rust : Chalk.A(.9f), edge, 1); } }
             if (R.rest > 0 && !Over) { float u = SpiceRules.REST - R.rest; if (u > .5f) { bool neat = R.left == 0 && R.trayWrong <= SpiceRules.NEAT; float k = Ease.Back(Mathf.Clamp01((u - .5f) * 4)) * Mathf.Clamp01(R.rest * 4); float cy = Hud.H / 2 + (mid - 4.45f) * px; Hud.Text(neat ? R.trayWrong == 0 ? "SPOTLESS!" : "CLEAN!" : R.left > 0 ? "TIME IS UP" : R.trayWrong + " ASTRAY", 206, cy, (neat ? 46 : 36) * k, neat ? Gold : Chalk, edge); if (R.trayPoints > 0) Hud.Text("+" + R.trayPoints, 206, Hud.H / 2 + (mid + 4.45f) * px, 34 * k, Chalk, edge); } }
+            else if (!Over && dream != null && pale > 0) Hud.Text(shows.strokes < 2 ? "SLOWLY" : "FIRMLY", 206, Hud.H - 20, 28, Chalk.A(pale), edge);
             else if (!Over && sinceLay < 6.5f) Hud.Text(SAY[R.tray], 206, Hud.H - 20, 24, Chalk.A(Mathf.Clamp01(sinceLay * 3) * Mathf.Clamp01(6.5f - sinceLay)), edge);
             if (Over) { float k = Ease.Back(Mathf.Clamp01((endT - .3f) * 3)); if (k > 0) { Hud.Text(R.clean == 7 ? "A PERFECT PLATE" : R.clean + (R.clean == 1 ? " CLEAN TRAY" : " CLEAN TRAYS"), 206, Hud.H / 2 + (mid - 4.75f) * px, 34 * k, R.clean > 3 ? Gold : Chalk, edge); Hud.Text(R.right + " HOME   " + R.wrong + " ASTRAY", 206, Hud.H / 2 + (mid + 4.0f) * px, 23 * k, Chalk, edge); } }
         }

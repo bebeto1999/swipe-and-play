@@ -11,7 +11,7 @@ namespace Sap
         static Color C(string h) => Gfx.Hex(h); static readonly Color Cream = C("#ffedcb"), Gold = C("#ffc65a"), Ink = C("#2a0f14"), Wine = C("#4a0f1c"), Copper = C("#d9733c"), Brass = C("#e0a04a"), Red = C("#ff5a3c"), Oak = C("#a8693a"), Green = C("#2c4a3a");
         static readonly Color[] COAT = { C("#2b3f6e"), C("#a81f34"), C("#5b4a3c"), C("#1f6a5c") }, CAR = { C("#b01526"), C("#cfd6dc") }, GLASS = { C("#1f4a2c"), C("#4a0f1c"), C("#1c3a26"), C("#7a5a1c") };
         static Vector3 P(double x, double z, float h = 0) => new((float)x, h, -(float)z); static Quaternion Yaw(double y) => Quaternion.Euler(0, 180 - (float)y, 0);
-        Mesh quad; Material mat; readonly Vector4[] lampP = new Vector4[9], lampC = new Vector4[9]; readonly Dictionary<int, float> turn = new(), step = new(); readonly List<(string s, Vector3 at, float t)> said = new();
+        Mesh quad; Material mat; readonly Vector4[] lampP = new Vector4[9], lampC = new Vector4[9]; readonly Dictionary<int, float> turn = new(), step = new(); readonly Dictionary<int, Vector2> stood = new(); bool goes; float paidAt; readonly List<(string s, Vector3 at, float t)> said = new();
         float camX, camZ, cashShown, cashKick, padShown, unlockT, servedKick; readonly float[] ovenHot = new float[3]; Vector3 unlockAt; int steamAt;
 
         protected override void Build()
@@ -19,7 +19,7 @@ namespace Sap
             quad = new Mesh { name = "quad", vertices = new Vector3[] { new(-.5f, 0, -.5f), new(-.5f, 0, .5f), new(.5f, 0, .5f), new(.5f, 0, -.5f) }, triangles = new[] { 0, 1, 2, 0, 2, 3 }, normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up }, colors = new[] { Color.white, Color.white, Color.white, Color.white }, uv = new Vector2[4] }; mat = art.extra;
             Gfx.World(C("#46507a").Mul(.55f), C("#3a2018").Mul(.5f), C("#ffb070"), C("#201830"), C("#0a0d18"), C("#0a0d18"), 60, 80); Gfx.Sun(new Vector3(.34f, -.86f, .30f), C("#ffd2a0"), .62f, .85f);
         }
-        void LookBegin() { System.Array.Clear(lampP, 0, 9); System.Array.Clear(lampC, 0, 9); turn.Clear(); step.Clear(); said.Clear(); camX = 0; camZ = -1.5f; cashShown = R.cash; if (!preview) Snd.Play((int)Sfx.Bell, .45f); cashKick = servedKick = 0; padShown = 0; unlockT = 0; unlockAt = default; steamAt = 0; for (int k = 0; k < 3; k++) ovenHot[k] = 0; Walks(-1, false, R.me.yaw, 9); Walks(-2, false, R.helper.yaw, 9); Eye(9); }
+        void LookBegin() { System.Array.Clear(lampP, 0, 9); System.Array.Clear(lampC, 0, 9); turn.Clear(); step.Clear(); stood.Clear(); goes = false; paidAt = -9; voices = 0; said.Clear(); camX = 0; camZ = -1.5f; cashShown = R.cash; if (!preview) Snd.Play((int)Sfx.Bell, .45f); cashKick = servedKick = 0; padShown = 0; unlockT = 0; unlockAt = default; steamAt = 0; for (int k = 0; k < 3; k++) ovenHot[k] = 0; Walks(-1, false, R.me.yaw, 9); Walks(-2, false, R.helper.yaw, 9); Eye(9); }
         /// <summary>The old game's camera to the last number, so that a thumb's way and what is in sight stay the same.</summary>
         void Eye(float dt)
         {
@@ -38,17 +38,17 @@ namespace Sap
                     case PizzaRules.Ev.WindowDrop: Snd.Play((int)Sfx.Drop, .55f, .9f); break;
                     case PizzaRules.Ev.PayPad: Snd.Play((int)Sfx.Pay, .25f, 1 + .5f * R.paid / Mathf.Max(1, R.Next?.cost ?? 1), .07f); break;
                     case PizzaRules.Ev.Unlock: unlockT = 1; unlockAt = at; Snd.Play((int)Sfx.Cheer, .8f); Hud.PopHud(PizzaRules.UNLOCKS[e.id].name.ToUpperInvariant() + "!", 206, Hud.H * .34f, 38, Gold, Wine, 1.6f); for (int i = 0; i < 3; i++) Fx.Burst(at + Vector3.up, 12, i == 0 ? Gold : i == 1 ? Red : Cream, 4, .13f, 1.1f, 3, -6); break;
-                    case PizzaRules.Ev.Collect: cashKick = 1; Snd.Play((int)Sfx.Coin, .6f); Hud.PopWorld("+$" + e.n, at + Vector3.up * 1.2f, .62f, Gold, Wine); break;
+                    case PizzaRules.Ev.Collect: cashKick = 1; Snd.Play((int)Sfx.Coin, .6f); if (Real - paidAt > 1.5f) Hud.PopWorld("+$" + e.n, at + Vector3.up * 1.2f, .62f, Gold, Wine); break;
                     case PizzaRules.Ev.Bake: ovenHot[e.id] = 1; Snd.Play((int)Sfx.Bake, .2f); break;
                     case PizzaRules.Ev.Serve: Snd.Play((int)Sfx.Plate, .4f); break;
-                    case PizzaRules.Ev.Paid: servedKick = 1; Snd.Play((int)Sfx.Coin, .5f, 1.2f); Say("GRAZIE!", P(PizzaRules.QX, PizzaRules.QZ, 2.1f)); break;
-                    case PizzaRules.Ev.Angry: Snd.Play((int)Sfx.Fail, .6f); Say("TOO SLOW!", P(PizzaRules.QX, PizzaRules.QZ + 1, 2.1f), Red); break;
+                    case PizzaRules.Ev.Paid: paidAt = Real; servedKick = 1; Snd.Play((int)Sfx.Coin, .5f, 1.2f); Hud.PopWorld("+$" + e.n, P(R.piles[0].x, R.piles[0].z, 1.0f), .74f, Gold, Wine, 1.5f); break; // over the money, so that one sees where it lies
+                    case PizzaRules.Ev.Angry: Snd.Play((int)Sfx.Fail, .6f); Say("TOO SLOW!", P(PizzaRules.QX + 2.7, PizzaRules.QZ, 1.2f), Red); break;
                     case PizzaRules.Ev.Tip: Say("+$" + e.n, P(PizzaRules.TABLEX[e.id], PizzaRules.TABLEZ[e.id], 1.5f)); Snd.Play((int)Sfx.Coin, .25f, 1.4f); break;
                     case PizzaRules.Ev.Car: Snd.Play((int)Sfx.Car, .5f); break;
                     case PizzaRules.Ev.CarServe: Snd.Play((int)Sfx.Plate, .3f); break;
-                    case PizzaRules.Ev.CarPaid: servedKick = 1; Snd.Play((int)Sfx.Coin, .5f); Say("GRAZIE!", P(PizzaRules.LANEX, PizzaRules.CARZ, 1.6f)); break;
+                    case PizzaRules.Ev.CarPaid: paidAt = Real; servedKick = 1; Snd.Play((int)Sfx.Coin, .5f); Hud.PopWorld("+$" + e.n, P(R.piles[1].x, R.piles[1].z, 1.0f), .74f, Gold, Wine, 1.5f); break;
                     case PizzaRules.Ev.CarAngry: Snd.Play((int)Sfx.Fail, .5f); Say("TOO SLOW!", P(PizzaRules.LANEX, PizzaRules.CARZ, 1.6f), Red); break;
-                    case PizzaRules.Ev.DayOver: Hud.Clear(); Snd.Play((int)Sfx.Over, .9f); Hud.PopHud("BUONA NOTTE!", 206, Hud.H * .38f, 44, Gold, Wine, 2.4f, 8); Hud.PopHud(R.served + " GUESTS SERVED", 206, Hud.H * .38f + 44, 24, Cream, Wine, 2.4f, 8); break;
+                    case PizzaRules.Ev.DayOver: bool met = R.stars > 0; Hud.Clear(); Snd.Play((int)Sfx.Over, .9f); if (met) { Snd.Play((int)Sfx.Cheer, .8f); for (int i = 0; i < 3; i++) Fx.Burst(me + Vector3.up * 2, 26, i == 0 ? Gold : i == 1 ? Red : Cream, 6, .24f, 2, 4, -5); } Hud.PopHud("BUONA NOTTE!", 206, Hud.H * .38f, 44, met ? Gold : Cream, Wine, 2.4f, 8); Hud.PopHud(met ? "GOAL REACHED: " + R.served + " GUESTS" : R.served + (R.served == 1 ? " GUEST" : " GUESTS") + " SERVED, THE GOAL WAS " + R.goal, 206, Hud.H * .38f + 48, 24, Cream, Wine, 2.4f, 8); break;
                 }
             }
             R.events.Clear();
@@ -57,10 +57,15 @@ namespace Sap
         bool loops; float voices;
         void Lively(float dt)
         {
+#if UNITY_EDITOR
+            Dusk();
+#endif
             if (!loops && Snd.ready && !Snd.muted) { loops = true; Snd.StartLoop((int)Sfx.Fire); Snd.StartLoop((int)Sfx.Voices); Snd.StartLoop((int)Sfx.Rain); } if (loops) { int guests = 0; foreach (var c in R.cust) if (c.state != PizzaRules.Is.Leave) guests++; voices = Mathf.MoveTowards(voices, Mathf.Min(1, guests / 7f), dt * .4f); float near = Mathf.InverseLerp(4, -7, (float)R.me.z); Snd.Loop((int)Sfx.Fire, .10f + .16f * near, 1); Snd.Loop((int)Sfx.Voices, .05f + .30f * voices, 1); Snd.Loop((int)Sfx.Rain, .13f - .07f * near, 1); }
             Eye(dt); cashShown = Mathf.MoveTowards(cashShown, R.cash, dt * Mathf.Max(60, Mathf.Abs(R.cash - cashShown) * 6)); cashKick = Mathf.Max(0, cashKick - dt * 4); servedKick = Mathf.Max(0, servedKick - dt * 4); unlockT = Mathf.Max(0, unlockT - dt * .8f); for (int k = 0; k < 3; k++) ovenHot[k] = Mathf.Max(0, ovenHot[k] - dt * 1.5f);
-            padShown = Mathf.MoveTowards(padShown, R.Next == null ? 0 : R.paid / (float)R.Next.cost, dt * 3); foreach (var c in R.cust) Walks(c.id, c.moving, c.yaw, dt); Walks(-1, R.me.moving, R.me.yaw, dt); Walks(-2, R.helper.moving, R.helper.yaw, dt);
+            padShown = Mathf.MoveTowards(padShown, R.Next == null ? 0 : R.paid / (float)R.Next.cost, dt * 3); if (dt > 0) { foreach (var c in R.cust) Walks(c.id, Goes(c.id, c.x, c.z, dt), c.yaw, dt); goes = Goes(-1, R.me.x, R.me.z, dt); Walks(-1, goes, R.me.yaw, dt); Walks(-2, Goes(-2, R.helper.x, R.helper.z, dt), R.helper.yaw, dt); }
         }
+        /// <summary>Legs move only with the way really made: not against the counter, not after closing time.</summary>
+        bool Goes(int id, double x, double z, float dt) { var now = new Vector2((float)x, (float)z); bool go = stood.TryGetValue(id, out var was) && !R.over && (now - was).magnitude > .3f * dt; stood[id] = now; return go; }
         void Walks(int id, bool moving, double yaw, float dt) { float y = 180 - (float)yaw; turn[id] = turn.TryGetValue(id, out float t) ? Mathf.LerpAngle(t, y, Mathf.Min(1, dt * 14)) : y; step.TryGetValue(id, out float s); step[id] = moving ? s + dt * 10.5f : Mathf.MoveTowards(s, Mathf.Round(s / Mathf.PI) * Mathf.PI, dt * 9); }
 
         // ------------------------------------------------------------------ the picture
@@ -124,13 +129,13 @@ namespace Sap
         {
             for (int k = 0; k < 3; k++) if (R.OvenOpen(k)) { var at = P(PizzaRules.OVENX[k], -7.88, .82f); int n = R.ovens[k].stack.Count; Pizzas(at, n); if (n > 0) Steam(at + Vector3.up * n * .1f, 1); }
             for (int i = 0; i < R.counter.Count; i++) Put("pizza", P(-1.5 + i % 5 * .75, -3, .97f + i / 5 * .1f), Quaternion.Euler(0, i * 47, 0), Vector3.one, Color.white); if (R.counter.Count > 0) Steam(P(Random.Range(-1.4f, 1.4f), -3, 1.05f), .5f); if (drive) for (int i = 0; i < R.window.Count; i++) Put("pizza", P(-5.62, -6.2 + i % 2 * .8, .98f + i / 2 * .095f), Quaternion.Euler(0, i * 47, 0), Vector3.one * .82f, Color.white);
-            for (int q = 0; q < 6; q++) { var p = R.piles[q]; if (p.amt <= 0) continue; int n = Mathf.Clamp(Mathf.CeilToInt(p.amt / 3f), 1, 30); for (int i = 0; i < n; i++) Put("notes", P(p.x - .19 + i % 2 * .38, p.z - .24 + i / 2 % 3 * .24, .02f + i / 6 * .095f), Quaternion.Euler(0, i * 31 % 17 - 8, 0), new Vector3(1.3f, 1.5f, 1.4f), Color.white); Fx.Flat(P(p.x, p.z, .03f), Vector3.up, 1.5f + .12f * Mathf.Sin(T * 4), new Color(1, .75f, .3f, .28f), 0, 1); }
+            for (int q = 0; q < 6; q++) { var p = R.piles[q]; if (p.amt <= 0) continue; int n = Mathf.Clamp(Mathf.CeilToInt(p.amt / 3f), 1, 30); for (int i = 0; i < n; i++) Put("notes", P(p.x - .19 + i % 2 * .38, p.z - .24 + i / 2 % 3 * .24, .02f + i / 6 * .095f), Quaternion.Euler(0, i * 31 % 17 - 8, 0), new Vector3(1.6f, 1.9f, 1.7f), new Color(1.35f, 2.1f, .6f), K.Paint, 1.1f); Fx.Flat(P(p.x, p.z, .03f), Vector3.up, 2.0f + .16f * Mathf.Sin(T * 4), new Color(1, .82f, .35f, .55f), 0, 1); }
             // where the hands go, until the first guests have been served
-            if (R.served < 3 && !R.over && !preview) { bool full = R.me.stack.Count > 0; var at = full ? P(PizzaRules.PADX, PizzaRules.PADZ, .04f) : P(PizzaRules.OVENX[0], PizzaRules.PICKUPZ, .04f); float f = Mathf.Repeat(T, 1.1f) / 1.1f; Fx.Flat(at, Vector3.up, 1 + f * 1.3f, new Color(1, .8f, .4f, .8f * (1 - f)), 2, 1); }
+            if ((R.served < 3 || R.next == 0 && R.piles[0].amt > 0) && !R.over && !preview) { bool full = R.me.stack.Count > 0; var at = !full && R.piles[0].amt > 0 ? P(R.piles[0].x, R.piles[0].z, .04f) : full ? P(PizzaRules.PADX, PizzaRules.PADZ, .04f) : P(PizzaRules.OVENX[0], PizzaRules.PICKUPZ, .04f); float f = Mathf.Repeat(T, 1.1f) / 1.1f; Fx.Flat(at, Vector3.up, 1 + f * 1.3f, new Color(1, .8f, .4f, .8f * (1 - f)), 2, 1); }
         }
         void People()
         {
-            var me = P(R.me.x, R.me.z); bool has = R.me.stack.Count > 0; Person(-1, me, "chef", "head0", C("#b3202c"), C("#23252e"), has); Put("toque", me + Vector3.up * (Mathf.Abs(Mathf.Cos(step[-1])) * .035f - .035f), Quaternion.Euler(0, turn[-1], 0), Vector3.one * 1.12f, Color.white); if (has) { var q = Quaternion.Euler(0, turn[-1], 0); Pizzas(me + q * new Vector3(0, 1.06f, .50f), R.me.stack.Count, R.me.moving ? .004f : 0); Put("rod", me + q * new Vector3(0, 1.04f, .50f), q, new Vector3(.86f, .02f, .86f), C("#cfd4dc"), K.Metal); }
+            var me = P(R.me.x, R.me.z); bool has = R.me.stack.Count > 0; Person(-1, me, "chef", "head0", C("#b3202c"), C("#23252e"), has); Put("toque", me + Vector3.up * (Mathf.Abs(Mathf.Cos(step[-1])) * .035f - .035f), Quaternion.Euler(0, turn[-1], 0), Vector3.one * 1.12f, Color.white); if (has) { var q = Quaternion.Euler(0, turn[-1], 0); Pizzas(me + q * new Vector3(0, 1.06f, .50f), R.me.stack.Count, goes ? .004f : 0); Put("rod", me + q * new Vector3(0, 1.04f, .50f), q, new Vector3(.86f, .02f, .86f), C("#cfd4dc"), K.Metal); }
             if (R.Has(PizzaRules.Buy.Helper)) { var h = P(R.helper.x, R.helper.z); bool f = R.helper.stack.Count > 0; Person(-2, h, "chef", "head1", C("#26463a"), C("#23252e"), f); if (f) Pizzas(h + Quaternion.Euler(0, turn[-2], 0) * new Vector3(0, 1.06f, .50f), R.helper.stack.Count); }
             if (R.Has(PizzaRules.Buy.Cashier)) { turn[-3] = 180; Person(-3, P(1.3, -3.9), "coat", "head3", C("#6a1a30"), C("#1d1f2c"), true); }
             foreach (var c in R.cust)
@@ -143,7 +148,7 @@ namespace Sap
         float T => Real;
         void Slate()
         {
-            var u = R.Next; bool can = R.cash >= u.cost - R.paid; Gfx.Mesh(quad, Matrix4x4.TRS(P(u.x, u.z, .015f), Quaternion.identity, new Vector3(1.84f, 1, 1.34f)), Color.white, new Vector4((int)K.Slate, padShown, 0, 0), mat, false); string n = u.name.ToUpperInvariant(); float s = Mathf.Min(.34f, 1.62f / Hud.Width(n, 1)); Hud.On(n, P(u.x, u.z - .28, .03f), Vector3.right, Vector3.forward, s, Cream, Color.clear); Hud.On("$" + (u.cost - R.paid), P(u.x, u.z + .22, .03f), Vector3.right, Vector3.forward, .54f, can ? Gold : C("#c8b088"), Color.clear);
+            var u = R.Next; bool can = R.cash >= u.cost - R.paid; Gfx.Mesh(quad, Matrix4x4.TRS(P(u.x, u.z, .015f), Quaternion.identity, new Vector3(1.84f, 1, 1.34f)), Color.white, new Vector4((int)K.Slate, padShown, 0, 0), mat, false); string n = u.name.ToUpperInvariant(); float s = Mathf.Min(.34f, 1.62f / Hud.Width(n, 1)); Hud.Under(n, P(u.x, u.z - .28, .04f), Vector3.right, Vector3.forward, s, Cream, Ink); Hud.Under("$" + (u.cost - R.paid), P(u.x, u.z + .22, .04f), Vector3.right, Vector3.forward, .54f, Cream, Ink);
             if (can) Fx.Flat(P(u.x, u.z, .04f), Vector3.up, 2.9f + .2f * Mathf.Sin(T * 5), new Color(1, .7f, .25f, .22f), 0, 1);
         }
         void Rain(float T)
@@ -152,10 +157,10 @@ namespace Sap
         }
         void Words()
         {
-            float y = Hud.Top + 26; Hud.Text("$" + Mathf.RoundToInt(cashShown), 18, y, 34 * (1 + .14f * cashKick), Gold, Wine, 0); string s = R.served + "/" + R.goal; Hud.Text(s, 394, y, 34 * (1 + .14f * servedKick), R.served >= R.goal ? C("#b8f0a0") : Cream, Wine, 1); Hud.Text("SERVED", 394, y + 25, 12, C("#e8c79a"), Wine, 1);
+            float y = Hud.Top + 26; Hud.Text("$" + Mathf.RoundToInt(cashShown), 18, y, 34 * (1 + .14f * cashKick), Gold, Wine, 0); string s = R.served + "/" + R.goal; Hud.Text(s, 394, y, 34 * (1 + .14f * servedKick), R.served >= R.goal ? C("#b8f0a0") : Cream, Wine, 1); Hud.Text("SERVED", 394, y + 31, 12, C("#e8c79a"), Wine, 1);
             Hud.Text("DAY " + R.day, 206, y - 8, 20, Cream, Wine); float k = Mathf.Clamp01((float)(R.t / PizzaRules.DAY_LEN)); Hud.Box(206, y + 12, 132, 9, 4.5f, C("#1a0c12"), Wine); if (k > .02f) Hud.Box(206 - 66 + 66 * k, y + 12, 132 * k, 9, 4.5f, k > .85f ? Red : Gold, Color.clear);
             if (R.Next != null && !R.over) Hud.Text("NEXT: " + R.Next.name.ToUpperInvariant() + " $" + (R.Next.cost - R.paid), 206, y + 33, 14, C("#e8c79a"), Wine);
-            if (stick && moved && !Bot) { var a = OnGlass(hub); Fx.Quad(a, .56f, new Color(1, .86f, .6f, .20f), 2, 1); Fx.Quad(OnGlass(knob), .26f, new Color(1, .86f, .6f, .5f), 0, 1); }
+            if (stick && moved && !Bot) { var a = OnGlass(hub); float u = 3.464f / Hud.H; /* one pixel of the picture, three units before the camera */ Fx.Quad(a, STICK / .855f * u, new Color(1, .86f, .6f, .30f), 2, 1); Fx.Quad(OnGlass(knob), 32 * u, new Color(1, .86f, .6f, .5f), 0, 1); }
             if (R.t < 6 && !preview && !R.over && R.served == 0) Hud.Text("DRAG TO WALK: OVEN, THEN COUNTER", 206, Hud.H - 54, 17, Cream, Wine);
         }
         Vector3 OnGlass(Vector2 up) { var r = cam.ViewportPointToRay(new Vector3(up.x / 412, up.y / Hud.H, 0)); return r.origin + r.direction * 3; }
@@ -165,24 +170,43 @@ namespace Sap
         {
             float a = 0, b = 0, c = 0, d = 0; float Hiss(float k) { a += (Synth.Noise() - a) * k; b += (a - b) * .06f; return a - b; } float China(float t, float hz) => t < 0 ? 0 : (Synth.Sin(t, hz) * Mathf.Exp(-t * 14) + .6f * Synth.Sin(t, hz * 1.59f) * Mathf.Exp(-t * 20) + .4f * Synth.Sin(t, hz * 2.83f) * Mathf.Exp(-t * 34)) * Mathf.Min(1, t * 1500);
             float Till(float t, float hz) => t < 0 ? 0 : (Synth.Sin(t, hz) + .5f * Synth.Sin(t, hz * 2.76f) * Mathf.Exp(-t * 6) + .25f * Synth.Sin(t, hz * 5.4f) * Mathf.Exp(-t * 14)) * Mathf.Exp(-t * 5) * Mathf.Min(1, t * 1200); float Knock(float t, float hz) => t < 0 ? 0 : Synth.Slide(t, hz * 1.7f, hz, 60) * Mathf.Exp(-t * 26) * Mathf.Min(1, t * 700);
-            float String(float t, float hz, float k) { if (t < 0) return 0; float o = 0; for (int h = 1; h < 7; h++) o += Synth.Sin(t, hz * h * (1 + .0003f * h * h)) * Mathf.Exp(-t * (2.2f + h * 1.9f) * k) / (h * .9f); return o * Mathf.Min(1, t * 800) * .5f; }
+            // a plucked string of six tones, each dying away faster than the one below: made once per pitch into a table, tone by tone as a swinging and slowing pendulum (two products a sample in place of a sine and a power)
+            var strings = new Dictionary<(float, float), float[]>(); float[] Strung(float hz, float k)
+            {
+                if (strings.TryGetValue((hz, k), out var o)) return o; o = new float[(int)(Mathf.Min(2.6f, 2.3f / k) * Synth.RATE)]; for (int h = 1; h < 7; h++) { double w = 6.283185307179586 * hz * h * (1 + .0003 * h * h) / Synth.RATE, r = System.Math.Exp(-(2.2 + h * 1.9) * k / Synth.RATE), c1 = 2 * r * System.Math.Cos(w), c2 = -r * r, y1 = 0, y2 = -System.Math.Sin(w) / r; float vol = .5f / (h * .9f); for (int i = 0; i < o.Length; i++) { o[i] += (float)y1 * vol; double y = c1 * y1 + c2 * y2; y2 = y1; y1 = y; if (i % 1600 == 0 && System.Math.Exp(-(2.2 + h * 1.9) * k * i / Synth.RATE) < 1e-4) break; } }
+                for (int i = 0; i < Synth.RATE / 800; i++) o[i] *= i * 800f / Synth.RATE; return strings[(hz, k)] = o;
+            }
+            float Pull(float[] o, float t) { int i = (int)(t * Synth.RATE + .5f); return t >= 0 && i < o.Length ? o[i] : 0; } float strHz = 0, strK = 0; float[] str = null; float String(float t, float hz, float k) { if (t < 0) return 0; if (hz != strHz || k != strK) { str = Strung(hz, k); strHz = hz; strK = k; } return Pull(str, t); }
             s.Sfx((int)Sfx.Take, .22f, t => Hiss(.45f) * Mathf.Exp(-t * 20) * .9f + Knock(t, 190) * .45f + China(t - .02f, 1480) * .12f);            // off the oven's stone onto the peel
             s.Sfx((int)Sfx.Drop, .28f, t => Knock(t, 145) * .6f + China(t - .01f, 1180) * .28f + Hiss(.3f) * Mathf.Exp(-t * 30) * .4f);              // onto marble
             s.Sfx((int)Sfx.Pop, .2f, t => Knock(t, 320) * .5f);
             s.Sfx((int)Sfx.Coin, .7f, t => Till(t, 2093) * .22f + Till(t - .07f, 2794) * .24f + Hiss(.8f) * Mathf.Exp(-t * 40) * .3f);                // coins in the till
             s.Sfx((int)Sfx.Pay, .10f, t => Hiss(.7f) * Mathf.Exp(-t * 55) * .9f + Till(t, 1568) * .10f);                                               // notes counted down
-            s.Sfx((int)Sfx.Cheer, 2.2f, t => { float o = 0; int[] k = { 67, 71, 74, 79, 83 }; for (int i = 0; i < 5; i++) o += String(t - i * .07f, Synth.Hz(k[i]), .6f) + String(t - .5f - i * .012f, Synth.Hz(k[i] - 12), .5f) * .8f; return o * .36f + Till(t - .42f, 1568) * .15f; });
+            int[] up = { 67, 71, 74, 79, 83 }, night = { 55, 62, 67, 71, 74, 79 }; var hi = new float[5][]; var lo = new float[5][]; var end = new float[6][];
+            s.Sfx((int)Sfx.Cheer, 2.2f, t => { float o = 0; for (int i = 0; i < 5; i++) o += Pull(hi[i] ??= Strung(Synth.Hz(up[i]), .6f), t - i * .07f) + Pull(lo[i] ??= Strung(Synth.Hz(up[i] - 12), .5f), t - .5f - i * .012f) * .8f; return o * .36f + Till(t - .42f, 1568) * .15f; });
             s.Sfx((int)Sfx.Fail, .6f, t => (String(t, 185, .9f) + String(t - .16f, 147, .8f)) * .55f);
             s.Sfx((int)Sfx.Car, 1.5f, t => { float e = Mathf.Sin(Mathf.Clamp01(t / 1.5f) * Mathf.PI); c += (Synth.Noise() - c) * (.05f + .14f * e); d += (c - d) * .02f; return (c - d) * e * 1.7f + Synth.Sin(t, 62 - 9 * t) * e * .14f; }); // tyres on a wet street
             s.Sfx((int)Sfx.Bell, 1.1f, t => Till(t, 1760) * .3f + Till(t - .16f, 1397) * .3f); s.Sfx((int)Sfx.Plate, .5f, t => China(t, 1660) * .30f + China(t - .06f, 2210) * .22f + China(t - .17f, 1910) * .08f);
             s.Sfx((int)Sfx.Bake, .6f, t => Hiss(.5f) * Mathf.Sin(Mathf.Clamp01(t / .6f) * Mathf.PI) * .8f);
-            s.Sfx((int)Sfx.Over, 3, t => { float o = 0; int[] k = { 55, 62, 67, 71, 74, 79 }; for (int i = 0; i < 6; i++) o += String(t - .5f - i * .10f, Synth.Hz(k[i]), .45f); return o * .42f + (Till(t, 1047) + Till(t - .26f, 1047)) * .16f; });
+            s.Sfx((int)Sfx.Over, 3, t => { float o = 0; for (int i = 0; i < 6; i++) o += Pull(end[i] ??= Strung(Synth.Hz(night[i]), .45f), t - .5f - i * .10f); return o * .42f + (Till(t, 1047) + Till(t - .26f, 1047)) * .16f; });
             // three that go on and on; each fades into its own beginning
-            IEnumerable<float[]> Round(float secs, System.Func<float, float> f) { int n = (int)(secs * Synth.RATE), x = n / 8; var o = new float[n]; for (int i = 0; i < n + x; i++) { float v = Mathf.Clamp(f(i / (float)Synth.RATE), -1, 1); if (i < x) o[i] = v * Mathf.Sqrt(i / (float)x); else if (i < n) o[i] = v; else o[i - n] += v * Mathf.Sqrt(1 - (i - n) / (float)x); if (i % 40000 == 0) yield return null; } yield return o; }
+            IEnumerable<float[]> Round(float secs, System.Func<float, float> f) { int n = (int)(secs * Synth.RATE), x = n / 8; var o = new float[n]; for (int i = 0; i < n + x; i++) { float v = Mathf.Clamp(f(i / (float)Synth.RATE), -1, 1); if (i < x) o[i] = v * Mathf.Sqrt(i / (float)x); else if (i < n) o[i] = v; else o[i - n] += v * Mathf.Sqrt(1 - (i - n) / (float)x); if (i % 500 == 499 && Synth.Late) yield return null; } yield return o; }
             float crack = 0, low = 0, low2 = 0; s.Loop((int)Sfx.Fire, Round(3.2f, t => { if (Synth.Noise() > .99965f) crack = .5f + .5f * Mathf.Abs(Synth.Noise()); crack *= .985f; float n = Synth.Noise(); low += (n - low) * .035f; low2 += (low - low2) * .01f; return (low - low2) * 2.2f * (.8f + .2f * Mathf.Sin(t * 9)) + n * crack * .55f; }));
             float r1 = 0, r2 = 0; s.Loop((int)Sfx.Rain, Round(2.6f, t => { float n = Synth.Noise(); r1 += (n - r1) * .5f; r2 += (r1 - r2) * .12f; return (r1 - r2) * .5f; }));
             // a room full of people: eight throats, each with its own pitch, vowels and pauses; no word can be made out
-            var ph = new float[8]; var f1 = new float[8]; var g1 = new float[8]; var f2 = new float[8]; var g2 = new float[8]; s.Loop((int)Sfx.Voices, Round(6.4f, t => { float o = 0; for (int k = 0; k < 8; k++) { float syl = t * (3.1f + .37f * k) + k * 1.7f, talk = Mathf.Clamp01(Mathf.PerlinNoise(t * .9f, k * 9.1f) * 3 - 1.1f), env = Mathf.Pow(Mathf.Abs(Mathf.Sin(syl * Mathf.PI)), .7f) * talk; if (env < .01f) continue; float hz = (k % 2 == 0 ? 112 + k * 7 : 196 + k * 9) * (1 + .10f * (Mathf.PerlinNoise(t * 2.4f, k * 3.3f) - .5f)); ph[k] += hz / Synth.RATE; ph[k] -= Mathf.Floor(ph[k]); float src = ph[k] * 2 - 1, v = Mathf.PerlinNoise(Mathf.Floor(syl) * .73f, k * 5.7f); float w1 = 6.283f * Mathf.Lerp(330, 760, v) / Synth.RATE, w2 = 6.283f * Mathf.Lerp(1900, 950, v) / Synth.RATE; g1[k] += w1 * (src - f1[k] - .16f * g1[k]); f1[k] += w1 * g1[k]; g2[k] += w2 * (src - f2[k] - .12f * g2[k]); f2[k] += w2 * g2[k]; o += (g1[k] * .8f + g2[k] * .35f) * env; } return o * .10f; }));
+            // Loudness, pitch and vowel change slowly: they are worked out every 16th sample, with a straight line between.
+            float[] ph = new float[8], f1 = new float[8], g1 = new float[8], f2 = new float[8], g2 = new float[8], e0 = new float[8], e1 = new float[8], h0 = new float[8], h1 = new float[8], w1 = new float[8], w2 = new float[8];
+            float Loud(int k, float t) { float talk = Mathf.Clamp01(Mathf.PerlinNoise(t * .9f, k * 9.1f) * 3 - 1.1f); return talk <= 0 ? 0 : Mathf.Pow(Mathf.Abs(Mathf.Sin((t * (3.1f + .37f * k) + k * 1.7f) * Mathf.PI)), .7f) * talk; } float High(int k, float t) => (k % 2 == 0 ? 112 + k * 7 : 196 + k * 9) * (1 + .10f * (Mathf.PerlinNoise(t * 2.4f, k * 3.3f) - .5f));
+            s.Loop((int)Sfx.Voices, Round(6.4f, t =>
+            {
+                float o = 0; int i = (int)(t * Synth.RATE + .5f), q = i % 16; for (int k = 0; k < 8; k++)
+                {
+                    if (q == 0) { float then = (i + 16) / (float)Synth.RATE; e0[k] = i == 0 ? Loud(k, 0) : e1[k]; e1[k] = Loud(k, then); h0[k] = i == 0 ? High(k, 0) : h1[k]; h1[k] = High(k, then); float v = Mathf.PerlinNoise(Mathf.Floor(t * (3.1f + .37f * k) + k * 1.7f) * .73f, k * 5.7f); w1[k] = 6.283f * Mathf.Lerp(330, 760, v) / Synth.RATE; w2[k] = 6.283f * Mathf.Lerp(1900, 950, v) / Synth.RATE; }
+                    float u = q / 16f, env = e0[k] + (e1[k] - e0[k]) * u; if (env < .01f) continue; ph[k] += (h0[k] + (h1[k] - h0[k]) * u) / Synth.RATE; if (ph[k] >= 1) ph[k] -= 1; float src = ph[k] * 2 - 1;
+                    g1[k] += w1[k] * (src - f1[k] - .16f * g1[k]); f1[k] += w1[k] * g1[k]; g2[k] += w2[k] * (src - f2[k] - .12f * g2[k]); f2[k] += w2[k] * g2[k]; o += (g1[k] * .8f + g2[k] * .35f) * env;
+                }
+                return o * .10f;
+            }));
             // a slow waltz: a mandolin that trembles on the long notes, a guitar under it, sixteen bars in G
             Song.Voice mand = (t, hz, len) => { float o = 0; int n = Mathf.Max(1, Mathf.RoundToInt(len / .105f)); for (int i = Mathf.Max(0, (int)(t / .105f) - 4); i < n && i * .105f <= t; i++) o += String(t - i * .105f, hz, 1.6f) * (i == 0 ? 1 : .62f); return o; }, gui = (t, hz, len) => String(t, hz, .75f); var m = new Song { bpm = 138, bars = 12, gain = .60f };
             int[] bass = { 43, 43, 48, 43, 50, 50, 43, 43, 48, 48, 43, 40, 45, 50, 43, 43 }; string[] ch = { "gbd", "gbd", "gce", "gbd", "fac", "fac", "gbd", "gbd", "gce", "gce", "gbd", "gbe", "gac", "fac", "gbd", "gbd" }; int Nt(char q) => q switch { 'c' => 60, 'd' => 62, 'e' => 64, 'f' => 66, 'g' => 67, 'a' => 69, 'b' => 71, _ => 67 };

@@ -40,7 +40,7 @@ namespace Sap
 
         protected override void Begin()
         {
-            toys.Clear(); blocks.Clear(); runT = road = sprint = moved = lane = endT = rescue = 0; sinceLand = 9; pace = 1; leaping = ended = dragged = markKey = false; markOn = null; leapT = reach = high = x0 = y0 = z0 = zEnd = 0; leaps = chain = metres = level = tumbles = keys = 0; why = ""; nextBlock = 260; botT = 0; aim = fresh = null; help = keyHelp = yEnd = 0; botOff = 0; hesitate = 0;
+            toys.Clear(); blocks.Clear(); runT = road = sprint = moved = lane = endT = rescue = 0; sinceLand = 9; there = -9; pace = 1; leaping = ended = dragged = markKey = false; markOn = null; leapT = reach = high = x0 = y0 = z0 = zEnd = 0; leaps = chain = metres = level = tumbles = keys = 0; why = ""; nextBlock = 260; botT = 0; aim = fresh = null; help = keyHelp = yEnd = 0; botOff = 0; hesitate = 0;
             on = new Toy { kind = 0, ridden = true, full = Spring(), y = 0, born = -9 }; toys.Add(on); lastZ = 0.6f; m = new Vector3(0, TOP[0], SEAT); slip = Vector3.zero; want = 0; Fill(); Dress(); SetCamera(1);
         }
 
@@ -73,15 +73,17 @@ namespace Sap
             float x = t.x, vx = Mathf.Clamp((want - x) * 14, -TURN[t.kind], TURN[t.kind]) * (stopped ? .4f : 1); float edge = ROAD - HW[t.kind] * .7f; t.x = Mathf.Clamp(x + vx * w, -edge, edge); t.lean = Mathf.Lerp(t.lean, vx, Ease.K(10, w)); if (Mathf.Abs(want) > edge) want = Mathf.Sign(want) * edge; float wad = t.kind == 1 ? Mathf.Sin(T * 7) * .10f : 0;
             m = new Vector3(t.x + wad, TOP[t.kind] + Hop(t, T), t.z + SEAT) + slip; slip *= Mathf.Exp(-11 * w); if (stopped) { t.still += w; if (t.still > STOP) { Tumble("stopped"); return; } } else if (left > .9f && t.wind * t.full <= .9f) Stutter();
             foreach (var o in toys) { if (o == t || o.off) continue; float dz = o.z - t.z, dx = X(o) - t.x, min = HW[o.kind] + HW[t.kind]; if (Mathf.Abs(dz) < HL[o.kind] + HL[t.kind] - .2f && Mathf.Abs(dx) < min) { float s = dx >= 0 ? 1 : -1; o.x += s * (min - Mathf.Abs(dx)) * Ease.K(16, w); if (T - o.push > .6f) { o.push = T; Shove(o); } } }
-            if (lift && leaps < 3 && Under(t.x, t.z + Reach(t.kind), Help, AIR, out _, out _) == null) lift = false; // the first three leaps only go where there is a back to land on
+            // the first three leaps only go where there is a back to land on; a back that was there a moment ago, when the player read LIFT NOW!, still counts
+            if (leaps < 3) { if (Under(t.x, t.z + Reach(t.kind), Help, AIR, out _, out _) != null) there = T; if (lift && T - there > (Bot ? 0 : GRACE)) lift = false; }
             if (lift && sinceLand > .5f || lift && sinceLand > .25f && leaps == 0) Leap();
         }
 
+        const float GRACE = .2f; float there = -9;
         void Leap()
         {
             leaping = true; leapT = 0; var t = on; t.ridden = false; t.off = true; t.back = 0; reach = Reach(t.kind); high = t.kind == 2 ? 2.3f : 1.7f; slip = Vector3.zero; x0 = m.x; y0 = m.y; z0 = m.z; zEnd = t.z + reach; want = m.x;
             // the whole leap keeps the kindness the circle showed at the lift
-            help = Help; keyHelp = KeyHelp; var to = Under(m.x, zEnd, help, AIR, out _, out _); yEnd = to != null ? TOP[to.kind] : .1f; leaps++; Leapt();
+            help = Help; keyHelp = KeyHelp; var to = Under(m.x, zEnd, help, AIR, out _, out _); if (!Bot && leaps < 3) while (to == null && help < Help + .5f) { help += .05f; to = Under(m.x, zEnd, help, AIR, out _, out _); } yEnd = to != null ? TOP[to.kind] : .1f; leaps++; Leapt();
         }
         /// <summary>The toy under a point, and how well: 0 the key itself.</summary>
         Toy Under(float x, float z, float help, float ahead, out float dx, out float dz)

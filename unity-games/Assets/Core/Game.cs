@@ -103,6 +103,8 @@ namespace Sap
         /// <summary>The player has touched the glass in this run, be it only to go on after a pause.</summary>
         protected bool TouchedYet { get; private set; }
         bool th1, th2; Vector2 pt1, pt2, ptAs;
+        /// <summary>Lets go of every finger, as when a menu opens over the game: one that still lies on the glass is nothing any more, and the next that lands counts.</summary>
+        protected void LetGo() { th1 = th2 = false; finger.held = false; }
         /// <summary>Turns an event of either finger into one of a single thumb. False: it is nothing to the game.</summary>
         bool OneThumb(ref Bridge.Event e)
         {

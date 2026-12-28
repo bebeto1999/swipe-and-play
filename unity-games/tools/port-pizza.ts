@@ -32,4 +32,5 @@ for (const [n, r] of runs.entries()) {
   }
   out[at] = frames; console.log(`run ${n}: day ${r.day}, ${r.who}, ${r.dt}: served ${s.served} of ${s.goal}, lost ${s.lost}, cash ${s.cash}, bought ${s.next}, cars ${s.carN}, ${frames} frames`);
 }
-fs.writeFileSync(process.argv.slice(2).filter((a) => a !== '--')[0]!, Buffer.from(Float64Array.from(out).buffer));
+const file = process.argv.slice(2).filter((a) => a !== '--')[0]; if (!file) throw new Error('port-pizza.ts -- <file to write>');
+fs.writeFileSync(file, Buffer.from(Float64Array.from(out).buffer));

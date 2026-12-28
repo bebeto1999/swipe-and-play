@@ -5,6 +5,8 @@ namespace Sap
 {
     public sealed partial class PizzaRush
     {
+        /// <summary>`set.dusk=1`: the day is nearly over and the goal missed; 2: met. For pictures of the end.</summary>
+        public static float dusk; void Dusk() { if (dusk > 0 && !preview && R.t > 1 && R.t < PizzaRules.DAY_LEN - 2) { R.t = PizzaRules.DAY_LEN - 1.2; R.served = dusk > 1 ? R.goal + 1 : 3; } }
         Rng dice; float again; Vector2 thumb, from; bool held; double wx, wz;
         /// <summary>Simulated players with a real thumb on the glass: they know what the preview's chef would do, and see it late and walk it crookedly. "tapper" only taps where to go, "random" walks anywhere.</summary>
         public override bool Plays(string who, int run, float t)
@@ -13,6 +15,12 @@ namespace Sap
             void Lift() { if (held) Thumb(Bridge.Ev.Up, thumb); held = false; }
             if (t >= again) { again = t + who switch { "good" => .05f, "human" => .18f, "poor" => .40f, "tapper" => .45f, _ => .7f }; if (who == "random") { float a = dice.R(0, 6.28f); wx = Mathf.Cos(a); wz = Mathf.Sin(a); } else R.AutoChef(out wx, out wz); float off = who switch { "human" => .35f, "poor" => .9f, _ => 0 } * (dice.F() * 2 - 1); (wx, wz) = (wx * Mathf.Cos(off) - wz * Mathf.Sin(off), wx * Mathf.Sin(off) + wz * Mathf.Cos(off)); if (who == "tapper") { if (wx * wx + wz * wz > .02) Tap(Glass(new Vector2((float)(R.me.x + wx * 1.8), -(float)(R.me.z + wz * 1.8)))); return true; } }
             if (who == "tapper") return true; if (wx * wx + wz * wz < .02) { Lift(); return true; } if (!held) { from = new Vector2(dice.R(120, 290), Hud.H * dice.R(.66f, .85f)); thumb = from; held = true; Thumb(Bridge.Ev.Down, thumb); } var goal = from + new Vector2((float)wx, (float)wz) * STICK; thumb = Vector2.MoveTowards(thumb, goal, who == "poor" ? 9 : 18); Thumb(Bridge.Ev.Move, thumb); return true;
+        }
+        /// <summary>`check=Legs`: do legs move only when somebody gets on? Against the counter, and after closing time.</summary>
+        public void Legs(System.Action<string> log)
+        {
+            autoplay = false; seedOverride = 5; float y = Hud.H * .7f; void F(int n) { for (int i = 0; i < n; i++) Sim(1 / 60f); } string Go(int n) { double x = R.me.x, z = R.me.z; float s = step[-1]; F(n); return $"moved {System.Math.Sqrt((R.me.x - x) * (R.me.x - x) + (R.me.z - z) * (R.me.z - z)):0.00} m, legs {step[-1] - s:0.0}"; }
+            Restart(false); F(30); Thumb(Bridge.Ev.Down, 206, y); Thumb(Bridge.Ev.Move, 206, y + 60); log($"LEGS walks: {Go(15)}"); F(120); log($"LEGS pushes against the counter: {Go(60)}"); R.t = PizzaRules.DAY_LEN - .05; F(20); int guests = R.cust.Count; float all = 0; foreach (var c in R.cust) all += step[c.id]; log($"LEGS after closing time, thumb still down: {Go(60)}"); foreach (var c in R.cust) all -= step[c.id]; log($"LEGS {guests} guests after closing time: legs {-all:0.0}, over {R.over}"); Thumb(Bridge.Ev.Up, 206, y + 60); F(1); seedOverride = 0;
         }
         Vector2 Glass(Vector2 onFloor) => Seen(new Vector3(onFloor.x, 0, onFloor.y));
         /// <summary>`check=Hands`: a real thumb: stick, let go, tap, long press, second thumb, pause before and in a walk.</summary>

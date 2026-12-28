@@ -74,6 +74,7 @@ Shader "Sap/PizzaRush"
                     float2 q = i.ws.xy; float2 g = floor(q * 3.1), l = frac(q * 3.1) - .5; float run = Noise3(float3(q.x * 9, q.y * 1.1 + T * .7, 1)); float2 far = q + (run - .5) * .16; float2 tg = floor(far * 2.3), tl = frac(far * 2.3) - .5; float on = step(.72, Hash21(tg + 3)) * smoothstep(5.4, 3.2, q.y); glow = lerp(half3(.020, .032, .085), half3(.045, .075, .17), saturate((q.y - 2.6) * .35)) + half3(.95, .52, .18) * on * smoothstep(.34, .05, length(tl)) * .55 + half3(.12, .17, .30) * smoothstep(.70, .82, run) * .5;
                     float2 pane = abs(frac(q / float2(.52, .62)) - .5); if (max(pane.x, pane.y) > .465) glow = half3(.05, .03, .02); gloss = .9; c = 0;
                 }
+                if (kind == 0) glow = c * i.f.y;
                 if (i.f.x < 0) { metal = 0; }
                 // light
                 half3 win = 0; if (kind == 1)

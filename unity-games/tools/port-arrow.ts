@@ -40,4 +40,4 @@ for (const r of runs) {
   out[head + 3] = n; far = Math.max(far, st.room);
   console.log(`chapter ${r.ci + 1} ${r.style} ${r.dt}${r.god ? ' endless health' : ''}: ${n} frames, ${t.toFixed(0)} s, room ${st.room} of ${r.rooms}, ${st.kills} beaten, ${st.won ? 'won' : st.over ? 'fallen' : 'time up'}, skills ${Object.values(st.skills).join('')}`);
 }
-const file = process.argv[process.argv.length - 1]!; fs.writeFileSync(file, Buffer.from(new Float64Array(out).buffer)); console.log(file, (out.length * 8 / 1e6).toFixed(1), 'MB');
+const file = process.argv.slice(2).filter((a) => a !== '--')[0]; if (!file) throw new Error('port-arrow.ts -- <file to write>'); fs.writeFileSync(file, Buffer.from(new Float64Array(out).buffer)); console.log(file, (out.length * 8 / 1e6).toFixed(1), 'MB');
