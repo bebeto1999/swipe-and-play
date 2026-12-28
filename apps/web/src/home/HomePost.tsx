@@ -11,6 +11,7 @@ import { Face } from '../identity/Face';
 import { StoryFace } from '../teasers/StoryRing';
 import { ReportContext } from '../moderation/useReports';
 import { VerifiedBadge } from '../profile/ProfileBits';
+import { MenuBack } from '../shell/sheetBack';
 import { COMMENT_COPY, CommentsContext, type CommentCounts, type CommentsActions } from '../social/comments';
 import { appCounts, createBatchCache, useGameCounts, type CountsCache } from '../social/counts';
 import { CreatorContext, FollowPill, creatorHref, type CreatorActions } from '../social/CreatorLine';
@@ -197,6 +198,7 @@ export function HomePost({ item, now, today, stats, reactions, events, onPlay, r
             </button>
             {moreOpen ? (
               <span className="post__menu" id={moreId} role="group" aria-label={POST_COPY.moreFor(entry.title)} data-testid="post-menu">
+                <MenuBack close={() => setMoreOpen(false)} />
                 <button type="button" className="post__menu-item" aria-haspopup="dialog" onClick={openSheet} data-testid="post-share-menu">
                   <PlaneIcon width={20} height={20} />
                   <span>{SHARE_COPY.button}</span>

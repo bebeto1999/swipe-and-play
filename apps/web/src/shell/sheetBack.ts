@@ -28,12 +28,20 @@ export interface SheetBack {
   leave: (go: () => void) => void;
 }
 
+/** In a sheet's entry: which of the sheets' entries it is, and its depth (a screen's entry pushed over it copies the key, and lies deeper). */
+const SHEET_KEY = 'sapSheet';
+const entriesAt = (state: unknown): number => {
+  const mark = (state as { [SHEET_KEY]?: { n: number; depth: number } } | null)?.[SHEET_KEY];
+  return mark && mark.depth === depthOf(state) ? mark.n : 0;
+};
+
 export function createSheetBack(win: Window = window): SheetBack {
   // The open sheets, the top one last.
   let sheets: Array<() => void> = [];
-  // How many entries of theirs lie under the page, and the depth of the entry they lie on.
-  let entries = 0;
-  let under = 0;
+  // How many entries of theirs lie under the page, and the depth of the entry they lie on. A page loaded again on a sheet's
+  // entry (a reload, Back from Google's sign-in) shows no sheet: the first `settle` takes its entries back, or a Back would do nothing.
+  let entries = win.history.length > 1 ? entriesAt(win.history.state) : 0;
+  let under = depthOf(win.history.state) - entries;
   // A step back we asked for ourselves: its pop is ours to ignore. The address of the entry it leaves, which the one it lands on takes.
   let leaving: string | null = null;
   let holds = 0;
@@ -46,7 +54,7 @@ export function createSheetBack(win: Window = window): SheetBack {
     while (entries < sheets.length) {
       try {
         if (entries === 0) under = depthOf(win.history.state);
-        win.history.pushState(deeperState(win.history.state), '');
+        win.history.pushState(deeperState(win.history.state, { [SHEET_KEY]: { n: entries + 1, depth: depthOf(win.history.state) + 1 } }), '');
         entries += 1;
       } catch {
         // The browser takes no more entries for now: this sheet closes by its own buttons only.
@@ -131,6 +139,12 @@ export function useOwnSheetBack(close: () => void): void {
   const back = useContext(SheetBackContext);
   useSheetBack(back, true, close);
   useEffect(() => () => back?.settle(), [back]);
+}
+
+/** The same for a small menu (a More), drawn inside it: Back closes the menu and the screen stays. */
+export function MenuBack({ close }: { close: () => void }): null {
+  useOwnSheetBack(close);
+  return null;
 }
 
 /** Back does nothing while `on` (a sheet that records or prepares a video: its Close is off too). */

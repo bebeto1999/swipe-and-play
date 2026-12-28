@@ -11,6 +11,7 @@ import { PreviewMedia } from '../media/PreviewMedia';
 import { MomentsContext, type MomentActions } from '../moments/offer';
 import type { MomentView } from '../moments/momentSource';
 import { VerifiedBadge } from '../profile/ProfileBits';
+import { MenuBack } from '../shell/sheetBack';
 import { CreatorContext, creatorHref, type CreatorActions } from '../social/CreatorLine';
 import { SHARE_NOTE_MS, browserShareEnv, offersShareMenu, shareLink, shareNoteFor, shareUrl, type ShareEnv } from '../social/share';
 import { SHARE_COPY, ShareContext, ShareSheet, type ShareRequest } from '../social/ShareSheet';
@@ -229,6 +230,12 @@ export function MomentPost({ moment, entry, now, onPlay, moments: momentsProp, a
             </button>
             {moreOpen ? (
               <span className="post__menu" id={moreId} role="group" aria-label={MOMENT_POST_COPY.moreFor(person.handle)} data-testid="moment-menu">
+                <MenuBack
+                  close={() => {
+                    setMoreOpen(false);
+                    setAsking(false);
+                  }}
+                />
                 {asking ? (
                   <span className="post__menu-ask" role="alert">
                     <span className="post__menu-line">{MOMENT_POST_COPY.removeAsk}</span>

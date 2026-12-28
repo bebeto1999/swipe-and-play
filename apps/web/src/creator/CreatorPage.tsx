@@ -17,6 +17,7 @@ import { CREATOR_TAG, SHARE_PROFILE, Trophies, VerifiedBadge, followingLabel, pa
 import { appReports, creatorReportTarget, type ReportsStore } from '../moderation/reports';
 import { useReports, useVisibleGames } from '../moderation/useReports';
 import { perf as appPerf, type Perf } from '../perf/perf';
+import { MenuBack } from '../shell/sheetBack';
 import { SubBack } from '../shell/SubBack';
 import { FollowPill, creatorLabel, type CreatorActions } from '../social/CreatorLine';
 import { appSocial, formatCount, localCreatorPage, type CreatorPageData, type SocialSource } from '../social/creators';
@@ -320,6 +321,7 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
                   </button>
                   {menu ? (
                     <div ref={menuBox} className="creator__menu" role="menu" id={menuId} aria-label={CREATOR_MORE} data-testid="creator-menu" onKeyDown={onMenuKey}>
+                      <MenuBack close={() => setMenu(false)} />
                       <button type="button" role="menuitem" className="creator__menu-item" data-testid="creator-share" onClick={sharePage}>
                         <ShareIcon width={20} height={20} />
                         {CREATOR_SHARE}

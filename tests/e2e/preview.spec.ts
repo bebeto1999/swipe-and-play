@@ -1,7 +1,7 @@
 import { expect, test, type Frame, type Locator, type Page } from '@playwright/test';
 import { swipe } from './helpers/gestures';
 import { tapToPlay } from './helpers/card';
-import { POP_PARADE, catalog, frameOf as buildFrameOf, gameAt, type CatalogEntry } from './helpers/games';
+import { POP_PARADE, catalog, catalogGame, frameOf as buildFrameOf, gameAt, type CatalogEntry } from './helpers/games';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 
@@ -36,8 +36,8 @@ type Entry = CatalogEntry;
 /** The first card in hand order (our reference build: it marks its state on `body[data-state]`). */
 const firstGame = POP_PARADE;
 const afterFirst = gameAt(1);
-/** A developer's build (the first mMiner game in hand order). */
-const buildGame = gameAt(2);
+/** A developer's build: Drift Line, the first mMiner game in hand order. (The Unity games before it have clips with their own sound, not muted.) */
+const buildGame = catalogGame('driftline');
 if (!catalog.every((g) => g.preview?.clips?.length === 2 && g.preview.still && g.preview.poster)) throw new Error('step 22: every catalog game has its clip (MP4 and WebM) and its still');
 
 const active = (page: Page) => page.locator('[data-testid="game-card"][data-active="true"]');

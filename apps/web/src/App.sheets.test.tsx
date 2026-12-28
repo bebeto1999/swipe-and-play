@@ -188,6 +188,64 @@ describe('the phone’s Back with a sheet open', () => {
     expect(await screen.findByTestId('home')).toBeTruthy();
   });
 
+  it('a small More menu is closed by Back too: the screen stays, on Home the app stays open', async () => {
+    await feed();
+    act(() => within(activeCard()).getByTestId('rail-more').click());
+    expect(within(activeCard()).getByTestId('rail-menu')).toBeTruthy();
+    await settled();
+    expect(depth()).toBe(2);
+    back();
+    await waitFor(() => expect(screen.queryByTestId('rail-menu')).toBeNull());
+    await settled();
+    expect(screen.getByTestId('feed')).toBeTruthy();
+    expect(depth()).toBe(1);
+    // More hands over to Report: one entry for the two, so one Back is back on the card.
+    act(() => within(activeCard()).getByTestId('rail-more').click());
+    await settled();
+    act(() => within(activeCard()).getByTestId('rail-report').click());
+    await screen.findByTestId('report-sheet');
+    await settled();
+    expect(depth()).toBe(2);
+    back();
+    await waitFor(() => expect(screen.queryByTestId('report-sheet')).toBeNull());
+    await settled();
+    expect(depth()).toBe(1);
+    back();
+    await screen.findByTestId('home');
+
+    const more = (await screen.findAllByTestId('post-more'))[0]!;
+    act(() => more.click());
+    await settled();
+    expect(depth()).toBe(1);
+    back();
+    await waitFor(() => expect(screen.queryByTestId('post-menu')).toBeNull());
+    await settled();
+    expect(screen.getByTestId('home')).toBeTruthy();
+    expect(depth()).toBe(0);
+    // Closed by a tap beside it: nothing stays behind.
+    act(() => more.click());
+    await settled();
+    act(() => more.click());
+    await settled();
+    expect(screen.queryByTestId('post-menu')).toBeNull();
+    expect(depth()).toBe(0);
+  });
+
+  it('a creator’s More: Back closes the menu, the page stays', async () => {
+    start('/?creator=mia_plays');
+    const page = await screen.findByTestId('creator-page');
+    await within(page).findByTestId('creator-games');
+    const under = depth();
+    act(() => within(page).getByTestId('creator-more').click());
+    await settled();
+    expect(depth()).toBe(under + 1);
+    back();
+    await waitFor(() => expect(screen.queryByTestId('creator-menu')).toBeNull());
+    await settled();
+    expect(screen.getByTestId('creator-page')).toBeTruthy();
+    expect(depth()).toBe(under);
+  });
+
   it('over an opened game: Back closes the sheet, the game stays; the next Back closes the game', async () => {
     start(`/?creator=${HOUSE_HANDLE}`);
     const page = await screen.findByTestId('creator-page');

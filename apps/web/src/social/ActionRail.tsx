@@ -8,6 +8,7 @@ import { REMIX_WORDS } from '@sap/shared/remix';
 import { canRemix, remixUrl } from '../catalog/remix';
 import { CreatorContext } from './CreatorLine';
 import { appReducesMotion, systemReducesMotion } from '../settings/motion';
+import { MenuBack } from '../shell/sheetBack';
 import { COMMENT_COPY, CommentsContext, type CommentCounts, type CommentsActions } from './comments';
 import { HeartBurst, likeBuzz } from './HeartBurst';
 import type { ReactionKind, ReactionsStore } from './reactions';
@@ -345,6 +346,7 @@ export function ActionRail({ entry, reactions, events, shareEnv, soonId, onNote,
           </button>
           {moreOpen ? (
             <div className="rail__menu diecut" id={moreId} role="group" aria-label={RAIL_COPY.moreFor(entry.title)} data-testid="rail-menu">
+              <MenuBack close={() => setMoreOpen(false)} />
               {onReport ? (
                 <button
                   type="button"

@@ -13,6 +13,9 @@ function standIn() {
   let asked = 0;
   const win = {
     history: {
+      get length() {
+        return stack.length;
+      },
       get state() {
         return stack[at]!.state;
       },
@@ -193,6 +196,25 @@ describe('Back and the open sheet', () => {
     expect(phone.entry()).toBe(0);
     await off();
     expect(phone.asked()).toBe(0);
+  });
+
+  it('a page loaded again with a sheet open (a reload, Back from Google): the sheet is gone, and so is its entry', async () => {
+    const phone = standIn();
+    phone.win.history.pushState(deeperState({}), '', 'https://app.test/?profile=1');
+    await open(phone.back, vi.fn());
+    await open(phone.back, vi.fn());
+    expect(phone.entry()).toBe(3);
+    const again = createSheetBack(phone.win);
+    again.settle();
+    await flush();
+    expect(phone.asked(), 'both entries are taken back').toBe(-2);
+    // A screen pushed over a sheet's entry copies its keys, and is no sheet: it stays.
+    const other = standIn();
+    await open(other.back, vi.fn());
+    other.win.history.pushState(deeperState(other.win.history.state), '');
+    createSheetBack(other.win).settle();
+    await flush();
+    expect(other.asked()).toBe(0);
   });
 
   it('the hooks: a sheet the app holds, and one that a screen draws itself', async () => {
