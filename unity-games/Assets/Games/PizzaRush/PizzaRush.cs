@@ -9,7 +9,7 @@ namespace Sap
     public sealed partial class PizzaRush : Game
     {
         const float STICK = 60, DEAD = 6, MOVED = 10;
-        PizzaRules R; Vector2 hub, knob, downAt; bool stick, moved, walking; double goalX, goalZ, goalT; int level; string how = ""; float overT, slack;
+        PizzaRules R; Vector2 hub, knob, downAt; bool stick, moved, walking, walked; float matLit; double goalX, goalZ, goalT; int level; string how = ""; float overT, slack;
         /// <summary>For the harness: another day, purse and number of things bought (`set.day=5 set.cash=6000 set.bought=9`).</summary>
         public static float day = 1, cash, bought;
 
@@ -17,7 +17,7 @@ namespace Sap
         protected override void Begin()
         {
             R = preview ? new PizzaRules(3, 120, 6, 4242 + (rounds++ % 9) * 31) : new PizzaRules((int)day, (int)cash, (int)bought, 7919 + (seedOverride > 0 ? seedOverride : System.DateTime.Now.Millisecond)); if (!preview) rounds = 0;
-            hub = knob = downAt = default; stick = moved = walking = false; goalX = goalZ = goalT = 0; level = 0; how = ""; overT = slack = 0; LookBegin(); React();
+            hub = knob = downAt = default; stick = moved = walking = walked = false; matLit = 0; goalX = goalZ = goalT = 0; level = 0; how = ""; overT = slack = 0; LookBegin(); React();
         }
         static int rounds;
         protected override void Halted() { stick = false; }
@@ -42,7 +42,7 @@ namespace Sap
         {
             if (!Bot) Thumbs(); Lively(dt); if (R.over) { overT += dt; if (preview && overT > 2) Restart(true); return; }
             double x = 0, z = 0; if (Bot) R.AutoChef(out x, out z); else if (stick) { var o = knob - hub; float d = o.magnitude; if (d >= DEAD) { float m = Mathf.Min(1, d / STICK); x = o.x / d * m; z = -o.y / d * m; } } else if (walking) { goalT -= dt; if (goalT <= 0 || !R.Towards(goalX, goalZ, .15, out x, out z)) { walking = false; x = z = 0; } }
-            R.Step(dt, x, z); React(); SetScore(R.served); level = R.next; if (R.over) { how = R.served >= R.goal ? "goal" : "too few"; EndRun(); }
+            if (x != 0 || z != 0) walked = true; R.Step(dt, x, z); React(); SetScore(R.served); level = R.next; if (R.over) { how = R.served >= R.goal ? "goal" : "too few"; EndRun(); }
         }
     }
 }

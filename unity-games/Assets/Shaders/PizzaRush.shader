@@ -3,7 +3,7 @@ Shader "Sap/PizzaRush"
 {
     HLSLINCLUDE
     #include "Sap.hlsl"
-    float4 _PzL[9]; half4 _PzC[9]; float4 _PzT; /* seconds, polish 0..1, rug, - */
+    float4 _PzL[9]; half4 _PzC[9]; float4 _PzT; /* seconds, polish 0..1, how bright the mat at the counter shines, - */
     UNITY_INSTANCING_BUFFER_START(P)
         UNITY_DEFINE_INSTANCED_PROP(float4, _Tint)
         UNITY_DEFINE_INSTANCED_PROP(float4, _Fx)
@@ -20,7 +20,7 @@ Shader "Sap/PizzaRush"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
-            #pragma instancing_options nolightprobe nolightmap
+            #pragma instancing_options assumeuniformscaling forcemaxcount:125 nolightprobe nolightmap
             struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; half3 n : TEXCOORD1; half4 col : COLOR; half4 m : TEXCOORD2; nointerpolation float4 f : TEXCOORD3; float3 os : TEXCOORD4; };
             V vert(A i)
             {
@@ -37,9 +37,11 @@ Shader "Sap/PizzaRush"
                 if (kind == 1)
                 {   // terrazzo with brass strips, a dark edge along the walls; the runner from the door to the counter
                     half3 base = lerp(half3(.25, .20, .155), half3(.34, .28, .215), Noise3(float3(p * .8, 3))); float2 a = Chips(p, .30), b = Chips(p + 5.3, .15); c = b.x < 0 ? lerp(base, Stone(b.y), .45) : base; if (a.x < 0) c = lerp(base, Stone(a.y), .55); gloss = .50 + .16 * _PzT.y;
-                    float2 q = abs(p - float2(0, 1)) - float2(5.6, 8); float edge = -max(q.x, q.y); if (edge < .62) c = lerp(c, half3(.035, .075, .055), .86); float2 st = abs(frac(p / 2.24 + .5) - .5) * 2.24; bool brass = min(st.x, st.y) < .022 && edge > .64 || abs(edge - .62) < .035;
-                    for (int k = 0; k < 4; k++) { float2 w = p - float2(k < 2 ? 3.6 : -3.6, k % 2 == 0 ? -.6 : -3.6); float r = length(w); if (r < 1.22) { float an = atan2(w.y, w.x), star = r - .55 - .35 * abs(frac(an * 1.2732) - .5) * 2; brass = abs(r - 1.18) < .035 || abs(star) < .02; c = star < 0 ? lerp(c, half3(.35, .08, .05), .8) : lerp(c, half3(.035, .075, .055), .8); } }
-                    if (brass) { c = half3(.42, .26, .10); metal = 1; gloss = .55; }
+                    float2 q = abs(p - float2(0, 1)) - float2(5.6, 8); float edge = -max(q.x, q.y); if (edge < .62) c = lerp(c, half3(.035, .075, .055), .86); float2 st = abs(frac(p / 2.24 + .5) - .5) * 2.24; float brass = min(st.x, st.y) < .022 && edge > .64 || abs(edge - .62) < .035 ? 1 : 0; /* a number, not a bool: on the web the bool was lost */
+                    for (int k = 0; k < 4; k++) { float2 w = p - float2(k < 2 ? 3.6 : -3.6, k % 2 == 0 ? -.6 : -3.6); float r = length(w); if (r < 1.22) { float an = atan2(w.y, w.x), star = r - .55 - .35 * abs(frac(an * 1.2732) - .5) * 2; brass = abs(r - 1.18) < .035 || abs(star) < .02 ? 1 : 0; c = star < 0 ? lerp(c, half3(.35, .08, .05), .8) : lerp(c, half3(.035, .075, .055), .8); } }
+                    // where pizzas are handed over the counter: a round straw mat with a red border, as large as the place that counts; it lights up while the chef carries some
+                    float2 mt = p - float2(0, 4.1); float mr = length(mt); if (mr < 1.2) { brass = 0; float turnm = mr / .085, weave = .80 + .20 * sin(atan2(mt.y, mt.x) * 46 + floor(turnm) * 1.7) * (1 - abs(frac(turnm) - .5)); c = lerp(half3(.50, .33, .13), half3(.40, .25, .09), step(.5, frac(turnm * .5))) * weave; if (mr > 1.02) c = half3(.46, .045, .04) * weave; if (mr > 1.15) c = half3(.72, .46, .18); gloss = .04; glow = c * _PzT.z * (mr > 1.02 ? 1.5 : .5); }
+                    if (brass > .5) { c = half3(.42, .26, .10); metal = 1; gloss = .55; }
                     float2 g = abs(p - float2(0, -2.85)) - float2(.95, 3.95); float rug = max(g.x, g.y); if (rug < 0) { metal = 0; gloss = .02; float weave = .82 + .18 * sin(p.x * 95) * sin(p.y * 95); float2 d = abs(frac(p / float2(.62, .62)) - .5); float loz = d.x + d.y; c = half3(.30, .030, .035); if (loz < .16) c = half3(.72, .44, .16); else if (abs(loz - .33) < .045) c = half3(.09, .035, .07); if (rug > -.26) c = half3(.075, .025, .055); if (abs(rug + .13) < .03 || abs(rug + .27) < .018) c = half3(.72, .44, .16); c *= weave; }
                     else ao *= 1 - .45 * smoothstep(.12, 0, rug);
                 }
@@ -100,7 +102,7 @@ Shader "Sap/PizzaRush"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
-            #pragma instancing_options nolightprobe nolightmap
+            #pragma instancing_options assumeuniformscaling forcemaxcount:125 nolightprobe nolightmap
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
             float4 vert(A i) : SV_POSITION { UNITY_SETUP_INSTANCE_ID(i); float3 ws = TransformObjectToWorld(i.pos); float4 cs = TransformWorldToHClip(ApplyShadowBias(ws, NormalWS(i.n), _LightDirection)); return ApplyShadowClamping(cs); }

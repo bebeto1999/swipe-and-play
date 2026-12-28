@@ -16,12 +16,12 @@ namespace Sap
         sealed class Strand { public readonly Vector2[] p = new Vector2[9], v = new Vector2[9]; public Color c; public float life, w; }
         sealed class Trail { public readonly List<Vector2> p = new(); public float gone; public ArrowRules.Arrow a; }
         readonly List<Strand> strands = new(); readonly List<Trail> trails = new(); readonly Dictionary<int, float> flash = new(); readonly List<int> keys = new();
-        Mesh sheet; Material under, over_; float gateT, enterT, hurtT, shotT, hitX, hitY, hitT, wide, midY, hpShown, bossShown, walk; bool bossOn; double bossMax;
+        Mesh sheet; Material cloth, under, folk, over_; float gateT, enterT, hurtT, shotT, hitX, hitY, hitT, wide, midY, hpShown, bossShown, walk; bool bossOn; double bossMax;
         static Vector3 P(double x, double z, float up = 0) => new((float)x, up - (float)z, 0);
 
         protected override void Build()
         {
-            sheet = new Mesh { name = "sheet", vertices = new Vector3[] { new(-.5f, -.5f), new(.5f, -.5f), new(.5f, .5f), new(-.5f, .5f) }, triangles = new[] { 0, 2, 1, 0, 3, 2 } }; sheet.RecalculateBounds(); under = new Material(art.extra) { renderQueue = 2900 }; over_ = new Material(art.extra) { renderQueue = 2910 };
+            sheet = new Mesh { name = "sheet", vertices = new Vector3[] { new(-.5f, -.5f), new(.5f, -.5f), new(.5f, .5f), new(-.5f, .5f) }, triangles = new[] { 0, 2, 1, 0, 3, 2 } }; sheet.RecalculateBounds(); cloth = new Material(art.extra) { renderQueue = 2895 }; cloth.EnableKeyword("CLOTH"); under = new Material(art.extra) { renderQueue = 2900 }; folk = new Material(art.extra) { renderQueue = 2905 }; folk.EnableKeyword("FOLK"); over_ = new Material(art.extra) { renderQueue = 2910 };
         }
         void LookBegin() { strands.Clear(); trails.Clear(); flash.Clear(); keys.Clear(); order.Clear(); gateT = enterT = hurtT = shotT = hitT = walk = 0; hitX = hitY = 0; hpShown = 1; bossShown = 1; bossOn = false; bossMax = 1; Eye(); }
         void LookTurn() { strands.Clear(); trails.Clear(); flash.Clear(); keys.Clear(); order.Clear(); gateT = hurtT = shotT = hitT = walk = 0; bossOn = false; }
@@ -40,7 +40,7 @@ namespace Sap
             {
                 var at = P(e.x, e.z); switch (e.e)
                 {
-                    case ArrowRules.Ev.Room: gateT = 0; enterT = 1; trails.Clear(); if (e.n == 1) { if (turnT > 0) Hud.Clear(); else enterT = 1; float y = Hud.H / 2 + (midY - .6f) * 412 / wide; /* on the free floor between the enemies and the hero */ Hud.PopHud("CHAPTER " + (R.ci + 1) + " OF 3", 206, y, 44, Gold, Ink, 1.7f); Hud.PopHud(R.C.name.ToUpperInvariant(), 206, y + 44, 26, Cream, Ink, 1.7f); if (R.ci > 0 && keep <= 0) Hud.PopHud("SKILLS START ANEW, HEALTH IS FULL", 206, y + 76, 18, C("#a8f59a"), Ink, 2.6f); Snd.Play((int)Sfx.Room, .7f); break; } Hud.PopHud(e.big ? "BOSS ROOM" : "ROOM " + e.n, 206, Hud.H * .47f, 46, e.big ? C("#ff7a5a") : Cream, Ink, 1.2f); Snd.Play((int)(e.big ? Sfx.Boss : Sfx.Room), .7f); if (e.big) Rig.Shake(.3f); else bossOn = false; break;
+                    case ArrowRules.Ev.Room: walking = false; /* a tap on the gate leads through it, not on into the next room's enemies */ gateT = 0; enterT = 1; trails.Clear(); if (e.n == 1) { if (turnT > 0) Hud.Clear(); else enterT = 1; float y = Hud.H / 2 + (midY - .6f) * 412 / wide; /* on the free floor between the enemies and the hero */ Hud.PopHud("CHAPTER " + (R.ci + 1) + " OF 3", 206, y, 34, Gold, Ink, 1.7f); Hud.PopHud(R.C.name.ToUpperInvariant(), 206, y + 40, 24, Cream, Ink, 1.7f); if (R.ci > 0 && keep <= 0) Hud.PopHud("SKILLS START ANEW, HEALTH IS FULL", 206, y + 70, 17, C("#a8f59a"), Ink, 2.6f); Snd.Play((int)Sfx.Room, .7f); break; } Hud.PopHud(e.big ? "BOSS ROOM" : "ROOM " + e.n, 206, Hud.H * .47f, 46, e.big ? C("#ff7a5a") : Cream, Ink, 1.2f); Snd.Play((int)(e.big ? Sfx.Boss : Sfx.Room), .7f); if (e.big) Rig.Shake(.3f); else bossOn = false; break;
                     case ArrowRules.Ev.Boss: bossOn = true; bossMax = R.boss.maxHp; bossShown = 1; break;
                     case ArrowRules.Ev.Shoot: shotT = 1; Snd.Play((int)Sfx.Pluck, .5f, Snd.Step5(R.shots % 5) * .75f); break;
                     case ArrowRules.Ev.Hit: flash[e.id] = 1; Hud.PopWorld(((int)e.d).ToString(), at + Vector3.up * .75f, .50f, e.big ? C("#ffb03a") : Color.white, Ink, .55f, .8f); Snd.Play((int)Sfx.Hit, .5f); Tug(at, .5f); break;
@@ -89,8 +89,8 @@ namespace Sap
 
         // ------------------------------------------------------------------ the picture
         void Put(Material m, Vector3 at, float turn, float w, float h, Color c, M what, float a = 0, float b = 0, float d = 0) => Gfx.Mesh(sheet, Matrix4x4.TRS(at, Quaternion.Euler(0, 0, turn), new Vector3(w, h, 1)), c, new Vector4((int)what, a, b, d), m, false);
-        void Line(Vector2 a, Vector2 b, float w, Color c) { var e = b - a; float l = e.magnitude; if (l > .01f) Put(over_, (a + b) / 2, Mathf.Atan2(e.y, e.x) * 57.29578f, l + w * .6f, w * 1.5f, c, M.Thread, l + w * .6f, w); }
-        Rect CardRect(int i) { float y0 = Mathf.Max(Hud.H * .5f - 40, Hud.Top + 156), gap = Hud.H < 640 ? 9 : 14, h = Mathf.Min(92, (Hud.H - 14 - y0 - 2 * gap) / 3); return new Rect(38, y0 + i * (h + gap), 336, h); }
+        void Line(Vector2 a, Vector2 b, float w, Color c, Material m = null) { var e = b - a; float l = e.magnitude; if (l > .01f) Put(m ? m : over_, (a + b) / 2, Mathf.Atan2(e.y, e.x) * 57.29578f, l + w * .6f, w * 1.5f, c, M.Thread, l + w * .6f, w); }
+        Rect CardRect(int i) { float y0 = Mathf.Max(Hud.H * .5f - 40, Hud.Top + 156), gap = Hud.H < 640 ? 9 : 14, h = Mathf.Min(92, (Hud.H - 14 - y0 - 2 * gap) / 3); return new Rect(20, y0 + i * (h + gap), 326, h); /* the app's Skip tab hangs at the right edge, 52 wide */ }
         /// <summary>Which card is at a place of the picture (y from the top), or -1.</summary>
         int CardAt(Vector2 seen) { if (R.choices != null && pickT > .15f) for (int i = 0; i < R.choices.Length; i++) if (CardRect(i).Contains(seen)) return i; return -1; }
         Vector3 At(float x, float y) => OnPlane(new Vector2(x, y));
@@ -99,11 +99,11 @@ namespace Sap
         {
             Eye(); var h = R.hero; float high = wide / (412 / Hud.H); int ci = R.ci; Color[] fl = ci == 0 ? new[] { C("#648f45"), C("#58833f"), C("#2b2146"), C("#d9b45c") } : ci == 1 ? new[] { C("#74302a"), C("#5e2524"), C("#17100f"), C("#ff8a2c") } : new[] { C("#c9cfe0"), C("#b8c1d8"), C("#4a5684"), C("#f4f6ff") };
             Shader.SetGlobalVector("_AhAt", new Vector4(Real, midY, wide / 2, high / 2)); Shader.SetGlobalVector("_AhHit", new Vector4(hitX, hitY, hitT, ci)); Shader.SetGlobalFloat("_AhRoom", R.room); float up = Rolled; Shader.SetGlobalVector("_AhRoll", new Vector4(Mathf.Lerp(-5.3f, 8.75f, up), .16f + .5f * Mathf.Sqrt(up), turnT > 0 ? 1 : 0, 0)); Shader.SetGlobalColor("_AhA", fl[0].linear); Shader.SetGlobalColor("_AhB", fl[1].linear); Shader.SetGlobalColor("_AhW", fl[2].linear); Shader.SetGlobalColor("_AhG", fl[3].linear); cam.backgroundColor = C("#120a0c");
-            Put(under, new Vector3(0, midY, .2f), 0, Mathf.Max(wide, high * cam.aspect) + 2, high + 2, Color.white, M.Cloth, gateT);
+            Put(cloth, new Vector3(0, midY, .2f), 0, Mathf.Max(wide, high * cam.aspect) + 2, high + 2, Color.white, M.Cloth, gateT);
             foreach (var b in R.boxes) Put(under, P(b.x, b.z), 0, (float)b.hx * 2 + 1, (float)b.hz * 2 + 1.1f, ci == 0 ? b.low ? C("#2f86d8") : C("#c9b48c") : ci == 1 ? b.low ? C("#ff6a1c") : C("#8c6a5a") : b.low ? C("#3f9ce0") : C("#7f95c4"), b.low ? M.Pool : M.Block, (float)b.hx, (float)b.hz);
             Put(under, new Vector3(0, 8.7f, 0), 0, 2.6f, 1.5f, C("#e8d3a0"), M.Gate, Ease.S(gateT));
             if (h.target != null) Put(under, P(h.target.x, h.target.z), 0, (float)h.target.r * 3.4f, (float)h.target.r * 3.4f, Red, M.Ring, (float)h.target.r * 1.35f);
-            foreach (var t in trails) { var c = Color.Lerp(t.a.fire > 0 ? C("#ff9a2c") : C("#ffe08a"), Color.white, .1f); c.a = 1 - t.gone; float left = 3.2f; for (int i = t.p.Count - 1; i > 0 && left > 0; i--) { var e = t.p[i - 1] - t.p[i]; float l = e.magnitude; if (l < .01f) continue; float take = Mathf.Min(left, l); Line(t.p[i], t.p[i] + e / l * take, .07f, c); left -= take; } }
+            foreach (var t in trails) { var c = Color.Lerp(t.a.fire > 0 ? C("#ff9a2c") : C("#ffe08a"), Color.white, .1f); c.a = 1 - t.gone; float left = 3.2f; for (int i = t.p.Count - 1; i > 0 && left > 0; i--) { var e = t.p[i - 1] - t.p[i]; float l = e.magnitude; if (l < .01f) continue; float take = Mathf.Min(left, l); Line(t.p[i], t.p[i] + e / l * take, .07f, c, under); left -= take; } }
             // the lower one stands in front
             order.Clear(); order.AddRange(R.foes); order.Sort((a, b) => a.z.CompareTo(b.z)); bool done = false; foreach (var f in order) { if (!done && f.z > h.z) { Archer(); done = true; } Foe(f); } if (!done) Archer();
             foreach (var a in R.arrows) Put(over_, P(a.x, a.z), (float)-ArrowRules.Yaw(a.vx, -a.vz), .6f, 1.4f, a.fire > 0 ? C("#ff8a2c") : Cream, M.Arrow, a.fire);
@@ -116,13 +116,13 @@ namespace Sap
         {
             float t = (float)f.t, r = (float)f.r, hop = f.kind is ArrowRules.Kind.Slime or ArrowRules.Kind.Blob or ArrowRules.Kind.Blobling ? Mathf.Abs(Mathf.Sin(t * 5)) * .18f : f.kind == ArrowRules.Kind.Bat ? .22f + Mathf.Sin(t * 6) * .1f : 0; float sq = f.mode is ArrowRules.Mode.Aim or ArrowRules.Mode.Cast or ArrowRules.Mode.Ring ? .82f : f.mode == ArrowRules.Mode.Charge ? 1.15f : 1 + Mathf.Sin(t * 10) * .04f;
             float hot = f.mode is ArrowRules.Mode.Aim or ArrowRules.Mode.Charge or ArrowRules.Mode.Ring or ArrowRules.Mode.Cast ? .55f + .45f * Mathf.Sin(Real * 26) : 0, white = flash.TryGetValue(f.id, out float w) && w <= 1 ? w : 0; var c = Yarn[1 + (int)f.kind]; float look = Mathf.Clamp((float)(R.hero.x - f.x), -1, 1);
-            if (f.burn > 0 && Random.value < .15f) Fx.Burst(P(f.x, f.z) + (Vector3)Random.insideUnitCircle * r, 1, C("#ff8a2c"), .6f, .16f, .4f, 0, -2); float k = f.kind == ArrowRules.Kind.Mage ? 1.25f : 1.12f; Put(over_, P(f.x, f.z, hop * .6f), 0, r * k * 4 / Mathf.Sqrt(sq), r * k * 4 * sq, Color.Lerp(c, Color.white, white * .7f), (M)(1 + (int)f.kind), r * k, hot, f.kind == ArrowRules.Kind.Bat ? Mathf.Sin(t * 22) : look);
+            if (f.burn > 0 && Random.value < .15f) Fx.Burst(P(f.x, f.z) + (Vector3)Random.insideUnitCircle * r, 1, C("#ff8a2c"), .6f, .16f, .4f, 0, -2); float k = f.kind == ArrowRules.Kind.Mage ? 1.25f : 1.12f; Put(folk, P(f.x, f.z, hop * .6f), 0, r * k * 4 / Mathf.Sqrt(sq), r * k * 4 * sq, Color.Lerp(c, Color.white, white * .7f), (M)(1 + (int)f.kind), r * k, hot, f.kind == ArrowRules.Kind.Bat ? Mathf.Sin(t * 22) : look);
             if (f.hp < f.maxHp && !f.boss) { var a = P(f.x, f.z, r * k * 1.25f + .28f); Put(over_, a, 0, .95f, .30f, Red, M.Bar, (float)(f.hp / f.maxHp), .36f, .055f); }
         }
         void Archer()
         {
             var h = R.hero; if (R.over && !R.won) return; bool blink = h.inv > 0 && Mathf.FloorToInt((float)R.t * 12) % 2 != 0; float bob = h.moving ? Mathf.Abs(Mathf.Sin(walk)) * .07f : 0, lean = h.moving ? Mathf.Sin(walk) * 5 : 0; var at = P(h.x, h.z, .16f + bob); var c = Color.Lerp(C("#ffb21a"), Red, hurtT * .7f); c.a = blink ? .45f : 1; float f = (float)h.face * Mathf.Deg2Rad; var d = new Vector3(Mathf.Sin(f), -Mathf.Cos(f), 0); bool behind = d.y > .3f;
-            void Bow() => Put(over_, at + d * (behind ? .62f : .18f) + Vector3.down * (behind ? 0 : .06f), Mathf.Atan2(-d.x, d.y) * 57.29578f, 1.9f, 1.9f, new Color(1, 1, 1, c.a), M.Bow, h.moving ? 0 : 1 - shotT, h.moving ? 0 : 1); if (behind) Bow(); Put(over_, at, lean, 2.1f, 2.1f, c, M.Hero, .50f, Mathf.Clamp(d.x * 1.4f, -1, 1), h.moving ? walk : 0); if (!behind) Bow();
+            void Bow() => Put(folk, at + d * (behind ? .62f : .18f) + Vector3.down * (behind ? 0 : .06f), Mathf.Atan2(-d.x, d.y) * 57.29578f, 1.9f, 1.9f, new Color(1, 1, 1, c.a), M.Bow, h.moving ? 0 : 1 - shotT, h.moving ? 0 : 1); if (behind) Bow(); Put(folk, at, lean, 2.1f, 2.1f, c, M.Hero, .50f, Mathf.Clamp(d.x * 1.4f, -1, 1), h.moving ? walk : 0); if (!behind) Bow();
         }
 
         // ------------------------------------------------------------------ words are sewn into the hem above the room; skills hang below

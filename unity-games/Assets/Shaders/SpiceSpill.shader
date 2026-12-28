@@ -31,7 +31,7 @@ Shader "Sap/SpiceSpill"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
-            #pragma instancing_options assumeuniformscaling nolightprobe nolightmap
+            #pragma instancing_options assumeuniformscaling forcemaxcount:125 nolightprobe nolightmap
             struct V { float4 cs : SV_POSITION; float2 ws : TEXCOORD0; float2 os : TEXCOORD1; half4 t : COLOR; float4 f : TEXCOORD2; float2 ax : TEXCOORD3; };
             V vert(A i) { V o; UNITY_SETUP_INSTANCE_ID(i); float4 t = UNITY_ACCESS_INSTANCED_PROP(P, _Tint); o.f = UNITY_ACCESS_INSTANCED_PROP(P, _Fx); float3 w = TransformObjectToWorld(i.pos); o.ws = w.xy; o.os = i.pos.xy * 2; o.cs = TransformWorldToHClip(w); o.t = half4(Lin(t.rgb), t.a); float2 a = TransformObjectToWorldDir(float3(1, 0, 0)).xy; o.ax = a / max(length(a), 1e-5); return o; }
             float2 World(float2 n, float2 ax) { return float2(n.x * ax.x - n.y * ax.y, n.x * ax.y + n.y * ax.x); }
@@ -83,7 +83,7 @@ Shader "Sap/SpiceSpill"
                 }
                 else
                 {   // a thread of saffron: thin, bent, wide and frayed at one end
-                    float bend = .26 * sin(p.x * 2.3 + id * 20) + .10 * sin(p.x * 5.5 + id * 50), sl = .60 * cos(p.x * 2.3 + id * 20) + .55 * cos(p.x * 5.5 + id * 50); float tip = smoothstep(.30, .95, p.x); float wide = lerp(.055, .155, tip) * smoothstep(-1.0, -.88, p.x) * smoothstep(1, .90 - .10 * sin(p.y * 40), p.x); float d = abs(p.y - bend) / sqrt(1 + sl * sl) - wide; aa = fwidth(d); a = saturate(.5 - d / max(aa, 1e-5)); float y = clamp((p.y - bend) / max(wide, .01), -1, 1); n = normalize(float3(-sl * y * .5, y, .75)); al = lerp(float3(.62, .022, .008), float3(1.0, .30, .02), smoothstep(-.9, .7, p.x)); al *= .82 + .18 * sin(y * 7); gl = .30; hd = 26;
+                    float bend = .26 * sin(p.x * 2.3 + id * 20) + .10 * sin(p.x * 5.5 + id * 50), sl = .60 * cos(p.x * 2.3 + id * 20) + .55 * cos(p.x * 5.5 + id * 50); float tip = smoothstep(.30, .95, p.x); float wide = lerp(.055, .155, tip) * smoothstep(-1.0, -.88, p.x) * smoothstep(1, .89 - .09 * sin(p.y * 40), p.x) /* never two equal edges: that made stray specks */; float d = abs(p.y - bend) / sqrt(1 + sl * sl) - wide; aa = min(fwidth(d), 1.5 * length(fwidth(p))); /* at the frayed end the edge changes from pixel to pixel: no softer than a pixel and a half, or specks stand beside it */ d = max(d, abs(p.x) - .965); /* and nothing goes on past the end of the thread */ a = saturate(.5 - d / max(aa, 1e-5)); float y = clamp((p.y - bend) / max(wide, .01), -1, 1); n = normalize(float3(-sl * y * .5, y, .75)); al = lerp(float3(.62, .022, .008), float3(1.0, .30, .02), smoothstep(-.9, .7, p.x)); al *= .82 + .18 * sin(y * 7); gl = .30; hd = 26;
                 }
                 n.xy = World(n.xy, ax); float3 c = Lit(al, n, s, gl, hd); if (k == 1) c += float3(.30, .20, .10) * s * saturate(.5 - dot(n, L)); return float4(c, a);
             }

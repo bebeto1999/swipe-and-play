@@ -6,6 +6,16 @@ namespace Sap
 {
     public sealed partial class ArrowHero
     {
+        /// <summary>`check=Gate`: a tap on the open gate, nothing touched afterwards: he goes through, and in the next room he stays at the entrance until the next touch.</summary>
+        public void Gate(System.Action<string> log)
+        {
+            int went = 0, tries = 0; float worst = 0; for (int k = 0; k < 8; k++)
+            {
+                seedOverride = 40 + k; autoplay = true; Restart(false); for (int i = 0; i < 60 * 90 && !(R.doorOpen && R.state != ArrowRules.State.Pick) && !R.over; i++) Sim(1 / 60f); if (!R.doorOpen) continue; autoplay = false; tries++; int room = R.room; var g = Seen(new Vector3(0, 8.7f, 0)); Thumb(Bridge.Ev.Down, g); Sim(1 / 60f); Thumb(Bridge.Ev.Up, g);
+                for (int i = 0; i < 60 * 8 && R.room == room; i++) Sim(1 / 60f); if (R.room == room) continue; went++; Sim(1 / 60f); double x = R.hero.x, z = R.hero.z; for (int i = 0; i < 60 * 3 && !R.over; i++) { Sim(1 / 60f); worst = Mathf.Max(worst, (float)System.Math.Sqrt((R.hero.x - x) * (R.hero.x - x) + (R.hero.z - z) * (R.hero.z - z))); }
+            }
+            seedOverride = 0; log($"GATE {went} of {tries} taps on the gate led through it; in the 3 s after that he moved {worst:0.00} units by himself at most");
+        }
         /// <summary>
         /// `check=Port`: the old game's rules and these, step by step with the same input. The old side comes from `npx vite-node unity-games/tools/port-arrow.ts -- Out/port/arrow.bin`; every number of the state is compared after every frame.
         /// </summary>

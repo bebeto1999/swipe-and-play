@@ -59,7 +59,7 @@ Shader "Sap/HoopFlick"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
-            #pragma instancing_options assumeuniformscaling nolightprobe nolightmap
+            #pragma instancing_options assumeuniformscaling forcemaxcount:125 nolightprobe nolightmap
             struct V { float4 cs : SV_POSITION; float3 ws : TEXCOORD0; float3 os : TEXCOORD1; half4 t : COLOR; float4 f : TEXCOORD2; float3 n : TEXCOORD3; };
             V vert(A i) { V o; UNITY_SETUP_INSTANCE_ID(i); float4 t = UNITY_ACCESS_INSTANCED_PROP(P, _Tint); o.f = UNITY_ACCESS_INSTANCED_PROP(P, _Fx); o.ws = TransformObjectToWorld(i.pos); o.os = i.pos * 2; o.n = NormalWS(i.n); o.cs = TransformWorldToHClip(o.ws); o.t = half4(Lin(t.rgb), t.a); return o; }
             float3 Lit(float3 al, float3 n, float3 p, float gloss)

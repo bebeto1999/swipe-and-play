@@ -71,7 +71,8 @@ namespace Sap
             uv[o] = new Vector4(-1, -1, kind, add); uv[o + 1] = new Vector4(-1, 1, kind, add); uv[o + 2] = new Vector4(1, 1, kind, add); uv[o + 3] = new Vector4(1, -1, kind, add);
             c[o] = c[o + 1] = c[o + 2] = c[o + 3] = col;
         }
-        static int used;
+        /// <summary>1 at the start: the very first frame draws one empty quad, so that the shader is ready before anything sparks.</summary>
+        static int used = 1;
         public static void Draw(Camera cam)
         {
             Ensure(); Vector3 R = cam.transform.right, U = cam.transform.up;
@@ -195,7 +196,7 @@ namespace Sap
             mesh.SetUVs(1, e4); mesh.SetTriangles(tri, 0, false); mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 9999);
             if (low.Count > 0)
             {
-                if (!lying) { lying = new Mesh { indexFormat = IndexFormat.UInt32 }; lying.MarkDynamic(); lyingMat = new Material(Gfx.art.text); lyingMat.SetFloat("_ZTest", 4); }
+                if (!lying) { lying = new Mesh { indexFormat = IndexFormat.UInt32 }; lying.MarkDynamic(); lyingMat = new Material(Gfx.art.text); lyingMat.SetFloat("_ZTest", 4); lyingMat.renderQueue = Gfx.art.text.renderQueue - 1; /* all other words lie on top of these */ }
                 lying.Clear(true); lying.SetVertices(v); lying.SetColors(c); lying.SetUVs(0, uv); lying.SetUVs(1, e4); lying.SetTriangles(low, 0, false); lying.bounds = mesh.bounds; low.Clear(); Gfx.One(lying, Matrix4x4.identity, lyingMat, false, false);
             }
             v.Clear(); c.Clear(); uv.Clear(); edge.Clear(); tri.Clear();

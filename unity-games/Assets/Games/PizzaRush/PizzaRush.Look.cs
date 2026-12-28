@@ -86,12 +86,12 @@ namespace Sap
 
         protected override void Draw()
         {
-            float T = Real; int rich = R.next; bool drive = R.Has(PizzaRules.Buy.Drive), sign = R.Has(PizzaRules.Buy.Sign);
+            float T = Real; matLit = Mathf.MoveTowards(matLit, R.me.stack.Count > 0 && R.counter.Count < PizzaRules.COUNTER_MAX && !R.over ? 1 : 0, Time.deltaTime * 4); int rich = R.next; bool drive = R.Has(PizzaRules.Buy.Drive), sign = R.Has(PizzaRules.Buy.Sign);
             // the lamps
             for (int k = 0; k < 3; k++) Lamp(k, P(PizzaRules.OVENX[k], -7.35, 1.15f), 5.4f, R.Has(PizzaRules.Buy.Fast) ? C("#ff9a48") : C("#ff7a2a"), R.OvenOpen(k) ? (2.6f + ovenHot[k] * 1.4f) * Flick(T, k * 3.1f) : 0);
             Lamp(3, P(-1.25, -3, 2.35f), 5.2f, C("#ffc888"), 1.45f); Lamp(4, P(1.25, -3, 2.35f), 5.2f, C("#ffc888"), 1.45f); bool tr = R.TableOpen(0), tl = R.TableOpen(2); Lamp(5, P(3.5, 2.1, 2.3f), tr ? 5.6f : 5, C("#ffb870"), tr ? 1.7f * Flick(T * .7f, 4) : 1.0f); Lamp(6, P(-3.5, 2.1, 2.3f), tl ? 5.6f : 5, C("#ffb870"), tl ? 1.7f * Flick(T * .7f, 8) : 1.0f);
             float headZ = 99; foreach (var c in R.cars) headZ = Mathf.Min(headZ, (float)c.z); Lamp(7, headZ < 50 ? P(PizzaRules.LANEX, headZ - 2.4, .7f) : P(-8.5, 1.5, 3.2f), headZ < 50 ? 4.6f : 6, headZ < 50 ? C("#fff0cc") : C("#ffb060"), headZ < 50 ? 2.6f : 1.2f); Lamp(8, P(0, 6.9, 2.2f), sign ? 7.5f : 5, sign ? C("#ff3f6a") : C("#ffc080"), sign ? 2.4f * (.93f + .07f * Mathf.Sin(T * 47)) : 1.2f);
-            Shader.SetGlobalVectorArray("_PzL", lampP); Shader.SetGlobalVectorArray("_PzC", lampC); Shader.SetGlobalVector("_PzT", new Vector4(T, Mathf.Clamp01(rich / 8f), 0, 0)); cam.backgroundColor = C("#0a0d18");
+            Shader.SetGlobalVectorArray("_PzL", lampP); Shader.SetGlobalVectorArray("_PzC", lampC); Shader.SetGlobalVector("_PzT", new Vector4(T, Mathf.Clamp01(rich / 8f), matLit * (.75f + .25f * Mathf.Sin(T * 5)), 0)); cam.backgroundColor = C("#0a0d18");
             Shop(T, rich, drive, sign); Stuff(T, drive); People(); if (R.Next != null) Slate(); Rain(T); Words();
         }
         void Shop(float T, int rich, bool drive, bool sign)
@@ -161,7 +161,7 @@ namespace Sap
             Hud.Text("DAY " + R.day, 206, y - 8, 20, Cream, Wine); float k = Mathf.Clamp01((float)(R.t / PizzaRules.DAY_LEN)); Hud.Box(206, y + 12, 132, 9, 4.5f, C("#1a0c12"), Wine); if (k > .02f) Hud.Box(206 - 66 + 66 * k, y + 12, 132 * k, 9, 4.5f, k > .85f ? Red : Gold, Color.clear);
             if (R.Next != null && !R.over) Hud.Text("NEXT: " + R.Next.name.ToUpperInvariant() + " $" + (R.Next.cost - R.paid), 206, y + 33, 14, C("#e8c79a"), Wine);
             if (stick && moved && !Bot) { var a = OnGlass(hub); float u = 3.464f / Hud.H; /* one pixel of the picture, three units before the camera */ Fx.Quad(a, STICK / .855f * u, new Color(1, .86f, .6f, .30f), 2, 1); Fx.Quad(OnGlass(knob), 32 * u, new Color(1, .86f, .6f, .5f), 0, 1); }
-            if (R.t < 6 && !preview && !R.over && R.served == 0) Hud.Text("DRAG TO WALK: OVEN, THEN COUNTER", 206, Hud.H - 54, 17, Cream, Wine);
+            if ((!walked || R.t < 3) && !preview && !R.over && R.served == 0) Hud.Text("DRAG TO WALK: OVEN, THEN COUNTER", 206, Hud.H - 54, 17, Cream, Wine);
         }
         Vector3 OnGlass(Vector2 up) { var r = cam.ViewportPointToRay(new Vector3(up.x / 412, up.y / Hud.H, 0)); return r.origin + r.direction * 3; }
 
