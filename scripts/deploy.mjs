@@ -29,6 +29,9 @@ import { checkKeeper, hostedKeepers } from './keep-clip.mjs';
 import { packSite } from './packed.mjs';
 import { wrongUnityFiles } from './unity-files.mjs';
 
+// A program, not a module: it works from its first line on, so importing it (to look at it, or in a test) would build and publish both sites.
+if (path.basename(process.argv[1] ?? '').toLowerCase() !== 'deploy.mjs') throw new Error('scripts/deploy.mjs is run, not imported: node scripts/deploy.mjs [--dry-run]');
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG = JSON.parse(readFileSync(path.join(ROOT, 'infra', 'deploy.json'), 'utf8'));
 /**
