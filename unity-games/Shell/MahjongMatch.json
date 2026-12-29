@@ -1,0 +1,26 @@
+{
+  "background": "#5e1213",
+  "volume": 0.6,
+  "accent": "#f2b84b",
+  "manifest": {
+    "id": "mahjongmatch",
+    "title": "Mahjong Match",
+    "length": "medium",
+    "moods": [
+      "chill",
+      "brainy"
+    ],
+    "category": "quiz",
+    "palette": [
+      "#8e1d1a",
+      "#3f0b0b",
+      "#fff4dc",
+      "#1e8c6a",
+      "#f2b84b",
+      "#1d2a3a"
+    ],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}
