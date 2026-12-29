@@ -5,7 +5,7 @@ namespace Sap
     /// <summary>A hidden word of five letters on the big board of a railway station, and then a second one. The rules are in FiveRules, what it looks and sounds like in FiveLetters.Look.</summary>
     public sealed partial class FiveLetters : Game
     {
-        FiveRules R; int level; static bool typedOnce, entered, backed; /* what this player has done since the page was opened */ System.Random dice; float think, full; string botWord; int script; bool refused; static readonly string[] SHOW = { "ocean", "candy", "dance" };
+        FiveRules R; int level; static bool typedOnce, entered, backed; /* what this player has done since the page was opened */ System.Random dice; float think, full; string botWord; int script; bool refused; /* what each finger typed last: where, when, which place of the word (a swipe that begins on a key takes its letter back) */ readonly Vector2[] from = new Vector2[2]; readonly float[] when = new float[2]; readonly int[] place = new int[2]; static readonly string[] SHOW = { "ocean", "candy", "dance" };
         public override string Hand => "tap"; protected override bool WaitsBack => false; protected override float OverDelay => .5f;
         protected override void Begin()
         {
@@ -21,6 +21,11 @@ namespace Sap
             else { string w = R.typed; if (R.Enter() && !Bot) entered = true; }
             Heard();
         }
+        void Finger(int f, Bridge.Ev e, Vector2 p)
+        {
+            if (e == Bridge.Ev.Down) { int n = R.typed.Length, k = Under(p); bool had = Blocked; Key(k); place[f] = !had && k is >= 0 and < 26 && R.typed.Length > n ? R.typed.Length : 0; from[f] = p; when[f] = sceneT; return; }
+            if (place[f] > 0 && (e == Bridge.Ev.Cancel || e == Bridge.Ev.Move && (p - from[f]).magnitude > 44 && sceneT - when[f] < .32f)) { if (!Blocked && R.typed.Length == place[f] && sceneT - when[f] < 1.2f) R.Back(); place[f] = 0; } if (e == Bridge.Ev.Up) place[f] = 0;
+        }
         void Demo(float dt)
         {
             if (Blocked || R.over) { think = preview ? .5f : .9f; botWord = null; return; } if ((think -= dt) > 0) return;
@@ -29,7 +34,7 @@ namespace Sap
         }
         protected override void Step(float dt)
         {
-            if (Over) { Lively(dt); return; } if (Bot) { if (dt > 0) Demo(dt); } else foreach (var e in touches) if (e.type is Bridge.Ev.Down or Bridge.Ev.Down2) Key(Under(new Vector2(e.x, Hud.H - e.y)));
+            if (Over) { Lively(dt); return; } if (Bot) { if (dt > 0) Demo(dt); } else foreach (var e in touches) { bool two = e.type >= Bridge.Ev.Down2; Finger(two ? 1 : 0, two ? e.type - 10 : e.type, new Vector2(e.x, Hud.H - e.y)); }
             full = R.typed.Length == 5 && !Blocked ? full + dt : 0; Lively(dt); SetScore(seen); level = R.word; if (!R.over || !Done) return; if (preview) Restart(true); else EndRun();
         }
     }

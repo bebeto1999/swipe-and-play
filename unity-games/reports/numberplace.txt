@@ -7,20 +7,17 @@ sap:check 1.0.0: C:\Dev\SwipeAndPlay\.claude\worktrees\unity-games-2db37a\apps\g
                         - console: Failed to load resource: the server responded with a status of 404 (Not Found)
   PASS  Portrait        fits 412×915 with no sideways scroll; its canvas is 412×915
   PASS  Touch           a tap in play mode reached the game's own listeners (6 calls)
-  PASS  Load time       1009 ms to the preview’s first frame (budget 3000 ms on this machine)
-                        - sap:ready after 895 ms, first frame after 1009 ms
+  PASS  Load time       1149 ms to the preview’s first frame (budget 3000 ms on this machine)
+                        - sap:ready after 1031 ms, first frame after 1149 ms
   PASS  Size            6.6 MB in 8 files downloaded in the first run (budget 15 MB)
   PASS  Network         no request left the game origin (8 requests, all the build's own files)
   PASS  Audio           silent through loading and the preview
-  WARN  Vertical swipe  keeps up and down swipes without saying so: tagged drag mode (handleMode: true), not a failure
-                        - a vertical drag changed the game (against a still finger, on a fixed clock and seed)
-                        - say it: SAP.ready({ needsVerticalInput: true }); the feed then holds still while it plays and the player moves on with the Skip button. If the game does not need vertical input, let vertical pans through (touch-action: pan-y pinch-zoom, passive listeners) and a swipe moves to the next game
+  PASS  Vertical swipe  a vertical swipe over the game scrolled the feed (351 px) and was not claimed or used
   PASS  Preview         plays itself in preview mode, never scoring or ending
   WARN  Messages        0 score messages well formed; no game over in 12 s without input, so sap:over was not checked
   PASS  Pause           held still on sap:pause and went on at sap:resume
 
-Verdict: WARN (2 warnings)
-Measured: ready 895 ms, first frame 1009 ms, 6.6 MB transferred, a run without input did not end in 12 s
-Drag mode: the game uses up and down drags; its catalog entry gets handleMode: true.
-Suggested catalog entry fields: {"id":"numberplace","source":"submitted","build":"/builds/numberplace/","handleMode":true} (title, creator, moods, category and length are yours: npm run sap:package)
+Verdict: WARN (1 warning)
+Measured: ready 1031 ms, first frame 1149 ms, 6.6 MB transferred, a run without input did not end in 12 s
+Suggested catalog entry fields: {"id":"numberplace","source":"submitted","build":"/builds/numberplace/"} (title, creator, moods, category and length are yours: npm run sap:package)
 Wrapping: No source: nothing is injected into the build. Wrapping is the checker plus drag-mode tagging; the SDK is added by the developer by hand (the guide: https://play.sholagames.com/sdk/guide.html). The AI integration agent for games with source is a later build.

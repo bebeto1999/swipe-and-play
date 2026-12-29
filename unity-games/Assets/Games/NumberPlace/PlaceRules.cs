@@ -6,7 +6,7 @@ public sealed class PlaceRules
     public enum Ev { Pick, Pen, Right, Wrong, Line, Done, Over }
     public struct Said { public Ev ev; public int a, b, n; } public readonly List<Said> said = new(); void Say(Ev e, int a = 0, int b = 0, int n = 0) => said.Add(new Said { ev = e, a = a, b = b, n = n });
     public const int OPEN = 27, SLIPS = 3; public static readonly int[] TIMES = { 1, 2, 4, 8 }; public const double UNDER = 240;
-    public readonly int[] val = new int[81], whole = new int[81]; public readonly bool[] given = new bool[81]; public int sel = -1, pen, light, wrong, score, left = OPEN, bonus, saved, quick; public bool over, solved; public double t, still;
+    public readonly int[] val = new int[81], whole = new int[81]; public readonly bool[] given = new bool[81]; public int sel = -1, pen, light, wrong, score, left = OPEN, bonus, saved, quick; public bool over, solved; public double t, still; /* a right number written into a chosen cell: the same touch again within TWICE is a shaking thumb; a wrong one counts once while it stands there in red */ public const double TWICE = .5, RED = 1.1; int twice, redI = -1, redD; double twiceT, redT;
     public static int Box(int i) => i / 27 * 3 + i % 9 / 3; public static bool Sees(int i, int j) => i / 9 == j / 9 || i % 9 == j % 9 || Box(i) == Box(j);
     public PlaceRules(uint seed, string line = null)
     {
@@ -20,10 +20,10 @@ public sealed class PlaceRules
     /// <summary>A cell is touched: with a number in the pen it is written there; else the cell is chosen.</summary>
     public void Cell(int i) { if (over) return; if (val[i] > 0) { light = val[i]; if (pen > 0 && Lacks(val[i]) > 0) pen = val[i]; sel = -1; Say(Ev.Pen, light); return; } if (pen > 0) { Put(i, pen); return; } sel = sel == i ? -1 : i; light = 0; Say(Ev.Pick, i); }
     /// <summary>A number is touched: with a cell chosen it is written there; else it goes into the pen, and out again.</summary>
-    public void Digit(int d) { if (over || Lacks(d) == 0) return; if (sel >= 0) { Put(sel, d); return; } pen = pen == d ? 0 : d; light = pen; Say(Ev.Pen, pen); }
+    public void Digit(int d) { if (over || Lacks(d) == 0) return; if (sel >= 0) { int was = left; Put(sel, d); if (left < was) { twice = d; twiceT = t; } return; } if (d == twice && t - twiceT < TWICE) return; pen = pen == d ? 0 : d; light = pen; Say(Ev.Pen, pen); }
     void Put(int i, int d)
     {
-        if (d != whole[i]) { wrong++; Say(Ev.Wrong, i, d, wrong); if (wrong >= SLIPS) { over = true; Say(Ev.Over); } return; }
+        if (d != whole[i]) { if (i == redI && d == redD && t - redT < RED) return; redI = i; redD = d; redT = t; wrong++; Say(Ev.Wrong, i, d, wrong); if (wrong >= SLIPS) { over = true; Say(Ev.Over); } return; }
         val[i] = d; left--; still = 0; sel = -1; int k = 0, which = 0; for (int g = 0; g < 3; g++) { bool all = true; for (int j = 0; j < 81; j++) if (val[j] == 0 && Same(g, i, j)) { all = false; break; } if (all) { k++; which |= 1 << g; } } int n = 20 * TIMES[k]; score += n; if (pen == 0) light = d; Say(Ev.Right, i, d, n); if (k > 0) Say(Ev.Line, i, which, n); if (Lacks(d) == 0) pen = 0;
         if (left > 0) return; over = solved = true; saved = 50 * (SLIPS - wrong); quick = 5 * (int)Math.Max(0, UNDER - Math.Floor(t)); bonus = 100 + saved + quick; score += bonus; Say(Ev.Done, saved, quick, bonus); Say(Ev.Over);
     }
