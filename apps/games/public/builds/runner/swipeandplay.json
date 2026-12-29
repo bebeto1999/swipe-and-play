@@ -1,22 +1,21 @@
 {
   "id": "runner",
   "title": "Sky Runner",
-  "length": "short",
+  "length": "medium",
   "moods": [
     "quick-reflex",
     "silly"
   ],
   "category": "runner",
   "palette": [
-    "#8CC1EC",
-    "#DCEBF7",
-    "#FF8A1F",
-    "#58A77D",
-    "#FFD27A",
-    "#1E2A3A"
+    "#1a1614",
+    "#fbeccb",
+    "#ffc93a",
+    "#e0341c",
+    "#8fb6ff",
+    "#ffd896"
   ],
   "needsVerticalInput": false,
-  "engine": "mMiner 0.1.0",
-  "sdk": "1.1.0",
-  "runtime": "/assets/mminer-runtime-a3465215.js"
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
 }

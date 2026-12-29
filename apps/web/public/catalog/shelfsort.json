@@ -2,7 +2,7 @@
   "id": "shelfsort",
   "source": "submitted",
   "title": "Shelf Sort",
-  "description": "Sort the goods into threes on the shop shelves before closing time.",
+  "description": "Stand three alike bottles on one shelf to pack them, before the sun has set on the shop.",
   "creator": "Swipe And Play",
   "category": "quiz",
   "tags": [
@@ -21,5 +21,7 @@
     "still": "/catalog/assets/shelfsort/preview.webp",
     "seconds": 7
   },
-  "handleMode": true
+  "handleMode": true,
+  "added": "2026-12-28",
+  "clipSound": true
 }

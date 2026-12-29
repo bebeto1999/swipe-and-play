@@ -8,15 +8,14 @@
   ],
   "category": "story",
   "palette": [
-    "#DCEBF5",
-    "#C4D8E8",
-    "#FF8A2B",
-    "#3F7CC8",
-    "#FFD25A",
-    "#24384C"
+    "#0a0624",
+    "#3c0670",
+    "#c22a70",
+    "#fa660a",
+    "#ffd23a",
+    "#fff5c7"
   ],
   "needsVerticalInput": false,
-  "engine": "mMiner 0.1.0",
-  "sdk": "1.1.0",
-  "runtime": "/assets/mminer-runtime-a3465215.js"
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
 }
