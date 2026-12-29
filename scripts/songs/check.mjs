@@ -7,6 +7,7 @@
 //   old       a game of an older engine: untouched, and its build plays the same on the engine of today
 //   memory    ten runs in a row
 //   playtest  the maker's play test, with the phone's data saver on
+//   safari    in Safari's engine: a run starts and the song's file may be loaded (it has no sound there, so it cannot be listened to; see scripts/safari-games.mjs)
 // It makes a small game as a creator would, builds it as the maker does and serves it as the game site does (its own function, headers and policies). Then it
 // listens where the engine hands its sound to the browser: it finds the place in the song file that is heard, so it says what plays, where and how loud. It
 // cannot say whether it sounds good. The engine is packages/mminer/dist-runtime (npm run dist -w @sap/mminer first). Nothing is heard on this PC.
@@ -17,13 +18,13 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { chromium, devices } from '@playwright/test';
+import { chromium, devices, webkit } from '@playwright/test';
 import { build } from 'esbuild';
 import ffmpeg from 'ffmpeg-static';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ENGINE = path.join(ROOT, 'packages/mminer'), ASSETS = path.join(ROOT, 'apps/games/public/assets'), OLD = path.join(ROOT, 'apps/games/public/builds');
-const PARTS = ['feed', 'start', 'long', 'record', 'file', 'old', 'memory', 'playtest'];
+const PARTS = ['feed', 'start', 'long', 'record', 'file', 'old', 'memory', 'playtest', 'safari'];
 const asked = process.argv.slice(2), parts = asked.length ? asked : PARTS;
 if (parts.some((p) => !PARTS.includes(p))) { console.error(`parts: ${PARTS.join(' ')}`); process.exit(2); }
 const temp = mkdtempSync(path.join(tmpdir(), 'songs-check-'));
@@ -127,7 +128,7 @@ async function sites(lib, games) {
   const bucket = { get: async (key) => { const [, id, ...rest] = key.split('/'), bytes = games[id]?.[rest.join('/')]; return bytes ? { size: bytes.length, httpEtag: '"x"', httpMetadata: {}, body: new Response(bytes).body } : null; }, head: (key) => bucket.get(key) };
   const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg', '.woff': 'font/woff', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.glb': 'model/gltf-binary' };
   const game = createServer(async (q, r) => {
-    const url = new URL(q.url, 'http://127.0.0.1');
+    const url = new URL(q.url, `http://${q.headers.host}`);
     site.log.push({ path: url.pathname, at: Date.now() });
     if (url.pathname.startsWith('/u/')) {
       const a = await lib.serveStudioGame(new Request(url), { MEDIA: bucket, HOST_ORIGINS: feedOrigin });
@@ -301,6 +302,34 @@ const levels = (v, from) => v.frame.evaluate((t) => window.__ear.loud.filter((l)
 const now = (v) => v.frame.evaluate(() => performance.now());
 
 // ---------- the parts ----------
+
+/** iPhones: a frame without an origin may load nothing that is only named 'self' (29 December 2026: no game started there). */
+async function safariPart(lib, s) {
+  const executablePath = process.env.SAP_SAFARI ?? 'C:/Dev/SwipeAndPlay-unity/test-safari/webkit/Playwright.exe';
+  if (!existsSync(executablePath)) return check("Safari's engine is on this PC", false, executablePath);
+  const safari = await webkit.launch({ headless: true, executablePath });
+  try {
+    const page = await (await safari.newContext({ ...devices['iPhone 14'] })).newPage(), problems = [];
+    page.on('pageerror', (x) => problems.push(x.message));
+    page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+    await page.goto(feedUrl(s, SOUNDING));
+    const until = async (test, ms = 20_000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(50)) if ((await page.evaluate(() => window.got)).some(test)) return true; return false; };
+    check('the game is ready', await until((m) => m.type === 'sap:ready'));
+    await page.evaluate(() => window.send({ type: 'sap:mode', mode: 'preview' }));
+    check('the preview makes a picture', await until((m) => m.name === 'first-frame' && m.data?.mode === 'preview'));
+    await page.locator('#play').tap();
+    check('a run makes a picture', await until((m) => m.name === 'first-frame' && m.data?.mode === 'play'));
+    await wait(2500);
+    const frame = page.frames().find((x) => x !== page.mainFrame()), beat = await frame.evaluate(() => window.mminer.game.music.beat);
+    check('the beats come', beat > 2, `beat ${beat.toFixed(1)}`);
+    const file = lib.songById(SONG).file, size = statSync(path.join(ASSETS, file)).size;
+    const came = await frame.evaluate((at) => fetch(at).then(async (r) => (await r.arrayBuffer()).byteLength, (x) => String(x)), `/assets/${file}`);
+    check('the frame may load the song', came === size, `${came} of ${size} bytes`);
+    check('no errors in the page', problems.length === 0, problems.join(' | ').slice(0, 300));
+    const other = await frame.evaluate((at) => fetch(at).then(() => 'loaded', () => 'refused'), `${s.feedOrigin}/host.js`);
+    check("and still nothing from the feed's site", other === 'refused', other);
+  } finally { await safari.close(); }
+}
 
 async function feedPart(lib, s) {
   const song = lib.songById(SONG);
@@ -639,7 +668,7 @@ async function filePart(lib) {
 async function oldPart(lib, s) {
   const git = spawnSync('git', ['status', '--porcelain', '--', 'apps/games/public/assets', 'apps/games/public/builds'], { cwd: ROOT, encoding: 'utf8' }).stdout.split('\n').filter((l) => l && !l.startsWith('??') && !l.startsWith('A '));
   check('git shows no change and no loss among the hosted engines, songs and builds', git.length === 0, git.join(' '));
-  for (const id of ['fruitdrop', 'beatsteps', 'minigolf']) {
+  for (const id of ['poolbreak', 'beatsteps', 'minigolf']) {
     const page = readFileSync(path.join(OLD, id, 'index.html'), 'utf8'), old = /mminer-runtime-[0-9a-f]{8}/.exec(page)?.[0];
     const seen = [];
     for (const engine of ['old', 'old', 'new']) {
@@ -707,7 +736,7 @@ try {
   const files = (song) => lib.assembleSapFiles(beatGame(lib, song), { runtime: '', runtimeUrl: `/assets/${runtime.name}`, sdk: readFileSync(path.join(ENGINE, 'media/sdk/sap-sdk.js'), 'utf8'), assets: {} });
   s = await sites(lib, { [SOUNDING]: files(SONG), [SILENT]: files(null) });
   console.log(`engine ${runtime.name}${readdirSync(ASSETS).includes(runtime.name) ? '' : ' (not hosted yet)'}, Edge ${browser.version()}`);
-  const all = { feed: feedPart, start: startPart, long: longPart, record: recordPart, file: filePart, old: oldPart, memory: memoryPart, playtest: playtestPart };
+  const all = { feed: feedPart, start: startPart, long: longPart, record: recordPart, file: filePart, old: oldPart, memory: memoryPart, playtest: playtestPart, safari: safariPart };
   for (const name of parts) {
     const from = Date.now();
     console.log(name);
