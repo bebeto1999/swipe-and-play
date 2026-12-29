@@ -1,0 +1,83 @@
+{
+  "root": 9,
+  "mode": "minor",
+  "sources": {
+    "synth": { "kind": "note", "secs": 3, "body": "musicbox", "prompt": "One middle key of an old analog synthesizer pressed once, one single clear warm round lead note, clear quick start, steady pitch without vibrato, fading gently, close and dry, quiet studio" },
+    "kinkon": { "kind": "note", "secs": 3, "body": "musicbox", "prompt": "The small steel chime bar behind the dashboard of an old sports car struck once by its little hammer, one single low warm round clear note, steady pitch, short ring, close microphone, dry quiet room" },
+    "tyre": { "kind": "texture", "secs": 6, "prompt": "Air escapes steadily from the open valve of a wide car tyre, continuous even soft broad airy hiss without a stop or a whistle, close microphone, dry quiet garage" },
+    "turbine": { "kind": "texture", "secs": 6, "prompt": "The small metal wheel of a car's turbocharger spins fast and evenly on a workbench, continuous smooth light airy whirr without a pulse or a hum, close microphone, dry quiet workshop" },
+    "valve": { "kind": "hit", "secs": 2, "prompt": "The air valve of a car's turbocharger opens once and lets the pressure out, one single short soft round airy sigh that dies away at once, close microphone, dry quiet workshop" },
+    "bonnet": { "kind": "hit", "secs": 2, "prompt": "The flat of a hand slaps once on the wide steel bonnet of a car, one single short hollow round thump, warm and dull, close microphone, dry quiet garage" },
+    "wing": { "kind": "hit", "secs": 2, "prompt": "The light metal rear wing of a sports car drops once flat on an asphalt road, one single short hollow clank, low, warm and round, close microphone, quiet street" },
+    "cubes": { "kind": "phrase", "secs": 3, "prompt": "A handful of small blunt cubes of broken car window glass falls once onto asphalt, one single short soft light clatter that dies away quickly, close microphone, quiet street" }
+  },
+  "pick": { "valve": { "at": 0.12 } },
+  "sounds": {
+    "1": { "name": "Close", "secs": 0.46, "db": -4.5, "layers": [
+      { "src": "turbine", "t": 0, "from": 1.2, "speed": 0.42, "to": 0.5, "glide": 0.3, "g": 0.34, "len": 0.32, "rel": 0.27, "att": 0.02, "hp": 400, "lp": 1200 },
+      { "src": "tyre", "t": 0, "from": 1.2, "speed": 0.26, "to": 0.6, "glide": 0.3, "g": 0.16, "len": 0.28, "rel": 0.23, "att": 0.02, "hp": 400, "lp": 1400 },
+      { "src": "synth", "t": 0.05, "midi": 72, "g": 0.28, "len": 0.4, "rel": 0.34, "att": 0.003, "lp": 1600 },
+      { "src": "musicbox", "t": 0.05, "midi": 72, "g": 0.32, "len": 0.4, "rel": 0.34, "lp": 1800 },
+      { "src": "musicbox", "t": 0.05, "midi": 84, "g": 0.16, "len": 0.34, "rel": 0.28, "lp": 2000 },
+      { "src": "marimba", "t": 0.05, "midi": 72, "g": 0.16, "len": 0.08, "rel": 0.06, "lp": 1600 }
+    ] },
+    "2": { "name": "Turbo", "secs": 1.15, "db": 0.5, "room": 0.12, "layers": [
+      { "src": "synth", "t": 0, "midi": 69, "g": 0.34, "len": 0.5, "rel": 0.38, "lp": 2600 },
+      { "src": "synth", "t": 0.07, "midi": 76, "g": 0.34, "len": 0.6, "rel": 0.46, "lp": 2600 },
+      { "src": "synth", "t": 0.14, "midi": 81, "g": 0.38, "len": 0.95, "rel": 0.74, "lp": 2600 },
+      { "src": "musicbox", "t": 0, "midi": 69, "g": 0.26, "len": 0.45, "rel": 0.35, "lp": 2800 },
+      { "src": "musicbox", "t": 0.07, "midi": 76, "g": 0.28, "len": 0.5, "rel": 0.4, "lp": 2800 },
+      { "src": "musicbox", "t": 0.14, "midi": 81, "g": 0.36, "len": 0.85, "rel": 0.68, "lp": 2800 },
+      { "src": "bass", "t": 0, "from": 0.02, "att": 0.004, "midi": 57, "g": 0.2, "len": 0.9, "rel": 0.7, "hp": 150 },
+      { "src": "turbine", "t": 0, "from": 1, "speed": 0.3, "to": 2.7, "glide": 0.75, "g": 0.72, "len": 1.12, "rel": 0.5, "att": 0.03, "hp": 450, "lp": 1500 }
+    ] },
+    "3": { "name": "Turbo over", "secs": 0.56, "db": 0, "layers": [
+      { "src": "valve", "t": 0, "speed": 0.7, "to": 0.8, "glide": 0.4, "g": 0.6, "len": 0.38, "rel": 0.36, "att": 0.003, "hp": 350, "lp": 1600 },
+      { "src": "turbine", "t": 0, "from": 2.4, "speed": 0.8, "to": 0.35, "glide": 0.42, "g": 0.5, "len": 0.54, "rel": 0.52, "att": 0.003, "hp": 350, "lp": 1500 }
+    ] },
+    "4": { "name": "Bump", "secs": 0.6, "db": -1, "room": 0.1, "layers": [
+      { "src": "bonnet", "t": 0, "speed": 1.7, "g": 0.5, "len": 0.2, "rel": 0.15, "hp": 220, "lp": 2600 },
+      { "src": "wing", "t": 0.006, "speed": 2.2, "g": 0.45, "len": 0.2, "rel": 0.15, "hp": 350, "lp": 3500 },
+      { "src": "brush", "t": 0.003, "speed": 1.6, "g": 0.4, "len": 0.2, "rel": 0.15, "hp": 250, "lp": 3500 },
+      { "src": "marimba", "t": 0, "midi": 67, "to": 0.6, "glide": 0.13, "g": 0.45, "len": 0.27, "rel": 0.2, "lp": 2000 },
+      { "src": "wing", "t": 0.1, "speed": 2.8, "g": 0.18, "len": 0.14, "rel": 0.11, "hp": 450, "lp": 2800 },
+      { "src": "turbine", "t": 0, "from": 4.2, "speed": 0.6, "to": 0.5, "glide": 0.4, "g": 0.35, "len": 0.48, "rel": 0.46, "att": 0.004, "hp": 400, "lp": 1600 }
+    ] },
+    "5": { "name": "Thrown aside", "secs": 0.36, "db": -3.5, "layers": [
+      { "src": "bonnet", "t": 0, "speed": 2.1, "g": 0.42, "len": 0.13, "rel": 0.1, "hp": 250, "lp": 2400 },
+      { "src": "wing", "t": 0.004, "speed": 2.8, "g": 0.24, "len": 0.1, "rel": 0.075, "hp": 400, "lp": 2600 },
+      { "src": "marimba", "t": 0, "midi": 72, "to": 0.5, "glide": 0.15, "g": 0.42, "len": 0.24, "rel": 0.18, "lp": 2200 },
+      { "src": "turbine", "t": 0, "from": 1.8, "speed": 0.55, "to": 0.5, "glide": 0.3, "g": 0.3, "len": 0.32, "rel": 0.3, "att": 0.004, "hp": 450, "lp": 1500 }
+    ] },
+    "6": { "name": "Crash", "secs": 1.6, "db": 0, "room": 0.2, "layers": [
+      { "src": "bonnet", "t": 0, "speed": 1.4, "g": 0.36, "len": 0.28, "rel": 0.21, "hp": 250, "lp": 2600 },
+      { "src": "wing", "t": 0.01, "speed": 1.9, "g": 0.55, "len": 0.34, "rel": 0.26, "hp": 380, "lp": 3500 },
+      { "src": "wing", "t": 0.03, "from": 0.03, "speed": 2.8, "g": 0.34, "len": 0.2, "rel": 0.15, "hp": 450, "lp": 3500, "att": 0.003 },
+      { "src": "brush", "t": 0.003, "speed": 1.4, "g": 0.5, "len": 0.35, "rel": 0.28, "hp": 260, "lp": 3500 },
+      { "src": "brush", "t": 0.02, "speed": 2.1, "g": 0.3, "len": 0.25, "rel": 0.2, "hp": 350, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 62, "to": 0.6, "glide": 0.25, "g": 0.5, "len": 0.45, "rel": 0.34, "lp": 1600 },
+      { "src": "timpani", "t": 0, "speed": 1.451, "g": 0.16, "len": 0.8, "rel": 0.65, "hp": 130 },
+      { "src": "cubes", "t": 0.04, "from": 0.244, "speed": 0.8, "g": 0.45, "len": 0.36, "rel": 0.14, "hp": 600, "lp": 4000 },
+      { "src": "cubes", "t": 0.3, "from": 0.452, "speed": 0.8, "g": 0.13, "len": 0.69, "rel": 0.6, "att": 0.1, "hp": 600, "lp": 4000 },
+      { "src": "turbine", "t": 0, "from": 1.5, "speed": 0.75, "to": 0.33, "glide": 1.1, "g": 0.45, "len": 1.2, "rel": 1.18, "att": 0.004, "hp": 350, "lp": 1600 },
+      { "src": "bass", "t": 0, "from": 0.02, "att": 0.004, "midi": 57, "g": 0.2, "len": 1.4, "rel": 1.1, "hp": 150 }
+    ] },
+    "7": { "name": "Far horn", "secs": 0.44, "db": 3, "room": 0.3, "layers": [
+      { "src": "clarinet", "t": 0, "from": 0.01, "midi": 66, "to": 0.95, "glide": 0.4, "g": 0.4, "len": 0.42, "rel": 0.09, "att": 0.008, "hp": 250, "lp": 3000 },
+      { "src": "clarinet", "t": 0, "from": 0.01, "midi": 70, "to": 0.95, "glide": 0.4, "g": 0.36, "len": 0.42, "rel": 0.09, "att": 0.008, "hp": 250, "lp": 3000 },
+      { "src": "clarinet", "t": 0, "from": 0.01, "midi": 78, "to": 0.95, "glide": 0.4, "g": 0.12, "len": 0.42, "rel": 0.09, "att": 0.008, "hp": 250, "lp": 3000 },
+      { "src": "clarinet", "t": 0, "from": 0.01, "midi": 82, "to": 0.95, "glide": 0.4, "g": 0.1, "len": 0.42, "rel": 0.09, "att": 0.008, "hp": 250, "lp": 3000 }
+    ] },
+    "8": { "name": "Kilometre", "secs": 0.8, "db": 1, "room": 0.15, "layers": [
+      { "src": "kinkon", "t": 0, "midi": 76, "g": 0.34, "len": 0.42, "rel": 0.34, "lp": 3800 },
+      { "src": "kinkon", "t": 0.1, "midi": 81, "g": 0.36, "len": 0.69, "rel": 0.55, "lp": 3800 },
+      { "src": "musicbox", "t": 0, "midi": 76, "g": 0.26, "len": 0.42, "rel": 0.34, "lp": 3200 },
+      { "src": "musicbox", "t": 0.1, "midi": 81, "g": 0.28, "len": 0.69, "rel": 0.55, "lp": 3200 },
+      { "src": "marimba", "t": 0, "midi": 64, "g": 0.24, "len": 0.36, "rel": 0.28, "lp": 2400 },
+      { "src": "marimba", "t": 0.1, "midi": 69, "g": 0.26, "len": 0.5, "rel": 0.4, "lp": 2400 }
+    ] },
+    "12": { "keep": "The engine is a one second hum made of whole waves of 56 Hz, so it has no seam; the game bends its pitch all the time with the speed, from 0.62 up to 1.4 times and to about 1.7 in the turbo. A recorded engine would only warble there and show its seam." }
+  },
+  "music": { "bpm": 126, "key": "A minor", "prompt": "Instrumental, the car radio of a red sports car on a long open road from morning into the night: a warm soft analog synthesizer chord held underneath from the first second to the last, a round running synth bass in steady eighth notes, straight dry drums with a soft kick on every beat, a light snare on two and four and thin closed hi-hats, a muted clean electric guitar ticking along far back, one bright friendly synth lead phrase that comes back every four bars, forward-moving, sunny and free with a little evening longing, smooth, full and even sound, no busy lead melody, no voice, no fade, no ending, 126 BPM, 4/4, A minor" },
+  "why": "One red car on a main road, so everything belongs to the car: the small wheel of the turbo and its valve, air out of a tyre, a hand on the steel bonnet, the rear wing, blunt cubes of window glass, the two-note chime that old sports cars had behind the dashboard, and the radio, whose synthesizer lead is the voice of the rewards. A close pass is the most frequent sound and the softest (4.5 dB under today): the note is louder than the air, and the air falls in pitch as the car goes by. The game plays that note as C, D, E, G, A and on, eleven steps, up to four times as high. Today it is a C6, which would end at C8; here C5 leads and the C6 lies thinly over it, so that the top stays warm (measured at all steps: far less above 6 kHz than today), the note comes at 0.05 s instead of 0.1, and the marimba, which sounds a fifth and higher notes with its own, is only a dark knock of 80 ms. The turbo always starts in the same instant as a close pass, at any of its steps, so it is an open A, E, A without a third, which rubs against none of the five (today's B would, against C); behind it the little wheel spins up to nearly three times its speed and is as clear as the notes. When it is used up the valve sighs and the wheel runs down, without a note. The three collisions are one family of different size. Measured, bonnet and wing are almost only rumble below 200 Hz, which a phone does not play, so they run at about twice their speed; a marimba tone that slides down (C, G, D from the smallest to the biggest) and in the two big ones a brush drum give the thump a phone can play. The strokes lie a few thousandths of a second apart, so that they do not add up to one sharp peak. A car thrown aside comes up to three times a second and at chance pitches, so it is short, 3.5 dB softer and holds no standing note. Only the crash has glass, taken from the fourth cube on, where the clatter is dense, and 11 dB softer from 0.4 s on (a second layer in step with the first), because two single cubes stood out of the tail there like a second hit; the turbo's wheel runs out under it and a low A is left, while the music sinks away. The far horn keeps today's two tones, F sharp and A sharp, sinks a little as the car goes by, and is 3 dB louder than today, because the game plays it very quietly; its pitch is by chance, so it need not fit the tune. Its own take was no horn (a plucked tone of 167 and 467 Hz that dies away), so two clarinet notes play it, with a little of their octaves. The kilometre sign is the chime, E up to A, the fourth that comes home, and fits every step of the close passes. The air of tyre and turbine takes lies at 5 to 13 kHz and 2 to 12 kHz: it is played slowly, a quarter to four fifths of its speed, so that it blows instead of hissing. The valve is taken from 0.12 s, where it is fully open. The engine stays computed. The code sets nothing to the beat."
+}
