@@ -30,6 +30,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-29-g-farm-fruit-traffic',
+    date: '2026-12-29',
+    title: t('A farm, a fruit jar and a fast road'),
+    lines: [
+      t('In Sunny Farm, sweep over many ripe plots in one go: the longer the sweep, the more you earn.'),
+      t('In Fruit Drop, land a fruit right on its twin for triple points, and keep the golden fruit going.'),
+      t('In Traffic Rush, pass the cars closely to fill the turbo, and drive from day into night.'),
+      t('All three have new sounds and music. Points count in a new way, so their best scores start again.'),
+    ],
+  },
+  {
     id: '2026-12-29-f-shelf-runner-outpost',
     date: '2026-12-29',
     title: t('Three more old games, all new'),

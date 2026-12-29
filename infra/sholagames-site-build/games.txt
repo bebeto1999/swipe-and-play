@@ -413,25 +413,33 @@ For CLOSE +1, land right in front of a car and hop on at once, with two very qui
 - In a long non-stop run, don't step aside for a fish. It pays 1 point, and the next ten rows can pay 25 extra.
 
 === trafficrush | reflex | Traffic Rush
-short: Weave through motorway traffic and pass close for points.
-desc: How to play Traffic Rush: weave through four lanes of faster and faster traffic. How close passes build a combo, medal scores and tips.
-alt: Traffic Rush: a red sports car seen from behind on a wide road, with traffic ahead
-lead: Four lanes, no brakes, and more cars every minute. You can play it safe, but the points are in the gaps you only just fit through.
-fact: Controls | Drag left and right
-fact: A run ends | When you hit a car
-fact: Medals | 1,500, 4,000 and 8,000 points
-more: railrush, hillclimber, hoproad
+short: Slide a red car through traffic and pass close by to fill the turbo.
+desc: How to play Traffic Rush: slide through four lanes of traffic, pass cars closely and fill the turbo. Scoring, the one bump you may have, and tips.
+alt: Traffic Rush: a red car with white stripes on a wide road, with lorries, a yellow taxi and a white car ahead, the score 579 and a bar with two gold fields
+lead: You steer a red car with no brakes along a busy road, from daylight into the night. The other cars are in your way, but driving close past them is what pays best.
+fact: Controls | Slide your thumb left and right
+fact: A run ends | At the second crash
+fact: Score | 1 a metre, plus 50 to 250 for a close pass
+more: slippyderby, railrush, hoproad
 ## How to play Traffic Rush
-Drag left and right to move across the road. Your car speeds up by itself, from about 80 km/h to more than 160, while the traffic gets thicker. One touch and the run is over.
-A button in the corner switches between the view from behind and the view over the bonnet.
+Slide your thumb left or right, and the car goes with it. About a fifth of the screen's width takes you one lane across. Take your thumb away, and the car drives straight on. It gets faster by itself.
+The other cars all drive at the same speed and never change lanes. They never block more than two of the four lanes at the same spot. The barrier at the side of the road can't hurt you.
 ## Close passes
-You score for the distance you drive. On top of that, passing a car closely is worth 100 points. Make another close pass within two and a half seconds and the second is worth 200, then 300, up to 500 each. A good chain of passes is worth more than a long and careful drive.
+Overtake a car with only a small gap between you, and it counts as a close pass. The gap can be up to about three quarters of a car wide.
+The first one pays 50 points. Make another within three seconds, and it pays 100, then 150, then 200. From the fifth in a row on, each pays 250. A gold number beside the bar shows how far you are, up to x5. When it fades, the row is about to end.
+## The turbo
+Each close pass also turns one of the four fields under your score to gold. They stay gold when a row ends. With the fourth, the turbo starts by itself.
+For four seconds you drive almost half as fast again, and every metre pays double. A car you touch flies aside and pays 50 points. Close passes still pay too. Afterwards your car flickers for a second, and can still push others aside.
+## One bump is forgiven
+The first time you hit a car, your rear wing breaks off and you see LAST CHANCE! You keep your points, but lose speed, your row and the gold in the bar. For about two seconds your car flickers, and the others can't hurt you. The wing doesn't come back, and the next crash ends the run.
+## What gets harder
+A sign over the road marks every kilometre. Your car gets faster until a little after the 2 KM sign. By then your speed has doubled. The traffic gets thicker until a little after the 3 KM sign. After that, the road stays as hard as it is.
 ## Tips
-- Stay in one of the two middle lanes. You can move either way, and there are cars to pass on both sides.
-- Plan two cars ahead. The nearest one is rarely the problem. The one behind it is.
-- Make small moves. A long drag across several lanes is what usually ends a run.
-- Trucks are wider than cars. Leave them a little more room.
-- If you have just missed the chance to keep a combo, let it go and set up the next one.
+- From the middle of your lane, most cars beside you are too far away to count. Halfway between the middle and the white line is close enough, and still safe beside a lorry. On the line itself you hit lorries, buses and some cars.
+- The first car is always in the far right lane, the second in the far left one. For the first, go halfway to the line on your right. Then go one lane to the left, and halfway to its left line. That is 150 points in about six seconds.
+- In the turbo, don't aim at the cars. Pushing one aside pays 50 points, but passing it closely can pay 250.
+- Your row can't run out during the turbo. When it is over, you have three seconds for the next close pass.
+- With three gold fields, wait for an easy car. A bump now would empty the bar.
 
 === stacktower | reflex | Stack Tower
 short: Tap to set sliding stones on a tower, and turn the joints to gold.
@@ -1490,30 +1498,44 @@ Every morning brings 5 points for each person. Every rescue and everything you b
 - The last two storms are too cold even for the biggest furnace and four huts. Have 20 coal ready, and tap the furnace whenever you read TOO COLD.
 
 === sunnyfarm | plan | Sunny Farm
-short: One busy day on the farm: sow, harvest, feed and deliver.
-desc: How to play Sunny Farm: a two-minute farm day scored in XP. Growing times, what each level opens, and how to fill orders faster.
-alt: Sunny Farm: fields, hens, cows, a bakery and an order board, with a blue delivery truck
-lead: In the feed, a whole farm day takes two minutes. There is always something ready somewhere, and the trick is to be there when it is.
-fact: Controls | Pick a seed, then swipe across the field
-fact: A run | One farm day, two minutes long
-fact: Score | The experience (XP) you earn
-more: mergecafe, kingdomguard, meldrop
+short: Sow, pick and bake for one sunny day, and fill the orders in time.
+desc: How to play Sunny Farm: sow and pick in long sweeps, feed the hens and the cow, bake and fill orders. Growing times, recipes, scoring and tips.
+alt: Sunny Farm: a farm seen from above, with ripe corn and carrots, hens, a blue bakery and a spotted cow, two order cards at the top and five seed bags below
+lead: A day on this farm is only 100 seconds long. You sow and pick, feed the animals and bake, and long sweeps over the field and quick orders pay best.
+fact: Controls | Sweep over the field, tap everything else
+fact: A run | One day, 100 seconds long
+fact: Score | 2 to 12 a plot, up to 8 times in a sweep, plus orders
+more: pizzarush, mergecafe, snowoutpost
 ## How to play Sunny Farm
-Choose a seed and swipe across the empty plots to sow them. When the crop is ripe, swipe again to harvest it, and each plot gives you two. On your first day you have 20 coins, six wheat seeds and eight plots.
-Tap the hen house to feed the hens some wheat, and come back for the eggs. Later there are cows that eat corn and give milk, and a bakery that turns what you grow into bread, cookies, pizza and cake.
-When you have everything on an order card, the card turns green. Tap it and the truck takes the goods away, then comes back with coins and XP.
+Sweep your thumb over ripe plots to pick them, then sweep again to sow the empty ones. Tap a bag at the bottom to choose what you sow. Seeds are free, and the number on a bag is what you have in store.
+A ripe plot gives you two of its crop. The day begins with a row of ripe wheat, and the clock waits for your first touch.
+When the bubble at the hens, the cow or the bakery hops, tap there. That takes what is ready and starts the next round, if you have what it needs.
+## One long sweep
+The first ripe plot of a sweep pays its normal points, the second twice as much, the third three times. From the eighth plot on, each one pays eight times. The count starts again when you lift your thumb. Eight plots of wheat bring 72 points in one sweep, but only 16 one at a time.
 ## What opens when
-- **Level 1:** wheat and hens.
-- **Level 2 (15 XP):** corn, and bread from the bakery.
-- **Level 3 (60 XP):** carrots, cows, cookies and four more plots.
-- **Level 4 (180 XP):** tomatoes and pizza.
-## Growing times
-The clock runs four times faster in the feed. Wheat is ready in about 11 seconds, corn in 23 and carrots in 38. The hens need 10 seconds for their eggs.
+Your points open new things. In brackets you see how long a crop grows and what each plot pays.
+- **From the start:** wheat (5 seconds, 2 points) and the hens.
+- **60 points:** corn (8 seconds, 4 points) and the bakery, which begins with bread.
+- **220 points:** carrots (11 seconds, 6 points), the cow, cookies and four more plots.
+- **520 points:** tomatoes (14 seconds, 9 points) and pizza.
+- **1,000 points:** strawberries (18 seconds, 12 points) and cake.
+## Eggs, milk and baking
+The hens turn one wheat into three eggs in 7 seconds. The cow turns one corn into two bottles of milk in 10 seconds. The bakery needs 7 to 15 seconds. It chooses by itself what to bake, and what an order needs comes first.
+- **Bread:** three wheat.
+- **Cookies:** two wheat and two eggs.
+- **Pizza:** two wheat, two tomatoes and one milk.
+- **Cake:** two wheat, two eggs, one milk and two strawberries.
+Taking things out pays too, from 5 points for the eggs to 30 for a cake.
+## Orders
+A white number on an order card shows how many are still missing. When the card gets a green frame, tap it, and the truck takes the goods away.
+The golden number is what the order pays right now, and it sinks all the time. An order for just one cake begins at 240 points and ends at 120. After 27 to 45 seconds the card is gone, and you get nothing for it.
 ## Tips
-- Never leave a plot empty. Sow again in the same moment that you harvest.
-- Wheat first, and lots of it. The hens, the bread and most of the early orders need it.
-- Send the truck as soon as a card is green. Orders give you XP on top of what the harvest already gave.
-- In the last ten seconds, stop sowing. Collect, deliver and feed instead.
+- The first order always asks for three wheat. One sweep over the ripe row is enough to fill it at once, for 25 points.
+- Sow one crop over many plots, so that they get ripe together. If no order is in a hurry, let ripe plots wait and pick the whole field in one sweep.
+- In a mixed field, pick the wheat first and the best crop last, when each plot pays more.
+- Fill your orders before you tap the bakery. It may use up the wheat or the eggs that an order needs.
+- Try two thumbs: one picks, and the other sows right behind it.
+- In the last ten seconds the clock turns red. It is too late for carrots then, and nearly too late for corn, so sow wheat. What is left on the field or in your store at the end pays nothing.
 
 === hauntedkeep | plan | Haunted Keep
 short: Melt ghosts with one warm light and let the little king sleep.
@@ -1565,3 +1587,35 @@ You have 40 energy, and one point comes back every 15 seconds. A strawberry take
 - Merge next to a wooden crate to open it. That gives you more room, and there is a free item inside.
 - Keep the middle of the board clear. New items land in the nearest free place.
 - Sell what nobody wants. Drag it to the bin for a few coins.
+
+=== fruitdrop | physics | Fruit Drop
+short: Drop fruit into a glass jar and land each one straight on its twin.
+desc: How to play Fruit Drop: drop fruit into a glass jar, merge twins, aim well and keep the golden fruit going. Rules, points for every fruit and tips.
+alt: Fruit Drop: oranges, plums, limes and a big red apple in a glass jar under a leafy branch, one lime with a golden rim, and the score 2672
+lead: Fruit hangs from a branch above a glass jar, and you decide where it falls. Two of a kind become one bigger fruit, and good aim pays three times as much.
+fact: Controls | Drag along the branch, let go to drop
+fact: A run ends | When fruit stays over the line for about two seconds
+fact: Score | 3 to 120 a merge, more for aim and gold
+more: meldrop, mergecafe, crownswap
+## How to play Fruit Drop
+The fruit follows your thumb along the branch and falls when you let go. A tap drops it right there. When two fruits of a kind touch, they turn into one of the next kind, a little bigger.
+NEXT, at the right end of the branch, shows what comes after this one. The first fruit waits for you. Later ones fall by themselves after six seconds, unless your thumb stays on the screen.
+A dashed line crosses the jar near the top. If a fruit stays over it, the line turns red and a red clock runs down. After about two seconds the run is over.
+## Eleven fruits
+The order is cherry, blueberry, apricot, lime, plum, orange, apple, coconut, yellow melon, net melon and watermelon. Only the first five hang from the branch, and at the start only the first three.
+A watermelon is about half as wide as the jar. It takes 64 plums to make one, so it is a rare sight.
+## Good aim
+If the first thing your fruit touches is its twin, the merge pays three times. You see golden sparks, and the first few times also the words GOOD AIM x3. A fruit that lands somewhere else and then rolls to its twin brings only the normal points.
+Only good aim can start a row. When the new fruit touches its own twin within about a second, that merge pays a quarter more, the next one half more, and so on. From the third merge you see x3, then x4. That is how long the row is, not what it pays.
+## The golden fruit
+The sixth fruit of every run has a golden rim. Once you let go, it stays golden for six seconds. Each merge gives the new fruit six seconds again and pays more: double the first time, then triple, up to nine times. When the rim blinks, the time is nearly up.
+The next one comes nine fruits later, but never while there is still gold in the jar.
+## How the score works
+Only merges pay. Two cherries bring 3 points, blueberries 6, apricots 10, limes 15, plums 21, oranges 28, apples 36, coconuts 45, yellow melons 55 and net melons 66. Two watermelons burst and pay 120.
+Good aim and gold multiply each other. A plum dropped straight onto a plum pays 63. If one of the two is golden, it pays at least 126.
+## Tips
+- Look for the twin before you let go. A touch on its side counts as good aim too, if nothing else comes first.
+- Not sure where to drop? Keep your thumb on the screen, and the fruit hangs there as long as you like.
+- The golden seconds start when you let go, so find the twin first. If there is none but NEXT shows the same kind, put the golden fruit where you can hit it.
+- Keep small fruit free on top. Under a big one, you can't hit it any more.
+- When the line turns red, look for a merge near the top. As soon as the heap is below the line again, the red clock runs back.

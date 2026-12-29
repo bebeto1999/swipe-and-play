@@ -1450,6 +1450,94 @@
       "clipSound": true
     },
     {
+      "id": "sunnyfarm",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Sunny Farm",
+      "description": "Sweep over the plots to sow and to pick, feed the animals and fill the orders before evening.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/sunnyfarm.json",
+      "build": "/builds/sunnyfarm/",
+      "preview": {
+        "poster": "/catalog/assets/sunnyfarm/poster.svg",
+        "clip": "/catalog/assets/sunnyfarm/preview.webm",
+        "clips": [
+          "/catalog/assets/sunnyfarm/preview.mp4",
+          "/catalog/assets/sunnyfarm/preview.webm"
+        ],
+        "still": "/catalog/assets/sunnyfarm/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
+      "id": "fruitdrop",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Fruit Drop",
+      "description": "Drop fruit into the jar and merge twins. Keep the golden fruit going before the jar is full.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/fruitdrop.json",
+      "build": "/builds/fruitdrop/",
+      "preview": {
+        "poster": "/catalog/assets/fruitdrop/poster.svg",
+        "clip": "/catalog/assets/fruitdrop/preview.webm",
+        "clips": [
+          "/catalog/assets/fruitdrop/preview.mp4",
+          "/catalog/assets/fruitdrop/preview.webm"
+        ],
+        "still": "/catalog/assets/fruitdrop/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
+      "id": "trafficrush",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Traffic Rush",
+      "description": "Slide through the traffic from day into night. Pass closely to fill the turbo.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/trafficrush.json",
+      "build": "/builds/trafficrush/",
+      "preview": {
+        "poster": "/catalog/assets/trafficrush/poster.svg",
+        "clip": "/catalog/assets/trafficrush/preview.webm",
+        "clips": [
+          "/catalog/assets/trafficrush/preview.mp4",
+          "/catalog/assets/trafficrush/preview.webm"
+        ],
+        "still": "/catalog/assets/trafficrush/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1475,34 +1563,6 @@
         "still": "/catalog/assets/driftline/preview.webp",
         "seconds": 7
       }
-    },
-    {
-      "id": "fruitdrop",
-      "source": "submitted",
-      "template": "html5",
-      "category": "physics",
-      "title": "Fruit Drop",
-      "description": "Drop fruit into the jar and merge twins up to a watermelon before it overflows.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill",
-        "silly"
-      ],
-      "length": "medium",
-      "url": "/catalog/fruitdrop.json",
-      "build": "/builds/fruitdrop/",
-      "preview": {
-        "poster": "/catalog/assets/fruitdrop/poster.svg",
-        "clip": "/catalog/assets/fruitdrop/preview.webm",
-        "clips": [
-          "/catalog/assets/fruitdrop/preview.mp4",
-          "/catalog/assets/fruitdrop/preview.webm"
-        ],
-        "still": "/catalog/assets/fruitdrop/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
     },
     {
       "id": "badminton",
@@ -2410,33 +2470,6 @@
       "handleMode": true
     },
     {
-      "id": "sunnyfarm",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Sunny Farm",
-      "description": "Sow, grow and harvest, feed your animals and fill the orders on the board.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/sunnyfarm.json",
-      "build": "/builds/sunnyfarm/",
-      "preview": {
-        "poster": "/catalog/assets/sunnyfarm/poster.svg",
-        "clip": "/catalog/assets/sunnyfarm/preview.webm",
-        "clips": [
-          "/catalog/assets/sunnyfarm/preview.mp4",
-          "/catalog/assets/sunnyfarm/preview.webm"
-        ],
-        "still": "/catalog/assets/sunnyfarm/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
       "id": "tiletrio",
       "source": "submitted",
       "template": "html5",
@@ -2462,33 +2495,6 @@
         "still": "/catalog/assets/tiletrio/preview.webp",
         "seconds": 7
       }
-    },
-    {
-      "id": "trafficrush",
-      "source": "submitted",
-      "template": "html5",
-      "category": "runner",
-      "title": "Traffic Rush",
-      "description": "Weave through highway traffic that keeps getting faster. Pass close for combos.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex"
-      ],
-      "length": "short",
-      "url": "/catalog/trafficrush.json",
-      "build": "/builds/trafficrush/",
-      "preview": {
-        "poster": "/catalog/assets/trafficrush/poster.svg",
-        "clip": "/catalog/assets/trafficrush/preview.webm",
-        "clips": [
-          "/catalog/assets/trafficrush/preview.mp4",
-          "/catalog/assets/trafficrush/preview.webm"
-        ],
-        "still": "/catalog/assets/trafficrush/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
     },
     {
       "id": "tunnelglide",

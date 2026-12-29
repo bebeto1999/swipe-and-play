@@ -1,0 +1,1 @@
+{ "name": "Sap.FruitDrop", "rootNamespace": "Sap", "references": ["Sap.Core"], "autoReferenced": true }

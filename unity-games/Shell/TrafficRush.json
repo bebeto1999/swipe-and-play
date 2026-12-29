@@ -1,0 +1,25 @@
+{
+  "background": "#8fb8dc",
+  "volume": 0.6,
+  "accent": "#ffd23c",
+  "manifest": {
+    "id": "trafficrush",
+    "title": "Traffic Rush",
+    "length": "medium",
+    "moods": [
+      "quick-reflex"
+    ],
+    "category": "runner",
+    "palette": [
+      "#2f80d8",
+      "#ffd23c",
+      "#e8261c",
+      "#3a3f4b",
+      "#7fe9ff",
+      "#ffffff"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}
