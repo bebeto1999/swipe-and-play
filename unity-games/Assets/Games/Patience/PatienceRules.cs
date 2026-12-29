@@ -43,7 +43,7 @@ public sealed class PatienceRules {
     /* the lowest card that is wanted: it always lies free, in a column, drawn or in the pack */
     for (; ; ) { int best = -1, at = 0, i = 0; for (int s = 0; s < 4; s++) { if (p[s].Count == 13) continue; int c = s * 13 + p[s].Count; if (best < 0 || Rank(c) < Rank(best)) best = c; } if (best < 0) { won = true; score = Math.Max(score, Worth()) + 200 + 100 * (PASSES - pass) + Bonus; Say(Ev.Win, 200, 100 * (PASSES - pass), Bonus); End(); return; } up[best] = true; for (int q = 4; q < 13; q++) { int k = p[q].IndexOf(best); if (k >= 0) { at = q; i = k; } } var from = p[at]; Say(Ev.Home, at, Suit(best), 1, best); from.RemoveAt(i); p[Suit(best)].Add(best); score = Math.Max(score, Worth()); wait += .06; if (wait > 0) return; }
   }
-  public int Bonus => Math.Max(0, 150 - (int)(t / 2));
+  public int Bonus => Math.Max(0, 300 - (int)t);
   /// <summary>Where a card goes when it is only tapped: home, onto a column, a king to an empty one. -1: nowhere.</summary>
   public int Target(int from, int i) { int n = Run(from, i); if (n == 0) return -1; int c = p[from][i]; if (n == 1 && from >= 4 && Fits(c, 1, Suit(c))) return Suit(c); int empty = -1; for (int k = 4; k < 11; k++) { if (k == from || !Fits(c, n, k)) continue; if (p[k].Count > 0) return k; if (empty < 0 && !(from < 11 && from >= 4 && i == 0)) empty = k; } return empty; }
 

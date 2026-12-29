@@ -9,7 +9,7 @@ namespace Sap
         public override string Hand => "tap"; protected override bool WaitsBack => false; protected override float OverDelay => R != null && R.cleared ? 3.4f : 2.2f;
         protected override void Begin()
         {
-            int seed = seedOverride != 0 ? seedOverride : preview ? 11 : 1 + rng.I(1 << 30); R = new MahjongRules((uint)seed, preview ? 0 : -1); dice = new System.Random(seed); think = preview ? .4f : 1.5f; still = 0;
+            int seed = seedOverride != 0 ? seedOverride : preview ? 11 : 1 + rng.I(1 << 30); R = new MahjongRules((uint)seed, preview ? 0 : -1); dice = new System.Random(seed); think = preview ? .4f : 1.5f; still = level = 0;
             if (preview) { for (int i = 0; i < 13; i++) { var (a, b) = R.order[i]; R.Tap(a); R.Tap(b); R.Step(.4); } R.events.Clear(); }
             Choose(); LookBegin();
         }

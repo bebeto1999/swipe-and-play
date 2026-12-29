@@ -10,7 +10,7 @@ namespace Sap
         public override string Hand => "drag"; protected override bool WaitsBack => false; protected override float OverDelay => R != null && R.won ? 4.4f : 1.8f;
         protected override void Begin()
         {
-            int seed = seedOverride != 0 ? seedOverride : preview ? 3 : 1 + rng.I(1 << 30); dice = new System.Random(seed); var all = PatienceDeals.All; R = new PatienceRules(all[dice.Next(all.Length)], dice.Next(8)); think = preview ? .5f : 1.8f; still = 0; grab = -1; pressed = 0; holdT = 0;
+            int seed = seedOverride != 0 ? seedOverride : preview ? 3 : 1 + rng.I(1 << 30); dice = new System.Random(seed); var all = PatienceDeals.All; R = new PatienceRules(all[dice.Next(all.Length)], dice.Next(8)); think = preview ? .5f : 1.8f; still = level = 0; grab = -1; finger_ = -1; pulled = false; pressed = 0; holdT = 0;
             if (preview) for (int i = 0; i < 16 && !R.homing; i++) Best(); R.events.Clear(); hint = R.Best(); LookBegin();
         }
         void Best() { var m = R.Best(); if (m.from >= 0) R.Move(m.from, m.i, m.to); else if (R.PackHelps()) R.Draw(); else if (R.CanDraw) R.Draw(); else R.Bell(); }
