@@ -1,0 +1,173 @@
+{
+  "root": 7,
+  "mode": "major",
+  "sources": {
+    "lampglass": { "kind": "note", "secs": 3, "body": "glass", "prompt": "The heavy round glass shade of an old railway carriage lamp tapped once near its rim with a soft felt tip, one single low warm round note, steady pitch, short soft ring, close microphone, dry quiet room" },
+    "platbell": { "kind": "note", "secs": 4, "body": "musicbox", "prompt": "A wide heavy hand bell of thick dark bronze, held still by its leather strap, struck once with a soft padded beater, one single low warm round mellow note, steady pitch, ringing out gently, close microphone, dry quiet room" },
+    "steam": { "kind": "note", "secs": 4, "body": "flute", "prompt": "One single wide brass whistle pipe of an old steam engine is blown gently, one single long low soft hollow note, warm and round, clear quick start, steady pitch, no vibrato, close microphone, dry quiet room" },
+    "lay": { "kind": "hit", "secs": 2, "prompt": "One stiff linen finished playing card is laid down flat once on a table covered with smooth leather, one single short soft light papery pat, close microphone, dry quiet room" },
+    "flick": { "kind": "hit", "secs": 2, "prompt": "The corner of one stiff playing card is lifted with a thumb and let go once, one single tiny short soft dry papery snap, close microphone, dry quiet room" },
+    "desk": { "kind": "hit", "secs": 2, "prompt": "Two fingertips pat a wooden table covered with thick padded green leather once, one single short soft low round muffled thump, close microphone, dry quiet room" },
+    "punch": { "kind": "hit", "secs": 2, "prompt": "The heavy steel ticket punch of a train conductor is squeezed shut once through a thick cardboard ticket, one single short crisp low clack, close microphone, dry quiet room" },
+    "glide": { "kind": "texture", "secs": 5, "prompt": "The smooth linen back of one playing card is drawn in one long slow stroke along a padded leather table top, continuous even soft warm hushed whisper without a stop, close microphone, dry quiet room" }
+  },
+  "pick": {
+    "flick": { "file": "flick_1.wav", "at": 0.0245 }, "lay": { "file": "lay_1.wav", "at": 0.0255 }, "desk": { "file": "desk_1.wav", "at": 1.6575 }, "punch": { "file": "punch_1.wav", "at": 0.0165 },
+    "glide": { "file": "glide_1.wav", "at": 2.35 }, "lampglass": { "file": "lampglass_1.wav", "hz": 1638 }, "platbell": { "file": "platbell_1.wav", "hz": 263.2 }, "steam": { "file": "steam_1.wav", "hz": 271.5 }
+  },
+  "sounds": {
+    "1": { "name": "Lift", "secs": 0.09, "db": 0, "layers": [
+      { "src": "flick", "t": 0, "speed": 0.9, "g": 0.32, "len": 0.035, "rel": 0.03, "hp": 350, "lp": 3200 },
+      { "src": "glide", "t": 0, "from": 0.08, "speed": 0.6, "to": 1.3, "glide": 0.07, "g": 0.42, "len": 0.085, "rel": 0.078, "att": 0.004, "hp": 450, "lp": 1700 },
+      { "src": "marimba", "t": 0, "midi": 67, "to": 1.3, "glide": 0.05, "g": 0.08, "len": 0.06, "rel": 0.05, "lp": 2000 }
+    ] },
+    "2": { "name": "Lay down", "secs": 0.15, "db": -2.5, "layers": [
+      { "src": "lay", "t": 0, "speed": 0.95, "g": 0.42, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 2800 },
+      { "src": "wood", "t": 0, "speed": 1.2, "g": 0.3, "len": 0.08, "rel": 0.07, "hp": 200, "lp": 1500 },
+      { "src": "desk", "t": 0, "speed": 1.7, "g": 0.2, "len": 0.09, "rel": 0.075, "hp": 160, "lp": 1800 },
+      { "src": "marimba", "t": 0, "midi": 67, "to": 0.7, "glide": 0.07, "g": 0.2, "len": 0.12, "rel": 0.1, "lp": 1600 }
+    ] },
+    "3": { "name": "Does not fit", "secs": 0.2, "db": 0, "layers": [
+      { "src": "desk", "t": 0, "speed": 1.5, "g": 0.28, "len": 0.065, "rel": 0.05, "hp": 150, "lp": 1500 },
+      { "src": "wood", "t": 0, "speed": 0.95, "g": 0.3, "len": 0.065, "rel": 0.05, "hp": 180, "lp": 1300 },
+      { "src": "marimba", "t": 0, "midi": 64, "to": 0.85, "glide": 0.06, "g": 0.3, "len": 0.065, "rel": 0.05, "lp": 1500 },
+      { "src": "desk", "t": 0.075, "speed": 1.35, "g": 0.26, "len": 0.09, "rel": 0.075, "hp": 150, "lp": 1400 },
+      { "src": "wood", "t": 0.075, "speed": 0.85, "g": 0.3, "len": 0.08, "rel": 0.065, "hp": 180, "lp": 1200 },
+      { "src": "marimba", "t": 0.075, "midi": 61, "to": 0.75, "glide": 0.08, "g": 0.3, "len": 0.12, "rel": 0.1, "lp": 1400 }
+    ] },
+    "4": { "name": "Draw", "secs": 0.22, "db": -2, "layers": [
+      { "src": "flick", "t": 0, "speed": 1, "g": 0.26, "len": 0.035, "rel": 0.03, "hp": 350, "lp": 3400 },
+      { "src": "glide", "t": 0, "from": 0.06, "speed": 0.65, "to": 1.4, "glide": 0.08, "g": 0.58, "len": 0.1, "rel": 0.075, "att": 0.004, "hp": 450, "lp": 2000 },
+      { "src": "lay", "t": 0.07, "speed": 1.1, "g": 0.34, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 3000 },
+      { "src": "wood", "t": 0.07, "speed": 1.25, "g": 0.16, "len": 0.07, "rel": 0.06, "hp": 220, "lp": 1700 },
+      { "src": "desk", "t": 0.07, "speed": 1.7, "g": 0.2, "len": 0.08, "rel": 0.065, "hp": 170, "lp": 1900 },
+      { "src": "marimba", "t": 0.07, "midi": 67, "to": 0.75, "glide": 0.07, "g": 0.2, "len": 0.12, "rel": 0.1, "lp": 1800 }
+    ] },
+    "5": { "name": "Turn over", "secs": 0.26, "db": -2, "layers": [
+      { "src": "flick", "t": 0, "speed": 0.8, "g": 0.4, "len": 0.04, "rel": 0.034, "hp": 300, "lp": 3200 },
+      { "src": "glide", "t": 0, "from": 0.05, "speed": 0.5, "to": 1.6, "glide": 0.11, "g": 0.5, "len": 0.13, "rel": 0.09, "att": 0.005, "hp": 450, "lp": 2400 },
+      { "src": "lay", "t": 0.11, "speed": 1.2, "g": 0.32, "len": 0.045, "rel": 0.036, "hp": 220, "lp": 3000 },
+      { "src": "marimba", "t": 0.11, "midi": 67, "to": 1.35, "glide": 0.08, "g": 0.22, "len": 0.14, "rel": 0.115, "lp": 2400 }
+    ] },
+    "6": { "name": "Golden back", "secs": 1.1, "db": -0.5, "room": 0.15, "layers": [
+      { "src": "flick", "t": 0, "speed": 0.8, "g": 0.36, "len": 0.04, "rel": 0.034, "hp": 300, "lp": 3400 },
+      { "src": "glide", "t": 0, "from": 0.05, "speed": 0.5, "to": 1.6, "glide": 0.11, "g": 0.4, "len": 0.13, "rel": 0.09, "att": 0.005, "hp": 450, "lp": 2600 },
+      { "src": "glass", "t": 0.09, "midi": 67, "g": 0.32, "len": 0.6, "rel": 0.5, "lp": 2400 },
+      { "src": "glass", "t": 0.16, "midi": 74, "g": 0.35, "len": 0.65, "rel": 0.55, "lp": 2600 },
+      { "src": "glass", "t": 0.23, "midi": 79, "g": 0.38, "len": 0.75, "rel": 0.65, "lp": 2800 },
+      { "src": "glass", "t": 0.3, "midi": 86, "g": 0.4, "len": 0.8, "rel": 0.7, "lp": 2800 },
+      { "src": "lampglass", "t": 0.3, "midi": 86, "g": 0.08, "len": 0.2, "rel": 0.17, "lp": 2800 },
+      { "src": "marimba", "t": 0.09, "midi": 67, "g": 0.18, "len": 0.25, "rel": 0.2, "lp": 2200 },
+      { "src": "marimba", "t": 0.16, "midi": 74, "g": 0.17, "len": 0.25, "rel": 0.2, "lp": 2400 },
+      { "src": "musicbox", "t": 0.23, "midi": 79, "g": 0.18, "len": 0.75, "rel": 0.65, "lp": 3000 },
+      { "src": "musicbox", "t": 0.3, "midi": 86, "g": 0.2, "len": 0.8, "rel": 0.7, "lp": 3000 }
+    ] },
+    "7": { "name": "Home", "secs": 0.55, "db": -3, "layers": [
+      { "src": "lay", "t": 0, "speed": 0.7, "g": 0.12, "len": 0.04, "rel": 0.03, "hp": 200, "lp": 1600 },
+      { "src": "piano", "t": 0, "midi": 60, "g": 0.5, "len": 0.54, "rel": 0.44, "lp": 2800 },
+      { "src": "marimba", "t": 0, "midi": 60, "g": 0.2, "len": 0.24, "rel": 0.2, "lp": 1900 },
+      { "src": "piano", "t": 0, "midi": 72, "g": 0.09, "len": 0.4, "rel": 0.33, "lp": 2400 }
+    ] },
+    "8": { "name": "Ticket", "secs": 0.75, "db": -1, "room": 0.08, "layers": [
+      { "src": "flick", "t": 0, "speed": 0.9, "g": 0.34, "len": 0.035, "rel": 0.03, "hp": 300, "lp": 3600 },
+      { "src": "flick", "t": 0.035, "speed": 0.98, "g": 0.34, "len": 0.035, "rel": 0.03, "hp": 300, "lp": 3600 },
+      { "src": "flick", "t": 0.068, "speed": 0.94, "g": 0.35, "len": 0.035, "rel": 0.03, "hp": 300, "lp": 3600 },
+      { "src": "flick", "t": 0.104, "speed": 1.05, "g": 0.36, "len": 0.035, "rel": 0.03, "hp": 300, "lp": 3600 },
+      { "src": "flick", "t": 0.137, "speed": 1.1, "g": 0.36, "len": 0.035, "rel": 0.03, "hp": 300, "lp": 3800 },
+      { "src": "flick", "t": 0.172, "speed": 1.18, "g": 0.36, "len": 0.035, "rel": 0.03, "hp": 300, "lp": 3800 },
+      { "src": "glide", "t": 0, "from": 0.04, "speed": 0.6, "to": 1.3, "glide": 0.2, "g": 0.24, "len": 0.24, "rel": 0.1, "att": 0.006, "hp": 500, "lp": 2800 },
+      { "src": "punch", "t": 0.28, "speed": 0.85, "g": 0.6, "len": 0.05, "rel": 0.035, "hp": 180, "lp": 3600 },
+      { "src": "desk", "t": 0.28, "speed": 1.4, "g": 0.38, "len": 0.1, "rel": 0.08, "hp": 130, "lp": 1800 },
+      { "src": "marimba", "t": 0.28, "midi": 67, "g": 0.28, "len": 0.25, "rel": 0.2, "lp": 2200 },
+      { "src": "platbell", "t": 0.28, "midi": 79, "g": 0.18, "len": 0.46, "rel": 0.38, "lp": 1500 }
+    ] },
+    "9": { "name": "Undo", "secs": 0.24, "db": -1, "layers": [
+      { "src": "glide", "t": 0, "from": 0.05, "speed": 0.9, "to": 0.5, "glide": 0.15, "g": 0.8, "len": 0.16, "rel": 0.13, "att": 0.004, "hp": 450, "lp": 2000 },
+      { "src": "lay", "t": 0, "speed": 1.2, "g": 0.2, "len": 0.035, "rel": 0.03, "hp": 250, "lp": 2800 },
+      { "src": "marimba", "t": 0, "midi": 74, "to": 0.67, "glide": 0.14, "g": 0.26, "len": 0.17, "rel": 0.12, "lp": 1900 },
+      { "src": "desk", "t": 0.13, "speed": 1.6, "g": 0.2, "len": 0.09, "rel": 0.075, "hp": 170, "lp": 1700 },
+      { "src": "wood", "t": 0.13, "speed": 1.1, "g": 0.1, "len": 0.08, "rel": 0.065, "hp": 200, "lp": 1500 }
+    ] },
+    "10": { "name": "All open", "secs": 1.2, "db": 0, "room": 0.18, "layers": [
+      { "src": "piano", "t": 0, "midi": 55, "g": 0.32, "len": 1, "rel": 0.82, "hp": 120, "lp": 3000 },
+      { "src": "piano", "t": 0.05, "midi": 62, "g": 0.32, "len": 0.95, "rel": 0.78, "lp": 3200 },
+      { "src": "piano", "t": 0.1, "midi": 67, "g": 0.35, "len": 1, "rel": 0.82, "lp": 3400 },
+      { "src": "piano", "t": 0.15, "midi": 74, "g": 0.36, "len": 1, "rel": 0.82, "lp": 3600 },
+      { "src": "piano", "t": 0.2, "midi": 79, "g": 0.4, "len": 1, "rel": 0.82, "lp": 3800 },
+      { "src": "marimba", "t": 0.1, "midi": 67, "g": 0.14, "len": 0.3, "rel": 0.25, "lp": 2200 },
+      { "src": "glass", "t": 0.2, "midi": 79, "g": 0.16, "len": 0.8, "rel": 0.66, "lp": 3200 },
+      { "src": "bass", "t": 0, "from": 0.04, "att": 0.006, "midi": 43, "g": 0.16, "len": 0.9, "rel": 0.72, "hp": 130 }
+    ] },
+    "11": { "name": "Station bell", "secs": 1.4, "db": -0.5, "room": 0.15, "layers": [
+      { "src": "platbell", "t": 0, "midi": 79, "g": 0.5, "len": 1.35, "rel": 1.1, "lp": 1500 },
+      { "src": "musicbox", "t": 0, "midi": 79, "g": 0.3, "len": 1.35, "rel": 1.2, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 67, "g": 0.2, "len": 0.35, "rel": 0.29, "lp": 2000 },
+      { "src": "desk", "t": 0, "speed": 1.1, "g": 0.16, "len": 0.07, "rel": 0.055, "hp": 140, "lp": 1800 }
+    ] },
+    "12": { "name": "Won", "secs": 3.6, "db": 0, "room": 0.25, "layers": [
+      { "src": "piano", "t": 0, "midi": 55, "g": 0.28, "len": 0.5, "rel": 0.36, "hp": 120, "lp": 3200 },
+      { "src": "piano", "t": 0, "midi": 62, "g": 0.26, "len": 0.5, "rel": 0.36, "lp": 3200 },
+      { "src": "piano", "t": 0, "midi": 71, "g": 0.38, "len": 0.5, "rel": 0.36, "lp": 3800 },
+      { "src": "piano", "t": 0.34, "midi": 60, "g": 0.28, "len": 0.5, "rel": 0.36, "lp": 3200 },
+      { "src": "piano", "t": 0.34, "midi": 64, "g": 0.26, "len": 0.5, "rel": 0.36, "lp": 3200 },
+      { "src": "piano", "t": 0.34, "midi": 72, "g": 0.38, "len": 0.5, "rel": 0.36, "lp": 3800 },
+      { "src": "piano", "t": 0.68, "midi": 62, "g": 0.28, "len": 0.5, "rel": 0.36, "lp": 3200 },
+      { "src": "piano", "t": 0.68, "midi": 66, "g": 0.26, "len": 0.5, "rel": 0.36, "lp": 3200 },
+      { "src": "piano", "t": 0.68, "midi": 74, "g": 0.4, "len": 0.5, "rel": 0.36, "lp": 3800 },
+      { "src": "piano", "t": 1.02, "midi": 55, "g": 0.3, "len": 2.3, "rel": 1.9, "hp": 120, "lp": 3200 },
+      { "src": "piano", "t": 1.04, "midi": 62, "g": 0.28, "len": 2.3, "rel": 1.9, "lp": 3200 },
+      { "src": "piano", "t": 1.06, "midi": 71, "g": 0.3, "len": 2.3, "rel": 1.9, "lp": 3600 },
+      { "src": "piano", "t": 1.08, "midi": 79, "g": 0.46, "len": 2.3, "rel": 1.9, "lp": 4000 },
+      { "src": "bass", "t": 0, "from": 0.04, "att": 0.006, "midi": 43, "g": 0.2, "len": 0.36, "rel": 0.12, "hp": 130 },
+      { "src": "bass", "t": 0.34, "from": 0.04, "att": 0.006, "midi": 48, "g": 0.2, "len": 0.36, "rel": 0.12, "hp": 130 },
+      { "src": "bass", "t": 0.68, "from": 0.04, "att": 0.006, "midi": 50, "g": 0.2, "len": 0.36, "rel": 0.12, "hp": 130 },
+      { "src": "bass", "t": 1.02, "from": 0.04, "att": 0.006, "midi": 43, "g": 0.22, "len": 2, "rel": 1.6, "hp": 130 },
+      { "src": "platbell", "t": 1.08, "midi": 79, "g": 0.18, "len": 1.9, "rel": 1.55, "lp": 1500 },
+      { "src": "glass", "t": 1.15, "midi": 86, "g": 0.14, "len": 1.4, "rel": 1.15, "lp": 3200 },
+      { "src": "steam", "t": 1.55, "midi": 67, "g": 0.1, "len": 0.26, "rel": 0.12, "att": 0.03, "lp": 2000 },
+      { "src": "steam", "t": 1.55, "midi": 74, "g": 0.08, "len": 0.26, "rel": 0.12, "att": 0.03, "lp": 2200 },
+      { "src": "steam", "t": 1.95, "midi": 67, "g": 0.105, "len": 1.35, "rel": 0.9, "att": 0.05, "lp": 2000 },
+      { "src": "steam", "t": 1.95, "midi": 74, "g": 0.085, "len": 1.35, "rel": 0.9, "att": 0.05, "lp": 2200 }
+    ] },
+    "13": { "name": "Last stop", "secs": 1.9, "db": 0, "room": 0.22, "layers": [
+      { "src": "piano", "t": 0, "midi": 67, "g": 0.4, "len": 0.6, "rel": 0.48, "lp": 3400 },
+      { "src": "piano", "t": 0.2, "midi": 64, "g": 0.4, "len": 0.6, "rel": 0.48, "lp": 3200 },
+      { "src": "piano", "t": 0.4, "midi": 60, "g": 0.4, "len": 0.36, "rel": 0.22, "lp": 3200 },
+      { "src": "marimba", "t": 0, "midi": 67, "g": 0.12, "len": 0.25, "rel": 0.2, "lp": 2000 },
+      { "src": "marimba", "t": 0.2, "midi": 64, "g": 0.12, "len": 0.25, "rel": 0.2, "lp": 2000 },
+      { "src": "marimba", "t": 0.4, "midi": 60, "g": 0.12, "len": 0.25, "rel": 0.2, "lp": 1900 },
+      { "src": "piano", "t": 0.62, "midi": 55, "g": 0.4, "len": 1.25, "rel": 1.02, "hp": 120, "lp": 3000 },
+      { "src": "piano", "t": 0.65, "midi": 59, "g": 0.28, "len": 1.22, "rel": 1, "lp": 3000 },
+      { "src": "piano", "t": 0.68, "midi": 62, "g": 0.28, "len": 1.2, "rel": 0.98, "lp": 3000 },
+      { "src": "piano", "t": 0.71, "midi": 67, "g": 0.34, "len": 1.17, "rel": 0.96, "lp": 3200 },
+      { "src": "bass", "t": 0.62, "from": 0.04, "att": 0.006, "midi": 43, "g": 0.2, "len": 1.2, "rel": 0.98, "hp": 130 }
+    ] },
+    "14": { "name": "Deal", "secs": 1.12, "db": 0, "layers": [
+      { "src": "glide", "t": 0, "from": 1.4, "speed": 0.55, "g": 0.65, "len": 1.08, "rel": 0.2, "att": 0.02, "hp": 500, "lp": 2000 },
+      { "src": "lay", "t": 0, "speed": 1.2, "g": 0.47, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 3200 },
+      { "src": "lay", "t": 0.05, "speed": 1.3, "g": 0.403, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 3200 },
+      { "src": "desk", "t": 0.097, "speed": 1.8, "g": 0.25, "len": 0.05, "rel": 0.042, "hp": 220, "lp": 2000 },
+      { "src": "lay", "t": 0.149, "speed": 1.36, "g": 0.403, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 3200 },
+      { "src": "lay", "t": 0.2, "speed": 1.18, "g": 0.47, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 3200 },
+      { "src": "desk", "t": 0.246, "speed": 2, "g": 0.25, "len": 0.05, "rel": 0.042, "hp": 220, "lp": 2000 },
+      { "src": "lay", "t": 0.299, "speed": 1.26, "g": 0.448, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 3200 },
+      { "src": "lay", "t": 0.348, "speed": 1.4, "g": 0.403, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 3200 },
+      { "src": "desk", "t": 0.396, "speed": 1.7, "g": 0.25, "len": 0.05, "rel": 0.042, "hp": 220, "lp": 2000 },
+      { "src": "lay", "t": 0.45, "speed": 1.34, "g": 0.414, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 3200 },
+      { "src": "lay", "t": 0.498, "speed": 1.28, "g": 0.448, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 3200 },
+      { "src": "desk", "t": 0.547, "speed": 1.9, "g": 0.25, "len": 0.05, "rel": 0.042, "hp": 220, "lp": 2000 },
+      { "src": "lay", "t": 0.6, "speed": 1.2, "g": 0.47, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 3200 },
+      { "src": "lay", "t": 0.648, "speed": 1.33, "g": 0.414, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 3200 },
+      { "src": "desk", "t": 0.7, "speed": 2.1, "g": 0.25, "len": 0.05, "rel": 0.042, "hp": 220, "lp": 2000 },
+      { "src": "lay", "t": 0.747, "speed": 1.38, "g": 0.403, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 3200 },
+      { "src": "lay", "t": 0.8, "speed": 1.22, "g": 0.47, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 3200 },
+      { "src": "desk", "t": 0.85, "speed": 1.75, "g": 0.25, "len": 0.05, "rel": 0.042, "hp": 220, "lp": 2000 },
+      { "src": "lay", "t": 0.905, "speed": 1.2, "g": 0.47, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 3200 },
+      { "src": "lay", "t": 0.975, "speed": 1, "g": 0.399, "len": 0.07, "rel": 0.055, "hp": 180, "lp": 3000 },
+      { "src": "desk", "t": 0.975, "speed": 1.5, "g": 0.266, "len": 0.1, "rel": 0.08, "hp": 130, "lp": 1800 },
+      { "src": "marimba", "t": 0.975, "midi": 65, "to": 0.7, "glide": 0.07, "g": 0.143, "len": 0.12, "rel": 0.1, "lp": 1600 }
+    ] }
+  },
+  "music": { "bpm": 96, "key": "G major", "prompt": "Instrumental, a card game at the window of an old night express while the sun goes down over the fields: a warm hushed chord of low muted strings held softly underneath from the first second to the last, a round upright bass that walks calmly on every beat and never stops, soft wire brushes on a snare drum in an easy swing, a mellow baby grand piano with soft jazz chords off the beat and one simple friendly tune that comes back every four bars, very quietly beneath it all the even low rhythm of wheels on rails, relaxed, warm and a little dreamy, smooth, full and even sound, no busy solo, no voice, no fade, no ending, 96 BPM, 4/4, swing, G major" },
+  "why": "Everything lies on or beside one folding table in an old train: a stiff playing card laid on leather, its corner that snaps off the thumb, a card pushed over the table, two fingertips on the padded leather, the conductor's ticket punch, the glass shade of the carriage lamp, the bronze hand bell of the station master, one pipe of the whistle of the locomotive; and the piano and upright bass of the shared set for the game's own tune (the take of a small grand with worn hammers was a clunk without a pitch, its partials lay beside each other from 100 to 200 Hz, so it was dropped). What is heard with nearly every touch is paper and leather only, and every tone in it slides, so it has no key and rubs against nothing: lifting is already 22 dB down and played at a third of the volume, so it stays at today's level instead of vanishing on a phone; laying down is 2.5 dB under today, drawing 2 dB. The four card sounds are told apart by the way they go: lifting slides up, laying down sinks, drawing is a stroke and then a pat, turning over is a snap and then a small step up. A card that comes home is one single C4 on the piano with a marimba in unison and a thin octave above, no chord: the game plays it from 3 half steps below to 21 above, which is a scale that stands on G, A, B or D, one for each suit, and begins on its second step because the aces and twos lie there from the start. In the finish up to 44 of them follow each other at 0.06 s, so it is 3 dB under today, short, and the pat of the card in it is dark, because it is bent up with the note. The turned card, the golden back and the opening of the last card fall in the same instant as a card laid down or come home, so the turn, 2 dB under today, holds a sliding tone, and the golden back and the opening are both G and D in several octaves without a third: together they are one open fifth, and the finish, which begins 0.55 s later and may begin with a C sharp, meets a chord that is already fading. The golden back is a rising glass, G4, D5, G5, D6, after the snap of the card; the shared glass carries the notes and the lamp shade gives only the tap of the last one, because its partials (851, 1638, 2665 Hz) are no octaves and rub when they ring. The new ride is six corners running off the thumb and one bite of the punch at 0.28 s (today 0.36), nearer to the ticket in the picture, which jumps in the first half second; a breath of the hand bell on G rings in it. The bell that ends the run and the end itself start in the same instant: the bell is one stroke on G5, today's is E6, and the end walks down G, E, C as today and comes home on a full G chord at 0.62 s, all notes that stand with the bell. Won keeps today's rhythm and its chords G, C, D, G with the top line B, C, D, G on the piano, bass below, and the train answers with a short and a long whistle far away on G and D; today's F sharp, B flat and C sharp rubbed against the chord. The deal is twenty uneven pats over a quiet glide in the time the cards need in the picture, the last one a little larger. No sound is a loop and nothing in the code follows the beat. Tuned with the first takes by measurement and pictures only: nobody has heard it. Every start is set by hand, on the stroke itself; the desk begins at its second pat, which is one clean stroke; the punch is cut before it opens again 44 ms later; the glide is used from 2.35 s on, where the card really strokes the leather (0.3 s, even), and from 3.75 s on, a quiet even bed, for the deal. Two fingertips on leather lie almost wholly under 200 Hz, so the knocks of the cards have the shared wood and a marimba in the middle for a phone. The hand bell carries a tenth between minor and major, which is what makes it a bell: it is kept dark, and a music box on the same G holds the pitch."
+}

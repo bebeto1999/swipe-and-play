@@ -542,6 +542,115 @@ Pip knows only about one answer in four and takes four to nine seconds. Sage kno
 - If you are ahead and don't know the fourth answer, think twice before you guess. The 16 points for a mistake can turn the duel.
 - When it is your turn to choose, take the subject you know best. The later duels bring the most points.
 
+=== poursort | puzzle | Pour Sort
+short: Pour drinks from jar to jar until every full jar holds only one kind.
+desc: How to play Pour Sort: sort the drinks on four shelves before your pours run out. Rows of jars, the spare jar, the undo, how points work and tips.
+alt: Pour Sort: seven glass jars with blue, green, orange, pink and yellow drinks at a bright window, one jar tilted, with 19 pours left and the score 120
+lead: Mixed drinks stand in glass jars at a window, and you sort them by pouring. Nothing hurries you, but every pour comes out of a small stock that has to last for four shelves.
+fact: Controls | Tap a jar, then tap where to pour
+fact: A run ends | After shelf four, or when you have no pours or are stuck
+fact: Score | 10 a jar, more in a row, 5 a pour saved
+more: shelfsort, pinpull, carjam
+## How to play Pour Sort
+Tap a jar to lift it, then tap another one to pour into it. Only the drink on top runs over. If the same drink lies two or three deep, all of it goes along, as far as there is room.
+You can pour into an empty jar, or onto the same drink if the jar isn't full. If a pour doesn't work, it costs you nothing. Changed your mind? Tap the lifted jar once more and it goes back.
+A jar holds four layers. When all four are the same drink, a lid snaps on and the jar is closed. Close one jar for every drink, and the next shelf comes. Each drink also has its own sign, such as a leaf or a slice of orange, so you don't have to go by colour alone.
+If you wait eight seconds on the first shelf, a hand shows you a good pour.
+## Four shelves
+The first shelf has three drinks, then come four, five and six. There are always two empty jars as well, so you start with five jars and end with eight. Of the four dots at the top right, the golden one is your shelf.
+## Your stock of pours
+The number beside the blue drop shows how many pours you have left. Every pour takes one, no matter how much runs over.
+Each shelf adds new ones: exactly as many as the shortest way needs, and a few more. That is six extra on the first shelf, then three, two and one. Pours you don't use stay with you for the next shelf. On the first shelf you usually get between 12 and 16.
+From three down, the drop sways to warn you. When none are left the run ends, unless the last one finished a shelf.
+## The spare jar
+The key at the bottom right brings one more empty jar. Your first one costs nothing. If you get stuck before you have used it, it comes by itself.
+After that, a spare jar costs five pours, and you need at least six to get one. You can have only one on each shelf.
+## The undo
+The key at the bottom left takes back your last pour and gives you the pour back. It goes back only one step, and a pour that closed a jar can't be taken back.
+If you are stuck and neither key can help you, the run ends too.
+## How the score works
+A closed jar pays 10 points. If your very next pour closes another one, that is a row: the second jar pays 20, the third 30, and so on. A pour that closes nothing breaks the row, and every new shelf starts a new one.
+If you close all the jars of a shelf in one row, you get 50 points more. A finished shelf pays 10 times its number, so 10 for the first and 40 for the last.
+After the fourth shelf, every pour you have left pays 5 points.
+On the last shelf, six jars closed with other pours in between bring 60 points. In one row they bring 210, and the 50 on top.
+## Tips
+- Don't close a jar as soon as you can. If you don't need the space, wait until the other drinks need only one more pour each. Then close them all, one straight after another.
+- On the first two shelves, closing all jars in one row usually takes no extra pour, or just one.
+- A pour you save is worth 5 points, and only if you finish shelf four. The second jar in a row pays 10 more than a single one, so a longer row is often worth an extra pour.
+- Never move a jar with just one kind of drink into an empty jar. That wastes a pour.
+- Leave the free spare jar alone while you can do without it. If you still have it on shelf four, take it at once.
+
+=== mahjongmatch | puzzle | Mahjong Match
+short: Clear a mound of 60 tiles in pairs and keep a paper lamp burning bright.
+desc: How to play Mahjong Match: take free tiles off the mound in pairs, keep the paper lamp high and find the golden picture. Rules, shuffles, points and tips.
+alt: Mahjong Match: ivory tiles with fans, sunflowers and leaves on a red tray, a big golden butterfly under them, a paper lamp with x12 and the score 2100
+lead: Sixty tiles lie in a mound, and you take them away two by two. No clock can end your run, but a paper lamp pays more for every pair you find in time.
+fact: Controls | Tap two free tiles with the same picture
+fact: A run ends | When the mound is gone, or nothing fits for the third time
+fact: Score | 10 a pair, times the number at the lamp
+more: shelfsort, crownswap, doubleup
+## How to play Mahjong Match
+Tap a tile and it gets a golden rim. Tap another one with the same picture, and both are gone. You can only take free tiles. Nothing may lie on top of a free tile, and its left or its right side must be open.
+Tiles that aren't free are darker. If you tap one, it stays where it is and a tile that holds it wobbles. That costs you nothing.
+There are 15 different pictures in a run, and each one is on four tiles. Every new mound can be cleared, but not every order works.
+If you don't tap anything for ten seconds, two tiles that match wobble to help you. The lamp doesn't wait for you, though.
+## The paper lamp
+The lamp hangs at the top left, with a number beside it. It starts at x1, and every pair lifts it one step. Then its light burns down. When the light of a step is used up, the lamp drops one step and burns on from there. The points you have stay yours.
+The higher the lamp, the shorter each step burns: 14 seconds at x2, eight at x5 and three and a half at x10. At x12 it is two and a half, and from x28 on it is less than one.
+## When two tiles don't match
+A wrong pair takes three seconds of light. From x11 up, that always costs you one step, but never more than one. The second tile now has the golden rim, and you may change it once for free. If the change after that is wrong too, you pay again.
+Did you tap a tile and can't find its twin? Tap it again to put it down. That is always free.
+## When nothing fits
+If no two free tiles match, the tiles that are left shuffle themselves. After that there is always a way to clear them all. This happens at most twice in a run. Of the two round arrow signs at the top right, one turns pale each time.
+The third time nothing fits, the run ends.
+## The golden picture
+A big golden picture lies under the mound, and you see more of it with every pair. There are six: a butterfly, a vase, a pagoda, a fish, a lantern and a mountain with the sun. Each has its own mound. Clear all the tiles, and a bright light runs over the gold.
+## How the score works
+A pair pays 10 points times the number at the lamp, and then the lamp climbs. So the first pair brings 10, the next 20 if you are in time, then 30. If the lamp never drops, the last pair pays 300.
+An empty mound pays 450 more, minus 10 for each wrong pair. Each shuffle you didn't need adds 75.
+## Tips
+- Don't hurry with the first pair. The lamp can't sink below x1, so look for three or four pairs before you touch anything.
+- Start with the high piles and the long rows. They block the most other tiles.
+- If three tiles with the same picture are free, don't just take any two. Take the two that open up the most.
+- If all four are free, you can take them in any order. When they hold nothing else, save them for later, when the lamp is high and you need a quick pair.
+- Not sure if two tiles match? Take a second look before you tap. It costs about a second of light. A wrong pair costs three, and 10 points when the mound is empty.
+
+=== patience | puzzle | Patience
+short: The classic solitaire card game, with deals that can all be won.
+desc: How to play Patience: open the hidden cards, find the three golden backs and go through the pack three times at most. Rules, points and tips.
+alt: Patience: seven columns of cards on a green table by a train window, golden card backs, four piles on the right and the pack above the undo key
+lead: You play cards at a train window, and every deal can be won. Take your time over each move, but plan ahead: you can only go through the pack three times.
+fact: Controls | Tap a card, or drag it
+fact: A run ends | When you win, or when the bell rings
+fact: Score | 10 a card home, 5 a card opened, more for a win
+more: numberplace, doubleup, chessclub
+## How to play Patience
+Bring the cards home. Home is the four piles on the right, one for each suit, going up from ace to king. The aces and twos are there already, so each pile goes on with its three.
+In the seven columns you build downwards, and red and black take turns. A red 6 goes on a black 7, for example. Cards that are in the right order can move together. Only a king can go to an empty column. The jack is a fox, the queen a swan and the king a bear.
+Tap a card and it goes to a place that fits. Drag it if you want to choose the place.
+At the start 21 cards are hidden. A hidden card turns over when nothing lies on it any more. Once the last one is open, you have won: all the others fly home by themselves, even those still in the pack.
+## Three rides through the pack
+The pack at the bottom right holds 16 cards. Tap it to draw one, and play that card home or onto a column. When the pack is empty, tap its place to turn the drawn cards over and begin again.
+You get three rides through the pack. Three small tickets hang under it, and one is punched each time you turn it over.
+After the third ride, or once you have played every card of the pack, a bell stands there. You can still move cards, or hold your thumb on the bell to stop. When no useful move is left, a ring fills around it for six seconds. Undo a move in that time and you can go on. If you don't, the bell rings and the run ends.
+## Undo as often as you like
+The round key under the pack undoes one move after another, right back to the first. It takes back drawn cards too. If a slip ended your row of good moves, undo it and the row goes on where it was. Undoing never costs points, but a move you make again brings nothing new.
+## How the score works
+- **A card home:** 10 points.
+- **A hidden card opened:** 5 points, or 30 with a golden back. There are three of those, one at the very top of each of the last three columns, so you open them last there.
+- **Good moves in a row:** a good move opens a card or brings one home. The second one directly after the first pays 5 extra, the third 10, the fourth 15 and every one after that 20. Drawing a card or making any other move ends the row.
+- **A win:** 200 points, plus 300 minus one for every second you took. After five minutes that second part is gone. Each ride you didn't need pays 100 more.
+So if you win in two minutes on the second ride, you get 480 points on top: 200, 180 and 100. The cards that fly home at the end pay 10 each, but nothing extra for a row.
+## Tips
+- Hidden cards come first. To win you only have to open them all, not bring every card home yourself.
+- Every deal can be won on the first ride. Look for moves in the columns before you draw, because a drawn card soon lies under the next one.
+- Save up good moves. If you don't need one yet, leave it until more are ready. Then play them one after another. Five in a row bring 50 extra points.
+- Before you open the last hidden card, bring home what you can. Then open it as the last move of the row.
+- Two ways to go on? Try one, look at the card that turns over, and go back if you like the other way better.
+- Don't rush. A second costs one point, but one more ride costs 100.
+- Cards you don't use come back in the same order on the next ride.
+- Stuck? Wait eight seconds, and a card or the pack usually nods to show you a move.
+
 === stacktower | reflex | Stack Tower
 short: Tap to set sliding stones on a tower, and turn the joints to gold.
 desc: How to play Stack Tower: time your taps, lay the stones exactly and make a thin tower wide again. Gold joints, keystones, the spare, scoring and tips.

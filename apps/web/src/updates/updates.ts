@@ -30,6 +30,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-29-j-juice-tiles-train',
+    date: '2026-12-29',
+    title: t('Juice jars, ivory tiles and a train ride'),
+    lines: [
+      t('In Pour Sort, you sort four shelves of juice in one run. Every pour you save is worth points.'),
+      t('In Mahjong Match, quick pairs lift a paper lamp that multiplies your points. The clock is gone.'),
+      t('In Patience, every deal can be won. You have three rides through the pack, by the window of a train.'),
+      t('All three have new sounds and music. Points count in a new way, so their best scores start again.'),
+    ],
+  },
+  {
     id: '2026-12-29-i-numbers-brain-quiz',
     date: '2026-12-29',
     title: t('Numbers, brain tests and a quiz show'),

@@ -1626,6 +1626,94 @@
       "clipSound": true
     },
     {
+      "id": "poursort",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Pour Sort",
+      "description": "Pour until every jar holds one drink. Four shelves, and every pour you save is worth points.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/poursort.json",
+      "build": "/builds/poursort/",
+      "preview": {
+        "poster": "/catalog/assets/poursort/poster.svg",
+        "clip": "/catalog/assets/poursort/preview.webm",
+        "clips": [
+          "/catalog/assets/poursort/preview.mp4",
+          "/catalog/assets/poursort/preview.webm"
+        ],
+        "still": "/catalog/assets/poursort/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
+      "id": "mahjongmatch",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Mahjong Match",
+      "description": "Take free tiles off the mound in pairs. Keep a quick rhythm and the lamp multiplies your points.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/mahjongmatch.json",
+      "build": "/builds/mahjongmatch/",
+      "preview": {
+        "poster": "/catalog/assets/mahjongmatch/poster.svg",
+        "clip": "/catalog/assets/mahjongmatch/preview.webm",
+        "clips": [
+          "/catalog/assets/mahjongmatch/preview.mp4",
+          "/catalog/assets/mahjongmatch/preview.webm"
+        ],
+        "still": "/catalog/assets/mahjongmatch/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
+      "id": "patience",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Patience",
+      "description": "The classic card game by a train window. Every deal can be won, in three rides through the pack.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill",
+        "brainy"
+      ],
+      "length": "medium",
+      "url": "/catalog/patience.json",
+      "build": "/builds/patience/",
+      "preview": {
+        "poster": "/catalog/assets/patience/poster.svg",
+        "clip": "/catalog/assets/patience/preview.webm",
+        "clips": [
+          "/catalog/assets/patience/preview.mp4",
+          "/catalog/assets/patience/preview.webm"
+        ],
+        "still": "/catalog/assets/patience/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -2173,33 +2261,6 @@
       }
     },
     {
-      "id": "mahjongmatch",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Mahjong Match",
-      "description": "Pick matching free tiles off the mound until the board is clear.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill",
-        "brainy"
-      ],
-      "length": "medium",
-      "url": "/catalog/mahjongmatch.json",
-      "build": "/builds/mahjongmatch/",
-      "preview": {
-        "poster": "/catalog/assets/mahjongmatch/poster.svg",
-        "clip": "/catalog/assets/mahjongmatch/preview.webm",
-        "clips": [
-          "/catalog/assets/mahjongmatch/preview.mp4",
-          "/catalog/assets/mahjongmatch/preview.webm"
-        ],
-        "still": "/catalog/assets/mahjongmatch/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
       "id": "mergecafe",
       "source": "submitted",
       "template": "html5",
@@ -2311,34 +2372,6 @@
       }
     },
     {
-      "id": "patience",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Patience",
-      "description": "The classic card patience on green baize, and every deal can be won.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill",
-        "brainy"
-      ],
-      "length": "medium",
-      "url": "/catalog/patience.json",
-      "build": "/builds/patience/",
-      "preview": {
-        "poster": "/catalog/assets/patience/poster.svg",
-        "clip": "/catalog/assets/patience/preview.webm",
-        "clips": [
-          "/catalog/assets/patience/preview.mp4",
-          "/catalog/assets/patience/preview.webm"
-        ],
-        "still": "/catalog/assets/patience/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
       "id": "poolbreak",
       "source": "submitted",
       "template": "html5",
@@ -2365,33 +2398,6 @@
         "seconds": 7
       },
       "handleMode": true
-    },
-    {
-      "id": "poursort",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Pour Sort",
-      "description": "Tap and pour until every tube holds a single colour.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill",
-        "brainy"
-      ],
-      "length": "medium",
-      "url": "/catalog/poursort.json",
-      "build": "/builds/poursort/",
-      "preview": {
-        "poster": "/catalog/assets/poursort/poster.svg",
-        "clip": "/catalog/assets/poursort/preview.webm",
-        "clips": [
-          "/catalog/assets/poursort/preview.mp4",
-          "/catalog/assets/poursort/preview.webm"
-        ],
-        "still": "/catalog/assets/poursort/preview.webp",
-        "seconds": 7
-      }
     },
     {
       "id": "railrush",

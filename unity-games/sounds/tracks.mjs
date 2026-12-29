@@ -1,4 +1,4 @@
-// From two takes of a track to one seamless loop: node unity-games/sounds/tracks.mjs [id ...]
+// From two takes of a track to one seamless loop: node unity-games/sounds/tracks.mjs [id ...]; id:72 takes that take and no other
 // For each take: its real tempo near the one asked for, how even it is, silence, holes and vocals of the arrangement left out; the best whole number of bars whose
 // end sounds like its beginning; the better take goes to apps/games/music/tracks/<id>.mp3 (-16 LUFS, 64 kbit/s) and tracks.json. Measured, not heard.
 import { spawnSync } from 'node:child_process'; import { existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'; import { createRequire } from 'node:module'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
@@ -14,7 +14,10 @@ function take(f, bpm0) {
   let end = m; while (end > 60 && all[end - 1] < -42) end--; end -= 10; // the fall to silence at the end is no part of it
   // tempo: how well the rises of all bands repeat after one beat, two and four, near the tempo asked for (or half or twice of it: the bars stay the same)
   const on = Float64Array.from({ length: end }, (_, k) => (k < 2 ? 0 : E.reduce((s, b) => s + Math.max(0, b[k] - b[k - 2]), 0))); const mean = on.reduce((a, b) => a + b, 0) / end; let best = [0, bpm0];
-  for (let bpm = bpm0 * 0.94; bpm <= bpm0 * 1.06; bpm += 0.05) { const L = (60 / bpm) * FPS; let c = 0; for (const q of [4, 8, 16]) { const d = L * q, i0 = Math.floor(d), g = d - i0; let s = 0, n = 0; for (let k = 0; k + i0 + 1 < end; k++) { s += (on[k] - mean) * ((on[k + i0] - mean) * (1 - g) + (on[k + i0 + 1] - mean) * g); n++; } c += s / Math.max(1, n); } if (c > best[0]) best = [c, bpm]; }
+  const rises = (bpm) => { const L = (60 / bpm) * FPS; let c = 0; for (const q of [4, 8, 16]) { const d = L * q, i0 = Math.floor(d), g = d - i0; let s = 0, n = 0; for (let k = 0; k + i0 + 1 < end; k++) { s += (on[k] - mean) * ((on[k + i0] - mean) * (1 - g) + (on[k + i0 + 1] - mean) * g); n++; } c += s / Math.max(1, n); } return c; };
+  for (let bpm = bpm0 * 0.94; bpm <= bpm0 * 1.06; bpm += 0.05) { const c = rises(bpm); if (c > best[0]) best = [c, bpm]; }
+  // a take does not always keep to the tempo asked for (72 to 126 % were seen): a tempo further off is taken when it fits clearly better, or the loop holds no whole bars
+  let far = [0, 0]; for (let bpm = bpm0 * 0.7; bpm <= bpm0 * 1.42; bpm += 0.05) { const c = rises(bpm); if (c > far[0]) far = [c, bpm]; } if (far[0] > best[0] * 1.3) best = far;
   const bpm = best[1], strong = best[0] / 3 / (on.reduce((s, v) => s + (v - mean) ** 2, 0) / end + 1e-9), beat = (60 / bpm) * FPS;
   // holes: places where everything stops for more than 0.3 s (short rests of a plucked tune are music); each costs 4 a second, added up in `gone`
   const usual = [...all.slice(0, end)].sort((a, b) => a - b)[end >> 1], gone = new Float64Array(m + 1); for (let k = 0, a = -1; k <= m; k++) { if (k < m && all[k] < usual - 12) { if (a < 0) a = k; } else if (a >= 0) { if (k - a > 0.3 * FPS) for (let i = a; i < k; i++) gone[i + 1] = 4 / FPS; a = -1; } } for (let k = 0; k < m; k++) gone[k + 1] += gone[k];
@@ -25,8 +28,9 @@ function take(f, bpm0) {
   return { x, bpm, strong, loop, quiet, cost: loop.cost + Math.max(0, -quiet - 3) * 0.35 + Math.max(0, 0.3 - strong) * 4 + Math.abs(bpm / bpm0 - 1) * 10 };
 }
 const file = path.join(MUSIC, 'tracks.json'), tracks = JSON.parse(readFileSync(file, 'utf8')); const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(asked);
-for (const id of ids) {
-  const takes = readdirSync(SRC).filter((f) => new RegExp(`^${id}_\\d+\\.wav$`).test(f)).map((f) => ({ f, ...take(path.join(SRC, f), asked[id]) })).filter((t) => t.loop).sort((a, b) => a.cost - b.cost); if (!takes.length) { console.log(id, 'no take'); continue; }
+for (const word of ids) {
+  const [id, only] = word.split(':');
+  const takes = readdirSync(SRC).filter((f) => new RegExp(`^${id}_${only || '\\d+'}\\.wav$`).test(f)).map((f) => ({ f, ...take(path.join(SRC, f), asked[id]) })).filter((t) => t.loop).sort((a, b) => a.cost - b.cost); if (!takes.length) { console.log(id, 'no take'); continue; }
   const { x, loop: best, bpm, f } = takes[0]; let R = Math.round((best.R / FPS) * SR); const e0 = Math.round((best.e / FPS) * SR); let top = [-2, 0];
   for (let d = -1800; d <= 1800; d += 3) { let c = 0, p = 0, q = 0; for (let i = -6000; i < 6000; i += 6) { const u = x[R + i] || 0, z = x[e0 + d + i] || 0; c += u * z; p += u * u; q += z * z; } const k = c / Math.sqrt(p * q + 1e-9); if (k > top[0]) top = [k, d]; }
   const u = top[0] > 0.6, e = e0 + (top[0] > 0.3 ? top[1] : 0), X = Math.round((u ? 0.012 : 0.03) * SR), N = Math.min(x.length, e + Math.round(0.25 * SR)), y = new Float32Array(e + Math.round(0.25 * SR)); y.set(x.subarray(0, N));

@@ -2,7 +2,7 @@
   "id": "mahjongmatch",
   "source": "submitted",
   "title": "Mahjong Match",
-  "description": "Pick matching free tiles off the mound until the board is clear.",
+  "description": "Take free tiles off the mound in pairs. Keep a quick rhythm and the lamp multiplies your points.",
   "creator": "Swipe And Play",
   "category": "quiz",
   "tags": [
@@ -20,5 +20,7 @@
     ],
     "still": "/catalog/assets/mahjongmatch/preview.webp",
     "seconds": 7
-  }
+  },
+  "added": "2026-12-29",
+  "clipSound": true
 }

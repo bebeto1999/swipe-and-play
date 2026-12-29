@@ -1,0 +1,26 @@
+{
+  "background": "#35736f",
+  "volume": 0.6,
+  "accent": "#c9a04e",
+  "manifest": {
+    "id": "patience",
+    "title": "Patience",
+    "length": "medium",
+    "moods": [
+      "chill",
+      "brainy"
+    ],
+    "category": "quiz",
+    "palette": [
+      "#35736f",
+      "#5b3a26",
+      "#c9a04e",
+      "#fffaf0",
+      "#d21f35",
+      "#7e2135"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}
