@@ -15,6 +15,7 @@
     "write": "vite-node src/cli.ts",
     "check": "vite-node src/cli.ts -- --check",
     "clips": "vite-node src/clips-cli.ts --",
+    "cards": "vite-node src/cards-cli.ts --",
     "games-sql": "vite-node src/games-sql-cli.ts --",
     "media": "vite-node src/media-cli.ts --"
   },

@@ -1,12 +1,14 @@
-import { t } from '@sap/shared/i18n';
+import { language, t } from '@sap/shared/i18n';
+import { LINK_ARRIVAL_PARAM, linkAddress } from '@sap/shared/links';
 import { APP_NAME, ARRIVAL_SOURCES, type ArrivalSource, type EventDataMap } from '@sap/shared';
-import { GAME_PARAM } from '../feed/session';
 
 /**
  * Share (step 29): the card's rail hands the game on as a deep link, `/?g=<id>&s=share`. The link
  * opens that game first in the feed and skips the welcome (a game link always does); `s=share` says
  * the visit came from a share, so the receiving app open logs `app-open` with `from: 'share'` (and then
  * drops the parameter from the address bar, so a reload or a copy of the bar does not count twice).
+ * 2026-12-29: a link made by an app in French also says `l=fr` (`@sap/shared` `links.ts`): the language of the preview a
+ * chat shows of it (the server's `linkPage.ts`), never of the app that opens it.
  *
  * The route: the system share sheet (`navigator.share`, the Web Share API: phones, and desktop
  * browsers that have it) with the game's title and the link; where there is none, or it refuses the
@@ -14,7 +16,7 @@ import { GAME_PARAM } from '../feed/session';
  * http on the LAN has no Clipboard API) and the card says so politely. A dismissed share sheet is
  * `cancelled`: nothing is copied behind the player's back. Nothing is sent anywhere by the app itself.
  */
-export const ARRIVAL_PARAM = 's';
+export const ARRIVAL_PARAM = LINK_ARRIVAL_PARAM;
 export const SHARE_ARRIVAL: ArrivalSource = 'share';
 /** Step 31: a friend's challenge link (`/?g=<id>&c=<token>&s=challenge`, `social/challengeLink.ts`). */
 export const CHALLENGE_ARRIVAL: ArrivalSource = 'challenge';
@@ -27,10 +29,7 @@ export const SHARE_HAND_NOTE_MS = 8000;
 
 /** The link that opens `gameId` first, marked as a share. Absolute, on the feed's own origin. */
 export function shareUrl(gameId: string, origin: string = window.location.origin): string {
-  const url = new URL('/', origin);
-  url.searchParams.set(GAME_PARAM, gameId);
-  url.searchParams.set(ARRIVAL_PARAM, SHARE_ARRIVAL);
-  return url.toString();
+  return linkAddress({ kind: 'game', game: gameId }, origin, language());
 }
 
 /** How the page was reached, when its link says so (`?s=share`); undefined otherwise. */

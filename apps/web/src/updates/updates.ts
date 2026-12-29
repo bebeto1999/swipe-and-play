@@ -30,6 +30,15 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-29-e-links',
+    date: '2026-12-29',
+    title: t('Your links show the game'),
+    lines: [
+      t('Send a game to a friend: the link now shows its picture, its name and the best score to beat.'),
+      t('A challenge link shows the score your friend has to beat.'),
+    ],
+  },
+  {
     id: '2026-12-29-d-iphone-sound',
     date: '2026-12-29',
     title: t('Better on iPhone'),

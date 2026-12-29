@@ -1,4 +1,5 @@
 import { t } from '@sap/shared/i18n';
+import { LINK_CREATOR_PARAM } from '@sap/shared/links';
 import { createContext, useContext, useRef, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { HOUSE_AVATAR, HOUSE_HANDLE, HOUSE_NAME } from '@sap/shared';
 import type { CatalogEntry } from '../catalog/catalog';
@@ -16,7 +17,7 @@ import type { FollowsStore } from './follows';
  * sees it on their own games; a game by a guest (no handle) shows the name on the card, no link, no pill.
  * The app hands the line what it needs through `CreatorContext` (tests render it without: a link, no pill).
  */
-export const CREATOR_PARAM = 'creator';
+export const CREATOR_PARAM = LINK_CREATOR_PARAM;
 export const FOLLOW = t('Follow');
 export const FOLLOWING = t('Following');
 

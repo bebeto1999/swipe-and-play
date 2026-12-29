@@ -282,7 +282,7 @@ export function countFiles(dir) {
  * (its Dockerfile and bundle). Text files get Unix line ends. `webDist`, `serverBundle` and `reviewBundle` are the built
  * parts; the rest comes from the repository (`root`).
  */
-export function assembleRelease(target, { root = ROOT, stamp, commit = '', dirty = false, settings, gamesOrigin, supabaseUrl, bucket, webDist, serverBundle, reviewBundle }) {
+export function assembleRelease(target, { root = ROOT, stamp, commit = '', dirty = false, settings, gamesOrigin, mediaOrigin, supabaseUrl, bucket, webDist, serverBundle, reviewBundle }) {
   rmSync(target, { recursive: true, force: true });
   for (const folder of ['web/dist', 'review/dist', 'env']) mkdirSync(path.join(target, folder), { recursive: true });
   copyText(path.join(root, 'infra', 'server', 'compose.yml'), path.join(target, 'compose.yml'));
@@ -297,6 +297,7 @@ export function assembleRelease(target, { root = ROOT, stamp, commit = '', dirty
       SAP_KEEP: settings.keep,
       SAP_WEB_ORIGIN: settings.origin,
       SAP_GAMES_ORIGIN: gamesOrigin,
+      SAP_MEDIA_ORIGIN: mediaOrigin,
       SUPABASE_URL: supabaseUrl,
       R2_BUCKET: bucket,
     }),
@@ -341,6 +342,9 @@ async function main(argv) {
   const apiConfig = readFileSync(path.join(ROOT, 'apps', 'api', 'wrangler.toml'), 'utf8');
   const supabaseUrl = /^SUPABASE_URL\s*=\s*"(https:\/\/[^"/]+)\/?"/m.exec(apiConfig)?.[1];
   if (!supabaseUrl) fail('apps/api/wrangler.toml names no SUPABASE_URL under [vars]');
+  // Where the media bucket is read in public (the picture of a creator's game under a shared link): the game origin's config names it.
+  const mediaOrigin = /^MEDIA_ORIGIN\s*=\s*"(https:\/\/[^"/]+)\/?"/m.exec(readFileSync(path.join(ROOT, 'apps', 'games', 'wrangler.toml'), 'utf8'))?.[1];
+  if (!mediaOrigin) fail('apps/games/wrangler.toml names no MEDIA_ORIGIN under [vars]');
   const { commit, dirty } = gitCommit();
   const stamp = releaseStamp(new Date(), commit);
   console.log(`deploy-server: release ${stamp}${dirty ? ' (uncommitted changes included)' : ''} for ${settings.origin} on ${settings.host}:${settings.root}, port 127.0.0.1:${settings.port}`);
@@ -355,6 +359,7 @@ async function main(argv) {
   const naming = filesNaming(webDist, deploy.web.origin);
   if (naming.length) fail(`the built app names the Pages origin ${deploy.web.origin} (${naming.slice(0, 5).join(', ')}): it would not work at ${settings.origin}`);
   console.log(`deploy-server: the built app names no web origin of its own: it serves ${settings.origin} as it is`);
+  if (!readFileSync(path.join(webDist, '_headers'), 'utf8').includes(mediaOrigin)) console.warn(`deploy-server: WARNING the built app reads no media from ${mediaOrigin} (apps/games/wrangler.toml MEDIA_ORIGIN): a shared link of a creator's game would show no picture`);
   const gamesHeaders = path.join(ROOT, deploy.games.dist, '_headers');
   if (!existsSync(gamesHeaders) || !gamesAllowFraming(readFileSync(gamesHeaders, 'utf8'), settings.origin)) {
     console.warn(`deploy-server: WARNING the game origin's last build (${deploy.games.dist}/_headers) does not let ${settings.origin} frame its games: deploy the games with that origin first (docs/server.md "The address")`);
@@ -364,13 +369,14 @@ async function main(argv) {
   console.log('\ndeploy-server: npm run bundle -w @sap/server');
   if (!run(NPM, ['run', 'bundle', '-w', '@sap/server'])) fail('the host bundle failed');
   const serverBundle = path.join(ROOT, 'apps', 'server', 'dist', 'server.mjs');
-  if (!run(process.execPath, [serverBundle, '--check', `--site=${webDist}`], { env: { PATH: process.env.PATH ?? '', SYSTEMROOT: process.env.SYSTEMROOT ?? '' } })) fail('server.mjs --check refused the built app (above)');
+  // With the two public addresses of the release, so what a shared link shows is made ready here too (its log counts the pictures).
+  if (!run(process.execPath, [serverBundle, '--check', `--site=${webDist}`], { env: { PATH: process.env.PATH ?? '', SYSTEMROOT: process.env.SYSTEMROOT ?? '', ...(settings.placeholder ? {} : { SAP_WEB_ORIGIN: settings.origin, SAP_MEDIA_ORIGIN: mediaOrigin }) } })) fail('server.mjs --check refused the built app (above)');
   console.log('\ndeploy-server: npm run bundle -w @sap/review');
   if (!run(NPM, ['run', 'bundle', '-w', '@sap/review'])) fail('the review bundle failed');
   const reviewBundle = path.join(ROOT, 'tools', 'review', 'dist', 'review-worker.mjs');
 
   // 3. The release folder.
-  const size = assembleRelease(RELEASE_DIR, { stamp, commit, dirty, settings, gamesOrigin: deploy.games.origin, supabaseUrl, bucket: deploy.r2.bucket, webDist, serverBundle, reviewBundle });
+  const size = assembleRelease(RELEASE_DIR, { stamp, commit, dirty, settings, gamesOrigin: deploy.games.origin, mediaOrigin, supabaseUrl, bucket: deploy.r2.bucket, webDist, serverBundle, reviewBundle });
   const tar = tarSummary(RELEASE_DIR);
   console.log(`\ndeploy-server: the release is in ${path.relative(ROOT, RELEASE_DIR)}: ${size.files} files, ${mb(size.bytes)}; as a tar ${mb(tar.bytes)} (sha256 ${tar.sha256.slice(0, 16)}...)`);
   if (dryRun) {

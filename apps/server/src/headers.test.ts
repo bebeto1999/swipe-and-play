@@ -27,7 +27,7 @@ describe('the real _headers of the web build', () => {
   it('parses with no line Pages would refuse', async () => {
     const parsed = parseHeaders(await realHeadersFile());
     expect(parsed.invalid).toEqual([]);
-    expect(parsed.rules.map((rule) => rule.path)).toEqual(['/*', '/', '/index.html', '/sw.js', '/manifest.webmanifest', '/catalog/*', '/assets/*', '/studio/*', '/studio/assets/*']);
+    expect(parsed.rules.map((rule) => rule.path)).toEqual(['/*', '/', '/index.html', '/sw.js', '/manifest.webmanifest', '/catalog/*', '/assets/*', '/share/*.jpg', '/share/cards.json', '/studio/*', '/studio/assets/*']);
     expect(parsed.rules.find((rule) => rule.path === '/studio/*')?.unset).toEqual(['Content-Security-Policy', 'Permissions-Policy']);
   });
 

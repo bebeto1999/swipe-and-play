@@ -9,12 +9,16 @@
  *
  * The site folder: `--site`, else `SAP_SITE_DIR`, else `site/` beside this file (the image's /app/site). The port:
  * `--port`, else `PORT`, else 8080. `SAP_RELEASE` is the release's stamp (answered by /healthz). The functions' settings
- * come from the environment (`env.ts`): their names are logged at start, never their values.
+ * come from the environment (`env.ts`): their names are logged at start, never their values. What a shared link shows
+ * (`linkPage.ts`) needs `SAP_WEB_ORIGIN`, this site's own address, and takes `SAP_MEDIA_ORIGIN`, where the media bucket is read
+ * (both public, set by the release).
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import functionFiles from 'virtual:sap-functions';
-import { envFrom } from './env';
+import { envFrom, originFrom } from './env';
+import { createLinkFacts } from './linkFacts';
+import { createLinkPages } from './linkPage';
 import { compileRoutes } from './routes';
 import { createWebServer } from './server';
 import { loadSite } from './static';
@@ -37,17 +41,22 @@ function main(): void {
   log(`server: release ${release}, ${site.files.size} files from ${siteDir}, ${site.headerRules.length} _headers rules`);
   log(`server: functions ${[...new Set(routes.map((r) => `${r.routePath}${r.method ? ` (${r.method})` : ''}`))].join(', ')}`);
   log(`server: settings set: ${set.join(', ') || 'none'}`);
+  const origin = originFrom(process.env, 'SAP_WEB_ORIGIN');
+  const facts = env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY ? createLinkFacts({ url: env.SUPABASE_URL, key: env.SUPABASE_PUBLISHABLE_KEY, log }) : null;
+  const links = origin ? createLinkPages({ site, origin, mediaOrigin: originFrom(process.env, 'SAP_MEDIA_ORIGIN'), facts }) : null;
+  if (links) log(`server: shared links show their game at ${origin}, ${links.pictures.games} of ${links.pictures.of} games with a picture${links.pictures.app ? '' : ', WARNING the app has none'}`);
   if (process.argv.includes('--check')) {
     const clean = site.headerProblems.length === 0 && site.unsupported.length === 0;
     log(`server: --check ${clean ? 'passed' : 'FAILED'} (nothing started)`);
     process.exit(clean ? 0 : 1);
   }
+  if (!links) log('server: WARNING SAP_WEB_ORIGIN is not set: a shared link shows no picture and nothing of its game');
   if (missing.length) log(`server: WARNING settings missing (those functions answer 503 not-configured): ${missing.join(', ')}`);
 
   // As on Workers, a promise a function forgot to handle never takes the whole server down.
   process.on('unhandledRejection', (error) => log(`server: unhandled rejection ${error instanceof Error ? error.message : String(error)}`));
 
-  const running = createWebServer({ site, routes, env, release, log });
+  const running = createWebServer({ site, routes, env, release, log, page: links?.page ?? null });
   running.server.listen(port, '0.0.0.0', () => log(`server: listening on ${port}`));
   let stopping = false;
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {

@@ -180,12 +180,13 @@ export default defineConfig(({ mode }) => {
           // The catalog (game JSON and stand-in assets) is game data, fetched by the game origin's
           // player: not part of the shell, not precached (the feed will cache what it prefetches).
           // The merge: mMiner Studio (/studio/, its 29 MB asset library included) is its own app, never precached.
-          globIgnores: ['**/node_modules/**', 'catalog/**', 'sdk/**', 'studio/**'],
+          globIgnores: ['**/node_modules/**', 'catalog/**', 'sdk/**', 'studio/**', 'share/**'],
           navigateFallback: '/index.html',
           // Games live on another origin and are never cached by the shell's service worker.
           // The merge: the studio's pages come from the network, not the feed's shell.
           // 2026-12-22: /sdk/ too: the guide for game makers (/sdk/guide.html) is a plain page of its own, not the app.
-          navigateFallbackDenylist: [/^\/api\//, /^\/catalog\//, /^\/studio(\/|$)/, /^\/sdk\//],
+          // 2026-12-29: /share/ too: a shared link's picture, opened by itself, is a picture.
+          navigateFallbackDenylist: [/^\/api\//, /^\/catalog\//, /^\/studio(\/|$)/, /^\/sdk\//, /^\/share\//],
           // What the feed itself reads from the catalog (the index, the prefetched JSON and assets)
           // is kept stale-while-revalidate, so a revisit opens the feed offline. The player's own
           // requests come from the game origin and never pass through this worker; they rely on the
