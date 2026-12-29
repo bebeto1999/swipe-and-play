@@ -35,6 +35,8 @@ namespace Sap
         }
         /// <summary>Taps again and again, `work` seconds on the glass each time.</summary>
         public static void Tap(Vector2 at, float alpha = 1) { float w = Round(1, .10f, out float p, out float s); Echo(at, alpha * s); Put(at, p, s, alpha); }
+        /// <summary>Taps one place after another, `each` seconds apart. Returns how many have been pressed in this round.</summary>
+        public static int Taps(float each, float alpha, params Vector2[] at) { float w = Round(200 + at.Length, each * at.Length, out _, out float s) * at.Length; int i = Mathf.Min(at.Length - 1, (int)w); float u = w >= at.Length ? 1 : w - i, p = Mathf.Clamp01((u - .55f) / .15f) * Mathf.Clamp01((1 - u) / .12f); Down = p > .5f; Put(Vector2.Lerp(i > 0 ? at[i - 1] : at[0], at[i], Ease.S(u / .55f)), p, s, alpha); return u > .62f ? i + 1 : i; }
         /// <summary>Presses and stays for so many seconds.</summary>
         public static void Hold(Vector2 at, float seconds, float alpha = 1) { Round(2, seconds, out float p, out float s); Put(at, p, s, alpha); }
         /// <summary>Presses, moves along the points in so many seconds, and lifts.</summary>

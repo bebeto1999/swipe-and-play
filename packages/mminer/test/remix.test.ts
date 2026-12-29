@@ -116,7 +116,7 @@ describe('the hero and the face', () => {
       expect(hero!.scene.id).toBe(playScene(project)!.id);
     }
     // A game with no hero: the player taps what wears the face.
-    expect(heroOf(house('mahjongmatch').project)).toBeNull();
+    expect(heroOf(house('grainsort').project)).toBeNull();
   });
 
   it('puts a round sticker on a 2D hero, attached to it, and moves it when another thing is tapped', () => {
@@ -180,7 +180,7 @@ describe('the voice', () => {
   it('offers jump only in a game that jumps', () => {
     expect(playsJump(house('followme').project)).toBe(true);
     expect(voiceSlotsFor(house('followme').project)).toEqual(['jump', 'start', 'end']);
-    expect(voiceSlotsFor(house('mahjongmatch').project)).toEqual(['start', 'end']);
+    expect(voiceSlotsFor(house('grainsort').project)).toEqual(['start', 'end']);
   });
 
   it('puts the jump sound first in every scene, start and end once in the play scene, and takes them off again', () => {

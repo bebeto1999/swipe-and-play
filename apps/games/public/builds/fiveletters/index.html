@@ -3,15 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<meta name="generator" content="mMiner 0.1.0">
+<meta name="generator" content="Unity 6000.7.1f1">
 <title>Five Letters</title>
+<link rel="preload" href="/assets/unity-code-85a4f463.bin" as="fetch" crossorigin>
+<link rel="preload" href="data.bin" as="fetch" crossorigin>
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
 <noscript>This game needs JavaScript.</noscript>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="touch"></div>
+<div id="load" data-kit="/assets/kit-fiveletters-6634da4f.mp3" data-kit-at="1:0.24000:0.10000,2:0.46000:0.12000,3:0.70000:0.22000,4:1.04000:0.36000,5:1.52000:0.90000,6:2.54000:0.50000,7:3.16000:0.22000,8:3.50000:0.34000,10:3.96000:0.66000,11:4.74000:0.92000,9:5.78000:2.02000,12:7.92000:2.32000,13:10.36000:2.92000" data-music="/assets/music-fiveletters-f507edcb.mp3" data-loop="0,0.79662,33.04662" data-framework="/assets/unity-framework-ae2a7a00.js" data-code="/assets/unity-code-85a4f463.bin" data-bytes="6635548" data-volume="0.6"><b>Five Letters</b><span><i id="bar"></i></span></div>
 <script src="sap-sdk.js"></script>
-<script src="/assets/sap-effects-8e3d988a.js" data-src="/assets/effects-bright-04b52ddb.mp3" data-at="point:0.15:0.55,hit:0.85:0.24,whoosh:1.24:0.45,cheer:1.84:2,click:3.99:0.22,fail:4.36:0.6,jump:5.11:0.32,coin:5.58:0.7,pop:6.43:0.3,smash:6.88:0.6,place:7.63:0.3,clear:8.08:1,combo:9.23:1.1,over:10.48:1.5,select:12.13:0.24,whistle:12.52:0.75"></script>
-<script src="game.js"></script>
-<script src="/assets/mminer-runtime-a3465215.js"></script>
+<script src="loader.js"></script>
+<script src="shell.js"></script>
 </body>
 </html>

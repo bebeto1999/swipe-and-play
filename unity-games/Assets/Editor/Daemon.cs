@@ -65,8 +65,8 @@ namespace Sap
         public static bool busy; static Dictionary<string, string> a;
         public static void Begin(Dictionary<string, string> args)
         {
-            a = args; busy = true; string G(string k, string d) => a.TryGetValue(k, out var v) ? v : d;
-            EditorSceneManager.OpenScene($"Assets/Games/{G("game", "")}/{G("game", "")}.unity"); Game.autoplay = true; Game.fixedDt = 1f / int.Parse(G("fps", "25")); Game.seedOverride = int.Parse(G("seed", "0")); Quality.level = 0;
+            a = args; string G(string k, string d) => a.TryGetValue(k, out var v) ? v : d;
+            EditorSceneManager.OpenScene($"Assets/Games/{G("game", "")}/{G("game", "")}.unity"); busy = true; Game.autoplay = true; Game.fixedDt = 1f / int.Parse(G("fps", "25")); Game.seedOverride = int.Parse(G("seed", "0")); Quality.level = 0;
             float w = int.Parse(G("w", "480")), h = int.Parse(G("h", "854")); Hud.overrideAspect = w / h;
             EditorUtility.audioMasterMute = true; // no test may be heard (the owner, 2026-12-29); takes write their sound to files
             EditorApplication.playModeStateChanged += OnState; EditorApplication.isPlaying = true;

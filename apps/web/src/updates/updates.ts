@@ -30,6 +30,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-29-k-words-sand-news',
+    date: '2026-12-29',
+    title: t('Words in the sand, numbers in the news'),
+    lines: [
+      t('In Word Wheel, you draw words from stone to stone in a sand garden. Every run has three new wheels.'),
+      t('In Five Letters, the first word you find is the clue to a second one, which counts double.'),
+      t('In Number Place, a number that finishes two or three lines at once pays much more. Three mistakes end the run.'),
+    ],
+  },
+  {
     id: '2026-12-29-j-juice-tiles-train',
     date: '2026-12-29',
     title: t('Juice jars, ivory tiles and a train ride'),

@@ -2,7 +2,7 @@
   "id": "numberplace",
   "source": "submitted",
   "title": "Number Place",
-  "description": "Fill the grid so every row, column and box holds 1 to 9 once.",
+  "description": "Fill the newspaper grid with 1 to 9. Finish two lines at once for more; three mistakes end it.",
   "creator": "Swipe And Play",
   "category": "quiz",
   "tags": [
@@ -20,5 +20,7 @@
     ],
     "still": "/catalog/assets/numberplace/preview.webp",
     "seconds": 7
-  }
+  },
+  "added": "2026-12-29",
+  "clipSound": true
 }

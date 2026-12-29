@@ -1,0 +1,23 @@
+/** Lays the crosswords of Word Wheel's 120 wheels out of the lists (see word-lists.mjs) and writes Assets/Games/WordWheel/Wheels.cs. node unity-games/wheels.mjs [show] */
+import fs from 'node:fs';
+import { all, from, old } from './word-lists.mjs';
+const here = new URL('./words/', import.meta.url), odd = new Set(fs.readFileSync(new URL('not-in-crossword.txt', here), 'utf8').split(/\s+/)), bases = fs.readFileSync(new URL('wheels.txt', here), 'utf8').split(/\s+/).filter(Boolean);
+const ROWS = 6, COLS = 8, KIND = { 4: [3, 9], 5: [5, 16], 6: [6, 21] };
+const rng = (s) => () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const at = (p, i) => `${p.r + (p.d ? i : 0)},${p.c + (p.d ? 0 : i)}`;
+function lay(base, pool, n, want, R) { // the long word first, then each word where it crosses best
+  const grid = new Map(), placed = []; const put = (p) => { for (let i = 0; i < p.w.length; i++) { const k = at(p, i), g = grid.get(k) ?? { ch: p.w[i], d: [false, false] }; g.d[p.d] = true; grid.set(k, g); } placed.push(p); }; const box = (more) => { let r0 = 99, r1 = -99, c0 = 99, c1 = -99; for (const p of more) { r0 = Math.min(r0, p.r); c0 = Math.min(c0, p.c); r1 = Math.max(r1, p.r + (p.d ? p.w.length - 1 : 0)); c1 = Math.max(c1, p.c + (p.d ? 0 : p.w.length - 1)); } return [r0, c0, r1 - r0 + 1, c1 - c0 + 1]; };
+  put({ w: base, r: 0, c: 0, d: R() < 0.75 || base.length > ROWS ? 0 : 1 });
+  const fits = (p) => { const dr = p.d, dc = 1 - p.d; if (grid.has(`${p.r - dr},${p.c - dc}`) || grid.has(at(p, p.w.length))) return 0; let x = 0; for (let i = 0; i < p.w.length; i++) { const g = grid.get(at(p, i)), r = p.r + dr * i, c = p.c + dc * i; if (g) { if (g.ch !== p.w[i] || g.d[p.d]) return 0; x++; } else if (grid.has(`${r + dc},${c + dr}`) || grid.has(`${r - dc},${c - dr}`)) return 0; } return x; };
+  for (const w of pool) { if (placed.length >= n) break; let best, bs = -1e9; for (const [k, g] of grid) { const [r, c] = k.split(',').map(Number); for (let i = 0; i < w.length; i++) if (w[i] === g.ch) for (const d of [0, 1]) { const p = { w, r: d ? r - i : r, c: d ? c : c - i, d }, x = fits(p); if (!x) continue; const [, , h, l] = box([...placed, p]); if (h > ROWS || l > COLS) continue; const s = x * 6 - h * l * 0.2 + R() * 5; if (s > bs) { bs = s; best = p; } } } if (best) put(best); }
+  if (placed.length < n) return; const [r0, c0, rows, cols] = box(placed); for (const p of placed) { p.r -= r0; p.c -= c0; } const cells = grid.size; return { placed, rows, cols, cells, worth: -Math.abs(cells - want) * 4 - rows * cols * 0.1 - Math.abs(cols - rows * 1.3) };
+}
+export const wheels = bases.map((base, k) => {
+  const [n, want] = KIND[base.length], words = from(base, all), pool = from(base, old).filter((w) => w !== base && !odd.has(w)); let best;
+  for (let t = 0; t < 500; t++) { const R = rng(k * 7919 + t * 31 + 5), mix = pool.map((w) => [w, w.length + R() * 3]).sort((a, b) => b[1] - a[1]).map((x) => x[0]), l = lay(base, mix, n, want, R); if (l && (!best || l.worth > best.worth)) best = l; }
+  if (!best) { console.log(`NO ${base}: ${pool.join(' ')}`); return null; } const used = new Set(best.placed.map((p) => p.w)); return { base, ...best, bonus: words.filter((w) => !used.has(w)) };
+});
+const extra = (L) => L.bonus.reduce((s, w) => s + 5 * w.length, 0), mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
+for (const n of [4, 5, 6]) { const g = wheels.filter((L) => L?.base.length === n), m = mid(g.map(extra)); console.log(`${n} letters: ${g.length} wheels, cells ${Math.min(...g.map((L) => L.cells))} to ${Math.max(...g.map((L) => L.cells))}, middle ${mid(g.map((L) => L.cells))}; extra points middle ${m}; too far from it: ${g.filter((L) => Math.abs(extra(L) / m - 1) > 0.25).map((L) => `${L.base} ${(extra(L) / m).toFixed(2)}`).join(', ')}`); }
+if (process.argv[2] === 'show') for (const L of wheels) if (L) console.log(`${L.base} ${L.rows}x${L.cols} ${L.cells}: ${L.placed.slice(1).map((p) => p.w).join(' ')} | ${L.bonus.join(' ')}`);
+if (process.argv[2] !== 'show' && wheels.every(Boolean)) { const line = (L) => `${L.base}|${L.placed.map((p) => `${p.w},${p.r},${p.c},${p.d}`).join(' ')}|${L.bonus.join(' ')}`; const f = process.argv[2] ?? new URL('./Assets/Games/WordWheel/Wheels.cs', import.meta.url); fs.writeFileSync(f, `// Made by unity-games/wheels.mjs from the lists in unity-games/words: the wheel; its crossword (word, row, column, 1 = down); the other words it accepts.\npublic static class Wheels {\n${[4, 5, 6].map((n) => `  public static readonly string[] L${n} = {\n${wheels.filter((L) => L.base.length === n).map((L) => `    "${line(L)}",`).join('\n')}\n  };`).join('\n')}\n}\n`); }

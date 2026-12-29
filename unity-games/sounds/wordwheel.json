@@ -1,0 +1,138 @@
+{
+  "root": 2,
+  "mode": "major",
+  "sources": {
+    "gayageum": { "kind": "note", "secs": 4, "body": "harp", "prompt": "One middle string of a long Korean gayageum made of light paulownia wood plucked once with the soft flesh of the fingertip, one single clear warm round note, steady pitch without bending, ringing out gently, close microphone, dry quiet room" },
+    "temple": { "kind": "note", "secs": 6, "body": "musicbox", "prompt": "A deep wide dark bronze temple bowl struck once on its side with a wooden stick wrapped in thick deerskin, one single low warm round note, steady pitch without wavering, ringing out long and evenly, close microphone, dry quiet room" },
+    "mouthorgan": { "kind": "note", "secs": 6, "body": "flute", "prompt": "One single bamboo pipe of a small Japanese mouth organ holds one single long steady soft note in its low middle register, warm, round and even, clear quick start, no vibrato, close microphone, dry quiet room" },
+    "buriedjar": { "kind": "hit", "secs": 2, "prompt": "One single heavy drop of water falls once into the shallow water inside a big clay jar buried under a garden, one single short round clear low plop, close and strong, close microphone, dry quiet garden" },
+    "flatstone": { "kind": "hit", "secs": 2, "prompt": "One small flat smooth river stone is laid down once on another flat stone, one single tiny short soft round low click, close microphone, dry quiet room" },
+    "boulder": { "kind": "hit", "secs": 2, "prompt": "Two heavy round smooth stones as big as fists knock together once, one single short dull low round knock without any ring, close microphone, dry quiet room" },
+    "tipper": { "kind": "hit", "secs": 2, "prompt": "The end of a thick hollow bamboo tube tips down once onto a flat garden stone, one single short round hollow low tock, close microphone, dry quiet garden" },
+    "rake": { "kind": "texture", "secs": 6, "prompt": "A wide wooden garden rake is drawn slowly through deep coarse dry sand, continuous even clear strong grainy scraping without a stop, constant level from start to end, close microphone, dry quiet garden" },
+    "furrow": { "kind": "texture", "secs": 5, "prompt": "A flat hand strokes steadily over fine dry sand on a wooden tray, continuous even close clear soft grainy hiss without a stop, constant level from start to end, close microphone, dry quiet room" }
+  },
+  "sounds": {
+    "1": { "name": "Letter", "secs": 0.7, "db": -2.5, "layers": [
+      { "src": "gayageum", "t": 0, "midi": 62, "g": 0.36, "len": 0.16, "rel": 0.155, "hp": 180, "lp": 1900 },
+      { "src": "gayageum", "t": 0, "midi": 62, "g": 0.14, "len": 0.69, "rel": 0.5, "hp": 180, "lp": 2000 },
+      { "src": "marimba", "t": 0, "midi": 62, "g": 0.46, "len": 0.66, "rel": 0.64, "lp": 1600 }
+    ] },
+    "2": { "name": "Furrow", "secs": 0.36, "db": -1, "layers": [
+      { "src": "furrow", "t": 0, "from": 1.35, "speed": 0.5, "to": 0.85, "glide": 0.3, "g": 0.6, "len": 0.36, "rel": 0.33999999999999997, "att": 0.012, "hp": 300, "lp": 1200 },
+      { "src": "furrow", "t": 0, "from": 2.6, "speed": 0.42, "to": 0.85, "glide": 0.3, "g": 0.4, "len": 0.34, "rel": 0.32, "att": 0.012, "hp": 300, "lp": 1200 }
+    ] },
+    "3": { "name": "Stone laid", "secs": 0.17, "db": -1, "layers": [
+      { "src": "flatstone", "t": 0, "speed": 0.9, "g": 0.4, "len": 0.045, "rel": 0.036, "hp": 400, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 74, "to": 0.72, "glide": 0.05, "g": 0.4, "len": 0.12, "rel": 0.11, "lp": 2200 },
+      { "src": "furrow", "t": 0, "from": 2.62, "speed": 0.5, "g": 0.08, "len": 0.13, "rel": 0.12, "att": 0.004, "hp": 400, "lp": 2000 }
+    ] },
+    "4": { "name": "Right word", "secs": 1.1, "db": -0.5, "room": 0.12, "layers": [
+      { "src": "gayageum", "t": 0, "midi": 74, "g": 0.36, "len": 0.7, "rel": 0.55, "hp": 200, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 74, "g": 0.28, "len": 0.45, "rel": 0.36, "lp": 2600 },
+      { "src": "gayageum", "t": 0.08, "midi": 78, "g": 0.34, "len": 0.7, "rel": 0.55, "hp": 200, "lp": 3000 },
+      { "src": "marimba", "t": 0.08, "midi": 78, "g": 0.26, "len": 0.45, "rel": 0.36, "lp": 2600 },
+      { "src": "gayageum", "t": 0.16, "midi": 81, "g": 0.38, "len": 0.92, "rel": 0.72, "hp": 200, "lp": 3200 },
+      { "src": "marimba", "t": 0.16, "midi": 81, "g": 0.28, "len": 0.55, "rel": 0.45, "lp": 2800 },
+      { "src": "harp", "t": 0, "midi": 62, "g": 0.14, "len": 0.9, "rel": 0.72, "hp": 180, "lp": 2400 },
+      { "src": "musicbox", "t": 0.16, "midi": 81, "g": 0.2, "len": 0.92, "rel": 0.8, "lp": 2600 },
+      { "src": "musicbox", "t": 0, "midi": 74, "g": 0.1, "len": 0.9, "rel": 0.8, "lp": 2400 }
+    ] },
+    "5": { "name": "Bronze bowl", "secs": 2.8, "db": 0, "room": 0.2, "layers": [
+      { "src": "temple", "t": 0, "midi": 62, "g": 0.3, "len": 2.75, "rel": 2.1, "hp": 150, "lp": 2600 },
+      { "src": "musicbox", "t": 0, "midi": 62, "g": 0.9, "len": 2.3, "rel": 1.9, "lp": 2000 },
+      { "src": "marimba", "t": 0, "midi": 62, "g": 0.26, "len": 0.6, "rel": 0.5, "lp": 1800 },
+      { "src": "temple", "t": 0.02, "midi": 69, "g": 0.1, "len": 2.6, "rel": 2.1, "hp": 200, "lp": 2400 },
+      { "src": "musicbox", "t": 0.02, "midi": 69, "g": 0.14, "len": 2, "rel": 1.7, "lp": 2200 },
+      { "src": "musicbox", "t": 0.1, "midi": 86, "g": 0.13, "len": 1.4, "rel": 1.2, "lp": 3000 },
+      { "src": "harp", "t": 0, "midi": 50, "g": 0.16, "len": 2.2, "rel": 1.8, "hp": 130, "lp": 2000 },
+      { "src": "mouthorgan", "t": 0.05, "midi": 74, "g": 0.02, "len": 2.6, "rel": 2, "att": 0.35, "lp": 1800 },
+      { "src": "musicbox", "t": 0, "midi": 81, "g": 0.18, "len": 1.1, "rel": 1.05, "lp": 2400 }
+    ] },
+    "6": { "name": "Water drop", "secs": 0.5, "db": -0.5, "room": 0.15, "layers": [
+      { "src": "buriedjar", "t": 0, "speed": 0.684, "g": 0.55, "len": 0.13, "rel": 0.1, "hp": 220, "lp": 3000 },
+      { "src": "bubble", "t": 0, "speed": 0.75, "to": 1.7, "glide": 0.08, "g": 0.3, "len": 0.08, "rel": 0.06, "lp": 3200 },
+      { "src": "marimba", "t": 0, "midi": 74, "to": 1.498, "glide": 0.06, "g": 0.26, "len": 0.2, "rel": 0.17, "lp": 2600 },
+      { "src": "buriedjar", "t": 0.12, "speed": 0.814, "g": 0.24, "len": 0.1, "rel": 0.08, "hp": 250, "lp": 3000 },
+      { "src": "bubble", "t": 0.12, "speed": 1.05, "to": 1.7, "glide": 0.07, "g": 0.15, "len": 0.06, "rel": 0.045, "lp": 3200 },
+      { "src": "glass", "t": 0.12, "midi": 86, "g": 0.12, "len": 0.37, "rel": 0.32, "lp": 2800 }
+    ] },
+    "7": { "name": "No such word", "secs": 0.3, "db": -1, "layers": [
+      { "src": "boulder", "t": 0, "speed": 0.9, "g": 0.4, "len": 0.055, "rel": 0.045, "hp": 320, "lp": 1600 },
+      { "src": "marimba", "t": 0, "midi": 59, "to": 0.94, "glide": 0.04, "g": 0.42, "len": 0.08, "rel": 0.065, "lp": 1400 },
+      { "src": "boulder", "t": 0.065, "speed": 0.8, "g": 0.32, "len": 0.055, "rel": 0.045, "hp": 320, "lp": 1400 },
+      { "src": "marimba", "t": 0.065, "midi": 57, "to": 0.94, "glide": 0.04, "g": 0.34, "len": 0.085, "rel": 0.07, "lp": 1300 },
+      { "src": "boulder", "t": 0.14, "speed": 0.84, "g": 0.22, "len": 0.07, "rel": 0.06, "hp": 320, "lp": 1300 },
+      { "src": "marimba", "t": 0.14, "midi": 57, "to": 0.94, "glide": 0.05, "g": 0.28, "len": 0.15, "rel": 0.135, "lp": 1200 }
+    ] },
+    "8": { "name": "Garden helps", "secs": 0.5, "db": -1.5, "room": 0.08, "layers": [
+      { "src": "tipper", "t": 0, "speed": 0.95, "g": 0.5, "len": 0.09, "rel": 0.08, "hp": 220, "lp": 2200 },
+      { "src": "marimba", "t": 0, "midi": 57, "g": 0.36, "len": 0.48, "rel": 0.46, "lp": 1600 },
+      { "src": "marimba", "t": 0, "midi": 69, "g": 0.1, "len": 0.3, "rel": 0.28, "lp": 1800 },
+      { "src": "gayageum", "t": 0, "midi": 57, "g": 0.18, "len": 0.3, "rel": 0.29, "hp": 160, "lp": 1800 }
+    ] },
+    "9": { "name": "Given back", "secs": 0.2, "db": -1.5, "layers": [
+      { "src": "gayageum", "t": 0, "midi": 57, "g": 0.34, "len": 0.13, "rel": 0.11, "hp": 160, "lp": 1800 },
+      { "src": "marimba", "t": 0, "midi": 57, "g": 0.38, "len": 0.17, "rel": 0.145, "lp": 1500 },
+      { "src": "flatstone", "t": 0, "speed": 0.65, "g": 0.12, "len": 0.04, "rel": 0.03, "hp": 220, "lp": 2200 }
+    ] },
+    "10": { "name": "Change places", "secs": 0.5, "db": 0.5, "layers": [
+      { "src": "furrow", "t": 0, "from": 1.35, "speed": 0.5, "g": 0.16, "len": 0.48, "rel": 0.36, "att": 0.02, "hp": 400, "lp": 2400 },
+      { "src": "flatstone", "t": 0, "speed": 0.75, "g": 0.4, "len": 0.05, "rel": 0.038, "hp": 350, "lp": 2800 },
+      { "src": "marimba", "t": 0, "midi": 69, "to": 0.75, "glide": 0.05, "g": 0.26, "len": 0.085, "rel": 0.07, "lp": 1900 },
+      { "src": "boulder", "t": 0.06, "speed": 1.35, "g": 0.26, "len": 0.05, "rel": 0.038, "hp": 350, "lp": 2400 },
+      { "src": "marimba", "t": 0.06, "midi": 74, "to": 0.75, "glide": 0.05, "g": 0.2, "len": 0.08, "rel": 0.065, "lp": 1900 },
+      { "src": "flatstone", "t": 0.11, "speed": 0.9, "g": 0.32, "len": 0.05, "rel": 0.038, "hp": 350, "lp": 2800 },
+      { "src": "marimba", "t": 0.11, "midi": 71, "to": 0.75, "glide": 0.05, "g": 0.2, "len": 0.08, "rel": 0.065, "lp": 1900 },
+      { "src": "boulder", "t": 0.18, "speed": 1.2, "g": 0.28, "len": 0.05, "rel": 0.038, "hp": 350, "lp": 2400 },
+      { "src": "marimba", "t": 0.18, "midi": 76, "to": 0.75, "glide": 0.05, "g": 0.2, "len": 0.08, "rel": 0.065, "lp": 1900 },
+      { "src": "flatstone", "t": 0.235, "speed": 0.82, "g": 0.28, "len": 0.05, "rel": 0.038, "hp": 350, "lp": 2600 },
+      { "src": "marimba", "t": 0.235, "midi": 69, "to": 0.75, "glide": 0.05, "g": 0.18, "len": 0.08, "rel": 0.065, "lp": 1900 },
+      { "src": "flatstone", "t": 0.31, "speed": 0.66, "g": 0.3, "len": 0.06, "rel": 0.048, "hp": 350, "lp": 2400 },
+      { "src": "marimba", "t": 0.31, "midi": 66, "to": 0.75, "glide": 0.06, "g": 0.24, "len": 0.15, "rel": 0.13, "lp": 1800 }
+    ] },
+    "11": { "name": "Rake", "secs": 1, "db": -1, "layers": [
+      { "src": "rake", "t": 0, "from": 1, "speed": 0.62, "to": 0.92, "glide": 0.9, "g": 0.6, "len": 1, "rel": 0.4, "att": 0.14, "hp": 350, "lp": 1400 },
+      { "src": "rake", "t": 0, "from": 3.1, "speed": 0.68, "to": 0.92, "glide": 0.9, "g": 0.45, "len": 1, "rel": 0.45, "att": 0.14, "hp": 350, "lp": 1400 },
+      { "src": "rake", "t": 0, "from": 1.65, "speed": 0.7, "to": 0.92, "glide": 0.9, "g": 0.35, "len": 1, "rel": 0.4, "att": 0.1, "hp": 350, "lp": 1400 }
+    ] },
+    "12": { "name": "Without help", "secs": 1.8, "db": -0.5, "room": 0.2, "layers": [
+      { "src": "gayageum", "t": 0, "midi": 74, "g": 0.32, "len": 1, "rel": 0.8, "hp": 200, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 74, "g": 0.26, "len": 0.5, "rel": 0.4, "lp": 2600 },
+      { "src": "gayageum", "t": 0.09, "midi": 76, "g": 0.26, "len": 0.3, "rel": 0.24, "hp": 200, "lp": 3000 },
+      { "src": "marimba", "t": 0.09, "midi": 76, "g": 0.22, "len": 0.28, "rel": 0.22, "lp": 2600 },
+      { "src": "gayageum", "t": 0.18, "midi": 78, "g": 0.3, "len": 1, "rel": 0.8, "hp": 200, "lp": 3000 },
+      { "src": "marimba", "t": 0.18, "midi": 78, "g": 0.24, "len": 0.5, "rel": 0.4, "lp": 2600 },
+      { "src": "gayageum", "t": 0.27, "midi": 81, "g": 0.32, "len": 1.2, "rel": 0.95, "hp": 200, "lp": 3200 },
+      { "src": "marimba", "t": 0.27, "midi": 81, "g": 0.26, "len": 0.55, "rel": 0.45, "lp": 2800 },
+      { "src": "marimba", "t": 0.36, "midi": 86, "g": 0.38, "len": 0.7, "rel": 0.58, "lp": 3000 },
+      { "src": "musicbox", "t": 0.36, "midi": 86, "g": 0.3, "len": 1.4, "rel": 1.15, "lp": 3000 },
+      { "src": "temple", "t": 0, "midi": 74, "g": 0.12, "len": 1.75, "rel": 1.4, "hp": 200, "lp": 2400 },
+      { "src": "harp", "t": 0, "midi": 62, "g": 0.18, "len": 1.7, "rel": 1.35, "hp": 160, "lp": 2400 },
+      { "src": "mouthorgan", "t": 0.27, "midi": 74, "g": 0.05, "len": 1.5, "rel": 1.15, "att": 0.15, "lp": 2200 }
+    ] },
+    "13": { "name": "End", "secs": 3, "db": 0, "room": 0.25, "layers": [
+      { "src": "gayageum", "t": 0, "midi": 81, "g": 0.32, "len": 0.8, "rel": 0.65, "hp": 200, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 81, "g": 0.28, "len": 0.5, "rel": 0.4, "lp": 2600 },
+      { "src": "gayageum", "t": 0.2, "midi": 78, "g": 0.32, "len": 0.8, "rel": 0.65, "hp": 200, "lp": 3000 },
+      { "src": "marimba", "t": 0.2, "midi": 78, "g": 0.28, "len": 0.5, "rel": 0.4, "lp": 2600 },
+      { "src": "gayageum", "t": 0.4, "midi": 76, "g": 0.3, "len": 0.45, "rel": 0.36, "hp": 200, "lp": 2800 },
+      { "src": "marimba", "t": 0.4, "midi": 76, "g": 0.26, "len": 0.4, "rel": 0.32, "lp": 2400 },
+      { "src": "gayageum", "t": 0.6, "midi": 74, "g": 0.34, "len": 1.2, "rel": 0.95, "hp": 200, "lp": 2800 },
+      { "src": "marimba", "t": 0.6, "midi": 74, "g": 0.28, "len": 0.5, "rel": 0.4, "lp": 2400 },
+      { "src": "gayageum", "t": 0.8, "midi": 69, "g": 0.34, "len": 1.6, "rel": 1.3, "hp": 180, "lp": 2600 },
+      { "src": "marimba", "t": 0.8, "midi": 69, "g": 0.28, "len": 0.5, "rel": 0.4, "lp": 2200 },
+      { "src": "temple", "t": 1, "midi": 62, "g": 0.34, "len": 1.98, "rel": 1.6, "hp": 140, "lp": 2400 },
+      { "src": "musicbox", "t": 1, "midi": 62, "g": 0.28, "len": 1.98, "rel": 1.6, "lp": 2000 },
+      { "src": "marimba", "t": 1, "midi": 62, "g": 0.28, "len": 0.7, "rel": 0.58, "lp": 1900 },
+      { "src": "harp", "t": 1, "midi": 50, "g": 0.26, "len": 1.95, "rel": 1.55, "hp": 120, "lp": 2200 },
+      { "src": "bass", "t": 1, "from": 0.04, "att": 0.006, "midi": 50, "g": 0.12, "len": 1.7, "rel": 1.35, "hp": 130 },
+      { "src": "mouthorgan", "t": 1, "midi": 69, "g": 0.02, "len": 1.98, "rel": 1.45, "att": 0.25, "lp": 2000 },
+      { "src": "mouthorgan", "t": 1, "midi": 66, "g": 0.03, "len": 1.98, "rel": 1.45, "att": 0.3, "lp": 1900 },
+      { "src": "mouthorgan", "t": 1, "midi": 62, "g": 0.05, "len": 1.98, "rel": 1.45, "att": 0.25, "lp": 1800 },
+      { "src": "musicbox", "t": 1, "midi": 74, "g": 0.17, "len": 1.7, "rel": 1.5, "lp": 2200 }
+    ] }
+  },
+  "music": { "bpm": 70, "key": "D major", "prompt": "Instrumental, a garden of raked sand and dark stones from early morning to late light: a long wooden zither with deep silk strings is plucked in slow wide open broken chords that never stop, a warm low chord of soft bowed strings is held underneath from the first second to the last without a gap, a round deep plucked string at the start of every bar, a low bamboo flute plays one calm simple phrase with long notes that comes back every four bars, a bronze bowl hums very softly far back, sparse, clear and peaceful, smooth, full and even sound, no drums, no busy lead melody, no voice, no fade, no ending, 70 BPM, 4/4, D major" },
+  "why": "Everything lies in one garden of raked sand: a flat river stone laid on another, two heavy stones that knock, a drop that falls into a clay jar buried under the garden (a water harp; Skydip has the drop in a basin), a bamboo tube that tips onto a stone, a wooden rake in coarse sand, a hand over fine sand, a dark bronze bowl; and the instruments of the game's own tune, a long plucked zither (a Korean gayageum; Swing Hook has the koto, Mahjong Match a lacquered table zither) and, held softly under the rewards, one bamboo pipe of a mouth organ (Swing Hook has the bamboo flute). The letter is the sound heard most: one clean D4 on the string with a marimba under it, 2.5 dB under today and dark, because the game climbs from it over D, E, G, A, B, D (six letters, up to 2 times) and lifts its overtones as far; there is no knock and no noise in it, the sand that comes with the first letter is sound 2 and nearly all breath. The laid stone comes up to six times in half a second, right after the right word, at 0.92 to 1.12 of its pitch, which are no half steps: so it is a click with a tone that sinks at once and holds no note, 1 dB under today. The right word is D, F sharp, A in today's rhythm, and the bowl (D, A, a small high D), the wheel without help and the word may all sound in the same instant: so the run of the wheel without help goes D, E, F sharp, A, D instead of today's D, E, G, A, D, whose G rubs against the F sharp of the word, and its E is let go early; the end walks down A, F sharp, E, D, A onto the bowl for the same reason. No such word is three dull stones, low and without a ring, nobody is scolded. When the garden helps, the bamboo tube tips once with a low A under it. A letter given back is the same string, damped; a word a second time is that sound at 0.8, too short to be heard as a wrong note. The letters that change places are six stones at uneven moments over a whisper of sand, the last one the lowest. The rake take is eight strokes and not one: three of them, slowed until each lasts the whole second, lie on each other, so it swells and sinks once as today. No sound is a loop and nothing in the code follows the beat. After the takes: the string is a B4 (495 Hz, right) that stays full for a tenth of a second and then falls by 10 dB, so in the letter its beginning is faded out early and the marimba carries the ring; the bowl is nearly a bare tone at 116 Hz and dies fast when it is raised to D4, so the music box rings on for it; the mouth organ on the same D4 beat against that ring and left a hole of 10 dB after one second, so in the bowl it stands an octave higher; the sand is ten short strokes, each use begins where one is full."
+}

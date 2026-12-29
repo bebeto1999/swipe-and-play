@@ -210,47 +210,80 @@ You score for what you take: 10 points for a pawn, 30 for a knight or a bishop, 
 - Watch the clock as well as the board. Four minutes over twenty moves is twelve seconds a move.
 
 === fiveletters | puzzle | Five Letters
-short: Find the hidden five-letter word in six guesses.
-desc: How to play Five Letters: six guesses to find a hidden word, what green, gold and grey tiles mean, how points work, and good first words.
-alt: Five Letters: the guesses ROAST and RAINY on a dark grid, with a coloured keyboard below
-lead: One hidden word, six guesses, and three colours to guide you. Every run in the feed gives you a new word, so you never have to wait for tomorrow.
-fact: Controls | Tap the keys, then Enter
-fact: A run | One word, six guesses at most
-fact: Score | 6 points on the first guess, down to 1 on the sixth
-more: numberplace, chessclub, crownswap
+short: Find a hidden word of five letters, then use it as a clue to the next.
+desc: How to play Five Letters: six tries for the first hidden word, four for the second. What the dots and arrows mean, how points work, and good first words.
+alt: Five Letters: a dark station board on pale green tiles, OCEAN in the top row with four yellow letters, a C typed under it, the score 550 and a keyboard
+lead: Two words hide behind the board of a railway station. You have six tries for the first one, and once you find it, it helps you with the second. No clock is running.
+fact: Controls | Tap the letters, then ENTER
+fact: A run ends | When you miss a word, or have found both
+fact: Score | 10 to 60 a letter, up to 800 more a word
+more: numberplace, brainbits, wordwheel
 ## How to play Five Letters
-Type any real five-letter word and press Enter. The game answers with colours:
-- **Green:** the letter is in the word, and in the right place.
-- **Gold:** the letter is in the word, but somewhere else.
-- **Grey:** the letter is not in the word.
-The keyboard keeps the colours too, so you can see at a glance which letters are still open. A guess that is not a real word shakes the row and does not count.
-## Good words to start with
-Begin with a word that has two common vowels and three common consonants. ROAST, STARE and LINER all do that. If the first guess gives you very little, use a second word that shares no letters with it. Two such guesses test ten letters, which is more than a third of the alphabet.
+Type a word of five letters and tap ENTER. The letters clatter round, and then each one shows what it knows:
+- **Green with a white dot:** the letter is in the word, and in the right place.
+- **Yellow with a double arrow:** the letter is in the word, but somewhere else.
+- **Dark grey:** the letter is not in the word.
+The keys below show the same signs. The key of a letter that isn't in the word sinks a little and gets a line through it.
+ENTER turns green when five letters stand in the row. The key with the cross takes back one letter at a time. If the game doesn't know your word, the row shakes and a red sign with a cross stands beside it. That costs you no try. Take letters back with the cross and type another word.
+## The second word
+When you find the first word, the board clears. Your word comes back in the top row, and its colours now belong to the second word. That is your free clue.
+Say the first word was OCEAN and the second is DANCE. Then C, E, A and N turn yellow, and only the O is grey.
+The clue takes none of your tries, but you have only four now. A steel plate covers the last row of the board. The two small signs at the top left show how far you are: a found word turns its sign green.
+If you miss the first word, there is no second one. The game shows you the word you were looking for, and you keep your points.
+## The same letter twice
+The first word never has the same letter twice. The second one can, and more than one in four does, such as HAPPY or SHEET.
+If you type a letter twice and the word has it only once, one of the two turns grey. Try KITTY when TIGER is hidden: the first T is yellow and the second one grey. So there is a T, but just one.
+## How the score works
+In the first word, a letter in the right place pays 30 points. If you find it in the wrong place first, you get 10 for that and 20 when you put it right. Each place pays only once.
+Finding the word pays 600 on the first try and 100 less for each one after that, down to 100 on the sixth.
+In the second word everything counts double. A letter in the right place pays 60, and the word pays 800 on the first try, then 600, 400 and 200. The clue itself pays nothing, but its letters do when you type them again.
+If you find both words on the third try, that usually makes 1250 points: 550 for the first and 700 for the second.
 ## Tips
-- Don't reuse a grey letter. It is the most common way to waste a guess.
-- When a letter is gold, move it. Leaving it in the same place tells you nothing new.
-- Remember double letters. If nothing seems to fit, try a word like LEVEL or SHEEP.
-- When only one letter is missing and several words fit, spend one guess on a word that tests many of those letters at once.
+- A good first word is CRATE. In about two out of three runs it shows you at least two letters of the first word. If it shows you little, SOLID tests five new letters.
+- The hand at the start spells STONE to show you how to play. You can use it as a guess, but it is never the hidden word.
+- Move a yellow letter to a new place each time. This goes for the clue too.
+- E is the most common last letter. Nearly one hidden word in four ends with it.
+- Don't spend a try on a plural such as BIRDS. The game takes it, but the hidden words are hardly ever plurals.
+- If several words fit, use a try to tell them apart. SLOPE, SMOKE and SCORE look alike, but CLAMP shows you which one it is. Do this only if you have at least two tries left.
+- Take your time with the second word. Each try you save there is worth 200 points.
 
 === numberplace | puzzle | Number Place
-short: The classic 9 by 9 number grid, in a short version for your phone.
-desc: How to play Number Place: fill 23 empty cells so that each row, column and box holds 1 to 9. Notes, hints, mistakes and solving tips.
-alt: Number Place: a 9 by 9 number grid with a few empty cells, a number pad and four tools below
-lead: The number puzzle you know from newspapers, sized for a few minutes. In the feed the grid starts with 58 of its 81 numbers in place, so you have 23 to find.
-fact: Controls | Tap a cell, then a number
-fact: A run ends | When the grid is full, or at 3 mistakes
-fact: Score | The numbers you placed
-more: fiveletters, blockburst, carjam
+short: Write the 27 missing numbers into a 9 by 9 grid with three mistakes at most.
+desc: How to play Number Place: fill the 27 empty cells of a 9 by 9 grid, finish rows, columns and boxes together and save your erasers. Rules, points and tips.
+alt: Number Place: a 9 by 9 grid in a newspaper with black and blue numbers, every 2 marked yellow, number slips and three erasers below, +40 and the score 842
+lead: The number puzzle you know from newspapers, sized for a few minutes. Of its 81 numbers 54 are printed already, and the order in which you write the rest changes what they pay.
+fact: Controls | Tap a cell and a number, in any order
+fact: A run ends | When the grid is full, or at the third mistake
+fact: Score | 20 a number, up to 160, and a bonus at the end
+more: fiveletters, doubleup, mahjongmatch
 ## The rule
-Every row, every column and every 3 by 3 box must hold the numbers 1 to 9, once each. Every grid has exactly one answer, so you never have to guess.
+Every row, every column and every box of 3 by 3 cells must hold the numbers 1 to 9, each of them once. Every grid has just one answer. There is always a cell you can work out from the numbers you see, so you never have to guess.
 ## How to play Number Place
-Tap an empty cell. Its row, column and box light up, together with every cell that holds the same number, which makes gaps easier to see. Then tap a number on the pad. A wrong number counts as a mistake, and the third one ends the run.
-Turn on **Notes** to pencil in small numbers instead of an answer. **Undo** and **Erase** fix a slip, and you have three **Hints**.
+There are two ways to write a number, and you can change between them whenever you like.
+- **Cell first:** tap an empty cell. Its row, column and box turn light blue. Then tap one of the paper slips with the numbers below the grid.
+- **Number first:** tap a slip, and every number of that kind in the grid is marked yellow. Then tap the empty cell where it belongs. The number stays in your hand for the next cell until all nine are in. Tap its slip again to put it down.
+A hand shows you how until your first number is right. If you tap a number that is already in the grid, all its fellows light up. That costs nothing.
+The small blue marks on a slip show how many of that number are still missing. When none are missing, the slip falls away and leaves a tick.
+## Three erasers
+A wrong number stands in the grid in red for about a second. Then it is rubbed out, and one of your three erasers is gone. You lose no points, but the third mistake ends the run.
+## When you are stuck
+After 12 seconds without a new right number, a cell starts to glow. It is an easy one to work out at that moment. You aren't told the number, and the help is free.
+## How the score works
+A right number pays 20 points. If it finishes a row, a column or a box, it pays more:
+- **One finished:** 40 points.
+- **Two at once:** 80 points.
+- **All three at once:** 160 points. The last number of the grid always does this.
+A full grid brings a bonus: 100 points, 50 more for each eraser you still have, and 5 for every second you stay under four minutes. If you need two minutes, that is 600 for the time. The seconds count from the start of the run, but you don't see a clock.
+After a third mistake you keep your points, but you get no bonus.
+## Why the order matters
+Say a row, a column and a box miss two numbers each, and they share one empty cell. That makes four cells to fill. If you start with the shared cell, the four numbers bring 20, 40, 40 and 40, so 140 points. If you keep it for the end, they bring 20, 20, 20 and 160. That is 220 for the same numbers.
 ## Tips
-- Start with the fullest row, column or box. With 58 numbers given, several of them only miss one or two.
-- Then work number by number. Pick one that already appears seven or eight times and look for the boxes where it is missing.
-- If two cells in a box can only hold the same two numbers, no other cell in that box can hold them.
-- Use notes when you hesitate. A note costs nothing, and a mistake costs a third of your run.
+- Look for a row, column or box with only one empty cell. Every grid starts with at least two of them.
+- If a slip has just one blue mark, tap it. Now find the one row and the one column without a yellow number. The empty cell where they cross is the right one.
+- Before you write, look where the gaps meet. If a row and a box share an empty cell, fill their other cells first and keep that one for last.
+- Don't plan for too long. Two at once usually bring 20 points more than one after the other, and that is only four seconds of the time bonus.
+- Not sure? Look again. A mistake costs you 50 points of the bonus, as much as ten seconds.
+- With a number in your hand, any empty cell you tap is filled at once. If you tap a number in the grid, you hold that one from then on, unless all nine of it are in. So put the slip down before you go back to cell first.
 
 === carjam | puzzle | Car Jam
 short: Drive every car out of the packed car park, in the right order.
@@ -583,7 +616,7 @@ On the last shelf, six jars closed with other pours in between bring 60 points. 
 === mahjongmatch | puzzle | Mahjong Match
 short: Clear a mound of 60 tiles in pairs and keep a paper lamp burning bright.
 desc: How to play Mahjong Match: take free tiles off the mound in pairs, keep the paper lamp high and find the golden picture. Rules, shuffles, points and tips.
-alt: Mahjong Match: ivory tiles with fans, sunflowers and leaves on a red tray, a big golden butterfly under them, a paper lamp with x12 and the score 2100
+alt: Mahjong Match: ivory tiles with fans, sunflowers and lotus flowers on a red tray, a big golden butterfly under them, a paper lamp with x24 and the score 2760
 lead: Sixty tiles lie in a mound, and you take them away two by two. No clock can end your run, but a paper lamp pays more for every pair you find in time.
 fact: Controls | Tap two free tiles with the same picture
 fact: A run ends | When the mound is gone, or nothing fits for the third time
@@ -650,6 +683,46 @@ So if you win in two minutes on the second ride, you get 480 points on top: 200,
 - Don't rush. A second costs one point, but one more ride costs 100.
 - Cards you don't use come back in the same order on the next ride.
 - Stuck? Wait eight seconds, and a card or the pack usually nods to show you a move.
+
+=== wordwheel | puzzle | Word Wheel
+short: Draw words from stone to stone and fill three small crosswords.
+desc: How to play Word Wheel: draw words on wheels of 4, 5 and 6 letters and fill three small crosswords. Extra words, help from the garden, points and tips.
+alt: Word Wheel: red and dark letter stones in raked sand with the word WATE half drawn, a small crossword with ART and ERA above them, and the score 270
+lead: Letters lie on round stones in a sand garden, and your thumb draws words between them. You can't lose this game, but words you find in time pay a lot more.
+fact: Controls | Draw from stone to stone, or tap the letters
+fact: A run ends | When the third crossword is full
+fact: Score | 10 to 20 a stone, 5 a letter for extra words
+more: fiveletters, quizduel, brainbits
+## How to play Word Wheel
+Put your thumb on the first letter and draw to the next ones. The word grows above the wheel. Lift your thumb to send it. Went to a wrong letter? Slide back to the stone before it, and the last letter is gone.
+You can also tap the letters one by one. Tap the last one again to take it back. When you stop for about a second and your letters make a new word, it sends itself. A tap on the empty sand sends it at once.
+A word needs at least three letters, and you can use each stone only once in it. If it belongs in the crossword, it goes to its place by itself.
+At the start of your first run, a hand shows you a word that fits, until you have found one yourself.
+## Three wheels
+A run has three wheels, and each has its own crossword:
+- **Four letters:** three words, with 8 or 9 stones to lay.
+- **Five letters:** five words, with 13 to 16 stones.
+- **Six letters:** six words, with 19 to 21 stones.
+When a crossword is full, the next wheel comes. Of the three small stones at the top left, the red one is your wheel.
+The white key with the two arrows at the bottom right moves the letters around. It costs nothing, and you can use it as often as you like.
+## When you get stuck
+If you find no new word for eight seconds, the garden lays a stone in the crossword for you. After that it lays one more every three seconds, until you find a word. There is no clock on the screen, so you have to feel the time yourself.
+Stones from the garden are light, and yours are dark. A light stone pays only half, and only if you still draw its word before the crossword is full.
+A wrong word costs no points. The stones wobble for a moment and you can't draw, but the eight seconds run on. A word you have already found costs nothing either.
+## How the score works
+- **A crossword word:** each stone pays 10 points on the first wheel, 15 on the second and 20 on the third. A stone from the garden pays 5, 8 or 10. Every stone pays only once, even if two words share it.
+- **All the letters:** a crossword word that uses every letter of the wheel pays 50, 100 or 150 on top. At least one of its stones must still be missing when you draw it.
+- **An extra word:** another word the game knows, but not from the crossword, pays 5 points a letter, on every wheel.
+- **No help:** if the garden didn't lay a single stone on a wheel, you get another 50, 100 or 150.
+Here is one of the first wheels, with the letters A, E, H and T. HEAT brings 40 points for its stones and 50 for using all four letters. TEA shares its A with HEAT, so it pays 20, and EAT pays 20 too. With 50 for no help, that makes 180. HATE isn't in this crossword, so it is an extra word and pays 20.
+## Tips
+- Look for extra words before you fill the last gap. Once the crossword is full, that wheel is over.
+- Keep an easy word ready. Every new word starts the eight seconds again, so play the easy one just before the time is up.
+- Mix the letters of a word you have found. TEA also gives you EAT and ATE.
+- Look for the word with all the letters early. On the first wheel there are often two of them in the crossword, and each one pays the 50.
+- See a word full of light stones? Draw it anyway. It still pays half, and the garden waits another eight seconds.
+- If you tap, don't stop in the middle of a long word. CAR sends itself before you get to CARE. Letters that make no new word are let go after four seconds, and that costs nothing.
+- Nothing comes to mind? Move the letters around. In a new order you often see a word you missed.
 
 === stacktower | reflex | Stack Tower
 short: Tap to set sliding stones on a tower, and turn the joints to gold.

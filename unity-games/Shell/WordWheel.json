@@ -1,0 +1,16 @@
+{
+  "background": "#efe4cb",
+  "volume": 0.6,
+  "accent": "#b93a22",
+  "manifest": {
+    "id": "wordwheel",
+    "title": "Word Wheel",
+    "length": "medium",
+    "moods": ["brainy", "chill"],
+    "category": "quiz",
+    "palette": ["#efe4cb", "#34423f", "#b93a22", "#4f6b3a", "#8a7553", "#fff8e7"],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

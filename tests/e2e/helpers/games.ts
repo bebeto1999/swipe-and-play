@@ -63,9 +63,9 @@ if (catalog[1]?.id !== MELDROP.id) throw new Error('the specs expect Meldrop sec
  * Its preview never scores or ends. Far down the hand order: open it with a deep link (`/?g=runner`).
  */
 export const SKY_RUNNER = catalogGame('runner');
-/** A handle-mode build (needs vertical swipes, `handleMode: true`): Word Wheel, last in the hand order (it was Yolk Battle until that game left the catalog). */
-export const HANDLE_GAME = catalogGame('wordwheel');
-if (HANDLE_GAME.handleMode !== true || catalog[catalog.length - 1]?.id !== HANDLE_GAME.id) throw new Error('the specs expect Word Wheel last in the hand order, in handle mode');
+/** A handle-mode build (needs vertical swipes, `handleMode: true`): Wheel Rush, last in the hand order (it was Word Wheel until that game was made new in Unity). */
+export const HANDLE_GAME = catalogGame('wheelrush');
+if (HANDLE_GAME.handleMode !== true || catalog[catalog.length - 1]?.id !== HANDLE_GAME.id) throw new Error('the specs expect Wheel Rush last in the hand order, in handle mode');
 
 /** The build's page on the game origin, exactly as the feed frames it (`hostPage` in apps/web/src/game/GameHost.tsx). */
 export function buildUrl(entry: Pick<CatalogEntry, 'id' | 'build'>): string {

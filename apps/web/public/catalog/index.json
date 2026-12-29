@@ -1714,6 +1714,94 @@
       "clipSound": true
     },
     {
+      "id": "wordwheel",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Word Wheel",
+      "description": "Draw from stone to stone to spell words. Three wheels, and extra words are worth points too.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/wordwheel.json",
+      "build": "/builds/wordwheel/",
+      "preview": {
+        "poster": "/catalog/assets/wordwheel/poster.svg",
+        "clip": "/catalog/assets/wordwheel/preview.webm",
+        "clips": [
+          "/catalog/assets/wordwheel/preview.mp4",
+          "/catalog/assets/wordwheel/preview.webm"
+        ],
+        "still": "/catalog/assets/wordwheel/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
+      "id": "fiveletters",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Five Letters",
+      "description": "Find two hidden words: the first is your clue to the second. Fewer tries, more points.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/fiveletters.json",
+      "build": "/builds/fiveletters/",
+      "preview": {
+        "poster": "/catalog/assets/fiveletters/poster.svg",
+        "clip": "/catalog/assets/fiveletters/preview.webm",
+        "clips": [
+          "/catalog/assets/fiveletters/preview.mp4",
+          "/catalog/assets/fiveletters/preview.webm"
+        ],
+        "still": "/catalog/assets/fiveletters/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
+      "id": "numberplace",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Number Place",
+      "description": "Fill the newspaper grid with 1 to 9. Finish two lines at once for more; three mistakes end it.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/numberplace.json",
+      "build": "/builds/numberplace/",
+      "preview": {
+        "poster": "/catalog/assets/numberplace/poster.svg",
+        "clip": "/catalog/assets/numberplace/preview.webm",
+        "clips": [
+          "/catalog/assets/numberplace/preview.mp4",
+          "/catalog/assets/numberplace/preview.webm"
+        ],
+        "still": "/catalog/assets/numberplace/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -2041,33 +2129,6 @@
       }
     },
     {
-      "id": "fiveletters",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Five Letters",
-      "description": "Find the hidden five-letter word in six tries, with a new word every day.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/fiveletters.json",
-      "build": "/builds/fiveletters/",
-      "preview": {
-        "poster": "/catalog/assets/fiveletters/poster.svg",
-        "clip": "/catalog/assets/fiveletters/preview.webm",
-        "clips": [
-          "/catalog/assets/fiveletters/preview.mp4",
-          "/catalog/assets/fiveletters/preview.webm"
-        ],
-        "still": "/catalog/assets/fiveletters/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
       "id": "followme",
       "source": "submitted",
       "template": "html5",
@@ -2345,33 +2406,6 @@
       "handleMode": true
     },
     {
-      "id": "numberplace",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Number Place",
-      "description": "Fill the grid so every row, column and box holds 1 to 9 once.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/numberplace.json",
-      "build": "/builds/numberplace/",
-      "preview": {
-        "poster": "/catalog/assets/numberplace/poster.svg",
-        "clip": "/catalog/assets/numberplace/preview.webm",
-        "clips": [
-          "/catalog/assets/numberplace/preview.mp4",
-          "/catalog/assets/numberplace/preview.webm"
-        ],
-        "still": "/catalog/assets/numberplace/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
       "id": "poolbreak",
       "source": "submitted",
       "template": "html5",
@@ -2587,34 +2621,6 @@
           "/catalog/assets/wheelrush/preview.webm"
         ],
         "still": "/catalog/assets/wheelrush/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "wordwheel",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Word Wheel",
-      "description": "Swipe across the letters to fill the crossword, one word at a time.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/wordwheel.json",
-      "build": "/builds/wordwheel/",
-      "preview": {
-        "poster": "/catalog/assets/wordwheel/poster.svg",
-        "clip": "/catalog/assets/wordwheel/preview.webm",
-        "clips": [
-          "/catalog/assets/wordwheel/preview.mp4",
-          "/catalog/assets/wordwheel/preview.webm"
-        ],
-        "still": "/catalog/assets/wordwheel/preview.webp",
         "seconds": 7
       },
       "handleMode": true

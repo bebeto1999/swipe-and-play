@@ -16,6 +16,7 @@
  "doubleup": {"start":0,"from":8.96955,"to":32.51755},
  "driftline": {"start":0,"from":6.29626,"to":33.00225},
  "driveover": {"start":9.0295,"from":9.18157,"to":34.80502},
+ "fiveletters": {"start":0,"from":0.79662,"to":33.04662},
  "foilfiesta": {"start":0,"from":10.36159,"to":29.41875},
  "followme": {"start":7.2635,"from":7.44315,"to":35.36968},
  "fruitdrop": {"start":0,"from":17.22052,"to":35.76517},
@@ -40,6 +41,7 @@
  "neonwave": {"start":0,"from":13.11343,"to":38.35978},
  "nightswarm": {"start":9.9574,"from":10.05814,"to":29.23723},
  "noodlepup": {"start":0,"from":12.6832,"to":34.91894},
+ "numberplace": {"start":0,"from":8.02247,"to":30.62469},
  "octogoal": {"start":0,"from":2.46138,"to":27.51075},
  "paintgrab": {"start":0,"from":8.66841,"to":27.78327},
  "patience": {"start":0,"from":5.20451,"to":28.07005},
@@ -75,5 +77,6 @@
  "unscrew": {"start":0,"from":2.95682,"to":22.1568},
  "wheelrush": {"start":12.8608,"from":13.02272,"to":30.37755},
  "whooshfish": {"start":0,"from":4.85176,"to":32.98782},
+ "wordwheel": {"start":2.33,"from":2.46252,"to":31.95252},
  "zestyloop": {"start":0,"from":4.85272,"to":29.68666}
 }
