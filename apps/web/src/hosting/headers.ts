@@ -69,6 +69,7 @@ export function connectSrc(supabaseOrigin: string | null, mediaOrigin: string | 
 /**
  * Step 28: pictures from the feed origin (posters, icons, Vite's inlined `data:` assets) and the media bucket, nothing else.
  * Remix (2026-12-16): and the game origin, where a remix's own files live (the face wall's faces, `/u/<id>/assets/…`).
+ * `blob:` (2026-12-29): the page's own pictures before they are sent (a story's photo, the profile picture); they were blank.
  */
 export function imgSrc(mediaOrigin: string | null = null, gamesOrigin: string | null = null): string {
   return ['img-src', "'self'", 'data:', 'blob:', ...(mediaOrigin ? [mediaOrigin] : []), ...(gamesOrigin ? [gamesOrigin] : [])].join(' ');

@@ -205,7 +205,8 @@ for (const site of SITES) {
     if (mediaOrigin) {
       expectIn(headers, `connect-src 'self' ${supabaseOrigin} ${mediaOrigin}`, `${site.dist}/_headers`);
       // Remix (2026-12-16): the game origin too, for a remix's face on the face wall and its voices.
-      expectIn(headers, `img-src 'self' data: ${mediaOrigin} ${CONFIG.games.origin};`, `${site.dist}/_headers`);
+      // `blob:` (2026-12-29): the page's own pictures, before they are sent (a story's photo, the profile picture).
+      expectIn(headers, `img-src 'self' data: blob: ${mediaOrigin} ${CONFIG.games.origin};`, `${site.dist}/_headers`);
       // Part 6: `blob:` too, for the moment composer's clip and reaction played back from memory.
       expectIn(headers, `media-src 'self' blob: ${mediaOrigin} ${CONFIG.games.origin};`, `${site.dist}/_headers`);
       expectIn(read(site, 'index.html'), mediaOrigin, `${site.dist}/index.html (its img-src and media-src)`);
