@@ -25,7 +25,7 @@
 import { STUDIO_GAME_ID_PATTERN, STUDIO_GAME_PATH, contentTypeOf, studioGameKey } from '@sap/shared';
 import { originListFrom, type CspOptions } from './csp';
 import { policyMark, studioGameHeaders } from './headers';
-import { KEEPER_URL, OWN_FILES_URL, keeperEtag, withKeeper, withOwnFiles } from './keeper';
+import { DRESS, KEEPER_URL, dressed, keeperEtag } from './keeper';
 
 /** What the function reads of an R2 object (`R2Object`). */
 export interface GameObject {
@@ -172,7 +172,7 @@ export async function serveStudioGame(request: Request, env: GamesEnv): Promise<
   // Part 6: the game's page gets the rolling recorder, under an ETag of its own. 2026-12-29: the policy's mark is in it too, and the page is asked
   // for again each time (its stored year would keep an old policy on a phone: `withPolicyMark` in headers.ts).
   const page = route.path === 'index.html';
-  const etag = page ? keeperEtag(object.httpEtag, KEEPER_URL).replace(/"$/, `-p${policyMark(`${origin['Content-Security-Policy'] ?? ''} ${OWN_FILES_URL}`)}"`) : object.httpEtag;
+  const etag = page ? keeperEtag(object.httpEtag, KEEPER_URL).replace(/"$/, `-p${policyMark(`${origin['Content-Security-Policy'] ?? ''} ${DRESS}`)}"`) : object.httpEtag;
   const cache = { ...(object.httpMetadata?.cacheControl && !page ? { 'Cache-Control': object.httpMetadata.cacheControl } : {}), ETag: etag };
   if (etagMatches(request.headers.get('If-None-Match'), etag)) {
     await body?.cancel().catch(() => undefined);
@@ -186,7 +186,7 @@ export async function serveStudioGame(request: Request, env: GamesEnv): Promise<
     } catch {
       return plain(503, 'Try again', { 'Cache-Control': 'no-store' });
     }
-    return answer(200, withOwnFiles(withKeeper(html, KEEPER_URL)), { 'Content-Type': type, ...cache });
+    return answer(200, dressed(html), { 'Content-Type': type, ...cache });
   }
   return answer(200, body, {
     // An object stored without a type (the review always stores one) gets the type of its extension from the map the

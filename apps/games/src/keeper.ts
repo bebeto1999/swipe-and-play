@@ -40,6 +40,24 @@ export function withOwnFiles(html: string, url: string = OWN_FILES_URL): string 
   return at < 0 ? `${html}\n${tag}\n` : `${html.slice(0, at)}${tag}\n${html.slice(at)}`;
 }
 
+/**
+ * 2026-12-29: hosted engine files with a mended copy beside them (`scripts/mend-runtimes.mjs` makes the copies and says what each mends). A game goes on
+ * naming the file it was published with; its page loads the mended one. An entry stays for good, as the files do.
+ */
+export const MENDED_RUNTIMES: Readonly<Record<string, string>> = {
+  '3ed224e9': 'd586ca05',
+  '44e11e55': '82481043',
+  a3465215: '79c5682e',
+};
+export function withMendedRuntime(html: string): string {
+  return html.replace(/(\/assets\/mminer-runtime-)([0-9a-f]{8})(\.js)/g, (_, before: string, hash: string, after: string) => `${before}${MENDED_RUNTIMES[hash] ?? hash}${after}`);
+}
+
+/** Everything the game origin does to a game's page: the picture helper first, a mended engine, the recorder last. */
+export const dressed = (html: string): string => withOwnFiles(withMendedRuntime(withKeeper(html)));
+/** What `dressed` brings beside the recorder, for the ETag of a page that is dressed as it is served. */
+export const DRESS = [OWN_FILES_URL, ...Object.values(MENDED_RUNTIMES)].join(' ');
+
 /** The ETag of a page served with the keeper: the stored object's, marked with the keeper's hash (a new keeper, a new tag). */
 export function keeperEtag(etag: string, url: string = KEEPER_URL): string {
   const weak = etag.startsWith('W/');

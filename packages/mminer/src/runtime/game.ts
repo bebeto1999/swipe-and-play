@@ -14,7 +14,7 @@ import { AudioEngine } from './audio';
 import { BUILTINS, builtinDefaults } from './builtins';
 import type { BootOptions, FromRuntime, LogEntry, LogKind } from './bridge';
 import { InputManager, type SwipeEvent } from './input';
-import { applySunToLight, createLookHandles, resolveLook, type LookHandles } from './looks';
+import { applySunQuality, applySunToLight, createLookHandles, resolveLook, type LookHandles } from './looks';
 import { OverlayLayer } from './overlays';
 import { PhysicsWorld, boxCorners, isTumbler, rotatedOffset, setBodyRotation, type Body } from './physics';
 import { attachPhysicsApi } from './physics-api';
@@ -973,7 +973,7 @@ export class Game implements GameHooks {
     this.app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, this.quality.pixelRatio);
     const look = resolveLook(this.scene);
     this.look.apply(look, this.quality);
-    if (this.sunEntity) applySunToLight(this.sunEntity, look, this.quality);
+    if (this.sunEntity) applySunQuality(this.sunEntity, look, this.quality);
     this.postFx?.setQuality(this.quality, look);
     this.log('info', `Quality: ${tier}`);
     this.post({ type: 'fps', fps: Math.round(this.fps), tier });

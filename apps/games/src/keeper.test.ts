@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { KEEPER_URL, keeperEtag, keeperTag, OWN_FILES_URL, withKeeper, withOwnFiles } from './keeper';
+import { dressed, KEEPER_URL, keeperEtag, keeperTag, MENDED_RUNTIMES, OWN_FILES_URL, withKeeper, withMendedRuntime, withOwnFiles } from './keeper';
 
 // Part 6 ("Share my run"): the rolling recorder the game origin adds to the feed's game pages.
 describe('the keeper on the game origin’s pages', () => {
@@ -98,5 +98,36 @@ describe('the helper for a game’s own pictures', () => {
 
   it('does nothing outside a sandbox', () => {
     expect(run('https://games.example')('assets/a.webp').crossOrigin).toBeNull();
+  });
+});
+
+// 2026-12-29: on a slow phone the engine turned the sun when it lowered its quality, and two games went nearly black.
+describe('the mended engine files', () => {
+  const hosted = (hash: string) => readFileSync(path.resolve(__dirname, '..', 'public', 'assets', `mminer-runtime-${hash}.js`));
+
+  it('are hosted under their own hash, differ from the old file in that one piece, and leave the sun alone', async () => {
+    const { createHash } = await import('node:crypto');
+    for (const [old, mended] of Object.entries(MENDED_RUNTIMES)) {
+      expect(createHash('sha256').update(hosted(mended)).digest('hex').slice(0, 8)).toBe(mended);
+      const [was, is] = [hosted(old).toString(), hosted(mended).toString()];
+      let from = 0;
+      while (was[from] === is[from]) from++;
+      let end = 0;
+      while (was.at(-1 - end) === is.at(-1 - end)) end++;
+      const taken = was.slice(from, was.length - end);
+      expect(taken.length).toBeLessThan(60);
+      expect(was.slice(from - 20, was.length - end + 160)).toMatch(/this\.sunEntity&&\w+\(this\.sunEntity,\w+,this\.quality\).*Quality: /);
+      expect(is.slice(from, is.length - end)).not.toMatch(/Angle|sunEntity,/);
+      expect(MENDED_RUNTIMES[mended], 'a mended file needs no further one').toBeUndefined();
+    }
+  });
+
+  it('take the place of the old one in a game’s page, and nothing else changes', () => {
+    const page = (hash: string) => `<body><script src="/assets/mminer-runtime-${hash}.js"></script></body>`;
+    expect(withMendedRuntime(page('a3465215'))).toBe(page('79c5682e'));
+    expect(withMendedRuntime(page('79c5682e'))).toBe(page('79c5682e'));
+    expect(withMendedRuntime(page('0123abcd'))).toBe(page('0123abcd'));
+    expect(dressed(dressed(page('a3465215')))).toBe(dressed(page('a3465215')));
+    expect(dressed(page('a3465215'))).toContain('/assets/mminer-runtime-79c5682e.js');
   });
 });

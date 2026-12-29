@@ -109,6 +109,16 @@ A phone that kept a page would have kept its old policy too: WebKit leaves the `
 Try every change of the policy, the frame, the SDK or a game's page start in Safari's engine: `scripts/safari-games.mjs` (it says how) opens the live or the built games in the
 app's frame, plays them and lists what was refused. The Windows build of that engine has no Web Audio: sound is replaced by a stand-in there, so sound is checked on a real iPhone.
 
+## A fault in a hosted engine file
+
+A published game names its engine file (`/assets/mminer-runtime-<hash>.js`) for good, and that file never changes. A fault in one is mended by a copy beside it:
+`scripts/mend-runtimes.mjs` makes the copies, `MENDED_RUNTIMES` in `apps/games/src/keeper.ts` says which file stands for which, and every game page, ours and the
+creators', loads the mended one (`dressed`). The engine's source gets the same change, so new games need none. New files want the games site deployed twice (packed files).
+
+First one, 2026-12-29: under 24 pictures a second for three seconds the engine lowers its quality, and it then turned the sun back to the look's standard angle. Grain Sort and
+Unscrew went nearly black in the middle of a run on any slow phone, a dozen others changed their light. A quality step now touches the shadows only.
+`node scripts/safari-games.mjs --slow <ids>` takes that step before its picture.
+
 ## Proof
 
 - Unit: `apps/web/src/game/GameHost.test.tsx` (the build page and `allow-scripts` for every source, never `allow-same-origin`, no build no frame, handshake, mode, held mode, pause/resume, score/over/events, load-error, ready timeout, lazy clock, visibility, handle, cleanup), `HostDemo.test.tsx`, `App.test.tsx`; the warm card in `GameCard.test.tsx` and `Feed.test.tsx`, the prefetch in `prefetch.test.ts`, the ring in `perf.test.ts`.

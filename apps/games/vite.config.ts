@@ -7,7 +7,7 @@ import { contentTypeOf } from '../../packages/shared/src/contentTypes';
 import { mediaConfig } from '../../packages/shared/src/media';
 import { cspHeader, originListFrom, supabaseOriginFrom, type CspOptions } from './src/csp';
 import { BUILDS_PATH, STUDIO_PLAY_PATH, headersFile, headersFor, matchesPath, withPolicyMark } from './src/headers';
-import { withKeeper, withOwnFiles } from './src/keeper';
+import { dressed } from './src/keeper';
 
 /**
  * The game origin: third-party builds (/builds/<id>/, step 21; the feed frames them with
@@ -150,7 +150,7 @@ function keeperPages(): Plugin {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
     }
-    res.end(req.method === 'HEAD' ? undefined : withOwnFiles(withKeeper(readFileSync(file, 'utf8'))));
+    res.end(req.method === 'HEAD' ? undefined : dressed(readFileSync(file, 'utf8')));
   };
   return {
     name: 'sap:keeper',
@@ -160,7 +160,7 @@ function keeperPages(): Plugin {
       if (!existsSync(dir)) return;
       for (const id of readdirSync(dir)) {
         const page = join(dir, id, 'index.html');
-        if (existsSync(page)) writeFileSync(page, withOwnFiles(withKeeper(readFileSync(page, 'utf8'))));
+        if (existsSync(page)) writeFileSync(page, dressed(readFileSync(page, 'utf8')));
       }
     },
   };

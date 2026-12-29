@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { onRequest } from '../functions/u/[[path]]';
 import { originListFrom } from './csp';
 import { headersFile, headersFor, REVALIDATE_CACHE_CONTROL, studioGameHeaders, policyMark } from './headers';
-import { KEEPER_URL, keeperEtag, OWN_FILES_URL } from './keeper';
+import { DRESS, KEEPER_URL, keeperEtag, OWN_FILES_URL } from './keeper';
 import { etagMatches, serveStudioGame, studioGameCspOptions, studioGameRoute, type GameBucket, type GameObject, type GamesEnv } from './studioGames';
 
 const GAME = 'u-8f1e2d3c4b5a';
@@ -260,7 +260,7 @@ describe('the game origin serves published studio games at /u/<game id>/ (the me
     });
     const key = `games/${GAME}/index.html`;
     // 2026-12-29: and its policy's mark: Safari keeps an old policy when the page is answered "not changed".
-    const pageEtag = keeperEtag(etagOf(key)).replace(/"$/, `-p${policyMark(`${BUILD['content-security-policy']} ${OWN_FILES_URL}`)}"`);
+    const pageEtag = keeperEtag(etagOf(key)).replace(/"$/, `-p${policyMark(`${BUILD['content-security-policy']} ${DRESS}`)}"`);
     const response = await call(env(bucket), `/u/${GAME}/`);
     // Asked for again each time, whatever the review stored with it (a year).
     expect(response.headers.get('Cache-Control')).toBe('no-cache');
