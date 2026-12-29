@@ -103,7 +103,7 @@ Shader "Sap/CleanShine"
         #else
             half4 frag(V i) : SV_Target
             {
-                float3 n = normalize(i.n), v = normalize(_WorldSpaceCameraPos - i.ws); if (dot(n, v) < 0) n = normalize(n - 1.02 * dot(n, v) * v); float thing = floor((max(i.f.x, 0) + .5) / 10), kind = i.f.x - thing * 10, coat = i.f.y, keep = i.mat.z, sheen = i.mat.x, seam = 0; float3 base = Lin(i.col.rgb) * lerp(Lin(i.c.rgb), 1, keep); if (kind > -.5) { float w = fwidth(i.q.x) + fwidth(i.q.y) + 1e-4; Decal(thing, i.q, i.mat.w, w, base, keep, sheen, seam); } float gold = i.f.w; base = lerp(base, SRGB(196, 210, 222), gold); float ao = i.col.a * (1 - .55 * seam), gloss = max(sheen, gold); float3 l = normalize(float3(-.35, .85, -.62));
+                float3 n = normalize(i.n), v = normalize(_WorldSpaceCameraPos - i.ws); if (dot(n, v) < 0) n = normalize(n - 1.02 * dot(n, v) * v); float thing = floor((max(i.f.x, 0) + .5) / 10), kind = i.f.x - thing * 10, coat = i.f.y, keep = i.mat.z, sheen = i.mat.x, seam = 0; float3 base = Lin(i.col.rgb) * lerp(Lin(i.c.rgb), 1, keep); if (kind > -.5) { float w = fwidth(i.q.x) + fwidth(i.q.y) + 1e-4; Decal(thing, i.q, i.mat.w, w, base, keep, sheen, seam); } float gold = step(.99, i.f.w), glow = (i.f.w - gold) / .9; /* 1 for gold and, below it, how much the part glows */ base = lerp(base, SRGB(196, 210, 222), gold); float ao = i.col.a * (1 - .55 * seam), gloss = max(sheen, gold); float3 l = normalize(float3(-.35, .85, -.62));
                 float2 p = i.q; float shine = coat > 1.5 ? 1 : 0, th = 0, film = 0; float4 a = 0, b = 0; if (kind > -.5 && coat < 1.5) { a = Grain(p * .20); b = Grain(p * .47 + .3); float m = SAMPLE_TEXTURE2D(_CsMask, sampler_CsMask, float2(p.x / 6 + .5, .5 - p.y / 4)).r; if (coat < .5) { th = Thick(p, a); film = saturate(m * 1.6); } else { film = saturate(m); shine = smoothstep(.75, .10, m + (a.a - .5) * .5 * saturate(m * 5)); } }
                 if (kind < -.5) shine = .35;
                 /* clean but dull, and polished */
@@ -114,7 +114,7 @@ Shader "Sap/CleanShine"
                     const float e = .02; float h0 = th * (.5 + High(p, kind, a, b)); float2 px = p + float2(e, 0), py = p + float2(0, e); float4 ax = Grain(px * .20), ay = Grain(py * .20); float hx = Thick(px, ax) * (.5 + High(px, kind, ax, Grain(px * .47 + .3))) - h0, hy = Thick(py, ay) * (.5 + High(py, kind, ay, Grain(py * .47 + .3))) - h0; float3 dn = normalize(n + clamp(float3(-hx, -hy, 0) * 3.2, -1.2, 1.2)); float dd = saturate(dot(dn, l) * .5 + .5); dd *= dd; float3 dc = Dirt(kind, a, b) * (.28 + 1.15 * dd) * lerp(.55, 1, ao); float3 rr = reflect(-v, dn);
                     if (kind > .5 && kind < 1.5) dc += Studio(rr) * .20 + .25 * fr; if (kind > 1.5 && kind < 2.5) dc += SRGB(150, 200, 90) * .35 * pow(1 - saturate(dot(dn, v)), 2); c = lerp(c, lerp(c, Dirt(kind, a, b), .55), film * .55); c *= 1 - .35 * saturate(film * 2) * (1 - saturate(th * 3)); c = lerp(c, dc, saturate(th * 3.2));
                 }
-                if (kind > -.5 && coat < 1.5) c = lerp(c, SRGB(255, 255, 255), .55 * _CsThing.y * saturate(film * 2)); /* the rest glows when the hand points at it */
+                if (kind > -.5 && coat < 1.5) c = lerp(c, SRGB(255, 255, 255), .55 * glow * saturate(film * 2)); /* the rest glows when the hand points at it */
                 c += i.f.z * SRGB(255, 255, 255) * (.35 + .8 * fr); return half4(Safe(c * _CsView.w), i.c.a);
             }
         #endif
