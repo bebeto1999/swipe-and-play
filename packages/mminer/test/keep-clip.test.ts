@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KEEP, KEEP_MIN_MS, KEEP_PACE, KEEP_SLOW_EVENT, Keeper, PaceWatch, installKeeper, openPageSource, pickKeepType, type KeepAnswer, type KeepSource, type Segment } from '../src/play/keep-clip';
+import { capsFrames, KEEP, KEEP_MIN_MS, KEEP_PACE, KEEP_SLOW_EVENT, Keeper, PaceWatch, installKeeper, openPageSource, pickKeepType, type KeepAnswer, type KeepSource, type Segment } from '../src/play/keep-clip';
 
 // Swipe And Play part 6 ("Share my run"): the game origin's rolling recorder, its two staggered recorders driven over a
 // fake clock with fake segments (the page's MediaRecorder is a browser's: the feed's e2e run covers it).
@@ -232,6 +232,25 @@ describe('the adaptive stop: the game’s pace while a run is kept', () => {
       expect(run(watch, t, 1_000, 1000 / 60)).toBeNull();
       t += 1_000;
     }
+  });
+
+  it('Safari holds a frame nobody touched yet at an even 30 a second: a cap, not a struggle', () => {
+    const capped = new PaceWatch(true);
+    capped.reset(0);
+    expect(run(capped, 0, 30_000, 1000 / 30)).toBeNull();
+    // With a late frame now and then, as every game has them, it is still the cap.
+    const lively = new PaceWatch(true);
+    lively.reset(0);
+    for (let t = 0, i = 0; t < 60_000; t += i++ % 20 === 19 ? 50 : 1000 / 30) expect(lively.frame(t)).toBe(false);
+    // A real struggle there still trips: frames of 20 to 70 ms by turns.
+    let at: number | null = null;
+    for (let t = 31_000, i = 0; t < 45_000 && at === null; t += [20, 70, 45][i++ % 3]!) if (capped.frame(t)) at = t;
+    expect(at).not.toBeNull();
+    // Elsewhere an even 30 is a phone that cannot keep up.
+    const other = new PaceWatch();
+    other.reset(0);
+    expect(run(other, 0, 10_000, 1000 / 30)).not.toBeNull();
+    expect([capsFrames({ vendor: 'Apple Computer, Inc.' }), capsFrames({ vendor: 'Google Inc.' }), capsFrames({}), capsFrames(null)]).toEqual([true, false, false, false]);
   });
 
   it('trips on a streak of long tasks, not on a few', () => {

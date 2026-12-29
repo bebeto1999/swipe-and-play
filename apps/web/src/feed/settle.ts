@@ -5,7 +5,7 @@
  * missing (Safari) the feed used to count a quiet spell after the last `scroll` event as a settle,
  * which fires under a finger that rests mid-drag during play and would glide the scroller back under
  * it. This tracker is the one place that decides, for both paths:
- * - `ended()` (a `scrollend`): settle at once.
+ * - `ended()` (a `scrollend`): settle at once, and drop the timer that stands behind it (a longer one, 2026-12-29).
  * - `scrolled()` (a `scroll` event, timer path): arm `settleMs`; when it fires with a finger down the
  *   settle is deferred and the timer re-armed, until the finger lifts (then a fresh `settleMs`, so a
  *   fling that follows the lift is waited out) or until the rest has lasted `restMaxMs`, the safety
@@ -16,7 +16,7 @@
  * Nothing here touches the scroll itself.
  */
 export interface SettleTracker {
-  /** The scroller moved (a `scroll` event). Timer path only. */
+  /** The scroller moved (a `scroll` event): on the timer path, and behind `scrollend` should it never come. */
   scrolled(): void;
   /** The browser says the scroll is over (`scrollend`): settles at once. */
   ended(): void;

@@ -6,7 +6,7 @@
  *   node apps/studio/scripts/make-preview-music.mjs [--out <dir>]
  *
  * Writes <id>.mp3 (mono, 44.1 kHz, 64 kb/s, loudness evened to about -16 LUFS) into apps/studio/public/preview-music/
- * and prints each track's length, loudness, bytes and SHA-256 for `PREVIEW_MUSIC` in packages/shared/src/preview.ts
+ * (and the same at -24 LUFS into its quiet/, for the previews in the feed), and prints each track's length, loudness, bytes and SHA-256 for `PREVIEW_MUSIC` in packages/shared/src/preview.ts
  * (apps/studio/test/preview-music.test.ts holds the committed files and that list equal). The noise is seeded, so a
  * run gives the same sound; the MP3 bytes depend on the encoder (ffmpeg-static from node_modules), so a new encoder
  * means new hashes: run it, then copy the printed lines.
@@ -23,6 +23,8 @@ const require = createRequire(import.meta.url);
 const FFMPEG = require('ffmpeg-static');
 const SR = 44100;
 const TARGET_LUFS = -16;
+/** The set under the feed's previews (`quiet/`): iPhones ignore a page's volume, so the level is in the file (2026-12-29). `PREVIEW_MUSIC_REF_LUFS` at half volume. */
+const QUIET_LUFS = -24;
 const here = fileURLToPath(new URL('.', import.meta.url));
 const outArg = process.argv.indexOf('--out');
 const OUT = outArg > 0 ? process.argv[outArg + 1] : join(here, '..', 'public', 'preview-music');
@@ -242,7 +244,7 @@ function measure(file) {
   return { lufs: i, peak };
 }
 
-mkdirSync(OUT, { recursive: true });
+mkdirSync(join(OUT, 'quiet'), { recursive: true });
 const tmp = join(tmpdir(), `sap-preview-music-${process.pid}`);
 mkdirSync(tmp, { recursive: true });
 const lines = [];
@@ -254,8 +256,11 @@ try {
     writeFileSync(raw, wav(t.finish()));
     const before = measure(raw);
     const gain = Math.min(TARGET_LUFS - before.lufs, -1.5 - before.peak);
+    const encode = (file, db) => ffmpeg(['-y', '-i', raw, '-af', `volume=${db.toFixed(2)}dB`, '-ac', '1', '-ar', String(SR), '-c:a', 'libmp3lame', '-b:a', '64k', '-map_metadata', '-1', '-id3v2_version', '0', '-write_xing', '1', file]);
     const mp3 = join(OUT, `${spec.id}.mp3`);
-    ffmpeg(['-y', '-i', raw, '-af', `volume=${gain.toFixed(2)}dB`, '-ac', '1', '-ar', String(SR), '-c:a', 'libmp3lame', '-b:a', '64k', '-map_metadata', '-1', '-id3v2_version', '0', '-write_xing', '1', mp3]);
+    encode(mp3, gain);
+    encode(join(OUT, 'quiet', `${spec.id}.mp3`), QUIET_LUFS - before.lufs);
+    console.log(`${spec.id} quiet: ${measure(join(OUT, 'quiet', `${spec.id}.mp3`)).lufs.toFixed(1)} LUFS`);
     const after = measure(mp3);
     const bytes = readFileSync(mp3);
     const durationMs = Math.round(t.seconds * 1000);

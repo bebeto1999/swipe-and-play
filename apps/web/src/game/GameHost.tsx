@@ -3,7 +3,7 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } f
 import { HostBridge, type GameMessage, type Mode } from '@sap/shared/bridge';
 import { CLIP_ANSWER_TIMEOUT_MS } from '@sap/shared/moments';
 import { checkClipAnswer, type TakenClip } from './clip';
-import { BUILD_PATH_RULE, isBuildPath, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
+import { BUILD_PATH_RULE, STUDIO_GAME_PATH, isBuildPath, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
 import { GAMES_ORIGIN } from './origin';
 
 /**
@@ -76,6 +76,8 @@ export interface GameHostHandle {
   restart(): void;
   pause(): void;
   resume(): void;
+  /** Play was tapped (`sap:wake`): called inside the tap itself, whether the game is ready or still loading, so that Safari lets it start its sound. */
+  wake(): void;
   /**
    * Step 34, the ad hook: grants a reward the player watched a rewarded ad for (`sap:reward`), at a game
    * over in play mode only. The run goes on: the state is `playing` again. Returns whether it was sent.
@@ -162,6 +164,9 @@ export function buildPageUrl(gamesOrigin: string, build: string | undefined): st
   try {
     const origin = new URL(gamesOrigin).origin;
     const url = new URL(build, origin);
+    // 2026-12-29: until this day a creator's page was kept for a year together with a policy under which no iPhone could play it: a new address,
+    // so a phone that met it then asks again (the function serves the page whatever the query, apps/games/src/studioGames.ts).
+    if (url.pathname.startsWith(STUDIO_GAME_PATH) && !url.search) url.search = '?p=2';
     return url.origin === origin ? url.toString() : null;
   } catch {
     return null;
@@ -428,6 +433,8 @@ export function GameHost(props: GameHostProps) {
       },
       pause: pauseNow,
       resume: resumeNow,
+      // Before the game is ready too: what counts is the moment of the tap.
+      wake: () => send({ type: 'sap:wake' }),
       reward: (kind: RewardKind) => {
         if (!readyRef.current || stateRef.current !== 'over' || latest.current.mode !== 'play') return false;
         send({ type: 'sap:reward', reward: kind });

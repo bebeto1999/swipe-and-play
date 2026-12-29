@@ -23,9 +23,20 @@ function createStore(dbName: string, storeName: string): UseStore {
     return req(r2);
   };
   let dbp: Promise<IDBDatabase> | null = null;
-  return (txMode, callback) => {
-    dbp ??= open().catch((e) => { dbp = null; throw e; });
-    return dbp.then((db) => callback(db.transaction(storeName, txMode).objectStore(storeName)));
+  // An iPhone ends the process that keeps the databases while the app is in the background: the connection is dead from then on
+  // (2026-12-29: nothing could be saved until the page was loaded again). It is forgotten then, and opened again at the next use;
+  // the addresses of files made from it are dead with it, so those are made anew as well.
+  const connection = () => (dbp ??= open().then(
+    (db) => { db.onclose = () => { dbp = null; urlCache.clear(); }; return db; },
+    (e) => { dbp = null; throw e; },
+  ));
+  const at = (db: IDBDatabase, txMode: IDBTransactionMode) => db.transaction(storeName, txMode).objectStore(storeName);
+  return async (txMode, callback) => {
+    const db = await connection();
+    let store: IDBObjectStore;
+    try { store = at(db, txMode); }
+    catch { dbp = null; urlCache.clear(); store = at(await connection(), txMode); }
+    return callback(store);
   };
 }
 import type { Project } from '../core/schema';
@@ -99,12 +110,17 @@ export async function setThumb(id: string, dataUrl: string): Promise<void> {
   await set(`thumb:${id}`, dataUrl, meta);
 }
 
+/** A file as its bytes: Safari keeps no Blob in the database of a private tab (2026-12-29), but it keeps these. */
+interface KeptBytes { type: string; bytes: ArrayBuffer }
+
 export async function putBlob(key: string, blob: Blob): Promise<void> {
-  await set(key, blob, blobs);
+  try { await set(key, blob, blobs); }
+  catch { await set(key, { type: blob.type, bytes: await blob.arrayBuffer() } satisfies KeptBytes, blobs); }
 }
 
 export async function getBlob(key: string): Promise<Blob | undefined> {
-  return get<Blob>(key, blobs);
+  const kept = await get<Blob | KeptBytes>(key, blobs);
+  return kept && 'bytes' in kept && kept.bytes instanceof ArrayBuffer ? new Blob([kept.bytes], { type: kept.type }) : (kept as Blob | undefined);
 }
 
 export async function deleteBlob(key: string): Promise<void> {

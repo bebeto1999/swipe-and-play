@@ -18,7 +18,7 @@ export interface RuleContext {
   timer?: string;
   land?: { actor: Actor; side: string; inside: boolean; pos: Vec3 };
   /** Where the beat was when the finger came down: a tap or swipe only counts once it is lifted, a tenth of a second later. */
-  pressed?: Pick<BeatClock, 'beat' | 'turn'>;
+  pressed?: Press;
 }
 
 export interface RuleHost {
@@ -40,6 +40,21 @@ export function isEventCondition(c: Condition) { return EVENT_TYPES.has(c.type);
 
 /** "Right on the beat": how far off, as a share of a beat and in seconds at most (a slow song has long beats), before and after it. */
 const ON_BEAT: Record<string, [share: number, seconds: number]> = { easy: [0.22, 0.13], normal: [0.15, 0.09], strict: [0.1, 0.06] };
+
+/** A finger that came down: when, in beats of which song. `first`: the first finger of a pair that came down together. `wild`: too soon after the last one. */
+export interface Press extends Pick<BeatClock, 'beat' | 'turn'> { first: number; wild: boolean }
+
+/** Fast tapping would hit every beat by chance. So a finger that comes down less than this share of a beat after the last one hits none; twice a beat is still playing.
+ * Measured: seven taps a second over 40 beats of the fastest song hit 2 instead of 33, and an uneven hand that plays twice a beat keeps 38 of 40. */
+const WILD = 0.4;
+/** Two fingers within this many seconds are one press of both. */
+const TOGETHER = 0.05;
+
+export function pressAt({ beat, turn, bpm }: Pick<BeatClock, 'beat' | 'turn' | 'bpm'>, last?: Press): Press {
+  if (last?.turn !== turn || beat < last.beat) return { beat, turn, first: beat, wild: false };
+  if (((beat - last.first) * 60) / bpm < TOGETHER) return { ...last, beat };
+  return { beat, turn, first: beat, wild: beat - last.beat < WILD };
+}
 
 export class RuleEngine {
   private timers = new Map<string, { next: number; period: number }>();
@@ -175,7 +190,7 @@ export class RuleEngine {
 
   private onBeat(r: Rule, c: Condition, ctx: RuleContext): boolean {
     const m = this.host.music;
-    if (!m) return false;
+    if (!m || (ctx.pressed?.turn === m.turn && ctx.pressed.wild)) return false;
     const [share, seconds] = ON_BEAT[String(c.params.window)] ?? ON_BEAT.normal;
     const { key, off } = this.nearestBeat(m, ctx);
     return off <= Math.min(share, (seconds * m.bpm) / 60) && this.hitBeat.get(r.id) !== key;

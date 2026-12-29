@@ -168,6 +168,20 @@ export function matchesPath(pattern: string, path: string): boolean {
   return bare === pattern;
 }
 
+/**
+ * 2026-12-29: a game page with a mark of the policy it is served under, as a comment at its end. A browser that kept the page asks again with its
+ * ETag, and Safari keeps the OLD policy when the answer is "not changed" (WebKit leaves every `content-` header of a 304 out): a phone that had met a
+ * wrong policy would stay with it. With the mark a new policy is a new page. The function's pages (`/u/*`) get it in their ETag too.
+ */
+export function policyMark(policy: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < policy.length; i++) hash = Math.imul(hash ^ policy.charCodeAt(i), 0x01000193) >>> 0;
+  return hash.toString(16).padStart(8, '0');
+}
+export function withPolicyMark(html: string, policy: string): string {
+  return `${html.replace(/\n?<!-- policy [0-9a-f]{8} -->\n?$/, '').replace(/\n*$/, '')}\n<!-- policy ${policyMark(policy)} -->\n`;
+}
+
 /** The headers the deployed game origin sends for one path (every matching rule of `headersFile`, in order). */
 export function headersFor(path: string, production: CspOptions): Record<string, string> {
   const headers: Record<string, string> = {};

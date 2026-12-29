@@ -18,7 +18,7 @@ import { BUILTINS, builtinDefaults } from '../src/runtime/builtins';
 import { FEED_NEXT_LEVEL_DELAY, type SapLike } from '../src/runtime/feed';
 import { boot, type Game, type GameOptions } from '../src/runtime/index';
 import { aroundBeat, beatsDone, Music, type BeatClock, type MusicOptions } from '../src/runtime/music';
-import { describeRule, isEventCondition, RuleEngine } from '../src/runtime/rules';
+import { describeRule, isEventCondition, RuleEngine, pressAt, type Press } from '../src/runtime/rules';
 import type { Built } from '../src/runtime/world';
 
 // ---------- the page ----------
@@ -1230,6 +1230,40 @@ describe('Right on the beat', () => {
     for (let i = 0; i < n; i++) { c.music.beat = i * 2 + ((i * 0.618034) % 1); c.engine.event('tap', {}); } // spread evenly over the beat
     expect(c.fired.length / n).toBeLessThan(0.35);
     expect(c.fired.length / n).toBeGreaterThan(0.1);
+  });
+
+  /** The points of a player who taps like this over 40 beats: one for each beat that a tap hits. */
+  const points = (bpm: number, taps: number[]) => {
+    const c = counting([tap()], { bpm, swing: 0.5 });
+    let last: Press | undefined;
+    for (const beat of taps) { c.music.beat = beat; last = pressAt(c.music, last); c.engine.event('tap', { pressed: last }); }
+    return c.fired.length;
+  };
+  /** Taps every so many seconds for 40 beats, a little uneven as a hand is. */
+  const every = (seconds: number, bpm: number, from = 1) => {
+    const out: number[] = [];
+    for (let t = 0, i = 0; (t * bpm) / 60 < 40; t += seconds * (1 + 0.12 * Math.sin(i++ * 2.4))) out.push(from + (t * bpm) / 60);
+    return out;
+  };
+
+  it('fast tapping earns next to nothing, in every tempo of the songs', () => {
+    for (const bpm of [75, 100, 124, 152]) for (const rate of [15, 10, 7]) expect([bpm, rate, points(bpm, every(1 / rate, bpm)) <= 10]).toEqual([bpm, rate, true]); // 33 to 40 without the rule
+  });
+
+  it('one tap a beat and two taps a beat earn every beat, and two thumbs at once are one press', () => {
+    const hand = (i: number) => 0.06 * Math.sin(i * 2.4);
+    expect(points(120, Array.from({ length: 40 }, (_, i) => i + 1 + hand(i)))).toBe(40);
+    expect(points(152, Array.from({ length: 80 }, (_, i) => 1 + i / 2 + hand(i) / 2))).toBe(40);
+    const both = pressAt({ beat: 8.03, turn: 1, bpm: 120 }, pressAt({ beat: 8, turn: 1, bpm: 120 }));
+    expect(both).toEqual({ beat: 8.03, turn: 1, first: 8, wild: false });
+  });
+
+  it('many fingers one after another are no single press, and another song starts anew', () => {
+    let last: Press | undefined;
+    const wild: boolean[] = [];
+    for (let i = 0; i < 6; i++) wild.push((last = pressAt({ beat: 8 + i * 0.08, turn: 1, bpm: 120 }, last)).wild); // 0.04 s apart
+    expect(wild).toEqual([false, false, true, true, true, true]);
+    expect(pressAt({ beat: 8.5, turn: 2, bpm: 120 }, last).wild).toBe(false);
   });
 
   it('judges the moment the finger came down, not when it was lifted', async () => {

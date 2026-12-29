@@ -2,7 +2,7 @@
   "id": "stacktower",
   "source": "submitted",
   "title": "Stack Tower",
-  "description": "Tap to drop each sliding slab and build the tallest tower you can.",
+  "description": "Tap to set each sliding stone on the tower. Set it exactly and the joint turns to gold.",
   "creator": "Swipe And Play",
   "category": "timing",
   "tags": [
@@ -20,5 +20,7 @@
     ],
     "still": "/catalog/assets/stacktower/preview.webp",
     "seconds": 7
-  }
+  },
+  "added": "2026-12-29",
+  "clipSound": true
 }

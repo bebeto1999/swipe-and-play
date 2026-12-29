@@ -35,7 +35,7 @@ namespace Sap
         {
             sheet = new Mesh { name = "sheet", vertices = new Vector3[] { new(-.5f, -.5f), new(.5f, -.5f), new(.5f, .5f), new(-.5f, .5f) }, triangles = new[] { 0, 2, 1, 0, 3, 2 } }; sheet.RecalculateBounds(); back = new Material(art.extra) { renderQueue = 2895 }; back.EnableKeyword("BACK"); folk = new Material(art.extra) { renderQueue = 2900 }; water = new Material(art.extra) { renderQueue = 2905 }; water.EnableKeyword("WATER");
         }
-        void LookBegin() { letGo = false; keys.Clear(); bits.Clear(); tail.Clear(); squash.Clear(); lit.Clear(); carps.Clear(); sceneT = preview ? 3 : 0; day = R.stage + at; shown = R.Score; endT = hang = nearT = petalT = tailT = roll = savedT = 0; gateT = 9; blink = 2; swept = false; eye = new Rng(5); pos = new Vector2((float)R.x, (float)R.y); ang = (float)R.ang; waveX = Near((float)R.Lead); Look_(1); }
+        void LookBegin() { letGo = false; turn = ""; carpAt = -9; keys.Clear(); bits.Clear(); tail.Clear(); squash.Clear(); lit.Clear(); carps.Clear(); sceneT = preview ? 3 : 0; day = R.stage + at; shown = R.Score; endT = hang = nearT = petalT = tailT = roll = savedT = 0; gateT = 9; blink = 2; swept = false; eye = new Rng(5); pos = new Vector2((float)R.x, (float)R.y); ang = (float)R.ang; waveX = Near((float)R.Lead); Look_(1); }
         /// <summary>The wave is drawn nearer than it is while it is far: its claws always reach into the picture, and what one sees at the frog is exact.</summary>
         static float Near(float lead) => lead < 2 ? lead : 2 + 1.75f * (1 - Mathf.Exp(-(lead - 2) / 6));
         void Look_(float k)
@@ -54,11 +54,11 @@ namespace Sap
                     case SwingRules.Ev.Pad: Snd.Play((int)Sfx.Drum, .8f, .95f + eye.F() * .1f); squash[e.i] = 1; Drop(p + Vector2.down * .3f, 8, Foam, 3, 3, .11f); if (!Bridge.calm) Rig.Shake(.14f); break;
                     case SwingRules.Ev.Bump: Snd.Play((int)Sfx.Umbrella, .7f); Drop(p, 7, Pink, 4, 2, .20f, 9, 3); if (!Bridge.calm) Rig.Shake(.16f); break;
                     case SwingRules.Ev.Wall: Snd.Play((int)Sfx.Wood, Mathf.Clamp((float)e.speed * .08f, .2f, .7f)); break;
-                    case SwingRules.Ev.Flip: Snd.Play((int)Sfx.Turn, .5f, Snd.Step5(Mathf.Min(8, e.i))); Hud.Unsay(turn); Hud.PopWorld(turn = (e.i == 1 ? "TURN +" : e.i == 2 ? "DOUBLE +" : e.i == 3 ? "TRIPLE +" : e.i + " TURNS +") + (int)e.speed, p + Vector2.up * 1.2f, .44f + .07f * Mathf.Min(4, e.i), e.i > 1 ? Gold : Cream, Ink, .9f, .7f); Drop(p, 4 + e.i * 3, e.i > 1 ? Gold : Pink, 3, 1, .20f, 9, 3); break;
+                    case SwingRules.Ev.Flip: Snd.Play((int)Sfx.Turn, .5f, Snd.Step5(Mathf.Min(8, e.i))); Hud.Unsay(turn); if (Real - carpAt > .8f) Hud.Unsay("CARP LIFT!"); { turn = (e.i == 1 ? "TURN +" : e.i == 2 ? "DOUBLE +" : e.i == 3 ? "TRIPLE +" : e.i + " TURNS +") + (int)e.speed; float big = (.44f + .07f * Mathf.Min(4, e.i)) * 206 / wide, half = Hud.Width(turn, big) * .66f /* it swells as it comes */; var w = Seen(p + Vector2.up * 1.2f); /* it goes along with him on the glass, below the lines of the gate and left of the feed's tab */ Hud.PopHud(turn, Mathf.Clamp(w.x, half + 12, Mathf.Max(half + 12, 352 - half)), Mathf.Max(w.y, gateT < 1.7f ? GateY + 96 : Real - carpAt < .8f ? Seen(carpPos).y + 40 : Hud.Top + 96), big, e.i > 1 ? Gold : Cream, Ink, .9f, 24); } Drop(p, 4 + e.i * 3, e.i > 1 ? Gold : Pink, 3, 1, .20f, 9, 3); break;
                     case SwingRules.Ev.Landed: if (e.i > 1) { Snd.Play((int)Sfx.Landed, .6f); Drop(p, 10, Gold, 5, 1, .2f, 9, 3); } break;
                     case SwingRules.Ev.Skim: Snd.Play((int)Sfx.Skim, .7f); Hud.PopWorld("SKIM +10", p + Vector2.up * 1.1f, .48f, Cream, Ink, .9f, .7f); break;
-                    case SwingRules.Ev.Gate: Snd.Play((int)Sfx.Gate, .7f); gateT = 0; Hud.PopHud("GATE " + e.i, 206, Hud.H * .27f, 44, Cream, Ink, 1.3f); if (e.i % 3 == 0 && R.rescues > 0) Hud.PopHud("THE CARP IS WITH YOU", 206, Hud.H * .27f + 48, 20, Gold, Ink, 1.6f); Drop(p, 14, Pink, 6, 2, .22f, 9, 2.5f); break;
-                    case SwingRules.Ev.Saved: Snd.Play((int)Sfx.Carp, .85f); carps.Add(new Fish { x = p.x }); savedT = 1; Drop(new Vector2(p.x, .4f), 26, Foam, 6, 9, .17f); Hud.PopWorld("CARP LIFT!", new Vector2(p.x + 1, 5.4f), .56f, Gold, Ink, 1.2f, .8f); if (!Bridge.calm) Rig.Shake(.35f); Slow(.35f, 1.6f); break;
+                    case SwingRules.Ev.Gate: Snd.Play((int)Sfx.Gate, .7f); gateT = 0; Hud.Unsay(turn); Hud.PopHud("GATE " + e.i, 206, GateY, 44, Cream, Ink, 1.3f); if (e.i % 3 == 0 && R.rescues > 0) Hud.PopHud("THE CARP IS WITH YOU", 206, GateY + 48, 20, Gold, Ink, 1.6f); Drop(p, 14, Pink, 6, 2, .22f, 9, 2.5f); break;
+                    case SwingRules.Ev.Saved: Snd.Play((int)Sfx.Carp, .85f); carps.Add(new Fish { x = p.x }); savedT = 1; Drop(new Vector2(p.x, .4f), 26, Foam, 6, 9, .17f); Hud.Unsay(turn); carpAt = Real; carpPos = new Vector2(p.x + 1, 5.4f); Hud.PopWorld("CARP LIFT!", carpPos, .56f, Gold, Ink, 1.2f, .8f); if (!Bridge.calm) Rig.Shake(.35f); Slow(.35f, 1.6f); break;
                     case SwingRules.Ev.Fall: Snd.Play((int)Sfx.Splash, .9f); Drop(new Vector2(p.x, .4f), 34, Foam, 6, 10, .19f); if (!Bridge.calm) Rig.Shake(.5f); break;
                     case SwingRules.Ev.Finish: if (!Bridge.calm) Rig.Shake(.6f); break;
                 }
@@ -99,7 +99,7 @@ namespace Sap
             foreach (var b in bits) { float s = b.size * (b.kind == 9 ? 1 : Mathf.Clamp01((b.life - b.t) * 4)); Q(b.kind, b.p, s * 2, s * 2, b.rot, b.c, b.kind == 0 ? .025f : 0); }
             float px = pos.x; Q(0, new Vector2(px - waveX - 9.5f, 5.6f), 25, 11.2f, 0, Color.white, 9.5f, 0, 0, water); Q(1, new Vector2(camX, -3.6f), wide * 2.3f, 9.4f, 0, Color.white, 0, 0, 0, water); HudDraw();
         }
-        string turn = ""; bool letGo;
+        string turn = ""; float carpAt = -9; Vector2 carpPos; static float GateY => Mathf.Max(Hud.H * .27f, Hud.Top + 106); /* it rises by 26 and must stay below the score */ bool letGo;
         void HudDraw()
         {
             float y = Hud.Top + 24; Hud.Text(Mathf.RoundToInt(shown).ToString(), 206, y, 52, Cream, Ink); if (preview) return; float u = 2 * wide / 412 * Mathf.Max(1, 1); Vector2 Glass(float x, float yy) => new(camX + (x - 206) * u, camY + high - yy * u);

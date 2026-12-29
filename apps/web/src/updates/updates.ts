@@ -30,6 +30,33 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-29-d-iphone-sound',
+    date: '2026-12-29',
+    title: t('Better on iPhone'),
+    lines: [
+      t('Many games played without their sound effects on iPhone. The sound now starts as you tap Play.'),
+      t('Stories with a photo show their picture again, and a story opens sooner.'),
+      t('In the game maker, saving works again after a pause, and your photos stay light.'),
+    ],
+  },
+  {
+    id: '2026-12-29-c-iphone',
+    date: '2026-12-29',
+    title: t('Games now play on iPhone'),
+    lines: [t('On iPhones, games stopped with “The game could not load.” That is mended, for every game.'), t('Pictures that were missing in some games on iPhone are back.')],
+  },
+  {
+    id: '2026-12-29-b-hop-stack-helix',
+    date: '2026-12-29',
+    title: t('Three old games, made new again'),
+    lines: [
+      t('In Hop Road, a chalk cat hops over roads, rivers and rails, with two lives to spare.'),
+      t('In Stack Tower, set a stone exactly and the joint turns to gold. Every tenth stone is a keystone.'),
+      t('In Helix Fall, you guide a drop of water down a plant, from flower to flower.'),
+      t('All three have new sounds and music. Points count in a new way, so their best scores start again.'),
+    ],
+  },
+  {
     id: '2026-12-29-a-faster',
     date: '2026-12-29',
     title: t('Faster and smoother'),

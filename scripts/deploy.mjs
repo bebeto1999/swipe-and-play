@@ -205,7 +205,8 @@ for (const site of SITES) {
     if (mediaOrigin) {
       expectIn(headers, `connect-src 'self' ${supabaseOrigin} ${mediaOrigin}`, `${site.dist}/_headers`);
       // Remix (2026-12-16): the game origin too, for a remix's face on the face wall and its voices.
-      expectIn(headers, `img-src 'self' data: ${mediaOrigin} ${CONFIG.games.origin};`, `${site.dist}/_headers`);
+      // `blob:` (2026-12-29): the page's own pictures, before they are sent (a story's photo, the profile picture).
+      expectIn(headers, `img-src 'self' data: blob: ${mediaOrigin} ${CONFIG.games.origin};`, `${site.dist}/_headers`);
       // Part 6: `blob:` too, for the moment composer's clip and reaction played back from memory.
       expectIn(headers, `media-src 'self' blob: ${mediaOrigin} ${CONFIG.games.origin};`, `${site.dist}/_headers`);
       expectIn(read(site, 'index.html'), mediaOrigin, `${site.dist}/index.html (its img-src and media-src)`);
@@ -237,7 +238,9 @@ for (const site of SITES) {
     expectIn(apiConfig, `bucket_name = "${CONFIG.r2.bucket}"`, 'apps/api/wrangler.toml');
   } else {
     expectIn(headers, `frame-ancestors ${FEED_ORIGINS.join(' ')}`, `${site.dist}/_headers`);
-    expectIn(headers, `connect-src 'self' ${FEED_ORIGINS.join(' ')} ${supabaseOrigin}`, `${site.dist}/_headers`);
+    // Beside 'self' the game origin by its address: without it Safari refuses every fetch of a game (apps/games/src/csp.ts, 2026-12-29).
+    expectIn(headers, `connect-src 'self' ${CONFIG.games.origin} ${FEED_ORIGINS.join(' ')} ${supabaseOrigin}`, `${site.dist}/_headers`);
+    expectIn(headers, `connect-src 'self' ${CONFIG.games.origin} data: blob:`, `${site.dist}/_headers (the /studio-play/* policy)`);
     // Branch app-without-engine (2026-12-07): no engine player page; the game origin serves the outside builds.
     read(site, 'index.html');
     // The merge: every hosted engine runtime (the 79 example games' and the studio's current one), then the studio's
@@ -258,7 +261,15 @@ for (const site of SITES) {
       for (const url of hostedKeepers()) read(site, url.slice(1));
       const builds = path.join(ROOT, site.dist, 'builds');
       for (const id of existsSync(builds) ? readdirSync(builds) : []) {
-        if (existsSync(path.join(builds, id, 'index.html'))) expectIn(read(site, `builds/${id}/index.html`), `<script src="${keeper}"></script>`, `${site.dist}/builds/${id}/index.html`);
+        if (!existsSync(path.join(builds, id, 'index.html'))) continue;
+        const page = read(site, `builds/${id}/index.html`);
+        expectIn(page, `<script src="${keeper}"></script>`, `${site.dist}/builds/${id}/index.html`);
+        // iPhones: the helper that lets Safari draw a game's own pictures (keeper.ts withOwnFiles), before the page's other scripts.
+        const own = /\/assets\/sap-own-[0-9a-f]{8}\.js/.exec(page)?.[0];
+        if (!own || page.indexOf(own) > page.search(/<script src="(?!\/assets\/sap-own-)/)) fail(`${site.dist}/builds/${id}/index.html: sap-own is not its first script`);
+        read(site, own.slice(1));
+        // A new policy makes every page a new page: phones that kept the old one would keep its policy too (withPolicyMark).
+        expectIn(page, '<!-- policy ', `${site.dist}/builds/${id}/index.html (the mark of its policy)`);
       }
     } catch (error) {
       fail(`the rolling recorder: ${error.message} (npm run keep:clip)`);
@@ -285,8 +296,8 @@ for (const site of SITES) {
     expectIn(gamesConfig, `SUPABASE_URL = "${supabaseOrigin}"`, 'apps/games/wrangler.toml (the Supabase project of apps/web/.env.local)');
     expectIn(gamesConfig, `MEDIA_ORIGIN = "${mediaOrigin}"`, 'apps/games/wrangler.toml (the origin of VITE_MEDIA_BASE in apps/web/.env.local)');
     if (mediaOrigin) {
-      expectIn(headers, `img-src 'self' data: ${FEED_ORIGINS.join(' ')} ${mediaOrigin};`, `${site.dist}/_headers`);
-      expectIn(headers, `media-src 'self' blob: ${FEED_ORIGINS.join(' ')} ${mediaOrigin};`, `${site.dist}/_headers`);
+      expectIn(headers, `img-src 'self' ${CONFIG.games.origin} data: blob: ${FEED_ORIGINS.join(' ')} ${mediaOrigin};`, `${site.dist}/_headers`);
+      expectIn(headers, `media-src 'self' ${CONFIG.games.origin} blob: ${FEED_ORIGINS.join(' ')} ${mediaOrigin};`, `${site.dist}/_headers`);
     }
   }
 }

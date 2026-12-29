@@ -106,7 +106,14 @@ const ResultsPage = lazy(() => import('./abtest/ResultsPage').then((module) => (
 // Step 35: the Create screens are their own chunk (branch app-without-engine: the root and Submit a game; the makers went with the engine).
 // Part 2, "Teasers" (stories since 2026-12-11): the maker and the viewer load when first opened.
 const StoryMaker = lazy(() => import('./teasers/StoryMaker').then((module) => ({ default: module.StoryMaker })));
-const TeaserViewer = lazy(() => import('./teasers/TeaserViewer').then((module) => ({ default: module.TeaserViewer })));
+const loadTeaserViewer = () => import('./teasers/TeaserViewer');
+const LazyTeaserViewer = lazy(() => loadTeaserViewer().then((module) => ({ default: module.TeaserViewer })));
+/**
+ * The viewer itself, loaded ahead once the app is quiet (2026-12-29): an iPhone gives the first story its sound only when its video
+ * starts inside the tap that opens it, and a viewer still on its way comes after that.
+ */
+let readyTeaserViewer: typeof LazyTeaserViewer | Awaited<ReturnType<typeof loadTeaserViewer>>['TeaserViewer'] = LazyTeaserViewer;
+const VIEWER_AHEAD_MS = 4_000;
 const CreatePage = lazy(() => import('./create/Create').then((module) => ({ default: module.Create })));
 
 export interface AppProps {
@@ -895,6 +902,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const [teaserSeen] = useState(() => teaserSeenStore());
   const [teaserMake, setTeaserMake] = useState<TeaserMakeRequest | null>(null);
   const [teaserView, setTeaserView] = useState<TeaserViewRequest | null>(null);
+  const viewing = teaserView !== null;
+  // One kind of viewer for as long as it is open.
+  const TeaserViewer = useMemo(() => (viewing ? readyTeaserViewer : LazyTeaserViewer), [viewing]);
   const [reportingTeaser, setReportingTeaser] = useState<{ teaser: StoryRow; creator: StoryCreator } | null>(null);
   const [teasersVersion, setTeasersVersion] = useState(0);
   const ownAvatar = view.kind === 'account' ? view.avatar : undefined;
@@ -956,6 +966,19 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
         : null,
     [teasersSource, teaserAccount, teaserSeen, teasersVersion, storyRings],
   );
+  const storiesHere = teaserActions !== null;
+  useEffect(() => {
+    if (!storiesHere || settings.saveData) return;
+    const ahead = setTimeout(() => {
+      loadTeaserViewer().then(
+        (module) => {
+          readyTeaserViewer = module.TeaserViewer;
+        },
+        () => undefined, // offline or a new release: the tap asks for it again
+      );
+    }, VIEWER_AHEAD_MS);
+    return () => clearTimeout(ahead);
+  }, [storiesHere, settings.saveData]);
   const teaserWho = (creator: StoryCreator) => (creator.person.house ? HOUSE_NAME : `@${creator.person.handle}`);
   const submitTeaserReport = (reason: ReportReason, note: string) => {
     const reported = reportingTeaser;

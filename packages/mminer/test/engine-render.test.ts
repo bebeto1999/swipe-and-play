@@ -14,6 +14,8 @@ import { fillRibbon, TRAIL_POINTS, type TrailPoint } from '../src/runtime/builti
 import { PostFx } from '../src/runtime/post';
 import { profileFor } from '../src/runtime/quality';
 import { POST_DEFAULTS } from '../src/core/defaults';
+import { applySunQuality, applySunToLight } from '../src/runtime/looks';
+import type { LookSettings } from '../src/core/schema';
 
 // ---------- a headless PlayCanvas app ----------
 
@@ -465,5 +467,28 @@ describe('model colliders fit the real mesh', () => {
     expect(built.collider.offset[2]).toBeCloseTo(0.5, 5);
     expect(told).toBe(1);
     root.destroy();
+  });
+});
+
+// 2026-12-29: a slow phone lowers the quality in the middle of a run; the sun turned with it and two games went nearly black.
+describe('the sun when the quality changes', () => {
+  it('keeps its own angle, colour and strength; only its shadows follow the quality', () => {
+    const sun = new pc.Entity('sun', app);
+    sun.addComponent('light', { type: 'directional' });
+    const look = { sun: '#FFF1DC', sunIntensity: 1.25, sunAngle: [50, 20], shadows: true } as unknown as LookSettings;
+    applySunToLight(sun, look, profileFor('high'));
+    expect(sun.light!.castShadows).toBe(true);
+    // The scene's own sun, and what a script made of it.
+    sun.setLocalEulerAngles(-145, 25, 10);
+    sun.light!.intensity = 0.4;
+    const was = sun.getLocalRotation().clone();
+    applySunQuality(sun, look, profileFor('low'));
+    expect(sun.getLocalRotation().equals(was)).toBe(true);
+    expect(sun.light!.intensity).toBe(0.4);
+    expect(sun.light!.castShadows).toBe(false);
+    expect(sun.light!.shadowResolution).toBe(profileFor('low').shadowResolution);
+    applySunQuality(sun, look, profileFor('medium'));
+    expect(sun.light!.castShadows).toBe(true);
+    applySunQuality(new pc.Entity('no light', app), look, profileFor('low'));
   });
 });

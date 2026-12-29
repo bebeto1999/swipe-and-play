@@ -14,7 +14,7 @@ import { AudioEngine } from './audio';
 import { BUILTINS, builtinDefaults } from './builtins';
 import type { BootOptions, FromRuntime, LogEntry, LogKind } from './bridge';
 import { InputManager, type SwipeEvent } from './input';
-import { applySunToLight, createLookHandles, resolveLook, type LookHandles } from './looks';
+import { applySunQuality, applySunToLight, createLookHandles, resolveLook, type LookHandles } from './looks';
 import { OverlayLayer } from './overlays';
 import { PhysicsWorld, boxCorners, isTumbler, rotatedOffset, setBodyRotation, type Body } from './physics';
 import { attachPhysicsApi } from './physics-api';
@@ -26,7 +26,7 @@ import { lowerTier, pickTier, profileFor, type QualityProfile } from './quality'
 import { PostFx, type PostPulse } from './post';
 import { resolvePost } from '../core/defaults';
 import { Music } from './music';
-import { RuleEngine, applyVarAction, type RuleContext } from './rules';
+import { RuleEngine, applyVarAction, pressAt, type RuleContext } from './rules';
 import { compileScript, instantiate, type ScriptFactory } from './scripts';
 import { Fx, type BurstOptions, type Ease, type PopTextOptions } from './fx';
 import { buildObject, worldBounds, type AssetProvider, type Built } from './world';
@@ -642,7 +642,7 @@ export class Game implements GameHooks {
       const info = { x, y, world, ...extra };
       for (const a of [...this.actors]) a.emit(name, info);
     };
-    inp.on('down', (e) => { this.audio.unlock(); this.gestured = true; this.pressed = { beat: this.music.beat, turn: this.music.turn }; this.inputState.pointer = { x: e.x, y: e.y, down: true };
+    inp.on('down', (e) => { this.audio.unlock(); this.gestured = true; this.pressed = pressAt(this.music, this.pressed); this.inputState.pointer = { x: e.x, y: e.y, down: true };
       if (!this.paused && !this.editMode) this.controls.down(e.id ?? 0, e.x, e.y);
       if (e.pointers === 1) pointerEvent('pointerDown', e.x, e.y);
       // Every finger, for two-thumb play (rhythm lanes, dual sticks): pointerDown/Up stay single-finger as before.
@@ -650,7 +650,8 @@ export class Game implements GameHooks {
     });
     inp.on('drag', (e) => { this.inputState.pointer = { ...this.inputState.pointer, x: e.x, y: e.y, down: true }; if (e.pointers === 1) pointerEvent('pointerMove', e.x, e.y); });
     inp.on('fingermove', (e) => { this.controls.move(e.id ?? 0, e.x, e.y); pointerEvent('fingerMove', e.x, e.y, { finger: e.id ?? 0, fingers: e.pointers }); });
-    inp.on('up', (e) => { this.controls.up(e.id ?? 0, e.x, e.y, e.cancelled === true); this.inputState.pointer = { ...this.inputState.pointer, x: e.x, y: e.y, down: e.pointers > 0 }; const gone = e.cancelled ? { cancelled: true } : {};
+    // Sound is asked for as the finger lifts too: an iPhone takes no other moment of a touch for it (2026-12-29: every effect stayed silent there).
+    inp.on('up', (e) => { this.audio.unlock(); this.controls.up(e.id ?? 0, e.x, e.y, e.cancelled === true); this.inputState.pointer = { ...this.inputState.pointer, x: e.x, y: e.y, down: e.pointers > 0 }; const gone = e.cancelled ? { cancelled: true } : {};
       if (e.pointers === 0) pointerEvent('pointerUp', e.x, e.y, gone);
       pointerEvent('fingerUp', e.x, e.y, { finger: e.id ?? 0, fingers: e.pointers, ...gone });
     });
@@ -1032,7 +1033,7 @@ export class Game implements GameHooks {
     this.app.graphicsDevice.maxPixelRatio = Math.min(window.devicePixelRatio || 1, this.quality.pixelRatio);
     const look = resolveLook(this.scene);
     this.look.apply(look, this.quality);
-    if (this.sunEntity) applySunToLight(this.sunEntity, look, this.quality);
+    if (this.sunEntity) applySunQuality(this.sunEntity, look, this.quality);
     this.postFx?.setQuality(this.quality, look);
     this.log('info', `Quality: ${tier}`);
     this.post({ type: 'fps', fps: Math.round(this.fps), tier });
@@ -1092,7 +1093,8 @@ export class Game implements GameHooks {
     const target: FeedGame = {
       get project() { return self.project; },
       setHeld: (on) => this.setHeld(on),
-      setMuted: (on) => { this.audio.muted = on; if (on) this.audio.stopAll(); this.music.mute(on); },
+      // Un-muted by the Play tap, whose message an iPhone counts as the tap itself.
+      setMuted: (on) => { this.audio.muted = on; if (on) this.audio.stopAll(); else this.audio.unlock(); this.music.mute(on); },
       runOver: () => this.music.runOver(),
       startFresh: async (start, mode) => {
         // The first preview can use the scene the game booted into (same scene, same variables): the card shows sooner.

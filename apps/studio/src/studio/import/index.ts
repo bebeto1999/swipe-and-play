@@ -115,7 +115,8 @@ async function importImage(file: File, projectId: string, opts: ImportOptions): 
     ctx.drawImage(img.source, 0, 0, w, h);
     const keepPng = /png|gif|bmp/i.test(mime);
     blob = keepPng ? await canvasToBlob(c, 'image/png') : await canvasToBlob(c, 'image/webp', 0.9);
-    if (!keepPng && blob.type !== 'image/webp') blob = await canvasToBlob(c, 'image/png'); // no WebP encoder here
+    // No WebP encoder here (every iPhone): a photo has nothing see-through and goes as JPEG, a tenth of its PNG; anything else as PNG.
+    if (!keepPng && blob.type !== 'image/webp') blob = /jpe?g|hei[cf]/i.test(`${mime} ${file.name}`) ? await canvasToBlob(c, 'image/jpeg', 0.88) : await canvasToBlob(c, 'image/png');
     mime = blob.type || 'image/png';
     meta.downscaledFrom = [width, height];
     width = w; height = h;

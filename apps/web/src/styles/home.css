@@ -1266,7 +1266,8 @@
   background: none;
   color: var(--color-text);
   font: inherit;
-  font-size: var(--text-base);
+  /* 16 px: an iPhone zooms the page into a smaller field. */
+  font-size: var(--text-md);
   font-weight: 600;
   outline: none;
 }

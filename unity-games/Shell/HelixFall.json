@@ -1,0 +1,26 @@
+{
+  "background": "#5d7f3a",
+  "volume": 0.6,
+  "accent": "#ffd86b",
+  "manifest": {
+    "id": "helixfall",
+    "title": "Helix Fall",
+    "length": "medium",
+    "moods": [
+      "quick-reflex",
+      "chill"
+    ],
+    "category": "physics",
+    "palette": [
+      "#274d1f",
+      "#6fae3c",
+      "#d9ec8a",
+      "#e0362c",
+      "#ff9fc0",
+      "#bfe9ff"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

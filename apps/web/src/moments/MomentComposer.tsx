@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { openCamera as openFrontCamera, recordStream, stopStream, type CaptureProblem, type Recording } from '@sap/shared/capture';
 import { MOMENT_CORNERS, MOMENT_OUTPUT, MOMENT_REACTION, type MomentCorner } from '@sap/shared/moments';
 import type { TakenClip } from '../game/clip';
+import { freeForSound } from '../media/freeForSound';
 import { MutedIcon, SoundIcon } from '../feed/icons';
 import { SLOW_SEND_LINE, useSlowSend, whileSending } from '../shell/sending';
 import { useHoldBack, useOwnSheetBack } from '../shell/sheetBack';
@@ -216,6 +217,7 @@ export function MomentComposer({ clip, game, title, score, claim, account, sourc
   const react = async () => {
     setProblem(null);
     if (!readMomentConsent(storage === undefined ? safeStorage() : storage)) return setView('consent');
+    freeForSound(clipVideo.current);
     setView('opening');
     const stream = await openCamera();
     if (!live.current) return stopStream(typeof stream === 'string' ? null : stream);
@@ -257,7 +259,11 @@ export function MomentComposer({ clip, game, title, score, claim, account, sourc
       } catch {
         // as above
       }
-      play(video);
+      // Refused with its sound (an iPhone, when the camera's question was open for long): it moves without.
+      void video.play()?.catch(() => {
+        video.muted = true;
+        play(video);
+      });
     }
     void took.done.then((made: Recording | null) => {
       recorder.current = null;

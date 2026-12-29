@@ -78,6 +78,8 @@ export type HostMessage =
    * only where it can. A frame without the recorder ignores it.
    */
   | { type: 'sap:keep'; on: boolean }
+  /** 2026-12-29: Play was tapped. Sent inside the tap, which Safari then counts as one in the game's page: `sap-own` asks for sound there. A game needs nothing for it. */
+  | { type: 'sap:wake' }
   /** Part 6: at game over, the clip of the run that just ended (`sap:clip` back with the same id, once). */
   | { type: 'sap:clip'; id: number };
 
@@ -111,7 +113,7 @@ export type GameMessage =
    */
   | { type: 'sap:clip'; id: number; clip?: Blob; ms?: number; width?: number; height?: number; sound?: boolean; problem?: string };
 
-export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound', 'sap:reward', 'sap:game', 'sap:seek', 'sap:hit', 'sap:pace', 'sap:parts', 'sap:keep', 'sap:clip'] as const;
+export const HOST_MESSAGE_TYPES = ['sap:mode', 'sap:pause', 'sap:resume', 'sap:restart', 'sap:sound', 'sap:reward', 'sap:game', 'sap:seek', 'sap:hit', 'sap:pace', 'sap:parts', 'sap:keep', 'sap:wake', 'sap:clip'] as const;
 /** v1.2 step 5: the slowest Edit-mode pace a host may ask for (`sap:pace`). */
 export const PACE_MIN = 0.05;
 export const GAME_MESSAGE_TYPES = ['sap:ready', 'sap:score', 'sap:over', 'sap:event', 'sap:clip'] as const;

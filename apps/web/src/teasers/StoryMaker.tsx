@@ -22,6 +22,7 @@ import {
   type TeaserSticker,
 } from '@sap/shared/teasers';
 import type { CatalogEntry } from '../catalog/catalog';
+import { freeForSound } from '../media/freeForSound';
 import type { TakenClip } from '../game/clip';
 import { CameraIcon, ClipIcon, CloseIcon, FaceIcon, FlipIcon, GalleryIcon, MusicIcon, MutedIcon, PlayIcon, SoundIcon, StickerIcon, TagIcon, TextIcon } from '../feed/icons';
 import { searchGames } from '../home/homeOrder';
@@ -685,6 +686,7 @@ export function StoryMaker({
   const recordFace = async () => {
     setProblem(null);
     if (!readTeaserConsent(storage === undefined ? safeStorage() : storage)) return setView('consent');
+    freeForSound(clipVideo.current);
     setView('opening');
     const stream = await openCamera();
     if (!live.current) return stopStream(typeof stream === 'string' ? null : stream);
@@ -726,7 +728,11 @@ export function StoryMaker({
       } catch {
         // as above
       }
-      play(video);
+      // Refused with its sound (an iPhone, when the camera's question was open for long): it moves without.
+      void video.play()?.catch(() => {
+        video.muted = true;
+        play(video);
+      });
     }
     void took.done.then((made: Recording | null) => {
       recorder.current = null;

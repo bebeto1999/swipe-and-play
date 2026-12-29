@@ -322,26 +322,34 @@ The first zone pays 200 points at its end, the second 400, and so on up to 1,200
 - Take the narrow side when your bar is full. When the bar blinks red, choose the wide one.
 
 === hoproad | reflex | Hop Road
-short: Help Mochi the cat across roads, rivers and railways.
-desc: How to play Hop Road: hop Mochi the cat across roads, rivers and railway lines. What appears when, medals at 25, 60 and 120 rows, and tips.
-alt: Hop Road: Mochi, a small yellow cat, on a green meadow beside two busy roads
-lead: Mochi wants to get to the other side, and there is always another side. Hop forward, keep moving, and see how many rows you can cross.
-fact: Controls | Tap to hop forward, swipe to hop sideways
-fact: A run ends | At a car, a train or the water, or if you wait too long
-fact: Medals | 25, 60 and 120 rows
-more: railrush, trafficrush, hauntedkeep
+short: Hop a chalk cat over roads, rivers and rails before the water comes.
+desc: How to play Hop Road: tap to hop, swipe to step aside and keep ahead of the water. Traffic, trains, spare lives, fish, non-stop rows, scoring and tips.
+alt: Hop Road: an orange chalk cat leaping towards logs on a river, with red cars, a railway and yellow fish further on and the words Non-stop +5
+lead: An orange cat hops through a world drawn in chalk, and water slowly washes it all away from below. Find the gaps, keep hopping, and cross as many rows as you can.
+fact: Controls | Tap to hop on, swipe to step aside
+fact: A run ends | At a mistake with no life to spare
+fact: Score | 1 a row, plus fish, close passes and non-stop rows
+more: railrush, trafficrush, ticktrot
 ## How to play Hop Road
-Tap anywhere to hop one row forward. Swipe left or right to hop sideways. Trees and rocks block the way, so sometimes you have to go round them.
-You can't stand still for long. A few seconds after the start the view begins to creep forward, and it keeps getting faster. Fall four rows behind and you are caught.
-## What you will meet
-- **Roads** are there from the start. Cars get faster the further you go, and there are more trucks.
-- **Rivers** come after the first ten rows. You can only cross on logs and lily pads. A log carries you along, so hop off before it takes you out of view.
-- **Railways** come after about eighteen rows. A signal warns you, and then the train comes very fast.
+Tap anywhere, and the cat hops one row on as you lift your finger. Swipe sideways to step left or right, or down to hop back. Trees and rocks block the way. If you tap while the cat is in the air, it hops again as soon as it lands.
+Nothing hurries you before the first hop. After that, water follows you from below. Stand still, and it catches you in about 15 seconds, or in less than six from row 150 on.
+## What you have to cross
+- **Roads:** every lane has its own direction and speed. By row 150 the cars are about twice as fast as at the start.
+- **Rivers:** they come after the first ten rows. Cross on logs and lily pads. A log carries you along, so don't let it take you off the screen.
+- **Railways:** they come after row 18. Red lights and a bell warn you more than a second before a train. When the lights stop, it has passed.
+## Lives and fish
+You start with two lives to spare, the paw prints at the top right. A car, a train, the river or the water from below costs you one. The cat then flies to a meadow close behind or to the next one ahead. LAST LIFE means that the next mistake ends the run.
+Every fish pays 1 point. Every sixth one also gives you a life, up to three to spare.
+## How the score works
+Every new row pays 1 point. Rows you cross again or fly over pay nothing.
+Hop on for ten rows without a stop and you get NON-STOP +5. The next ten bring 10 extra, then 15, then 20, and after that 25 each time. You have about 0.6 seconds for each row. If you take longer, step aside or hop back, the count starts again. The chalk line behind the cat turns gold after ten rows, then green, blue and pink.
+For CLOSE +1, land right in front of a car and hop on at once, with two very quick taps.
 ## Tips
-- Hop onto a road just behind a car, not in front of one. The gap behind is the one that stays open.
-- On a wide road, wait on the grass until you can see a way through two lanes at once.
-- On the river, look at the next row before you jump. The logs beside each other drift in opposite directions.
-- Coins are a bonus. Your score is the furthest row you reached, so never go back for one.
+- Let a car pass completely before you hop into its lane. It can hit the cat from the moment you take off.
+- Wait on the grass until you see a way through to the next meadow, then tap across without a stop.
+- Neighbouring rows of logs always drift in opposite directions. If one carries you too far out, the next can bring you back.
+- A fish on the grass marks a clear way. Straight on from it, no tree or rock stands on the next row of grass.
+- In a long non-stop run, don't step aside for a fish. It pays 1 point, and the next ten rows can pay 25 extra.
 
 === trafficrush | reflex | Traffic Rush
 short: Weave through motorway traffic and pass close for points.
@@ -365,24 +373,33 @@ You score for the distance you drive. On top of that, passing a car closely is w
 - If you have just missed the chance to keep a combo, let it go and set up the next one.
 
 === stacktower | reflex | Stack Tower
-short: Tap to drop each slab and build the tallest tower you can.
-desc: How to play Stack Tower: drop each sliding slab with one tap. How perfect drops make your tower wider again, medals at 15, 30 and 50, and tips.
-alt: Stack Tower: a tall block with thin blue slabs stacked on top, on a pale background
-lead: One tap, one slab. The game could not be simpler to explain, and yet the tower always seems to end one slab too early.
-fact: Controls | Tap anywhere to drop the slab
-fact: A run ends | When a slab misses the tower
-fact: Medals | 15, 30 and 50 slabs
-more: beatcube, blockburst, helixfall
+short: Tap to set sliding stones on a tower, and turn the joints to gold.
+desc: How to play Stack Tower: time your taps, lay the stones exactly and make a thin tower wide again. Gold joints, keystones, the spare, scoring and tips.
+alt: Stack Tower: a tower of white and pink marble with gold joints in a cloudy blue sky, a green stone sliding in, and the words Golden Keystone +12
+lead: High above the clouds you build a tower of polished stone. One tap sets a stone down, and if it lies exactly on the last one, gold runs in between them.
+fact: Controls | Tap anywhere to set the stone down
+fact: A run ends | When a stone misses and your spare is gone
+fact: Score | 1 to 6 a stone, up to 15 for a keystone
+more: burgerstack, chophop, beatcube
 ## How to play Stack Tower
-A slab slides in above the tower. Tap to drop it. Any part that hangs over the edge is cut off and falls, so the next slab is that much smaller. Miss completely and the run is over.
-The slabs come from two directions in turn, and each one is a little faster than the last. After sixty layers the speed stops rising. If you get that far, it is all about nerves.
-## Perfect drops win back space
-Drop a slab almost exactly on the one below and it snaps into place with a ripple, and nothing is cut off. From the third perfect drop in a row, each one also makes the slab a little wider again. That is the only way to recover from a mistake, and it is what separates a tower of 20 from a tower of 50.
+A stone slides in above the tower. Tap, and it comes down at once. Any part that hangs over the edge is cut off, so the next stone is that much smaller.
+The stones come from the left and the right in turn, a little faster with every one you lay. The first ones need about three seconds to slide across. After 60 stones it takes less than one and a half, and the speed stops rising.
+You don't have to tap at once. The stone slides back and forth, seven crossings in all. When it trembles, the last one has begun. Then it falls by itself, and that counts as a miss.
+## Gold joints
+Set a stone down almost exactly on the one below, and you see the word PERFECT. Nothing is cut off, and the joint between the two turns to gold. From the third in a row, each exact stone also makes the tower a little wider, until it is as wide as at the start.
+## Keystones
+Every tenth stone is a keystone, twice as thick as the others and a little faster. The word KEYSTONE appears under your score. Set it down exactly, and the tower wins back about a sixth of its first width at once, even if the stone before it was cut.
+## Your spare
+At the top right you see the word SPARE. If a stone misses the tower, the spare is gone, but the tower stays as wide as it was. If you miss again without it, the run ends.
+An exact keystone brings a lost spare back, but you never have more than one. If a keystone misses, the next stone is a keystone again.
+## How the score works
+A stone that is cut brings 1 point. The first exact stone brings 2, the next one in a row 3, and so on. From the fifth on, each brings 6. A cut or a miss ends the row.
+A keystone brings 3 points if it is cut. An exact one brings 9 more than a normal stone would, so 11 to 15. Ten exact stones at the start bring 59 points, ten cut ones only 12.
 ## Tips
-- Watch the edge of the tower, not the middle of the slab. It is easier to see two edges meet.
-- Tap with the rhythm. The slab crosses at a steady pace, so your ear can help your eye.
-- Take your time. A slab keeps sliding back and forth until you drop it, so you can let it pass once and take the next chance.
-- After a bad cut, aim for three clean drops in a row before you think about height.
+- The stone comes down when your finger touches the screen, not when you lift it.
+- Find a rhythm. The next stone sets off at once, and it needs almost the same time to reach the middle as the last one.
+- A keystone is quicker, so tap a little earlier. Or let it cross once first, to get used to its speed. Waiting costs no points.
+- On a thin tower, don't think about height. Try for three exact stones in a row, so that it starts to grow again.
 
 === beatcube | reflex | Beat Cube
 short: Tap to the song and run a cube through seven printed worlds.
@@ -1025,26 +1042,38 @@ A skim pays 10 points: swing until your feet almost touch the water, and come up
 - Try a skim while you have the carp. Without it, stay higher.
 
 === helixfall | physics | Helix Fall
-short: Turn the tower so the ball drops through the gaps.
-desc: How to play Helix Fall: turn the tower, drop through the gaps and stay off the red. How the fireball works, how stars are given, and tips.
-alt: Helix Fall: an orange ball on a yellow ring around a tall white tower
-lead: You don't move the ball. You move everything else. Turn the tower, find the gap, and fall as far as you dare.
-fact: Controls | Drag left and right to turn the tower
-fact: A run ends | When the ball lands on red
-fact: Score | The level times the floors you drop in a row
-more: stacktower, meldrop, swinghook
+short: Turn the plant so a drop of water falls from gap to gap before it runs dry.
+desc: How to play Helix Fall: turn the plant, fall through the gaps and save your water. Red leaves, beads, the golden glow, flowers, scoring and tips.
+alt: Helix Fall: a clear drop of water in front of a tall purple stem with rings of purple leaves, a red leaf with thorns and a big white flower below
+lead: A drop of water is on its way down a tall plant. You turn the plant, not the drop, and every bounce on a leaf makes the drop a little smaller.
+fact: Controls | Drag left and right to turn the plant
+fact: A run ends | When the drop has no water left
+fact: Score | Long falls pay most, and later plants pay more
+more: skydip, stacktower, swinghook
 ## How to play Helix Fall
-The ball bounces on the floor under it. Drag sideways to turn the tower until a gap comes under the ball, and it drops to the next floor. Red pieces end the run if the ball lands on them. They first appear on the third floor, and every level has more of them.
-The golden floor at the bottom clears the level. The first level has 12 floors, and each one after it has two more.
-## The fireball
-Fall through three floors without a bounce and the ball catches fire. The next floor it touches is smashed, even if it is red. This is the best trick in the game: a red piece that would have ended your run becomes a way through.
-## Stars
-You get three stars for bouncing very little: no more than about a third as many bounces as there are floors. Standing still and waiting is safe, but it costs you stars.
+Every floor is a ring of leaves around the stem, with a gap in it. The drop only bounces up and down. Drag, and the plant turns with your thumb. When a gap comes under the drop, it falls to the next floor.
+The first plant has 8 floors. Each one after it has two more, up to 24. At the bottom you fall through a big flower, and the next plant begins.
+## Watch your water
+The WATER bar is at the top right. Below 30 percent it blinks red, and at zero the run is over.
+- **A bounce** costs 6 percent. A full drop lasts for 16 bounces.
+- **A red leaf** costs 50 percent. With half a bar or less, it ends the run. If not, it is a normal leaf from then on.
+- **A floor** you fall through gives back 3 percent.
+- **A bead** gives 22 percent. It is a small ball of water in a gap only one leaf wide.
+- **A flower** gives 50 percent.
+## The golden glow
+Fall through three floors without a bounce, and the drop glows like gold. The glow stays until you land on a leaf, even through a flower. That leaf then breaks, even a red one. It costs no water, and you fall straight on.
+## What gets harder
+The first red leaf comes on the fourth floor at the earliest, and later plants have more. From the third plant on, some floors turn slowly by themselves. The wide gaps are three leaves wide at first. From the fourth plant some are only two, and from the ninth all are.
+## How the score works
+The first floor of a fall pays 1 point, the second 2, the third 3 and so on. When you land on a leaf, the count starts again. A leaf you break counts as one more floor and pays 2 extra. A bead pays 2 and a flower 10.
+Later plants pay more: double on the second, triple on the third, and so on. On the third plant, four floors in one fall pay 30 points, but one at a time only 12.
 ## Tips
-- While the ball bounces, look for the gap two floors down. If you can line them both up, you fall twice.
-- Turn the short way round. The ball can't cross a red piece that you drag under it at the wrong moment.
-- Drops in a row are worth more and more points, so a long fall is better than several short ones.
-- When you are not sure, wait. There is no clock.
+- Before your first touch, bounces cost nothing. Drag left by about a third of the screen, and the first gap is there every time.
+- Two floors pay for one bounce, so try to fall through two at a time.
+- Keep turning while you fall. On the first two plants, the next wide gap is never right under the last one.
+- Only the leaf the drop lands on counts. While it is in the air, you can turn a red leaf past it.
+- If red is close to the gap, wait for one more bounce. Red costs more than eight bounces.
+- A bead hangs about opposite the wide gap. When your bar is low, it is worth the longer way.
 
 === snowplop | physics | Snowplop
 short: Roll three snowballs downhill and build the tallest snowman you can.

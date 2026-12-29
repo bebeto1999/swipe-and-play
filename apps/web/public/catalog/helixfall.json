@@ -2,7 +2,7 @@
   "id": "helixfall",
   "source": "submitted",
   "title": "Helix Fall",
-  "description": "Turn the tower so the ball drops through the gaps, and keep clear of the red.",
+  "description": "Turn the plant so the drop of water falls between its leaves, down to the next flower.",
   "creator": "Swipe And Play",
   "category": "physics",
   "tags": [
@@ -21,5 +21,7 @@
     "still": "/catalog/assets/helixfall/preview.webp",
     "seconds": 7
   },
-  "handleMode": true
+  "handleMode": true,
+  "added": "2026-12-29",
+  "clipSound": true
 }

@@ -55,7 +55,7 @@ const profile = (hostOrigin: string) => ({
   viewport: { ...VIEWPORT },
   sandbox: 'allow-scripts',
   // Step 41: the policy a build page runs under (the origin's plus 'wasm-unsafe-eval'; apps/games/src/headers.ts).
-  csp: cspHeader({ feedOrigins: [hostOrigin], dev: false, supabaseOrigin: null, mediaOrigin: null, build: true }),
+  csp: cspHeader({ feedOrigins: [hostOrigin], dev: false, gamesOrigin: '<the game origin>', supabaseOrigin: null, mediaOrigin: null, build: true }),
   idleSeconds: IDLE_SECONDS,
 });
 

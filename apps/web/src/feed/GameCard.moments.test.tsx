@@ -76,7 +76,7 @@ function mount(account: MomentAccount | null, source: MomentsSource) {
   const card = screen.getByTestId('game-card');
   const win = document.querySelector('iframe')?.contentWindow;
   const sent: Array<{ type: string; id?: number; on?: boolean }> = [];
-  if (win) vi.spyOn(win, 'postMessage').mockImplementation(((message: { type: string }) => void sent.push(message)) as typeof win.postMessage);
+  if (win) vi.spyOn(win, 'postMessage').mockImplementation(((message: { type: string }) => void ((message as { type: string }).type === 'sap:wake' || sent.push(message))) as typeof win.postMessage);
   const fromGame = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
   const start = async () => {
     // The game's best is read once the card is on screen (@sam's 1,300 to beat).

@@ -109,6 +109,12 @@ export function teaserStickerText(sticker: TeaserSticker, best: number | null | 
 export const TEASER_MUSIC_IDS: readonly string[] = PREVIEW_MUSIC.map((track) => track.id);
 export const isTeaserMusic = (value: unknown): value is string => typeof value === 'string' && TEASER_MUSIC_IDS.includes(value);
 
+/** The same song at the level it has under a preview in the feed (`preview-music/quiet/`): an iPhone ignores a page's volume, so the file itself is quieter (2026-12-29). */
+export const previewSongUrl = (id: string): string | null => {
+  const track = PREVIEW_MUSIC.find((t) => t.id === id);
+  return track ? `/studio/preview-music/quiet/${track.file}` : null;
+};
+
 /** A track's file as the app serves it (the Studio's public folder: `/studio/preview-music/<file>`). */
 export const teaserMusicUrl = (id: string): string | null => {
   const track = PREVIEW_MUSIC.find((t) => t.id === id);

@@ -9,6 +9,7 @@ import { Button, IconButton, TopBar, Empty } from '../../components/ui';
 import { Icon } from '../../components/icons';
 import { Picture } from './Picture';
 import { SEARCH_FROM, ago, deleteProjectQuestion, searchProjects } from './model';
+import { forgetsAfterAWeek } from './safariTab';
 import { projectGame } from '../../publish';
 import { goCreateWithAI, loadProjectCards, openSaved, type ProjectCardData } from './actions';
 
@@ -110,6 +111,7 @@ export function ProjectList() {
             ))}
           </div>
         )}
+        {list?.length && forgetsAfterAWeek() ? <div class="mm-hint">{t('Safari can delete projects when you stay away for 7 days. Add the app to your Home Screen, or export your game, to keep them.')}</div> : null}
       </div>
     </>
   );

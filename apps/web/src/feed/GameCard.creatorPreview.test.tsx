@@ -59,7 +59,7 @@ function mount(props: Partial<GameCardProps> = {}) {
   const card = screen.getByTestId('game-card');
   const win = document.querySelector('iframe')?.contentWindow ?? null;
   const posted: unknown[] = [];
-  if (win) vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
+  if (win) vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void ((message as { type: string }).type === 'sap:wake' || posted.push(message))) as typeof win.postMessage);
   const fromGame = (data: unknown) => {
     if (!win) throw new Error('no game frame to speak for');
     act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));

@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { onRequest } from '../functions/u/[[path]]';
 import { originListFrom } from './csp';
-import { headersFile, headersFor, REVALIDATE_CACHE_CONTROL, studioGameHeaders } from './headers';
-import { KEEPER_URL, keeperEtag } from './keeper';
+import { headersFile, headersFor, REVALIDATE_CACHE_CONTROL, studioGameHeaders, policyMark } from './headers';
+import { DRESS, KEEPER_URL, keeperEtag, OWN_FILES_URL } from './keeper';
 import { etagMatches, serveStudioGame, studioGameCspOptions, studioGameRoute, type GameBucket, type GameObject, type GamesEnv } from './studioGames';
 
 const GAME = 'u-8f1e2d3c4b5a';
 const OTHER = 'u-0123456789ab';
 const IMMUTABLE = 'public, max-age=31536000, immutable';
-const OPTIONS = { feedOrigins: ['https://feed.example'], dev: false, supabaseOrigin: 'https://proj.supabase.co', mediaOrigin: 'https://media.example' };
+const OPTIONS = { feedOrigins: ['https://feed.example'], dev: false, gamesOrigin: 'https://games.example', supabaseOrigin: 'https://proj.supabase.co', mediaOrigin: 'https://media.example' };
 const VARS = { HOST_ORIGINS: 'https://feed.example', SUPABASE_URL: 'https://proj.supabase.co', MEDIA_ORIGIN: 'https://media.example' };
 /** What Pages sends for a catalog build's page (`/builds/*`), names in lower case as `Headers` gives them. */
 const BUILD_PAGE = Object.fromEntries(Object.entries(headersFor('/builds/pop-parade/', OPTIONS)).map(([name, value]) => [name.toLowerCase(), value]));
@@ -99,7 +99,7 @@ describe('the game origin serves published studio games at /u/<game id>/ (the me
     });
     expect(calls).toEqual([['get', `games/${GAME}/game.js`]]);
     // The security headers themselves: the build policy (WebAssembly, the feed as the only frame ancestor), CORS, noindex.
-    expect(response.headers.get('Content-Security-Policy')).toContain("script-src 'self' 'wasm-unsafe-eval';");
+    expect(response.headers.get('Content-Security-Policy')).toContain("script-src 'self' https://games.example 'wasm-unsafe-eval';");
     expect(response.headers.get('Content-Security-Policy')).toMatch(/frame-ancestors https:\/\/feed\.example; sandbox allow-scripts$/);
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
     expect(response.headers.get('X-Robots-Tag')).toBe('noindex');
@@ -259,16 +259,21 @@ describe('the game origin serves published studio games at /u/<game id>/ (the me
       [`games/${GAME}/index.html`]: { text: '<!doctype html><body><script src="game.js"></script></body></html>', contentType: 'text/html; charset=utf-8', cacheControl: IMMUTABLE },
     });
     const key = `games/${GAME}/index.html`;
+    // 2026-12-29: and its policy's mark: Safari keeps an old policy when the page is answered "not changed".
+    const pageEtag = keeperEtag(etagOf(key)).replace(/"$/, `-p${policyMark(`${BUILD['content-security-policy']} ${DRESS}`)}"`);
     const response = await call(env(bucket), `/u/${GAME}/`);
-    expect(await response.text()).toBe(`<!doctype html><body><script src="game.js"></script><script src="${KEEPER_URL}"></script>\n</body></html>`);
-    expect(response.headers.get('ETag')).toBe(keeperEtag(etagOf(key)));
+    // Asked for again each time, whatever the review stored with it (a year).
+    expect(response.headers.get('Cache-Control')).toBe('no-cache');
+    expect(await response.text()).toBe(`<!doctype html><body><script src="${OWN_FILES_URL}"></script>\n<script src="game.js"></script><script src="${KEEPER_URL}"></script>\n</body></html>`);
+    expect(response.headers.get('ETag')).toBe(pageEtag);
     expect(response.headers.get('ETag')).not.toBe(etagOf(key));
     // The stored ETag no longer answers 304 for the page (an old copy without the keeper is fetched again); the new one does.
     expect((await call(env(bucket), `/u/${GAME}/`, { headers: { 'If-None-Match': etagOf(key) } })).status).toBe(200);
-    expect((await call(env(bucket), `/u/${GAME}/`, { headers: { 'If-None-Match': keeperEtag(etagOf(key)) } })).status).toBe(304);
+    expect((await call(env(bucket), `/u/${GAME}/`, { headers: { 'If-None-Match': keeperEtag(etagOf(key)) } })).status).toBe(200);
+    expect((await call(env(bucket), `/u/${GAME}/`, { headers: { 'If-None-Match': pageEtag } })).status).toBe(304);
     // HEAD of the page: the ETag, no length (known only once read).
     const head = await call(env(bucket), `/u/${GAME}/index.html`, { method: 'HEAD' });
-    expect(head.headers.get('ETag')).toBe(keeperEtag(etagOf(key)));
+    expect(head.headers.get('ETag')).toBe(pageEtag);
     expect(head.headers.get('Content-Length')).toBeNull();
     // Any other file streams as stored.
     const js = await call(env(bucket), `/u/${GAME}/game.js`);
@@ -330,10 +335,10 @@ describe('the game origin serves published studio games at /u/<game id>/ (the me
   });
 
   it('makes its policy from [vars] as the build makes it from VITE_* (the same list rules, https origins only)', () => {
-    expect(studioGameCspOptions(VARS)).toEqual(OPTIONS);
-    expect(studioGameCspOptions({ HOST_ORIGINS: ' https://feed.example/ , ', SUPABASE_URL: 'https://proj.supabase.co/', MEDIA_ORIGIN: 'https://media.example/' })).toEqual(OPTIONS);
-    expect(studioGameCspOptions({ HOST_ORIGINS: 'https://feed.example', MEDIA_ORIGIN: '' })).toEqual({ ...OPTIONS, supabaseOrigin: null, mediaOrigin: null });
-    expect(studioGameCspOptions({ HOST_ORIGINS: 'https://feed.example', SUPABASE_URL: 'http://proj.supabase.co', MEDIA_ORIGIN: 'not a url' })).toEqual({ ...OPTIONS, supabaseOrigin: null, mediaOrigin: null });
+    expect(studioGameCspOptions(VARS, 'https://games.example')).toEqual(OPTIONS);
+    expect(studioGameCspOptions({ HOST_ORIGINS: ' https://feed.example/ , ', SUPABASE_URL: 'https://proj.supabase.co/', MEDIA_ORIGIN: 'https://media.example/' }, 'https://games.example')).toEqual(OPTIONS);
+    expect(studioGameCspOptions({ HOST_ORIGINS: 'https://feed.example', MEDIA_ORIGIN: '' }, 'https://games.example')).toEqual({ ...OPTIONS, supabaseOrigin: null, mediaOrigin: null });
+    expect(studioGameCspOptions({ HOST_ORIGINS: 'https://feed.example', SUPABASE_URL: 'http://proj.supabase.co', MEDIA_ORIGIN: 'not a url' }, 'https://games.example')).toEqual({ ...OPTIONS, supabaseOrigin: null, mediaOrigin: null });
     expect(studioGameCspOptions({})).toBeNull();
     expect(originListFrom(' https://a.example/, ,https://b.example//')).toEqual(['https://a.example', 'https://b.example']);
     expect(originListFrom(undefined)).toEqual([]);

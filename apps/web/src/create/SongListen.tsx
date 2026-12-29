@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { musicGain, previewTrack } from '@sap/shared/preview';
-import { teaserMusicUrl } from '@sap/shared/teasers';
+import { previewTrack } from '@sap/shared/preview';
+import { previewSongUrl } from '@sap/shared/teasers';
 import { PauseIcon, PlayIcon } from '../feed/icons';
-import { PREVIEW_SONG_VOLUME } from '../media/previewSong';
 import { SUBMIT_COPY } from './submissions';
 
 /**
@@ -13,7 +12,7 @@ export function SongListen({ song }: { song: string }) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const track = previewTrack(song);
-  const url = teaserMusicUrl(song);
+  const url = previewSongUrl(song);
 
   const stop = () => {
     audio.current?.pause();
@@ -26,7 +25,6 @@ export function SongListen({ song }: { song: string }) {
   const listen = () => {
     if (playing) return stop();
     const el = new Audio(url);
-    el.volume = Math.min(1, musicGain(track, PREVIEW_SONG_VOLUME));
     el.onended = stop;
     audio.current = el;
     setPlaying(true);

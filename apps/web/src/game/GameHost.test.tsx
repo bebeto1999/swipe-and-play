@@ -79,7 +79,7 @@ describe('GameHost: the sandboxed frame', () => {
     for (const source of ['submitted', 'licensed'] as const) {
       expect(hostPage({ gamesOrigin: GAMES, source, build: BUILD })).toEqual({ source, src: `${GAMES}${BUILD}`, sandbox: THIRD_PARTY_SANDBOX });
     }
-    expect(hostPage({ gamesOrigin: GAMES, source: 'submitted', build: '/u/u-abcdefghijkl/' }).src, 'a studio game the review published').toBe(`${GAMES}/u/u-abcdefghijkl/`);
+    expect(hostPage({ gamesOrigin: GAMES, source: 'submitted', build: '/u/u-abcdefghijkl/' }).src, 'a studio game the review published').toBe(`${GAMES}/u/u-abcdefghijkl/?p=2`);
   });
 
   it('never falls back to allow-same-origin: an entry without a known source is framed as a build, or not at all', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cspHeader } from './csp';
-import { ASSETS_CACHE_CONTROL, headersFile, headersFor, matchesPath, REVALIDATE_CACHE_CONTROL, studioGameHeaders } from './headers';
+import { ASSETS_CACHE_CONTROL, headersFile, headersFor, matchesPath, REVALIDATE_CACHE_CONTROL, studioGameHeaders, policyMark, withPolicyMark } from './headers';
 
 const PRODUCTION = { feedOrigins: ['https://feed.example'], dev: false, supabaseOrigin: null, mediaOrigin: null };
 
@@ -116,5 +116,17 @@ describe('the game origin headers (step 40: one source for _headers, the preview
     expect(matchesPath('/', '/x')).toBe(false);
     expect(matchesPath('/builds/*.glb', '/builds/x/assets/a.glb?v=1')).toBe(true);
     expect(matchesPath('/builds/*.glb', '/builds/x/assets/a.glb/y')).toBe(false);
+  });
+});
+
+describe('a page carries the mark of its policy (2026-12-29)', () => {
+  it('a new policy is a new page, the same policy the same page, and a marked page is marked anew', () => {
+    const page = '<!doctype html>\n<html><body></body></html>\n';
+    const first = withPolicyMark(page, "connect-src 'self'");
+    expect(first).toBe(`<!doctype html>\n<html><body></body></html>\n<!-- policy ${policyMark("connect-src 'self'")} -->\n`);
+    expect(withPolicyMark(page, "connect-src 'self'")).toBe(first);
+    const second = withPolicyMark(first, "connect-src 'self' https://games.example");
+    expect(second).not.toBe(first);
+    expect(second.match(/<!-- policy /g)).toHaveLength(1);
   });
 });

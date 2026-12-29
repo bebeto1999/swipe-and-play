@@ -76,9 +76,9 @@ The catalog entry of a build (`@sap/templates` `ThirdPartyGameSchema`, one branc
 Production (every page, header and `<meta>`; since step 41 the third-party build pages under `/builds/*` get the same policy with `script-src 'self' 'wasm-unsafe-eval'`, below):
 
 ```
-default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: <feed origins> <media>;
-media-src 'self' blob: <feed origins> <media>; connect-src 'self' <feed origins> <supabase> <media>;
-font-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';
+default-src 'self' <games>; script-src 'self' <games>; style-src 'self' <games>; img-src 'self' <games> data: <feed origins> <media>;
+media-src 'self' <games> blob: <feed origins> <media>; connect-src 'self' <games> <feed origins> <supabase> <media>;
+font-src 'self' <games>; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';
 frame-src 'none'; frame-ancestors <feed origins>
 ```
 
@@ -91,6 +91,43 @@ frame-src 'none'; frame-ancestors <feed origins>
 - Step 42 (online, `docs/deploy.md`): `dist/_headers` also sends `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex` everywhere, `Cache-Control: no-cache` on the pages (`/`, `/builds/*`, and since the merge `/studio-play/*`; `/play/` until 2026-12-07), and detaches the `Access-Control-Allow-Origin: *` Cloudflare Pages adds to every file, so CORS stays on `/assets/*` alone (step 41: and `/builds/*`, below). The dev fixtures (`public/dev/`) are dropped from every build. `@sap/templates` runs zod `jitless`: zod's probe for `new Function` was reported as a `script-src eval` violation in every player frame (caught by zod, so nothing broke and the console stayed quiet; the live smoke test saw it, and `host.spec.ts` now records violations inside the frame).
 
 The feed origin's own CSP header (step 42, `apps/web/src/hosting/headers.ts`): `frame-src <games origin>`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, step 23's `connect-src` and (step 28) `img-src 'self' data: <media>`, `media-src 'self' <media>` with `<media>` in `connect-src` too (the prefetch and the service worker fetch from the bucket); scripts and styles stay unrestricted until the ads origin is known (`docs/deploy.md` "Headers").
+
+## Safari (iPhones)
+
+2026-12-29: no game started on any iPhone ("The game could not load."), while Chrome and Edge, where every check ran, were fine. Three causes, all of the
+sandboxed frame's opaque origin, each found in Safari's own engine:
+
+- **`'self'` does not match a fetch there.** Safari refused every `fetch`/XHR of the page's own files. So `<games>`, this origin's own address
+  (`VITE_GAMES_ORIGIN`, for `/u/*` the address it was asked at), stands beside every `'self'` (`gamesOrigin` in `apps/games/src/csp.ts`). It is the same place: nothing more is allowed.
+- **A picture packed in a 3D model comes from a `blob:` address** the page makes itself (Chrome decodes it without one): `img-src` of `/builds/*` and `/u/*` has `blob:`.
+- **A picture of the game's own files asked for without CORS cannot be drawn with WebGL** ("The operation is insecure"): `public/assets/sap-own-<hash>.js`, the
+  first script of every game page (`withOwnFiles` in `apps/games/src/keeper.ts`), asks for them with CORS. Unity's loader and our own engine need no change.
+
+A phone that kept a page would have kept its old policy too: WebKit leaves the `content-` headers of a "not changed" answer out. So every page ends with a mark of its policy
+(`withPolicyMark` in `apps/games/src/headers.ts`; for `/u/*` in the ETag): a new policy is a new page.
+
+Sound (the same day). Safari lets a page start sound only inside a tap, and of a touch it counts the lifted finger, not the one coming down. The tap on Play lands on
+the app's page. But a message sent inside a tap counts as that tap where it arrives (also from a timer up to a second later, so after the double-tap wait too), though only for
+`AudioContext.suspend()`, which frees a context for good; `resume()` wants a tap in the game's own page (WebKit's AudioContext.cpp). So the card sends `sap:wake` as Play is
+tapped (`GameHostHandle.wake`), before the game is ready as well, and `sap-own` calls `suspend()`, then `resume()`, on what the game has made and on the first two contexts it
+will make. Safari 27.3 carries both out only after the message: there a tenth of a second of silence, started in it, gives one more second. When the page was not there yet, the
+next lifted finger in the game does it: our engine, the Unity shell and the added music all ask again then. A game needs nothing for it. `keeper.test.ts` holds the rule.
+
+Two limits of Safari that nothing here lifts: a game's frame draws 30 pictures a second until the player has tapped inside it (the recorder allows for it, `KEEP_CAP`), and an
+iPhone ignores a page's `volume` (so the songs under the previews are quiet files, `preview-music/quiet/`).
+
+Try every change of the policy, the frame, the SDK or a game's page start in Safari's engine: `scripts/safari-games.mjs` (it says how) opens the live or the built games in the
+app's frame, plays them and lists what was refused. The Windows build of that engine has no Web Audio: sound is replaced by a stand-in there, so sound is checked on a real iPhone.
+
+## A fault in a hosted engine file
+
+A published game names its engine file (`/assets/mminer-runtime-<hash>.js`) for good, and that file never changes. A fault in one is mended by a copy beside it:
+`scripts/mend-runtimes.mjs` makes the copies, `MENDED_RUNTIMES` in `apps/games/src/keeper.ts` says which file stands for which, and every game page, ours and the
+creators', loads the mended one (`dressed`). The engine's source gets the same change, so new games need none. New files want the games site deployed twice (packed files).
+
+First one, 2026-12-29: under 24 pictures a second for three seconds the engine lowers its quality, and it then turned the sun back to the look's standard angle. Grain Sort and
+Unscrew went nearly black in the middle of a run on any slow phone, a dozen others changed their light. A quality step now touches the shadows only.
+`node scripts/safari-games.mjs --slow <ids>` takes that step before its picture.
 
 ## Proof
 

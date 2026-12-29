@@ -68,7 +68,7 @@ function devPreviewMusic(): Plugin {
     apply: 'serve',
     configureServer: (server) =>
       void server.middlewares.use((req, res, next) => {
-        const name = /^\/studio\/preview-music\/([a-z]+\.mp3)(?:\?|$)/.exec(req.url ?? '')?.[1];
+        const name = /^\/studio\/preview-music\/((?:quiet\/)?[a-z]+\.mp3)(?:\?|$)/.exec(req.url ?? '')?.[1];
         if (!name) return next();
         readFile(fileURLToPath(new URL(`../studio/public/preview-music/${name}`, import.meta.url))).then(
           (bytes) => {

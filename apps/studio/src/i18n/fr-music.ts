@@ -147,7 +147,7 @@ const RULES: Words = {
   'How exact': 'Précision',
   'Easy': 'Facile',
   'Strict': 'Strict',
-  'Pair it with a trigger such as The player taps. Each beat counts once.': 'Associe-le à un déclencheur comme Le joueur touche. Chaque temps ne compte qu’une fois.',
+  'Pair it with a trigger such as The player taps. Each beat counts once, and tapping very fast hits none.': 'Associe-le à un déclencheur comme Le joueur touche. Chaque temps ne compte qu’une fois, et toucher très vite n’en atteint aucun.',
   'Right on the beat needs a trigger to judge, such as The player taps.': 'Pile sur le temps a besoin d’un déclencheur à juger, comme Le joueur touche.',
   'Change the music': 'Changer la musique',
   'Start it again if it is playing already': 'La reprendre au début si elle joue déjà',
