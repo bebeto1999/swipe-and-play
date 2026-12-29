@@ -1,0 +1,26 @@
+{
+  "background": "#ff6b35",
+  "volume": 0.6,
+  "accent": "#ffd23f",
+  "manifest": {
+    "id": "quizduel",
+    "title": "Quiz Duel",
+    "length": "medium",
+    "moods": [
+      "brainy",
+      "quick-reflex"
+    ],
+    "category": "quiz",
+    "palette": [
+      "#ff6b35",
+      "#0b7a75",
+      "#fff8ea",
+      "#17262b",
+      "#ffd23f",
+      "#ffffff"
+    ],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

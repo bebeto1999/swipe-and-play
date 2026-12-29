@@ -12,7 +12,7 @@ namespace Sap
     /// </summary>
     public sealed class Pen
     {
-        public float weight = .14f, thin = 1, nib = 0, wide = 1, slant = 0, gap = .2f, shaky = 0, serif = 0; public bool square; public string only; public Dictionary<char, string> more = new();
+        public float weight = .14f, thin = 1, nib = 0, wide = 1, slant = 0, gap = .2f, shaky = 0, serif = 0, foot = .5f; public bool square; public string only; public Dictionary<char, string> more = new();
         /// <summary>"width|path;path": points are x,y with the capitals 1 high; @x,y,rx,ry,from,to is an arc in degrees.</summary>
         static readonly Dictionary<char, string> All = new()
         {
@@ -32,7 +32,7 @@ namespace Sap
             {
                 var p = new List<Vector2>(); bool sharpA = true, sharpB = true; var words = part.Split(' '); for (int k = 0; k < words.Length; k++) { var word = words[k]; if (word[0] != '@') { var q = word.Split(','); p.Add(Put(N(q[0]), N(q[1]))); continue; } if (k == 0) sharpA = false; if (k == words.Length - 1) sharpB = false; var c = word[1..].Split(','); float a0 = N(c[4]), a1 = N(c[5]); int n = Mathf.Max(3, Mathf.CeilToInt(Mathf.Abs(a1 - a0) / 15)); for (int i = 0; i <= n; i++) { float a = Mathf.Lerp(a0, a1, i / (float)n) * Mathf.Deg2Rad; p.Add(Put(N(c[0]) + N(c[2]) * Mathf.Cos(a), N(c[1]) + N(c[3]) * Mathf.Sin(a))); } }
                 for (int i = 0; i + 1 < p.Count; i++) { var d = p[i + 1] - p[i]; float turn = Mathf.Abs(Mathf.Sin(Mathf.Atan2(d.y, d.x) - nib * Mathf.Deg2Rad)); o.Add(new Seg { a = p[i], b = p[i + 1], r = weight / 2 * Mathf.Lerp(thin, 1, turn) }); }
-                if (serif > 0 && p.Count > 1) { void Foot(Vector2 at, Vector2 from) { var d = at - from; if (Mathf.Abs(d.y) < Mathf.Abs(d.x) * .8f || at.y > .02f && at.y < .98f) return; o.Add(new Seg { a = at - Vector2.right * serif, b = at + Vector2.right * serif, r = weight / 2 * Mathf.Min(thin, .5f) }); } if (sharpA) Foot(p[0], p[1]); if (sharpB) Foot(p[^1], p[^2]); }
+                if (serif > 0 && p.Count > 1) { void Foot(Vector2 at, Vector2 from) { var d = at - from; if (Mathf.Abs(d.y) < Mathf.Abs(d.x) * .8f || at.y > .02f && at.y < .98f) return; o.Add(new Seg { a = at - Vector2.right * serif, b = at + Vector2.right * serif, r = weight / 2 * (foot > .5f ? foot : Mathf.Min(thin, .5f)) }); } if (sharpA) Foot(p[0], p[1]); if (sharpB) Foot(p[^1], p[^2]); }
             }
             return o;
         }

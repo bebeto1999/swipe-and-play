@@ -2,14 +2,14 @@
   "id": "brainbits",
   "source": "submitted",
   "title": "Brain Bits",
-  "description": "Five quick brain games for focus, maths, memory and speed. Watch your score grow.",
+  "description": "Five tiny tests in two minutes: colours, sorting, sums, memory and melody. Mind the streak.",
   "creator": "Swipe And Play",
   "category": "quiz",
   "tags": [
     "brainy",
     "quick-reflex"
   ],
-  "length": "short",
+  "length": "medium",
   "build": "/builds/brainbits/",
   "preview": {
     "poster": "/catalog/assets/brainbits/poster.svg",
@@ -20,5 +20,7 @@
     ],
     "still": "/catalog/assets/brainbits/preview.webp",
     "seconds": 7
-  }
+  },
+  "added": "2026-12-29",
+  "clipSound": true
 }

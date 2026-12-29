@@ -1,0 +1,1 @@
+{ "name": "Sap.QuizDuel", "rootNamespace": "Sap", "references": ["Sap.Core"], "autoReferenced": true }

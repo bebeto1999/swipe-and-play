@@ -1,0 +1,26 @@
+{
+  "background": "#ff7a85",
+  "volume": 0.6,
+  "accent": "#ffc800",
+  "manifest": {
+    "id": "brainbits",
+    "title": "Brain Bits",
+    "length": "medium",
+    "moods": [
+      "brainy",
+      "quick-reflex"
+    ],
+    "category": "quiz",
+    "palette": [
+      "#ff7a85",
+      "#ffc53a",
+      "#4db5f5",
+      "#2fc9a3",
+      "#a98dff",
+      "#fff8ea"
+    ],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

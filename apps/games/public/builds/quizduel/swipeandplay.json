@@ -8,15 +8,14 @@
   ],
   "category": "quiz",
   "palette": [
-    "#1B1F3B",
-    "#252B52",
-    "#FF8A3D",
-    "#5B8CFF",
-    "#FFD166",
-    "#FFFFFF"
+    "#ff6b35",
+    "#0b7a75",
+    "#fff8ea",
+    "#17262b",
+    "#ffd23f",
+    "#ffffff"
   ],
   "needsVerticalInput": false,
-  "engine": "mMiner 0.1.0",
-  "sdk": "1.1.0",
-  "runtime": "/assets/mminer-runtime-a3465215.js"
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
 }
