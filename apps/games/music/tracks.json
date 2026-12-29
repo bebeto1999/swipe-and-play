@@ -69,5 +69,8 @@
  "unscrew": {"start":0,"from":2.89342,"to":22.0934},
  "wheelrush": {"start":12.8608,"from":12.86077,"to":30.2156},
  "whooshfish": {"start":0,"from":4.71927,"to":32.85533},
- "zestyloop": {"start":0,"from":4.74921,"to":29.58315}
+ "zestyloop": {"start":0,"from":4.74921,"to":29.58315},
+ "shelfsort": {"start":0,"from":1.8458,"to":22.68932},
+ "runner": {"start":0,"from":4.77914,"to":26.40524},
+ "snowoutpost": {"start":5.6472,"from":5.64717,"to":26.14059}
 }

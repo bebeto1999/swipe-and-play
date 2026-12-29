@@ -2,14 +2,14 @@
   "id": "runner",
   "source": "submitted",
   "title": "Sky Runner",
-  "description": "Tap to jump, dodge the spikes and grab the coins.",
+  "description": "Tap to jump, tap again in the air. Catch the golden stars in a hand-coloured silent film.",
   "creator": "Swipe And Play",
   "category": "runner",
   "tags": [
     "quick-reflex",
     "silly"
   ],
-  "length": "short",
+  "length": "medium",
   "build": "/builds/runner/",
   "preview": {
     "poster": "/catalog/assets/runner/poster.svg",
@@ -20,5 +20,7 @@
     ],
     "still": "/catalog/assets/runner/preview.webp",
     "seconds": 7
-  }
+  },
+  "added": "2026-12-29",
+  "clipSound": true
 }

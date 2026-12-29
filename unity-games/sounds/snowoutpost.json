@@ -1,0 +1,208 @@
+{
+  "root": 9,
+  "mode": "minor",
+  "sources": {
+    "radio": { "kind": "hit", "secs": 2, "prompt": "The big round talk button of an old field radio is pressed down once with a thumb, one single short soft dull click, light and dry, close microphone, dry quiet room" },
+    "beacon": { "kind": "note", "secs": 3, "body": "clarinet", "prompt": "The small round speaker of an old wooden field radio holds one single long low soft tone, a warm round steady note, clear quick start, steady pitch, no crackle, close microphone, dry quiet room" },
+    "bowglass": { "kind": "note", "secs": 7, "body": "flute", "prompt": "A cello bow is drawn once very slowly along the edge of one big thick glass bowl, one single long low warm round singing note, held at one even loudness, clear start, steady pitch without vibrato, close microphone, dry quiet room" },
+    "log": { "kind": "hit", "secs": 2, "prompt": "One split pine log is laid once on a stack of dry firewood, one single short round hollow woody knock, close microphone, quiet winter air" },
+    "coal": { "kind": "hit", "secs": 2, "prompt": "One lump of coal as big as a fist drops once onto a heap of coal, one single short low dull crunchy knock, close microphone, dry quiet cellar" },
+    "fish": { "kind": "hit", "secs": 2, "prompt": "One big fresh fish is laid down once flat on a thick sheet of ice, one single short soft round wet slap, close microphone, quiet winter air" },
+    "iron": { "kind": "hit", "secs": 2, "prompt": "The thick cast iron door of a big coal furnace falls shut once, one single short low round muffled clank, warm and dull, close microphone, dry quiet room" },
+    "furnace": { "kind": "texture", "secs": 6, "prompt": "A big coal fire draws strongly inside a tall iron furnace, continuous even low soft roar of flames without crackles or pauses, close microphone, quiet room" },
+    "blizzard": { "kind": "texture", "secs": 8, "prompt": "Strong winter wind blows steadily over a wide open field of snow, continuous even soft broad rush of air without gusts or whistling, medium distance, nothing else" }
+  },
+  "pick": {
+    "fish": { "at": 0.0985 },
+    "bowglass": { "at": 1.2, "hz": 218.3 }
+  },
+  "sounds": {
+    "1": { "name": "Send", "secs": 0.17, "db": -1.5, "layers": [
+      { "src": "radio", "t": 0, "speed": 1, "g": 0.45, "len": 0.045, "rel": 0.03, "hp": 200, "lp": 3500 },
+      { "src": "beacon", "t": 0, "midi": 76, "to": 1.12, "glide": 0.07, "g": 0.26, "len": 0.13, "rel": 0.1, "att": 0.004, "lp": 2200 },
+      { "src": "marimba", "t": 0, "midi": 64, "to": 1.12, "glide": 0.07, "g": 0.32, "len": 0.14, "rel": 0.11, "lp": 2000 }
+    ] },
+    "2": { "name": "No", "secs": 0.27, "db": -1, "layers": [
+      { "src": "radio", "t": 0, "speed": 0.75, "g": 0.4, "len": 0.06, "rel": 0.04, "hp": 180, "lp": 2500 },
+      { "src": "beacon", "t": 0, "midi": 72, "g": 0.13, "len": 0.085, "rel": 0.045, "att": 0.004, "lp": 1500 },
+      { "src": "marimba", "t": 0, "midi": 60, "g": 0.38, "len": 0.1, "rel": 0.06, "lp": 2000 },
+      { "src": "beacon", "t": 0.09, "midi": 69, "g": 0.15, "len": 0.17, "rel": 0.13, "att": 0.004, "lp": 1400 },
+      { "src": "marimba", "t": 0.09, "midi": 57, "g": 0.42, "len": 0.17, "rel": 0.13, "lp": 1800 }
+    ] },
+    "3": { "name": "Wood", "secs": 0.24, "db": -1.5, "layers": [
+      { "src": "log", "t": 0, "speed": 1, "g": 0.5, "len": 0.09, "rel": 0.07, "hp": 220, "lp": 2800 },
+      { "src": "log", "t": 0.075, "speed": 1.2, "g": 0.26, "len": 0.08, "rel": 0.06, "hp": 220, "lp": 2400 },
+      { "src": "marimba", "t": 0, "midi": 64, "to": 0.7, "glide": 0.07, "g": 0.34, "len": 0.13, "rel": 0.1, "lp": 1500 }
+    ] },
+    "4": { "name": "Coal", "secs": 0.24, "db": -0.5, "layers": [
+      { "src": "coal", "t": 0, "speed": 1.9, "g": 0.7, "len": 0.09, "rel": 0.07, "hp": 1200, "lp": 3500 },
+      { "src": "coal", "t": 0.055, "speed": 2.8, "g": 0.55, "len": 0.05, "rel": 0.035, "hp": 1200, "lp": 3500 },
+      { "src": "coal", "t": 0.11, "speed": 3.4, "g": 0.35, "len": 0.045, "rel": 0.03, "hp": 1200, "lp": 3500 },
+      { "src": "radio", "t": 0.055, "speed": 0.7, "g": 0.11, "len": 0.03, "rel": 0.02, "hp": 500, "lp": 3000 },
+      { "src": "radio", "t": 0.11, "speed": 0.85, "g": 0.08, "len": 0.03, "rel": 0.02, "hp": 500, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 60, "to": 0.75, "glide": 0.07, "g": 0.24, "len": 0.12, "rel": 0.095, "lp": 1500 }
+    ] },
+    "5": { "name": "Fish", "secs": 0.24, "db": -2, "layers": [
+      { "src": "fish", "t": 0, "speed": 1, "g": 0.45, "len": 0.09, "rel": 0.07, "hp": 250, "lp": 3200 },
+      { "src": "marimba", "t": 0, "midi": 67, "to": 1.5, "glide": 0.08, "g": 0.3, "len": 0.15, "rel": 0.11, "lp": 1900 },
+      { "src": "bubble", "t": 0.07, "speed": 0.783, "to": 1.6, "glide": 0.07, "g": 0.12, "len": 0.06, "rel": 0.04, "lp": 2600 }
+    ] },
+    "6": { "name": "Roar", "secs": 1.2, "db": -2.5, "layers": [
+      { "src": "iron", "t": 0, "speed": 1.2, "g": 0.014, "len": 0.12, "rel": 0.09, "hp": 250, "lp": 2200 },
+      { "src": "timpani", "t": 0, "speed": 2.906, "to": 0.5, "glide": 0.25, "g": 0.014, "len": 0.4, "rel": 0.3, "hp": 120 },
+      { "src": "furnace", "t": 0, "from": 0.2, "speed": 4, "to": 2.2, "glide": 0.12, "len": 0.6, "rel": 0.52, "att": 0.008, "hp": 400, "lp": 2600, "g": 0.031 },
+      { "src": "furnace", "t": 0, "from": 1, "speed": 3.28, "to": 2.2, "glide": 0.12, "len": 0.6, "rel": 0.52, "att": 0.008, "hp": 400, "lp": 2600, "g": 0.031 },
+      { "src": "furnace", "t": 0, "from": 2.2, "speed": 2.68, "to": 2.2, "glide": 0.12, "len": 0.6, "rel": 0.52, "att": 0.008, "hp": 400, "lp": 2600, "g": 0.031 },
+      { "src": "furnace", "t": 0.02, "from": 1.4, "speed": 4, "to": 0.8, "glide": 0.9, "len": 1.16, "rel": 1, "att": 0.05, "hp": 300, "lp": 2000, "g": 0.026 },
+      { "src": "furnace", "t": 0.02, "from": 0.1, "speed": 3.28, "to": 0.8, "glide": 0.9, "len": 1.16, "rel": 1, "att": 0.05, "hp": 300, "lp": 2000, "g": 0.026 },
+      { "src": "furnace", "t": 0.02, "from": 2.6, "speed": 2.68, "to": 0.8, "glide": 0.9, "len": 1.16, "rel": 1, "att": 0.05, "hp": 300, "lp": 2000, "g": 0.026 },
+      { "src": "blizzard", "t": 0, "from": 0.05, "speed": 0.9, "to": 0.7, "glide": 0.8, "g": 2, "len": 0.98, "rel": 0.9, "att": 0.008, "hp": 3000, "lp": 1800 },
+      { "src": "blizzard", "t": 0, "from": 2.16, "speed": 0.8, "to": 0.7, "glide": 0.8, "g": 2, "len": 0.98, "rel": 0.9, "att": 0.008, "hp": 3000, "lp": 1800 },
+      { "src": "blizzard", "t": 0, "from": 5.1, "speed": 1, "to": 0.7, "glide": 0.8, "g": 2, "len": 0.98, "rel": 0.9, "att": 0.008, "hp": 3000, "lp": 1800 },
+      { "src": "clarinet", "t": 0, "midi": 64, "g": 0.007, "len": 1.18, "rel": 0.8, "att": 0.1, "lp": 1400 },
+      { "src": "clarinet", "t": 0, "midi": 69, "g": 0.005, "len": 1.18, "rel": 0.8, "att": 0.16, "lp": 1400 }
+    ] },
+    "7": { "name": "Built", "secs": 1.05, "db": 0, "room": 0.15, "layers": [
+      { "src": "log", "t": 0, "speed": 1.4, "g": 0.46, "len": 0.1, "rel": 0.07, "hp": 200, "lp": 3800 },
+      { "src": "log", "t": 0.13, "speed": 1.4, "g": 0.42, "len": 0.1, "rel": 0.07, "hp": 200, "lp": 3800 },
+      { "src": "log", "t": 0.26, "speed": 1.55, "g": 0.48, "len": 0.1, "rel": 0.07, "hp": 200, "lp": 3800 },
+      { "src": "iron", "t": 0, "speed": 1.8, "g": 0.12, "len": 0.05, "rel": 0.035, "hp": 300, "lp": 3000 },
+      { "src": "iron", "t": 0.13, "speed": 1.8, "g": 0.11, "len": 0.05, "rel": 0.035, "hp": 300, "lp": 3000 },
+      { "src": "iron", "t": 0.26, "speed": 2, "g": 0.12, "len": 0.05, "rel": 0.035, "hp": 300, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 64, "to": 0.7, "glide": 0.06, "g": 0.26, "len": 0.09, "rel": 0.06, "lp": 1800 },
+      { "src": "marimba", "t": 0.13, "midi": 64, "to": 0.7, "glide": 0.06, "g": 0.24, "len": 0.09, "rel": 0.06, "lp": 1800 },
+      { "src": "marimba", "t": 0.26, "midi": 66, "to": 0.7, "glide": 0.06, "g": 0.26, "len": 0.09, "rel": 0.06, "lp": 1800 },
+      { "src": "piano", "t": 0.36, "midi": 69, "g": 0.42, "len": 0.68, "rel": 0.52, "lp": 4000 },
+      { "src": "piano", "t": 0.36, "midi": 76, "g": 0.36, "len": 0.68, "rel": 0.52, "lp": 4000 },
+      { "src": "marimba", "t": 0.36, "midi": 69, "g": 0.26, "len": 0.5, "rel": 0.38, "lp": 3000 },
+      { "src": "harp", "t": 0.36, "midi": 57, "g": 0.22, "len": 0.68, "rel": 0.52, "hp": 150, "lp": 2500 },
+      { "src": "bowglass", "t": 0.36, "midi": 69, "g": 0.09, "len": 0.68, "rel": 0.45, "att": 0.05, "lp": 1500 }
+    ] },
+    "8": { "name": "Lost", "secs": 0.85, "db": 0, "room": 0.4, "layers": [
+      { "src": "beacon", "t": 0, "midi": 76, "g": 0.32, "len": 0.17, "rel": 0.11, "att": 0.004, "lp": 2600 },
+      { "src": "glass", "t": 0, "midi": 75.93, "g": 0.4, "len": 0.34, "rel": 0.27, "lp": 3200 },
+      { "src": "beacon", "t": 0.24, "midi": 76, "g": 0.17, "len": 0.17, "rel": 0.11, "att": 0.004, "lp": 1900 },
+      { "src": "glass", "t": 0.24, "midi": 75.93, "g": 0.21, "len": 0.34, "rel": 0.27, "lp": 2300 },
+      { "src": "beacon", "t": 0.48, "midi": 76, "g": 0.08, "len": 0.17, "rel": 0.11, "att": 0.004, "lp": 1400 },
+      { "src": "glass", "t": 0.48, "midi": 75.93, "g": 0.1, "len": 0.35, "rel": 0.28, "lp": 1700 }
+    ] },
+    "9": { "name": "Found", "secs": 0.7, "db": 0.5, "room": 0.15, "layers": [
+      { "src": "beacon", "t": 0, "midi": 76, "g": 0.2, "len": 0.11, "rel": 0.06, "att": 0.004, "lp": 2600 },
+      { "src": "glass", "t": 0, "midi": 75.93, "g": 0.32, "len": 0.2, "rel": 0.13, "lp": 3500 },
+      { "src": "piano", "t": 0, "midi": 76, "g": 0.42, "len": 0.24, "rel": 0.16, "lp": 4500 },
+      { "src": "piano", "t": 0.09, "midi": 81, "g": 0.38, "len": 0.36, "rel": 0.26, "lp": 4500 },
+      { "src": "musicbox", "t": 0.09, "midi": 81, "g": 0.26, "len": 0.36, "rel": 0.27, "lp": 4000 },
+      { "src": "piano", "t": 0.18, "midi": 88, "g": 0.38, "len": 0.5, "rel": 0.4, "lp": 5000 },
+      { "src": "glass", "t": 0.18, "midi": 87.93, "g": 0.28, "len": 0.5, "rel": 0.4, "lp": 4500 },
+      { "src": "harp", "t": 0.18, "midi": 69, "g": 0.26, "len": 0.5, "rel": 0.4, "lp": 3000 },
+      { "src": "bowglass", "t": 0.09, "midi": 69, "g": 0.08, "len": 0.6, "rel": 0.42, "att": 0.06, "lp": 1500 }
+    ] },
+    "10": { "name": "Faded", "secs": 0.9, "db": -0.5, "room": 0.3, "layers": [
+      { "src": "beacon", "t": 0, "midi": 76, "to": 0.5, "glide": 0.6, "g": 0.28, "len": 0.88, "rel": 0.72, "att": 0.006, "lp": 1800 },
+      { "src": "glass", "t": 0, "midi": 75.93, "to": 0.5, "glide": 0.6, "g": 0.4, "len": 0.88, "rel": 0.72, "lp": 2200 }
+    ] },
+    "11": { "name": "Storm", "secs": 2.4, "db": -1, "layers": [
+      { "src": "furnace", "t": 0, "from": 0.1, "speed": 4, "to": 1.5, "glide": 0.2, "len": 0.7, "rel": 0.6, "att": 0.004, "hp": 300, "lp": 2200, "g": 0.015 },
+      { "src": "furnace", "t": 0, "from": 1.5, "speed": 3.28, "to": 1.5, "glide": 0.2, "len": 0.7, "rel": 0.6, "att": 0.004, "hp": 300, "lp": 2200, "g": 0.015 },
+      { "src": "furnace", "t": 0, "from": 3, "speed": 2.68, "to": 1.5, "glide": 0.2, "len": 0.7, "rel": 0.6, "att": 0.004, "hp": 300, "lp": 2200, "g": 0.015 },
+      { "src": "blizzard", "t": 0, "from": 0.1, "speed": 0.6, "to": 0.8, "glide": 0.6, "g": 2, "len": 0.9, "rel": 0.75, "att": 0.004, "hp": 3000, "lp": 1500 },
+      { "src": "furnace", "t": 0.1, "from": 0.2, "speed": 2.4, "to": 1.8, "glide": 1.1, "len": 1.5, "rel": 0.6, "att": 0.7, "hp": 300, "lp": 2200, "g": 0.019 },
+      { "src": "furnace", "t": 0.1, "from": 1.4, "speed": 1.97, "to": 1.8, "glide": 1.1, "len": 1.5, "rel": 0.6, "att": 0.7, "hp": 300, "lp": 2200, "g": 0.019 },
+      { "src": "furnace", "t": 0.1, "from": 2.2, "speed": 1.61, "to": 1.8, "glide": 1.1, "len": 1.5, "rel": 0.6, "att": 0.7, "hp": 300, "lp": 2200, "g": 0.019 },
+      { "src": "furnace", "t": 0.6, "from": 0, "speed": 4, "to": 1.7, "glide": 0.5, "len": 0.9, "rel": 0.5, "att": 0.45, "hp": 300, "lp": 2600, "g": 0.022 },
+      { "src": "furnace", "t": 0.6, "from": 0.9, "speed": 3.28, "to": 1.7, "glide": 0.5, "len": 0.9, "rel": 0.5, "att": 0.45, "hp": 300, "lp": 2600, "g": 0.022 },
+      { "src": "furnace", "t": 0.6, "from": 1.9, "speed": 2.68, "to": 1.7, "glide": 0.5, "len": 0.9, "rel": 0.5, "att": 0.45, "hp": 300, "lp": 2600, "g": 0.022 },
+      { "src": "furnace", "t": 1.1, "from": 0.2, "speed": 3.8, "to": 1.25, "glide": 0.4, "len": 1.18, "rel": 0.85, "att": 0.4, "hp": 300, "lp": 2200, "g": 0.021 },
+      { "src": "furnace", "t": 1.1, "from": 1.3, "speed": 3.12, "to": 1.25, "glide": 0.4, "len": 1.18, "rel": 0.85, "att": 0.4, "hp": 300, "lp": 2200, "g": 0.021 },
+      { "src": "furnace", "t": 1.1, "from": 2.2, "speed": 2.55, "to": 1.25, "glide": 0.4, "len": 1.18, "rel": 0.85, "att": 0.4, "hp": 300, "lp": 2200, "g": 0.021 },
+      { "src": "blizzard", "t": 0, "from": 2.14, "speed": 0.4, "to": 1.6, "glide": 1.2, "g": 2, "len": 1.7, "rel": 0.7, "att": 0.95, "hp": 3000, "lp": 1500 },
+      { "src": "blizzard", "t": 0, "from": 5, "speed": 0.46, "to": 1.6, "glide": 1.2, "g": 2, "len": 1.7, "rel": 0.7, "att": 0.95, "hp": 3000, "lp": 1500 },
+      { "src": "blizzard", "t": 0.75, "from": 0, "speed": 0.6, "to": 1.2, "glide": 0.6, "g": 2, "len": 1.6, "rel": 1.1, "att": 0.45, "hp": 3000, "lp": 1500 },
+      { "src": "blizzard", "t": 0.75, "from": 2.2, "speed": 0.55, "to": 1.2, "glide": 0.6, "g": 2, "len": 1.6, "rel": 1.1, "att": 0.45, "hp": 3000, "lp": 1500 },
+      { "src": "blizzard", "t": 0.75, "from": 5.15, "speed": 0.65, "to": 1.2, "glide": 0.6, "g": 2, "len": 1.6, "rel": 1.1, "att": 0.45, "hp": 3000, "lp": 1500 },
+      { "src": "bowglass", "t": 0, "from": 0.3, "midi": 57, "g": 0.008, "len": 2.38, "rel": 1.2, "att": 0.4, "lp": 1400 },
+      { "src": "bowglass", "t": 0.2, "from": 0, "midi": 64, "g": 0.007, "len": 2.18, "rel": 1.1, "att": 0.5, "lp": 1400 }
+    ] },
+    "12": { "name": "Dawn", "secs": 1.65, "db": 0.5, "room": 0.3, "layers": [
+      { "src": "piano", "t": 0, "midi": 72, "g": 0.38, "len": 1.2, "rel": 0.95, "lp": 4000 },
+      { "src": "piano", "t": 0.12, "midi": 76, "g": 0.36, "len": 1.2, "rel": 0.95, "lp": 4000 },
+      { "src": "piano", "t": 0.24, "midi": 79, "g": 0.36, "len": 1.25, "rel": 1, "lp": 4000 },
+      { "src": "piano", "t": 0.36, "midi": 84, "g": 0.32, "len": 1.25, "rel": 1, "lp": 4500 },
+      { "src": "glass", "t": 0.36, "midi": 83.93, "g": 0.2, "len": 1.1, "rel": 0.88, "lp": 4000 },
+      { "src": "harp", "t": 0, "midi": 60, "g": 0.26, "len": 1.4, "rel": 1.1, "hp": 150, "lp": 3000 },
+      { "src": "bowglass", "t": 0, "midi": 72, "g": 0.16, "len": 1.6, "rel": 0.9, "att": 0.12, "lp": 1800 },
+      { "src": "bowglass", "t": 0.12, "midi": 76, "g": 0.136, "len": 1.5, "rel": 0.9, "att": 0.14, "lp": 1800 },
+      { "src": "bowglass", "t": 0.24, "midi": 79, "g": 0.12, "len": 1.4, "rel": 0.9, "att": 0.16, "lp": 1800 },
+      { "src": "flute", "t": 0, "midi": 72, "g": 0.06, "len": 1.6, "rel": 0.9, "att": 0.12, "lp": 1600 },
+      { "src": "flute", "t": 0.24, "midi": 79, "g": 0.05, "len": 1.4, "rel": 0.9, "att": 0.16, "lp": 1600 }
+    ] },
+    "13": { "name": "Died", "secs": 0.95, "db": -0.5, "room": 0.35, "layers": [
+      { "src": "piano", "t": 0, "midi": 69, "g": 0.44, "len": 0.55, "rel": 0.42, "lp": 3200 },
+      { "src": "piano", "t": 0.22, "midi": 64, "g": 0.5, "len": 0.72, "rel": 0.56, "lp": 3200 },
+      { "src": "bowglass", "t": 0, "from": 0.2, "midi": 57, "g": 0.12, "len": 0.93, "rel": 0.55, "att": 0.15, "lp": 1200 }
+    ] },
+    "14": { "name": "Out", "secs": 1.45, "db": -2, "room": 0.15, "layers": [
+      { "src": "iron", "t": 0, "speed": 1, "g": 0.03, "len": 0.2, "rel": 0.14, "hp": 250, "lp": 2400 },
+      { "src": "timpani", "t": 0, "speed": 2.177, "to": 0.7, "glide": 0.4, "g": 0.012, "len": 0.45, "rel": 0.34, "hp": 110 },
+      { "src": "marimba", "t": 0, "midi": 69, "to": 0.5, "glide": 0.4, "g": 0.03, "len": 0.5, "rel": 0.36, "lp": 1800 },
+      { "src": "furnace", "t": 0, "from": 0.5, "speed": 4, "to": 1.5, "glide": 0.05, "len": 0.4, "rel": 0.36, "att": 0.005, "hp": 300, "lp": 2400, "g": 0.017 },
+      { "src": "furnace", "t": 0, "from": 1.7, "speed": 3.28, "to": 1.5, "glide": 0.05, "len": 0.4, "rel": 0.36, "att": 0.005, "hp": 300, "lp": 2400, "g": 0.017 },
+      { "src": "furnace", "t": 0, "from": 3, "speed": 2.68, "to": 1.5, "glide": 0.05, "len": 0.4, "rel": 0.36, "att": 0.005, "hp": 300, "lp": 2400, "g": 0.017 },
+      { "src": "furnace", "t": 0, "from": 1.5, "speed": 4, "to": 0.45, "glide": 0.9, "len": 1.05, "rel": 0.95, "att": 0.008, "hp": 250, "lp": 2200, "g": 0.028 },
+      { "src": "furnace", "t": 0, "from": 0.3, "speed": 3.28, "to": 0.45, "glide": 0.9, "len": 1.05, "rel": 0.95, "att": 0.008, "hp": 250, "lp": 2200, "g": 0.028 },
+      { "src": "furnace", "t": 0, "from": 2.6, "speed": 2.68, "to": 0.45, "glide": 0.9, "len": 1.05, "rel": 0.95, "att": 0.008, "hp": 250, "lp": 2200, "g": 0.028 },
+      { "src": "blizzard", "t": 0, "from": 0.05, "speed": 0.9, "to": 0.5, "glide": 1.1, "g": 2, "len": 1.42, "rel": 1.32, "att": 0.008, "hp": 3000, "lp": 1800 },
+      { "src": "blizzard", "t": 0, "from": 2.14, "speed": 0.8, "to": 0.5, "glide": 1.1, "g": 2, "len": 1.42, "rel": 1.32, "att": 0.008, "hp": 3000, "lp": 1800 },
+      { "src": "blizzard", "t": 0, "from": 5.05, "speed": 1, "to": 0.5, "glide": 1.1, "g": 2, "len": 1.42, "rel": 1.32, "att": 0.008, "hp": 3000, "lp": 1800 },
+      { "src": "bowglass", "t": 0, "from": 0.3, "midi": 69, "to": 0.5, "glide": 0.9, "g": 0.012, "len": 1.43, "rel": 0.8, "att": 0.03, "lp": 1400 }
+    ] },
+    "15": { "name": "Low", "secs": 0.46, "db": 1.5, "layers": [
+      { "src": "radio", "t": 0, "speed": 0.9, "g": 0.16, "len": 0.04, "rel": 0.028, "hp": 200, "lp": 3000 },
+      { "src": "beacon", "t": 0, "midi": 69, "g": 0.3, "len": 0.12, "rel": 0.05, "att": 0.005, "lp": 2400 },
+      { "src": "marimba", "t": 0, "midi": 69, "g": 0.34, "len": 0.13, "rel": 0.08, "lp": 2500 },
+      { "src": "musicbox", "t": 0, "midi": 81, "g": 0.16, "len": 0.13, "rel": 0.08, "lp": 3000 },
+      { "src": "beacon", "t": 0.16, "midi": 69, "g": 0.32, "len": 0.28, "rel": 0.2, "att": 0.005, "lp": 2400 },
+      { "src": "marimba", "t": 0.16, "midi": 69, "g": 0.36, "len": 0.28, "rel": 0.21, "lp": 2500 },
+      { "src": "musicbox", "t": 0.16, "midi": 81, "g": 0.16, "len": 0.28, "rel": 0.21, "lp": 3000 }
+    ] },
+    "16": { "name": "Thaw", "secs": 3, "db": 0.5, "room": 0.4, "layers": [
+      { "src": "piano", "t": 0, "midi": 48, "g": 0.4, "len": 2.6, "rel": 2, "hp": 90, "lp": 3500 },
+      { "src": "piano", "t": 0.13, "midi": 55, "g": 0.32, "len": 2.5, "rel": 1.95, "lp": 3500 },
+      { "src": "piano", "t": 0.26, "midi": 60, "g": 0.36, "len": 2.4, "rel": 1.9, "lp": 4000 },
+      { "src": "piano", "t": 0.39, "midi": 64, "g": 0.35, "len": 2.3, "rel": 1.8, "lp": 4000 },
+      { "src": "piano", "t": 0.52, "midi": 67, "g": 0.35, "len": 2.3, "rel": 1.8, "lp": 4000 },
+      { "src": "piano", "t": 0.65, "midi": 72, "g": 0.4, "len": 2.2, "rel": 1.75, "lp": 4500 },
+      { "src": "piano", "t": 0.78, "midi": 76, "g": 0.42, "len": 2.1, "rel": 1.7, "lp": 4500 },
+      { "src": "piano", "t": 0.91, "midi": 84, "g": 0.42, "len": 2, "rel": 1.6, "lp": 5000 },
+      { "src": "glass", "t": 0.91, "midi": 83.93, "g": 0.18, "len": 1.5, "rel": 1.2, "lp": 4000 },
+      { "src": "harp", "t": 0, "midi": 60, "g": 0.34, "len": 1.6, "rel": 1.25, "hp": 150, "lp": 3500 },
+      { "src": "bass", "t": 0, "from": 0.04, "att": 0.006, "midi": 48, "g": 0.12, "len": 2, "rel": 1.5, "hp": 130 },
+      { "src": "bowglass", "t": 0, "midi": 60, "g": 0.144, "len": 2.95, "rel": 1.5, "att": 0.2, "lp": 1600 },
+      { "src": "bowglass", "t": 0.26, "midi": 67, "g": 0.128, "len": 2.7, "rel": 1.5, "att": 0.25, "lp": 1600 },
+      { "src": "bowglass", "t": 0.52, "midi": 72, "g": 0.112, "len": 2.45, "rel": 1.5, "att": 0.3, "lp": 1800 },
+      { "src": "bowglass", "t": 0.78, "midi": 76, "g": 0.096, "len": 2.2, "rel": 1.4, "att": 0.3, "lp": 1800 },
+      { "src": "flute", "t": 0, "midi": 60, "g": 0.06, "len": 2.95, "rel": 1.5, "att": 0.2, "lp": 1400 },
+      { "src": "flute", "t": 0.26, "midi": 67, "g": 0.05, "len": 2.7, "rel": 1.5, "att": 0.25, "lp": 1400 },
+      { "src": "bubble", "t": 1.4, "speed": 1.243, "g": 0.06, "len": 0.06, "rel": 0.04, "lp": 3500 },
+      { "src": "bubble", "t": 1.78, "speed": 0.931, "g": 0.045, "len": 0.06, "rel": 0.04, "lp": 3500 },
+      { "src": "bubble", "t": 2.05, "speed": 1.566, "g": 0.04, "len": 0.055, "rel": 0.035, "lp": 3500 }
+    ] },
+    "17": { "name": "End", "secs": 3, "db": -0.5, "room": 0.4, "layers": [
+      { "src": "piano", "t": 0, "midi": 57, "g": 0.34, "len": 1.6, "rel": 1.25, "lp": 2500 },
+      { "src": "bowglass", "t": 0, "from": 0.3, "midi": 57, "g": 0.208, "len": 2.95, "rel": 1.5, "att": 0.25, "lp": 1500 },
+      { "src": "bowglass", "t": 0.3, "midi": 60, "g": 0.16, "len": 2.6, "rel": 1.4, "att": 0.3, "lp": 1500 },
+      { "src": "bowglass", "t": 0.6, "midi": 64, "g": 0.144, "len": 2.35, "rel": 1.4, "att": 0.35, "lp": 1500 },
+      { "src": "flute", "t": 0, "midi": 57, "g": 0.08, "len": 2.95, "rel": 1.5, "att": 0.25, "lp": 1200 },
+      { "src": "flute", "t": 0.6, "midi": 64, "g": 0.06, "len": 2.35, "rel": 1.4, "att": 0.35, "lp": 1200 },
+      { "src": "piano", "t": 0.75, "midi": 76, "g": 0.36, "len": 1.2, "rel": 0.95, "lp": 3500 },
+      { "src": "piano", "t": 1.1, "midi": 72, "g": 0.36, "len": 1.2, "rel": 0.95, "lp": 3500 },
+      { "src": "piano", "t": 1.5, "midi": 69, "g": 0.42, "len": 1.48, "rel": 1.15, "lp": 3000 },
+      { "src": "piano", "t": 1.5, "midi": 57, "g": 0.3, "len": 1.48, "rel": 1.15, "lp": 2500 },
+      { "src": "furnace", "t": 0, "from": 0, "speed": 2.1, "to": 1.4, "glide": 1.2, "len": 2.2, "rel": 1.3, "att": 1, "hp": 300, "lp": 1000, "g": 0.099 },
+      { "src": "furnace", "t": 0, "from": 0.3, "speed": 1.85, "to": 1.4, "glide": 1.2, "len": 2.2, "rel": 1.3, "att": 1, "hp": 300, "lp": 1000, "g": 0.099 },
+      { "src": "furnace", "t": 0, "from": 0.6, "speed": 1.6, "to": 1.4, "glide": 1.2, "len": 2.2, "rel": 1.3, "att": 1, "hp": 300, "lp": 1000, "g": 0.099 }
+    ] }
+  },
+  "music": { "bpm": 72, "key": "A minor", "prompt": "Instrumental, a small camp in deep snow at night, one warm furnace in the blue cold: bowed glass and low warm strings hold one long soft chord after the other from the first second to the last without a gap, a deep soft round pulse like a slow calm heartbeat runs underneath in every bar, single far felt piano notes with a long ring, a very quiet light shaker like falling snow, patient, hopeful and glowing, smooth, full and even sound, no drum kit, no busy lead melody, no voice, no fade, no ending, 72 BPM, 4/4, A minor" },
+  "why": "A camp in deep snow seen through a heat camera, so there are two kinds of things to hear. What is warm: an iron furnace with its door, logs, coal and fish that are brought home, and piano, harp and bowed glass, the voices of the game's own tune, for everything that goes well. What is cold and far: the wind over the snow and the one soft tone of an old field radio, which says everything that is a message: sent, not possible, careful, somebody is out there, the spot has faded. The three sounds of something brought home are in truth the most frequent ones (up to 19 people, a load each about every six seconds), so they are the shortest, darkest and softest, 0.5 to 2 dB under today, a quarter of a second instead of a third, and hold no struck note, only a knock and a tone that slides, because the game bends them by chance; they are told apart by what they are: two round knocks of wood, a crumbling knock of coal, a wet slap that slides up. Sending somebody is a click of the talk button with a chirp of the radio, 1.5 dB under today; the game plays it at 0.95 to 1.25 times its pitch, no half steps, so its tone slides and is gone in a tenth of a second. The signal in the snow is three times E, each darker and further away; found answers on the same E and climbs E, A, E; faded lets that E sink a whole octave, so it arrives in tune. Not possible falls C to A (today B flat to G, and the B flat lies outside the tune), careful is A twice. Everything stands in A minor or in C major, which has the same notes: morning and thaw are C major where today's stand on A major, because their C sharp rubs against the C of the tune that goes on under them. They share the chord on purpose: the seventh morning and the thaw sound in the same instant. So do the last one frozen and the end: two far piano notes, A down to E, over the A minor of the end, whose own notes E, C, A wait until 0.75 s. Building is three hammer blows, the log played faster with a touch of iron, on today's places, then A and E without a third. The furnace fed is a knock of the door and a flame that leaps up at once and sinks, with A and E glowing low in it; the furnace out is the door, a flame that is pulled down, a hiss, and glass that sinks an octave. The storm is a first soft gust that comes at once with the words on the screen, then stretches of the same wind that rise at different speeds and are loudest after one second, over an open fifth of bowed glass. No sound is a loop and none is played at fixed steps; nothing in the code follows the beat. Measured with the takes: furnace and blizzard hold almost nothing but rumble below 200 Hz, which no phone plays. So the body of wind and flame is the furnace played 4 to 9 times as fast (speed times to), an even rush at 300 to 1200 Hz, always in three layers of different speed, because the take hums at 73 and 97 Hz and one layer alone hoots. The air above it is the smooth hiss of the blizzard (hp 3000, lp 1500), which is very quiet in the take: that is why it stands at g 2 and all else in 6, 11 and 14 at a few hundredths. It is taken only from the calm stretches of the take (0 to 1, 2.1 to 3.2 and 5 to 6 s), where no gust eats the room. The bowed glass swells for a second and a half before it is there, so it begins at 1.2 s, and sounds at 218.3 Hz, not 220. Of the fish the second slap is used, the clearer one. The shared glass sounds 7 cents above what the builder reads, so it is written 0.07 lower; else it beats against the radio tone."
+}

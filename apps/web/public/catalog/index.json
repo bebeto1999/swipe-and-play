@@ -1362,6 +1362,94 @@
       "clipSound": true
     },
     {
+      "id": "shelfsort",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Shelf Sort",
+      "description": "Stand three alike bottles on one shelf to pack them, before the sun has set on the shop.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/shelfsort.json",
+      "build": "/builds/shelfsort/",
+      "preview": {
+        "poster": "/catalog/assets/shelfsort/poster.svg",
+        "clip": "/catalog/assets/shelfsort/preview.webm",
+        "clips": [
+          "/catalog/assets/shelfsort/preview.mp4",
+          "/catalog/assets/shelfsort/preview.webm"
+        ],
+        "still": "/catalog/assets/shelfsort/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
+      "id": "runner",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Sky Runner",
+      "description": "Tap to jump, tap again in the air. Catch the golden stars in a hand-coloured silent film.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/runner.json",
+      "build": "/builds/runner/",
+      "preview": {
+        "poster": "/catalog/assets/runner/poster.svg",
+        "clip": "/catalog/assets/runner/preview.webm",
+        "clips": [
+          "/catalog/assets/runner/preview.mp4",
+          "/catalog/assets/runner/preview.webm"
+        ],
+        "still": "/catalog/assets/runner/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
+      "id": "snowoutpost",
+      "source": "submitted",
+      "template": "html5",
+      "category": "story",
+      "title": "Snow Outpost",
+      "description": "Tap to send people for wood, coal and fish, and keep the furnace hot for seven cold nights.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/snowoutpost.json",
+      "build": "/builds/snowoutpost/",
+      "preview": {
+        "poster": "/catalog/assets/snowoutpost/poster.svg",
+        "clip": "/catalog/assets/snowoutpost/preview.webm",
+        "clips": [
+          "/catalog/assets/snowoutpost/preview.mp4",
+          "/catalog/assets/snowoutpost/preview.webm"
+        ],
+        "still": "/catalog/assets/snowoutpost/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -2294,61 +2382,6 @@
       }
     },
     {
-      "id": "runner",
-      "source": "submitted",
-      "template": "html5",
-      "category": "runner",
-      "title": "Sky Runner",
-      "description": "Tap to jump, dodge the spikes and grab the coins.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "silly"
-      ],
-      "length": "short",
-      "url": "/catalog/runner.json",
-      "build": "/builds/runner/",
-      "preview": {
-        "poster": "/catalog/assets/runner/poster.svg",
-        "clip": "/catalog/assets/runner/preview.webm",
-        "clips": [
-          "/catalog/assets/runner/preview.mp4",
-          "/catalog/assets/runner/preview.webm"
-        ],
-        "still": "/catalog/assets/runner/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "shelfsort",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Shelf Sort",
-      "description": "Sort the goods into threes on the shop shelves before closing time.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/shelfsort.json",
-      "build": "/builds/shelfsort/",
-      "preview": {
-        "poster": "/catalog/assets/shelfsort/poster.svg",
-        "clip": "/catalog/assets/shelfsort/preview.webm",
-        "clips": [
-          "/catalog/assets/shelfsort/preview.mp4",
-          "/catalog/assets/shelfsort/preview.webm"
-        ],
-        "still": "/catalog/assets/shelfsort/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
       "id": "skysweep",
       "source": "submitted",
       "template": "html5",
@@ -2375,33 +2408,6 @@
         "seconds": 7
       },
       "handleMode": true
-    },
-    {
-      "id": "snowoutpost",
-      "source": "submitted",
-      "template": "html5",
-      "category": "story",
-      "title": "Snow Outpost",
-      "description": "Keep the furnace burning, gather wood and coal, and stay warm through the cold.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/snowoutpost.json",
-      "build": "/builds/snowoutpost/",
-      "preview": {
-        "poster": "/catalog/assets/snowoutpost/poster.svg",
-        "clip": "/catalog/assets/snowoutpost/preview.webm",
-        "clips": [
-          "/catalog/assets/snowoutpost/preview.mp4",
-          "/catalog/assets/snowoutpost/preview.webm"
-        ],
-        "still": "/catalog/assets/snowoutpost/preview.webp",
-        "seconds": 7
-      }
     },
     {
       "id": "sunnyfarm",

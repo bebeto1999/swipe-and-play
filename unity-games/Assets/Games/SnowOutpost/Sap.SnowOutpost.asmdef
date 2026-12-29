@@ -1,0 +1,1 @@
+{ "name": "Sap.SnowOutpost", "rootNamespace": "Sap", "references": ["Sap.Core"], "autoReferenced": true }
