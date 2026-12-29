@@ -122,7 +122,7 @@ namespace Sap
         /// <summary>Editor only: makes every sound at once, before a recorded take begins.</summary>
         public void SoundsNow() { StopAllCoroutines(); var s = new Synth(); DefineSounds(s); var r = s.Render(); while (r.MoveNext()) { } }
         /// <summary>Editor only: one step of the run without a picture, so that hundreds of runs can be played in a minute.</summary>
-        public void Sim(float dt) { Pump(); Real += dt; Advance(dt); }
+        public void Sim(float dt) { Pump(); Real += dt; if (Hud.drawn != null) Teach.Step(dt); Advance(dt); }
         /// <summary>Editor only: a player of the game's own, for the harness: it plays run number run by putting finger events in the queue. False: this game has no such player.</summary>
         public virtual bool Plays(string who, int run, float t) => false;
         /// <summary>
@@ -144,7 +144,7 @@ namespace Sap
             finger = default; botFinger = default; th1 = th2 = TouchedYet = false;
             int seed = seedOverride != 0 ? seedOverride : asPreview ? 7 : (int)(System.DateTime.Now.Ticks & 0x7fffffff);
             rng = new Rng(seed);
-            Fx.Clear(); Hud.Clear(); Rig.Reset(cam);
+            Fx.Clear(); Hud.Clear(); Teach.Clear(); Rig.Reset(cam);
             Snd.muted = asPreview && !Snd.recorded;
             Begin();
             Rig.Step(cam, 0); // the camera stands right before the first step asks what is where on the glass
@@ -188,7 +188,7 @@ namespace Sap
             if (still) return;
 
             float dt = fixedDt > 0 ? fixedDt : Mathf.Min(Time.unscaledDeltaTime, 0.05f);
-            Real += dt;
+            Real += dt; Teach.Step(dt);
             if (fixedDt <= 0) Quality.Watch(Time.unscaledDeltaTime);
             if (Started) Advance(dt);
             Gfx.Begin();

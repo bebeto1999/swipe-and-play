@@ -46,7 +46,20 @@ namespace Sap
                 Parallel.For(0, oh, y => { for (int x = 0; x < ow; x++) { var p = new Vector2(bx + (x + .5f) / PER, by + (y + .5f) / PER); float d = 9; foreach (var s in segs) d = Mathf.Min(d, Far(p, s)); raw[(oy + y) * W + ox + x] = (byte)Mathf.Clamp(Mathf.RoundToInt((.5f - d * 2.96f) * 255), 0, 255); } });
                 list.Add(new Art.Glyph { c = kv.Key, uv = new Vector4(ox / (float)W, oy / (float)H, (ox + ow) / (float)W, (oy + oh) / (float)H), box = new Vector4(bx + gap / 2 + weight / 2, by - .5f, ow / (float)PER, oh / (float)PER), adv = w + gap + weight }); cx += ow + 1;
             }
+            { /* the teaching hand (Teach.cs): a pointing finger, its tip at 0,0; what is cut out shows the outline's colour */
+                int ow = Mathf.CeilToInt((HX1 - HX0) * PER), oh = Mathf.CeilToInt((HY1 - HY0) * PER); if (cx + ow + 1 > W) { cx = 1; cy += row + 1; } if (cy + oh + 1 > H) throw new Exception("letter sheet is full"); int ox = cx, oy = cy;
+                Parallel.For(0, oh, y => { for (int x = 0; x < ow; x++) { float d = Hand(new Vector2(HX0 + (x + .5f) / PER, HY0 + (y + .5f) / PER)); raw[(oy + y) * W + ox + x] = (byte)Mathf.Clamp(Mathf.RoundToInt((.5f - d * 2.96f) * 255), 0, 255); } });
+                list.Add(new Art.Glyph { c = Teach.SIGN, uv = new Vector4(ox / (float)W, oy / (float)H, (ox + ow) / (float)W, (oy + oh) / (float)H), box = new Vector4(HX0, HY0, HX1 - HX0, HY1 - HY0), adv = 0 });
+            }
             list.Add(new Art.Glyph { c = ' ', adv = .42f * wide }); glyphs = list.ToArray(); var t = new Texture2D(W, H, TextureFormat.R8, false, true) { name = "letters", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp }; t.LoadRawTextureData(raw); t.Apply(false, false); return t;
+        }
+        const float HX0 = -.9375f, HX1 = 1.4375f, HY0 = -2.5f, HY1 = .1875f;
+        static float Rod(Vector2 p, float ax, float ay, float bx, float by, float ra, float rb) { Vector2 a = new(ax, ay), d = new Vector2(bx, by) - a, q = p - a; float h = Mathf.Clamp01(Vector2.Dot(q, d) / Mathf.Max(1e-5f, d.sqrMagnitude)); return (q - d * h).magnitude - Mathf.Lerp(ra, rb, h); }
+        static float Hand(Vector2 p)
+        {
+            float d = Rod(p, 0, -.18f, .02f, -1.2f, .175f, .19f); d = Mathf.Min(d, Rod(p, .37f, -.86f, .37f, -1.2f, .175f, .18f)); d = Mathf.Min(d, Rod(p, .71f, -.93f, .70f, -1.25f, .165f, .18f)); d = Mathf.Min(d, Rod(p, 1.01f, -1.06f, .98f, -1.35f, .14f, .17f)); d = Mathf.Min(d, Rod(p, -.50f, -1.06f, .02f, -1.62f, .15f, .20f));
+            d = Mathf.Min(d, Rod(p, .20f, -1.42f, .80f, -1.42f, .37f, .35f)); d = Mathf.Min(d, Rod(p, .35f, -1.72f, .70f, -1.72f, .33f, .33f)); float cut = Mathf.Min(Rod(p, .185f, -.86f, .19f, -1.20f, .030f, .030f), Mathf.Min(Rod(p, .54f, -.92f, .54f, -1.22f, .030f, .026f), Rod(p, .865f, -1.02f, .86f, -1.27f, .028f, .024f))); d = Mathf.Max(d, -cut);
+            float cuff = Rod(p, .27f, -2.22f, .79f, -2.22f, .105f, .105f); return Mathf.Min(d, cuff);
         }
         float Far(Vector2 p, in Seg s)
         {

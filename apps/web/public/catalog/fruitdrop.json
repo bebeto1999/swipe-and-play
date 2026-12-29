@@ -2,7 +2,7 @@
   "id": "fruitdrop",
   "source": "submitted",
   "title": "Fruit Drop",
-  "description": "Drop fruit into the jar and merge twins up to a watermelon before it overflows.",
+  "description": "Drop fruit into the jar and merge twins. Keep the golden fruit going before the jar is full.",
   "creator": "Swipe And Play",
   "category": "physics",
   "tags": [
@@ -21,5 +21,7 @@
     "still": "/catalog/assets/fruitdrop/preview.webp",
     "seconds": 7
   },
-  "handleMode": true
+  "handleMode": true,
+  "added": "2026-12-29",
+  "clipSound": true
 }

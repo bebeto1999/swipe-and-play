@@ -1767,6 +1767,114 @@
       }
     },
     {
+      "id": "sunnyfarm",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/sunnyfarm/preview.mp4",
+          "bytes": 569467,
+          "sha256": "aa645dd0baf2bf869740fe6596d6614c929dfbfede1994a7c9deb2676867addd"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/sunnyfarm/preview.webm",
+          "bytes": 601950,
+          "sha256": "c8c088d28450abea10ae75b86a71e9d39318a881bd26e1ff20ebb1426c654d8f"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/sunnyfarm/preview.webp",
+        "bytes": 75518,
+        "sha256": "95211304a2ecebb3368b999ab7ce8ad819c0737cc652f4c1f71ca5ce2c4381b1"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 9.6,
+        "to": 16.6
+      },
+      "liveliness": 0.413,
+      "recordedAt": "2026-12-29T02:08:14.998Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "fruitdrop",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/fruitdrop/preview.mp4",
+          "bytes": 591351,
+          "sha256": "b36e2d25168cae1cac3df6fba3d7faeb91d8de8a028cb7ff08c1570c8eca49e9"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/fruitdrop/preview.webm",
+          "bytes": 611005,
+          "sha256": "88d11c91263ba0dd1a69e57a90836d5751289c7bddb15d4a1ae6c38449f68ceb"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/fruitdrop/preview.webp",
+        "bytes": 41364,
+        "sha256": "18eebd0063ce02ab6316165f8fd949e68582e0cd62e95df2ed32d79397586470"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 1.4,
+        "to": 8.4
+      },
+      "liveliness": 0.746,
+      "recordedAt": "2026-12-29T02:10:47.825Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "trafficrush",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/trafficrush/preview.mp4",
+          "bytes": 587537,
+          "sha256": "694f67f78ab488b09b435d6ef97e90e2ba4314e162198a6d93a8866fd28909ed"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/trafficrush/preview.webm",
+          "bytes": 611867,
+          "sha256": "48f476c56061a7dac89f0d6d10dc2f26b16d4fe62c994aed0d27fa9a1c6ca4fc"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/trafficrush/preview.webp",
+        "bytes": 28968,
+        "sha256": "fd278f7e3b63cc227a1d53c687871f53e57ba4d3b347e173896e6c73f279c106"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 1.2,
+        "to": 8.2
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-29T02:12:57.338Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -1795,42 +1903,6 @@
       },
       "liveliness": 1,
       "recordedAt": "2026-12-08T03:02:52.701Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "fruitdrop",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/fruitdrop/preview.mp4",
-          "bytes": 183676,
-          "sha256": "eb143ff581c574e3cbd1b8e7c3c00b70e0eb3890f362194abacd2a2613ca0709"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/fruitdrop/preview.webm",
-          "bytes": 202481,
-          "sha256": "9518f42016bb54a47a22215f56050c36a3ba0bde359ab3fe993d451b2b01d719"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/fruitdrop/preview.webp",
-        "bytes": 11284,
-        "sha256": "ff8b20d753b708c1ea773c432b41e77e26276f571889b0ead73323640dc92725"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 7.8,
-        "to": 14.8
-      },
-      "liveliness": 0.343,
-      "recordedAt": "2026-12-08T02:55:45.380Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
@@ -3027,42 +3099,6 @@
       }
     },
     {
-      "id": "sunnyfarm",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/sunnyfarm/preview.mp4",
-          "bytes": 152490,
-          "sha256": "7ec0aef772e3fc546e013ed3421cafe3ee94914352a11dbdd8c2532d339e6757"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/sunnyfarm/preview.webm",
-          "bytes": 193594,
-          "sha256": "35fe55143bd589049a72225374f06265561303ff49d08647bd9267a9ab8d9727"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/sunnyfarm/preview.webp",
-        "bytes": 23836,
-        "sha256": "0670fbd02c4dd2a5b608cb8c16c7dfdf0dc0ebb73802fa6ac669aa2f7fd85154"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 2.2,
-        "to": 9.2
-      },
-      "liveliness": 0.133,
-      "recordedAt": "2026-12-08T06:22:18.638Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
       "id": "tiletrio",
       "files": [
         {
@@ -3091,42 +3127,6 @@
       },
       "liveliness": 0.183,
       "recordedAt": "2026-12-08T06:29:07.150Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "trafficrush",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/trafficrush/preview.mp4",
-          "bytes": 483780,
-          "sha256": "f1c6b7a015d69d6f35c11f259456dd8daba576678e5763fe1657759b1c786a72"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/trafficrush/preview.webm",
-          "bytes": 582724,
-          "sha256": "cad42d35e48b7c1cbcb9fafb0a3f99c1d071161356d9c1d5513e7b113aaae99f"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/trafficrush/preview.webp",
-        "bytes": 19370,
-        "sha256": "c253add1b5d84ebdf8396c1b6be9ca82e5064fe87d70d07a3e9f7d1e476f4dd2"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 12.36,
-        "to": 19.36
-      },
-      "liveliness": 0.823,
-      "recordedAt": "2026-12-08T06:42:19.637Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

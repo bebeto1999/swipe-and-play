@@ -2,13 +2,13 @@
   "id": "trafficrush",
   "source": "submitted",
   "title": "Traffic Rush",
-  "description": "Weave through highway traffic that keeps getting faster. Pass close for combos.",
+  "description": "Slide through the traffic from morning into the night. Pass closely to fill the turbo.",
   "creator": "Swipe And Play",
   "category": "runner",
   "tags": [
     "quick-reflex"
   ],
-  "length": "short",
+  "length": "medium",
   "build": "/builds/trafficrush/",
   "preview": {
     "poster": "/catalog/assets/trafficrush/poster.svg",
@@ -20,5 +20,7 @@
     "still": "/catalog/assets/trafficrush/preview.webp",
     "seconds": 7
   },
-  "handleMode": true
+  "handleMode": true,
+  "added": "2026-12-29",
+  "clipSound": true
 }
