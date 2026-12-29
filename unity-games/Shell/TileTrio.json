@@ -1,0 +1,16 @@
+{
+  "background": "#fff8ea",
+  "volume": 0.6,
+  "accent": "#1c2e4a",
+  "manifest": {
+    "id": "tiletrio",
+    "title": "Tile Trio",
+    "length": "medium",
+    "moods": ["brainy", "chill"],
+    "category": "quiz",
+    "palette": ["#fff8ea", "#a9c8e8", "#e2b46c", "#1c2e4a", "#e5304a", "#ffd25e"],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

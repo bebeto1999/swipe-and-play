@@ -1,0 +1,16 @@
+{
+  "background": "#ffc93c",
+  "volume": 0.6,
+  "accent": "#12343b",
+  "manifest": {
+    "id": "cleanshine",
+    "title": "Clean & Shine",
+    "length": "medium",
+    "moods": ["chill"],
+    "category": "timing",
+    "palette": ["#ffc93c", "#12343b", "#d6332e", "#5b3a20", "#15929a", "#ffffff"],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

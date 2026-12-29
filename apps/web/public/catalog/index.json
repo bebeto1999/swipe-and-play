@@ -1802,6 +1802,94 @@
       "clipSound": true
     },
     {
+      "id": "tiletrio",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Tile Trio",
+      "description": "Three alike break. Break the next three within two taps, and each trio pays more.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/tiletrio.json",
+      "build": "/builds/tiletrio/",
+      "preview": {
+        "poster": "/catalog/assets/tiletrio/poster.svg",
+        "clip": "/catalog/assets/tiletrio/preview.webm",
+        "clips": [
+          "/catalog/assets/tiletrio/preview.mp4",
+          "/catalog/assets/tiletrio/preview.webm"
+        ],
+        "still": "/catalog/assets/tiletrio/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
+      "id": "cleanshine",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Clean & Shine",
+      "description": "Rub off mud, grease and rust, then polish. One bucket of water: how many things will shine?",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/cleanshine.json",
+      "build": "/builds/cleanshine/",
+      "preview": {
+        "poster": "/catalog/assets/cleanshine/poster.svg",
+        "clip": "/catalog/assets/cleanshine/preview.webm",
+        "clips": [
+          "/catalog/assets/cleanshine/preview.mp4",
+          "/catalog/assets/cleanshine/preview.webm"
+        ],
+        "still": "/catalog/assets/cleanshine/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
+      "id": "blockdrop",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Block Drop",
+      "description": "Lay 45 pieces in one day and fill rows and columns. In the golden hour lines pay double.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/blockdrop.json",
+      "build": "/builds/blockdrop/",
+      "preview": {
+        "poster": "/catalog/assets/blockdrop/poster.svg",
+        "clip": "/catalog/assets/blockdrop/preview.webm",
+        "clips": [
+          "/catalog/assets/blockdrop/preview.mp4",
+          "/catalog/assets/blockdrop/preview.webm"
+        ],
+        "still": "/catalog/assets/blockdrop/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1880,34 +1968,6 @@
           "/catalog/assets/blockburst/preview.webm"
         ],
         "still": "/catalog/assets/blockburst/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "blockdrop",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Block Drop",
-      "description": "Fit three pieces at a time on the board and clear rows and columns until nothing fits.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/blockdrop.json",
-      "build": "/builds/blockdrop/",
-      "preview": {
-        "poster": "/catalog/assets/blockdrop/poster.svg",
-        "clip": "/catalog/assets/blockdrop/preview.webm",
-        "clips": [
-          "/catalog/assets/blockdrop/preview.mp4",
-          "/catalog/assets/blockdrop/preview.webm"
-        ],
-        "still": "/catalog/assets/blockdrop/preview.webp",
         "seconds": 7
       },
       "handleMode": true
@@ -2019,33 +2079,6 @@
         "still": "/catalog/assets/chessclub/preview.webp",
         "seconds": 7
       }
-    },
-    {
-      "id": "cleanshine",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Clean & Shine",
-      "description": "Pick the right tool and rub away mud, grease and rust until it all shines.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/cleanshine.json",
-      "build": "/builds/cleanshine/",
-      "preview": {
-        "poster": "/catalog/assets/cleanshine/poster.svg",
-        "clip": "/catalog/assets/cleanshine/preview.webm",
-        "clips": [
-          "/catalog/assets/cleanshine/preview.mp4",
-          "/catalog/assets/cleanshine/preview.webm"
-        ],
-        "still": "/catalog/assets/cleanshine/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
     },
     {
       "id": "cliffdash",
@@ -2514,33 +2547,6 @@
         "seconds": 7
       },
       "handleMode": true
-    },
-    {
-      "id": "tiletrio",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Tile Trio",
-      "description": "Tap tiles into the tray and match three to clear the picnic piles.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/tiletrio.json",
-      "build": "/builds/tiletrio/",
-      "preview": {
-        "poster": "/catalog/assets/tiletrio/poster.svg",
-        "clip": "/catalog/assets/tiletrio/preview.webm",
-        "clips": [
-          "/catalog/assets/tiletrio/preview.mp4",
-          "/catalog/assets/tiletrio/preview.webm"
-        ],
-        "still": "/catalog/assets/tiletrio/preview.webp",
-        "seconds": 7
-      }
     },
     {
       "id": "tunnelglide",

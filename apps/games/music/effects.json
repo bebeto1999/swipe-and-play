@@ -1,11 +1,9 @@
 {
  "games": [
   "blockburst",
-  "blockdrop",
   "cardclash",
   "carjam",
   "chessclub",
-  "cleanshine",
   "cliffdash",
   "driftline",
   "heartmaze",
@@ -19,7 +17,6 @@
   "poolbreak",
   "railrush",
   "skysweep",
-  "tiletrio",
   "tunnelglide",
   "unscrew",
   "wheelrush"

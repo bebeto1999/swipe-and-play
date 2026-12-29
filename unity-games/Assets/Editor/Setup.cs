@@ -14,7 +14,7 @@ namespace Sap
     /// <summary>Makes everything the project needs from code: pipeline, materials, letters, meshes, one scene per game.</summary>
     public static class Setup
     {
-        public static readonly string[] Games = { "Glowcoil", "SlippyDerby", "ChopHop", "NoodlePup", "Skydip", "Octogoal", "RopeTroop", "Snowplop", "ToppleTrain", "Clatterline", "SnugPot", "Whooshfish", "ZestyLoop", "TickTrot", "CrownSwap", "Quartetto", "Bopalong", "ColourMatch", "NightSwarm", "TankBrawl", "SneakyLevel", "Gridiron", "HauntedKeep", "HillClimber", "StuntBike", "DriveOver", "NeonWave", "BeatCube", "BurgerStack", "BrickBlitz", "PinPull", "IdleMine", "ArrowHero", "PizzaRush", "SpiceSpill", "FoilFiesta", "SnakeArena", "HoopFlick", "SwingHook", "PaintGrab", "ArmyMerge", "HopRoad", "StackTower", "HelixFall", "ShelfSort", "SkyRunner", "SnowOutpost", "FruitDrop", "TrafficRush", "SunnyFarm", "DoubleUp", "BrainBits", "QuizDuel", "PourSort", "MahjongMatch", "Patience", "WordWheel", "FiveLetters", "NumberPlace" };
+        public static readonly string[] Games = { "Glowcoil", "SlippyDerby", "ChopHop", "NoodlePup", "Skydip", "Octogoal", "RopeTroop", "Snowplop", "ToppleTrain", "Clatterline", "SnugPot", "Whooshfish", "ZestyLoop", "TickTrot", "CrownSwap", "Quartetto", "Bopalong", "ColourMatch", "NightSwarm", "TankBrawl", "SneakyLevel", "Gridiron", "HauntedKeep", "HillClimber", "StuntBike", "DriveOver", "NeonWave", "BeatCube", "BurgerStack", "BrickBlitz", "PinPull", "IdleMine", "ArrowHero", "PizzaRush", "SpiceSpill", "FoilFiesta", "SnakeArena", "HoopFlick", "SwingHook", "PaintGrab", "ArmyMerge", "HopRoad", "StackTower", "HelixFall", "ShelfSort", "SkyRunner", "SnowOutpost", "FruitDrop", "TrafficRush", "SunnyFarm", "DoubleUp", "BrainBits", "QuizDuel", "PourSort", "MahjongMatch", "Patience", "WordWheel", "FiveLetters", "NumberPlace", "TileTrio", "CleanShine", "BlockDrop" };
         const string RP = "Assets/Art/Pipeline.asset", RD = "Assets/Art/Renderer.asset";
 
         static void Set(UnityEngine.Object o, params (string, object)[] kv)
@@ -78,7 +78,7 @@ namespace Sap
                 verts += mesh.vertexCount; items.Add(new Art.Named { name = m.name, mesh = mesh }); if (mesh.vertexCount > 4500) Daemon.Log($"  heavy {m.name}: {mesh.vertexCount} vertices");
             }
             art.items = items.ToArray(); art.clay = Mat(game, "clay", "Sap/Clay"); art.glow = Mat(game, "glow", "Sap/Glow"); art.text = Mat(game, "text", "Sap/Text"); art.sky = Mat(game, "sky", "Sap/Sky");
-            var ex = "Sap/" + game; art.extra = Shader.Find(ex) ? Mat(game, "extra", ex) : null; art.font = AssetDatabase.LoadAssetAtPath<Texture2D>(fontPath); art.text.mainTexture = art.font; art.glyphs = glyphs;
+            var ex = "Sap/" + game; art.extra = Shader.Find(ex) ? Mat(game, "extra", ex) : null; type.GetMethod("Extra")?.Invoke(null, new object[] { art.extra }); art.font = AssetDatabase.LoadAssetAtPath<Texture2D>(fontPath); art.text.mainTexture = art.font; art.glyphs = glyphs;
             var volPath = $"Assets/Art/{game}/volume.asset"; var vp = AssetDatabase.LoadAssetAtPath<VolumeProfile>(volPath);
             if (vp) AssetDatabase.DeleteAsset(volPath);
             vp = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(vp, volPath);

@@ -2,7 +2,7 @@
   "id": "blockdrop",
   "source": "submitted",
   "title": "Block Drop",
-  "description": "Fit three pieces at a time on the board and clear rows and columns until nothing fits.",
+  "description": "Lay 45 pieces in one day and fill rows and columns. In the golden hour lines pay double.",
   "creator": "Swipe And Play",
   "category": "quiz",
   "tags": [
@@ -21,5 +21,7 @@
     "still": "/catalog/assets/blockdrop/preview.webp",
     "seconds": 7
   },
-  "handleMode": true
+  "handleMode": true,
+  "added": "2026-12-29",
+  "clipSound": true
 }
