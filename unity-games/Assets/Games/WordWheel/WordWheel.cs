@@ -26,7 +26,7 @@ namespace Sap
             {
                 if (path.Count != 1 || k < 0) return; if (quiet < .4f && !moved) { /* two thumbs in turn: the first tap is done when the second one lands */ early = owner; owner = 0; tapped = true; pressed = -2; } else if (quiet < .4f) return; else Drop();
             }
-            if (tapped) { if (pressed >= 0 && presser != id && pressT < .4f && k >= 0) Letter(pressed); if (!tapped) { owner = id; path.Clear(); moved = false; at = p; Add(k); return; } pressed = k; presser = id; pressT = 0; return; } if (k < 0) return; owner = id; path.Clear(); moved = false; at = p; Add(k); Snd.Play((int)Sfx.Sand, .3f);
+            if (tapped) { if (pressed >= 0 && presser != id && pressT < .4f && k >= 0) Letter(pressed); if (!tapped) { owner = id; path.Clear(); moved = false; at = p; Add(k); return; } if (k < 0 && pressed >= 0 && presser != id) return; /* a second finger on bare sand */ pressed = k; presser = id; pressT = 0; return; } if (k < 0) return; owner = id; path.Clear(); moved = false; at = p; Add(k); Snd.Play((int)Sfx.Sand, .3f);
         }
         void Move(int id, Vector2 p)
         {
@@ -51,7 +51,7 @@ namespace Sap
             if (Over) { Lively(dt); return; } if (Bot) { if (dt > 0) Demo(dt); }
             else foreach (var e in touches) { bool two = e.type >= Bridge.Ev.Down2; int id = two ? 2 : 1; var p = new Vector2(e.x, Hud.H - e.y); switch (two ? e.type - 10 : e.type) { case Bridge.Ev.Down: Down(id, p); break; case Bridge.Ev.Move: Move(id, p); break; case Bridge.Ev.Up: Up(id, false); break; default: Up(id, true); break; } }
             if (path.Count > 0) { quiet += dt; pressT += dt; if (quiet > 4 && owner == 0 && pressed == -2) { Keep(); Drop(); } else if (tapped && pressed == -2 && quiet > .9f && path.Count > 2) { string w = Drawn; if (!R.got.Contains(w) && (R.extra.Contains(w) || R.words.Exists(x => x.w == w))) Send(); } }
-            if (dt > 0) R.Step(dt, path.Count > 1); if (R.said.Count > 0) Heard(null); Lively(dt); SetScore(R.score); level = R.wheel; if (!R.over) return; if (preview) Restart(true); else { Ended(); EndRun(); }
+            if (dt > 0) { int old = R.wheel; R.Step(dt, path.Count > 1); if (R.wheel != old) Drop(); /* other letters now */ } if (R.said.Count > 0) Heard(null); Lively(dt); SetScore(R.score); level = R.wheel; if (!R.over) return; if (preview) Restart(true); else { Ended(); EndRun(); }
         }
     }
 }

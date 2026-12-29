@@ -5,7 +5,7 @@ namespace Sap
     /// <summary>A hidden word of five letters on the big board of a railway station, and then a second one. The rules are in FiveRules, what it looks and sounds like in FiveLetters.Look.</summary>
     public sealed partial class FiveLetters : Game
     {
-        FiveRules R; int level; static bool typedOnce, entered, backed; /* what this player has done since the page was opened */ System.Random dice; float think, full; string botWord; int script; bool refused; /* what each finger typed last: where, when, which place of the word (a swipe that begins on a key takes its letter back) */ readonly Vector2[] from = new Vector2[2]; readonly float[] when = new float[2]; readonly int[] place = new int[2]; static readonly string[] SHOW = { "ocean", "candy", "dance" };
+        FiveRules R; int level; static bool typedOnce, entered, backed; /* what this player has done since the page was opened */ System.Random dice; float think, full; string botWord; int script; bool refused; /* what each finger typed last: where, when, which place of the word (a swipe that begins on a key takes its letter back) */ readonly Vector2[] from = new Vector2[2], to = new Vector2[2]; readonly bool[] first = new bool[2]; readonly float[] when = new float[2]; readonly int[] place = new int[2]; static readonly string[] SHOW = { "ocean", "candy", "dance" };
         public override string Hand => "tap"; protected override bool WaitsBack => false; protected override float OverDelay => .5f;
         protected override void Begin()
         {
@@ -23,8 +23,9 @@ namespace Sap
         }
         void Finger(int f, Bridge.Ev e, Vector2 p)
         {
-            if (e == Bridge.Ev.Down) { int n = R.typed.Length, k = Under(p); bool had = Blocked; Key(k); place[f] = !had && k is >= 0 and < 26 && R.typed.Length > n ? R.typed.Length : 0; from[f] = p; when[f] = sceneT; return; }
-            if (place[f] > 0 && (e == Bridge.Ev.Cancel || e == Bridge.Ev.Move && (p - from[f]).magnitude > 44 && sceneT - when[f] < .32f)) { if (!Blocked && R.typed.Length == place[f] && sceneT - when[f] < 1.2f) R.Back(); place[f] = 0; } if (e == Bridge.Ev.Up) place[f] = 0;
+            if (e == Bridge.Ev.Down) { int n = R.typed.Length, k = Under(p); bool had = Blocked; first[f] = !typedOnce; Key(k); place[f] = !had && k is >= 0 and < 26 && R.typed.Length > n ? R.typed.Length : 0; from[f] = to[f] = p; when[f] = sceneT; return; } if (e == Bridge.Ev.Move) to[f] = p;
+            float held = sceneT - when[f], way = (to[f] - from[f]).magnitude; /* the browser takes a touch away after some 15 px: a quick swipe gives its letter back, a tap that slides on its key keeps it */ bool swept = e == Bridge.Ev.Cancel && held < .25f && (way > 300 * Mathf.Max(held, .016f) || Under(to[f]) != Under(from[f]));
+            if (place[f] > 0 && (swept || e == Bridge.Ev.Move && (p - from[f]).magnitude > 44 && held < .32f)) { if (!Blocked && R.typed.Length == place[f] && R.Back()) { refused = false; if (first[f]) typedOnce = false; /* the hand shows it again */ } place[f] = 0; } if (e is Bridge.Ev.Up or Bridge.Ev.Cancel) place[f] = 0;
         }
         void Demo(float dt)
         {
