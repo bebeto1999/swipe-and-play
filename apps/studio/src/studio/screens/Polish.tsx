@@ -4,6 +4,7 @@
  * ramps up). The screen lists which ones the game has and adds a missing one in one tap, without the AI:
  * each touch is ordinary rules (group "polish" in Logic) that the creator can change, switch off or delete,
  * and Undo takes it back. The touches themselves live in the engine library (@sap/mminer/library/polish).
+ * Music is a card of its own that leads to the list, not a touch: touches are added unasked to new games.
  */
 import { t as tr, tn } from '@sap/shared/i18n';
 import { named, said } from '@/i18n/say';
@@ -12,11 +13,14 @@ import { project, update, showToast } from '../store';
 import { go } from '../router';
 import { Button, IconButton, StatusCard, TopBar } from '../components/ui';
 import { Icon } from '../components/icons';
+import { songTitle } from '@sap/mminer/library/songs';
+import { MusicDoor } from './Music';
 import { track } from '../metrics';
 
 export function PolishScreen() {
   const p = project.value;
   if (!p) return null;
+  const song = p.settings.music?.song;
   const report = polishReport(p);
   const missing = report.filter((t) => t.state === 'missing');
   const applies = report.filter((t) => t.state !== 'na');
@@ -41,6 +45,11 @@ export function PolishScreen() {
         left={<IconButton icon="back" label={tr('Back to Logic')} onClick={() => go('logic')} />}
         right={<IconButton icon="play" label={tr('Play test')} variant="surface" size={18} onClick={() => go('play')} />} />
       <div class="mm-body">
+        <div class="mm-card">
+          <b>{tr('A song for your game')}</b>
+          <div class="mm-muted">{song ? `${tr`${songTitle(song)} plays in your game`}.` : tr('Ready-made songs. The first ones in the list go with your game.')}</div>
+          <MusicDoor>{song ? tr('Change the song') : tr('Choose a song')}</MusicDoor>
+        </div>
         {applies.length === 0
           ? <StatusCard kind="warn" title={tr('Nothing to polish yet.')} text={tr('Add a tap rule, a score or lives first; the touches follow what the game does.')} />
           : missing.length === 0

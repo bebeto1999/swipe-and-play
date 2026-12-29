@@ -232,7 +232,9 @@ export type ConditionType =
   | 'timerDone'         // params: name
   | 'varChanged'        // params: name — fires when the variable's value changes
   | 'varVsVar'          // params: name, op, other (variable): compares two variables
-  | 'chance';           // params: percent (0..100): true that share of the time
+  | 'chance'            // params: percent (0..100): true that share of the time
+  | 'beat'              // params: every (0.5, 1, 2, 4 or 16 beats): fires on the beat of the music
+  | 'onBeat';           // params: window ('easy' | 'normal' | 'strict'): this moment is right on the beat
 
 export interface Condition { type: ConditionType; params: Record<string, string | number | boolean>; }
 
@@ -274,7 +276,9 @@ export type ActionType =
   | 'postPulse'         // bloom, vignette, fringing, saturation, brightness, seconds: a fading boost of the post effects
   | 'setLight'          // target (light object), intensity?, color?
   | 'endRun'            // score? (variable): the run is over (a feed shows the result; elsewhere nothing)
-  | 'levelDone';        // level? (variable), score? (variable): a level of the run is done (a feed's progress)
+  | 'levelDone'         // level? (variable), score? (variable): a level of the run is done (a feed's progress)
+  | 'playMusic'         // song (id, library/songs.ts), restart? (true: from its start again when it plays already)
+  | 'stopMusic';        // seconds: the music fades out
 
 export interface Action { type: ActionType; params: Record<string, string | number | boolean>; }
 
@@ -499,6 +503,18 @@ export interface ProjectSettings {
   ui?: UiTheme;
   /** How the game runs in a game feed (Swipe & Play): where a run starts, its self-playing preview, the live score. */
   feed?: FeedSettings;
+  /** The music of the whole game. Missing: none. */
+  music?: MusicSettings;
+}
+
+/**
+ * One of our own songs, by its id (library/songs.ts). Never a file or an address: a creator chooses from the list and
+ * brings no song of their own, and an id we do not have plays nothing.
+ */
+export interface MusicSettings {
+  song: string;
+  /** 0..1 (library/songs.ts `musicLevel`). Missing: 0.4, Normal. */
+  volume?: number;
 }
 
 /** The moods a feed listing may carry (one to three). */

@@ -8,6 +8,8 @@ import { newAsset, newBehaviour, newObject, newProject, newScreen, newScript, ne
 import type { Project } from '../src/core/schema';
 import { BUILTINS } from '../src/runtime/builtins';
 import { EXAMPLES } from '../src/examples';
+import { songInfo } from '../src/library/song-info';
+import { SONGS } from '../src/library/songs';
 import {
   READINESS_IDS, READY_MAX_BYTES, READY_PASS_SCORE, SOUND_BUILTINS, estimateFeedBytes, hasSound, isRealTitle, keepsScore, readiness,
   readinessRecord, saysWhatToDo, startTexts,
@@ -72,6 +74,16 @@ describe('ready to publish', () => {
     expect(heavy.checks[0]!.advice).toMatch(/smaller pictures/);
   });
 
+  it('light counts the game\'s own song, which is not in the build, the same in the studio and the review', () => {
+    const p = polished();
+    p.settings.music = { song: SONGS[0]!.id };
+    const song = songInfo(SONGS[0]!.id)!.bytes;
+    expect(okOf(p, READY_MAX_BYTES - song).light).toBe(true);
+    expect(okOf(p, READY_MAX_BYTES - song + 1).light).toBe(false);
+    p.settings.music = { song: 'no-such-song' };
+    expect(okOf(p, READY_MAX_BYTES).light).toBe(true);
+  });
+
   it('portrait: anything but landscape', () => {
     const p = polished();
     p.settings.orientation = 'any';
@@ -80,13 +92,20 @@ describe('ready to publish', () => {
     expect(okOf(p).portrait).toBe(false);
   });
 
-  it('sound: an audio file, a sound object, Play a sound, a built-in that plays one, or a script', () => {
+  it('sound: a song, an audio file, a sound object, Play a sound, a built-in that plays one, or a script', () => {
     const silent = () => {
       const p = polished();
       p.scenes[0]!.rules[0]!.then = p.scenes[0]!.rules[0]!.then.filter((a) => a.type !== 'playSound');
       return p;
     };
     expect(hasSound(silent())).toBe(false);
+    const withMusic = silent();
+    withMusic.settings.music = { song: SONGS[0]!.id };
+    expect(hasSound(withMusic)).toBe(true);
+    withMusic.settings.music = { song: 'no-such-song' };
+    expect(hasSound(withMusic)).toBe(false);
+    withMusic.scenes[0]!.rules[0]!.then.push({ type: 'playMusic', params: { song: SONGS[1]!.id } });
+    expect(hasSound(withMusic)).toBe(true);
     const withObject = silent();
     const speaker = newObject('sound', 'Music');
     speaker.sound = { volume: 1, loop: true, autoplay: true, preset: 'cheer' };

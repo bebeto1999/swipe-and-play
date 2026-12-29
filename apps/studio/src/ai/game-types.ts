@@ -32,8 +32,9 @@ export interface GameBuildRequest {
   /**
    * A repair: the plan that was built and what went wrong with it. With `change`, the creator's own
    * words for what should change in that plan ("Change with AI"); `problems` may then be empty.
+   * `song`: the id of the song in the game now; missing or 'none': no music. It may not be the plan's: the creator can pick one by hand.
    */
-  previous?: { plan: GamePlan; problems: string[]; change?: string };
+  previous?: { plan: GamePlan; problems: string[]; change?: string; song?: string };
 }
 
 export interface GameBuildResponse { plan: GamePlan; from: 'claude' | 'offline' }

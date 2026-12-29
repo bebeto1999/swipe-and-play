@@ -3,8 +3,10 @@
  * rules with only state conditions fire when they become true.
  */
 import type { Action, Condition, Rule, Vec3 } from '../core/schema';
+import { songTitle } from '../library/songs';
 import type { Actor } from './api';
 import type { SwipeEvent } from './input';
+import { beatsDone, type BeatClock } from './music';
 
 export interface RuleContext {
   tapped?: Actor | null;
@@ -15,6 +17,8 @@ export interface RuleContext {
   clip?: string;
   timer?: string;
   land?: { actor: Actor; side: string; inside: boolean; pos: Vec3 };
+  /** Where the beat was when the finger came down: a tap or swipe only counts once it is lifted, a tenth of a second later. */
+  pressed?: Pick<BeatClock, 'beat' | 'turn'>;
 }
 
 export interface RuleHost {
@@ -26,28 +30,38 @@ export interface RuleHost {
   random?(): number;
   runActions(actions: Action[], ctx: RuleContext, rule: Rule): void;
   log(text: string, rule: Rule): void;
+  /** The beat of the music (music.ts); without it no beat ever comes. */
+  readonly music?: BeatClock;
 }
 
-const EVENT_TYPES = new Set(['sceneStart', 'every', 'tap', 'swipe', 'keyDown', 'collide', 'enter', 'exit', 'lands', 'animationEnd', 'timerDone', 'varChanged']);
+const EVENT_TYPES = new Set(['sceneStart', 'every', 'tap', 'swipe', 'keyDown', 'collide', 'enter', 'exit', 'lands', 'animationEnd', 'timerDone', 'varChanged', 'beat']);
 
 export function isEventCondition(c: Condition) { return EVENT_TYPES.has(c.type); }
+
+/** "Right on the beat": how far off, as a share of a beat and in seconds at most (a slow song has long beats), before and after it. */
+const ON_BEAT: Record<string, [share: number, seconds: number]> = { easy: [0.22, 0.13], normal: [0.15, 0.09], strict: [0.1, 0.06] };
 
 export class RuleEngine {
   private timers = new Map<string, { next: number; period: number }>();
   private edge = new Map<string, boolean>();
   /** Last seen value per rule for "a variable changes" triggers. */
   private lastVar = new Map<string, number | string | boolean | undefined>();
+  /** Beats counted so far per rule for "on the beat" triggers. */
+  private lastBeat = new Map<string, { turn: number; done: number }>();
+  /** The beat a rule with "right on the beat" fired on last: each beat counts once. */
+  private hitBeat = new Map<string, string>();
   private running = false;
 
   constructor(private host: RuleHost, private rules: Rule[]) {}
 
-  setRules(rules: Rule[]) { this.rules = rules; this.timers.clear(); this.edge.clear(); this.lastVar.clear(); }
+  setRules(rules: Rule[]) { this.rules = rules; this.timers.clear(); this.edge.clear(); this.lastVar.clear(); this.lastBeat.clear(); this.hitBeat.clear(); }
 
   start() {
     this.running = true;
     for (const r of this.rules) {
       for (const c of r.when) if (c.type === 'every') this.timers.set(r.id, { next: this.host.time + Number(c.params.seconds ?? 1), period: Number(c.params.seconds ?? 1) });
       for (const c of r.when) if (c.type === 'varChanged') this.lastVar.set(r.id, this.host.getVar(String(c.params.name ?? '')));
+      for (const c of r.when) if (c.type === 'beat') this.beatCame(r, c);
     }
     this.event('sceneStart', {});
   }
@@ -79,6 +93,11 @@ export class RuleEngine {
       if (changed) {
         const v = this.host.getVar(String(changed.params.name ?? ''));
         if (v !== this.lastVar.get(r.id)) { this.lastVar.set(r.id, v); if (this.stateHolds(r, {})) this.fire(r, {}); }
+        continue;
+      }
+      const beat = r.when.find((c) => c.type === 'beat');
+      if (beat) {
+        if (this.beatCame(r, beat) && this.stateHolds(r, {})) this.fire(r, {});
         continue;
       }
       if (hasEvent) continue;
@@ -130,12 +149,36 @@ export class RuleEngine {
     }
   }
 
+  /** Whether a beat this rule waits for has come since it was asked last. The first time it only looks where the count is; a song that changed counts from 0. */
+  private beatCame(r: Rule, c: Condition): boolean {
+    const m = this.host.music;
+    if (!m) return false;
+    const done = beatsDone(m.beat, Number(c.params.every ?? 1), m.swing);
+    const last = this.lastBeat.get(r.id) ?? { turn: m.turn, done };
+    this.lastBeat.set(r.id, { turn: m.turn, done });
+    return done > (last.turn === m.turn ? last.done : 0);
+  }
+
+  /** The beat nearest to this moment (for a tap: to the moment the finger came down), and how far off it is, in beats. */
+  private nearestBeat(m: BeatClock, ctx: RuleContext): { key: string; off: number } {
+    const beat = ctx.pressed?.turn === m.turn ? ctx.pressed.beat : m.beat;
+    return { key: `${m.turn}:${Math.round(beat)}`, off: Math.abs(beat - Math.round(beat)) };
+  }
+
   private stateHolds(r: Rule, ctx: RuleContext): boolean {
     for (const c of r.when) {
       if (isEventCondition(c)) continue;
-      if (!this.state(c, ctx)) return false;
+      if (!(c.type === 'onBeat' ? this.onBeat(r, c, ctx) : this.state(c, ctx))) return false;
     }
     return true;
+  }
+
+  private onBeat(r: Rule, c: Condition, ctx: RuleContext): boolean {
+    const m = this.host.music;
+    if (!m) return false;
+    const [share, seconds] = ON_BEAT[String(c.params.window)] ?? ON_BEAT.normal;
+    const { key, off } = this.nearestBeat(m, ctx);
+    return off <= Math.min(share, (seconds * m.bpm) / 60) && this.hitBeat.get(r.id) !== key;
   }
 
   private state(c: Condition, ctx: RuleContext): boolean {
@@ -177,6 +220,7 @@ export class RuleEngine {
   }
 
   private fire(r: Rule, ctx: RuleContext) {
+    if (this.host.music && r.when.some((c) => c.type === 'onBeat')) this.hitBeat.set(r.id, this.nearestBeat(this.host.music, ctx).key);
     this.host.log(describeRule(r), r);
     this.host.runActions(r.then, ctx, r);
   }
@@ -355,6 +399,8 @@ export function describeCondition(c: Condition, name: (ref: string) => string = 
     case 'animationEnd': return `${name(s('target'))} finishes ${s('clip')}`;
     case 'timerDone': return `timer ${s('name')} ends`;
     case 'varChanged': return `${s('name')} changes`;
+    case 'beat': { const n = Number(p.every ?? 1); return n === 0.5 ? 'twice a beat' : n > 1 ? `every ${n} beats` : 'every beat'; }
+    case 'onBeat': return `it is right on the beat${s('window', 'normal') === 'normal' ? '' : ` (${s('window')})`}`;
     default: return c.type;
   }
 }
@@ -406,6 +452,8 @@ export function describeAction(a: Action, name: (ref: string) => string = (x) =>
     case 'calcVar': return `${s('name')} = ${s('expr')}`;
     case 'pickVar': return `${s('name')} = one of ${s('values')}`;
     case 'postPulse': return 'Pulse the glow';
+    case 'playMusic': return p.song ? `Change the music to ${songTitle(s('song'))}` : 'Change the music';
+    case 'stopMusic': return 'Stop the music';
     case 'setLight': return `Light ${name(s('target'))}${p.intensity !== undefined ? ` to ${s('intensity')}` : ''}${p.color ? ` ${s('color')}` : ''}`;
     default: return a.type;
   }

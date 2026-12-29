@@ -5,6 +5,7 @@
 import { t } from '@sap/shared/i18n';
 import type { Action, Condition, Rule, SettingDef } from '@sap/mminer/core/schema';
 import { uid } from '@sap/mminer/core/ids';
+import { SONGS, songTitle } from '@sap/mminer/library/songs';
 import type { BehaviourRequest, BehaviourResponse, RulesRequest, RulesResponse } from './types';
 
 const num = (s: string | undefined, d: number) => { if (!s) return d; const words: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, half: 0.5, twice: 2 }; const v = parseFloat(s); return Number.isFinite(v) ? v : words[s.toLowerCase()] ?? d; };
@@ -421,9 +422,17 @@ function varNamed(req: RulesRequest, word: string): string | undefined {
   return req.scene.variables.find((x) => x.name.toLowerCase() === lw)?.name;
 }
 
+/** "on the beat", "every 4 beats", "on every second beat", "twice a beat". */
+const BEAT = /(?:\bright\s+)?(?:\bon\s+)?(?:\b(twice)\s+a|\b(?:every|each)(?:\s+(\d+(?:\.\d+)?|second|other|two|four|sixteen))?|\bon\s+the)\s+beats?\b/i;
+const BEATS: Record<string, number> = { second: 2, other: 2, two: 2, four: 4, sixteen: 16 };
+/** What the beat trigger has to choose from. */
+const BEAT_STEPS = [0.5, 1, 2, 4, 16];
+
 export function offlineRules(req: RulesRequest): RulesResponse {
   const w = req.words.trim();
-  const lower = w.toLowerCase();
+  // "On the beat, every 4 beats: ..." says the beat twice.
+  const text = w.replace(/^on\s+the\s+beat\s*[,:]\s*(?=(?:every|each|twice)\b)/i, '');
+  const lower = text.toLowerCase();
   const names = req.scene.objects.map((o) => o.name);
   const findObj = (text: string) => pickName(text, names);
   const notes: string[] = [];
@@ -432,8 +441,10 @@ export function offlineRules(req: RulesRequest): RulesResponse {
   const steps: string[] = [];
 
   const splitAt = lower.search(/,|\bthen\b|→|->/);
-  const whenText = splitAt >= 0 ? w.slice(0, splitAt) : w;
-  const thenText = splitAt >= 0 ? w.slice(splitAt + 1).replace(/^\s*then\s+/i, '') : '';
+  const starts = splitAt >= 0 ? text.slice(0, splitAt) : text;
+  const beat = starts.match(BEAT);
+  const whenText = beat ? starts.replace(BEAT, ' ') : starts;
+  const thenText = splitAt >= 0 ? text.slice(splitAt + 1).replace(/^\s*then\s+/i, '') : '';
 
   let m: RegExpMatchArray | null;
   if ((m = whenText.match(/(every)\s+(\d+(?:\.\d+)?)\s*(s|sec|seconds?)/i))) { when.push(cond('every', { seconds: num(m[2], 1) })); steps.push(`Every ${m[2]} s`); }
@@ -456,14 +467,24 @@ export function offlineRules(req: RulesRequest): RulesResponse {
   else if ((m = whenText.match(/(\w[\w ]*?)\s+(enters|goes into|reaches)\s+(the\s+)?(\w[\w ]*)/i))) { const a = findObj(m[1]) ?? m[1].trim(), b = findObj(m[4]) ?? m[4].trim(); when.push(cond('enter', { a, b })); steps.push(`When ${a} enters ${b}`); }
   else if ((m = whenText.match(/(\w[\w ]*?)\s+(is near|gets close to|is within)\s+(the\s+)?(\w[\w ]*)/i))) { const a = findObj(m[1]) ?? m[1].trim(), b = findObj(m[4]) ?? m[4].trim(); when.push(cond('near', { a, b, distance: 1.5 })); steps.push(`When ${a} is near ${b}`); }
   else if ((m = whenText.match(/(\w[\w ]*?)\s+falls?\s+(below|off|under)/i))) { const a = findObj(m[1]) ?? m[1].trim(); when.push(cond('belowFloor', { target: a, y: -5 })); steps.push(`When ${a} falls below the floor`); }
+  else if (beat) {
+    const n = beat[1] ? 0.5 : beat[2] ? BEATS[beat[2].toLowerCase()] ?? Number(beat[2]) : 1;
+    const every = BEAT_STEPS.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a));
+    when.push(cond('beat', { every })); steps.push(every === 0.5 ? 'Twice a beat' : every === 1 ? 'Every beat' : `Every ${every} beats`);
+  }
   else { notes.push('I could not read the "when" part offline. The rule was made with "scene starts"; change it step by step.'); when.push(cond('sceneStart')); steps.push('When the scene starts (guess)'); }
+  if (beat && when[0].type !== 'beat') { when.push(cond('onBeat', { window: 'normal' })); steps.push('Right on the beat'); }
   if ((m = whenText.match(/(\d+(?:\.\d+)?)\s*(%|percent)/i))) { when.push(cond('chance', { percent: Math.max(0, Math.min(100, num(m[1], 50))) })); steps.push(`With a ${m[1]}% chance`); }
   else if (/\bsometimes\b/i.test(whenText)) { when.push(cond('chance', { percent: 30 })); steps.push('With a 30% chance'); }
 
-  const parts = (thenText || w).split(/\band\b|,|;/i).map((s) => s.trim()).filter(Boolean);
+  const parts = (thenText || text).split(/\band\b|,|;/i).map((s) => s.trim()).filter(Boolean);
   for (const part of parts) {
     const pl = part.toLowerCase();
     let mm: RegExpMatchArray | null;
+    if (/\bstop\b.*\b(music|song)\b/.test(pl)) { then.push(action('stopMusic', { seconds: 1 })); steps.push('Stop the music'); continue; }
+    const song = /\b(music|song|play)\b/.test(pl) ? SONGS.find((s) => pl.includes(songTitle(s.id).toLowerCase())) : undefined;
+    if (song) { then.push(action('playMusic', { song: song.id })); steps.push(`Change the music to ${songTitle(song.id)}`); continue; }
+    if (/\bchange\b.*\b(music|song)\b/.test(pl)) { then.push(action('log', { text: part })); steps.push(`Log "${part}" (not understood offline)`); notes.push(`"${part}" was not understood offline: name one of our songs, such as ${songTitle(SONGS[0].id)}.`); continue; }
     if ((mm = part.match(/\b(double|triple|halve)\s+(the\s+)?(\w+)/i))) { const v = varNamed(req, mm[3]) ?? mm[3]; const by = /double/i.test(mm[1]) ? 2 : /triple/i.test(mm[1]) ? 3 : 0.5; then.push(action('mulVar', { name: v, by })); steps.push(`${v} × ${by}`); continue; }
     if ((mm = part.match(/\bmultiply\s+(the\s+)?(\w+)\s+by\s+(\d+(?:\.\d+)?)/i))) { const v = varNamed(req, mm[2]) ?? mm[2]; then.push(action('mulVar', { name: v, by: num(mm[3], 2) })); steps.push(`${v} × ${mm[3]}`); continue; }
     if ((mm = part.match(/(?:set\s+)?(\w+)\s+(?:to|=)\s+(?:a\s+)?random\s+(?:whole\s+)?(?:number\s+)?(?:from\s+)?(\d+)\s+to\s+(\d+)/i))) { const v = varNamed(req, mm[1]) ?? mm[1]; then.push(action('randomVar', { name: v, min: num(mm[2], 1), max: num(mm[3], 6) })); steps.push(`${v} = random ${mm[2]} to ${mm[3]}`); continue; }

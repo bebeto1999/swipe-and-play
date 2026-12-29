@@ -9,7 +9,7 @@ import type { Action, Asset, BehaviourRef, Project, QualityTier, Rule, Scene, Sc
 import { findScene, sceneMode } from '../core/schema';
 import { clone } from '../core/defaults';
 import { uid } from '../core/ids';
-import { Actor, withActorLookup, type BehaviourInstance, type GameApi, type GameHooks, type InputState, type PosLike, toVec3 } from './api';
+import { Actor, BEAT, withActorLookup, type BehaviourInstance, type GameApi, type GameHooks, type InputState, type PosLike, toVec3 } from './api';
 import { AudioEngine } from './audio';
 import { BUILTINS, builtinDefaults } from './builtins';
 import type { BootOptions, FromRuntime, LogEntry, LogKind } from './bridge';
@@ -25,6 +25,7 @@ import { pickTop, rayMeshInstance } from './picking';
 import { lowerTier, pickTier, profileFor, type QualityProfile } from './quality';
 import { PostFx, type PostPulse } from './post';
 import { resolvePost } from '../core/defaults';
+import { Music } from './music';
 import { RuleEngine, applyVarAction, type RuleContext } from './rules';
 import { compileScript, instantiate, type ScriptFactory } from './scripts';
 import { Fx, type BurstOptions, type Ease, type PopTextOptions } from './fx';
@@ -94,6 +95,7 @@ export class Game implements GameHooks {
   assets!: RuntimeAssets;
   input!: InputManager;
   audio = new AudioEngine();
+  music: Music;
   overlays!: OverlayLayer;
   /** On-screen joysticks, look pads and buttons scripts ask for (game.joystick, game.lookPad, game.touchButton). */
   controls = new TouchControls(() => this.api.screen);
@@ -152,6 +154,12 @@ export class Game implements GameHooks {
   private fade: HTMLElement | null = null;
   private resizeObs: ResizeObserver | null = null;
   private pendingScene: string | null = null;
+  /** The next scene to load is a new run ("Play from the start"): the music begins anew with it. */
+  private freshRun = false;
+  /** The beat when the last finger came down, for "Right on the beat". */
+  private pressed: RuleContext['pressed'];
+  /** Listeners on the page, taken off with the game. */
+  private offs: Array<() => void> = [];
   private buildToken = 0;
   private touchingPrev = new Set<string>();
   private touchingNow = new Set<string>();
@@ -159,6 +167,7 @@ export class Game implements GameHooks {
   constructor(public container: HTMLElement, public project: Project, public opts: GameOptions = {}) {
     // A feed build is silent until the feed starts a run in play mode (sounds in scene start code included).
     if (opts.headless || opts.target === 'swipeandplay') this.audio.muted = true;
+    this.music = new Music(this.audio, project, opts, (t) => this.log('error', t));
     this.tier = pickTier(project.settings.quality, opts.quality);
     this.quality = profileFor(this.tier);
     this.api = withActorLookup(this.makeApi());
@@ -214,6 +223,7 @@ export class Game implements GameHooks {
     if (!opts.headless) {
       this.resizeObs = new ResizeObserver(() => this.resize());
       this.resizeObs.observe(container);
+      this.wireSound();
     }
     this.initVars();
     this.loadSaved();
@@ -224,6 +234,7 @@ export class Game implements GameHooks {
     await preloadLibs(this.project, (t) => this.log('error', t));
     if (opts.slowMotion) this.timeScale = opts.slowMotion;
     this.showColliders = !!opts.showColliders;
+    this.music.begin(this.feedMode ?? 'play');
     await this.loadScene(opts.sceneId ?? this.project.start);
     if (!opts.headless) {
       this.app.on('update', (dt: number) => this.tick(dt));
@@ -236,6 +247,23 @@ export class Game implements GameHooks {
     const r = this.container.getBoundingClientRect();
     const w = Math.max(2, Math.floor(r.width)), h = Math.max(2, Math.floor(r.height));
     this.app.resizeCanvas(w, h);
+  }
+
+  /** What wakes and quiets the sound besides the game itself. */
+  private wireSound() {
+    const listen = (target: EventTarget, type: string, fn: () => void) => {
+      target.addEventListener(type, fn, { capture: true, passive: true });
+      this.offs.push(() => target.removeEventListener(type, fn, { capture: true }));
+    };
+    // An iPhone lets a page sound only from a finger that is lifted, and the first one may lift from a button, not from the canvas.
+    const wake = () => { if (!this.held && !this.audio.muted) this.audio.unlock(); };
+    listen(this.container, 'pointerup', wake);
+    listen(this.container, 'touchend', wake);
+    // A feed pauses the game itself when its page is hidden. Anywhere else the pictures stop by themselves, but a song would play on.
+    if (this.opts.target === 'swipeandplay') return;
+    const seen = () => { this.music.hold(document.hidden); if (!document.hidden) this.audio.resume(); };
+    listen(document, 'visibilitychange', seen);
+    if (document.hidden) seen();
   }
 
   private initVars() {
@@ -278,6 +306,7 @@ export class Game implements GameHooks {
     const scene = findScene(this.project, id);
     if (!scene) { this.log('error', `No scene called ${id}`); return; }
     const token = ++this.buildToken;
+    this.musicFor(scene);
     this.disposeScene();
     this.scene = clone(scene);
     this.sceneId = scene.id;
@@ -342,6 +371,24 @@ export class Game implements GameHooks {
     this.post({ type: 'loaded', sceneId: scene.id });
     this.post({ type: 'scene', sceneId: scene.id });
     if (this.fade && scene.transition !== 'cut') { this.fade.style.opacity = '1'; setTimeout(() => { if (this.fade) this.fade.style.opacity = '0'; }, 60); }
+  }
+
+  /**
+   * The music goes on from scene to scene. Outside a feed a run ends at a results scene, and the scene after it is a new
+   * one (in a feed a results scene never loads, and every run is a start of the feed's). Before the scene's own rules, so
+   * that "The scene starts: Change the music" wins, in a results scene too.
+   */
+  private musicFor(scene: Scene) {
+    const ends = this.endsRunHere(isResultsScene(this.project, scene.id));
+    if (this.freshRun || (this.music.ended && !ends && this.feedMode === null)) this.music.begin('play');
+    this.freshRun = false;
+    if (ends) this.music.runOver();
+  }
+
+  /** Outside a feed: whether results (a screen or a scene of settings.feed.results) end the run. A won level with a next one does not, as in a feed. */
+  private endsRunHere(results: boolean): boolean {
+    const next = this.project.settings.feed?.results?.next;
+    return results && this.feedMode === null && !(next && this.vars.get(next) === true);
   }
 
   private disposeScene() {
@@ -483,13 +530,15 @@ export class Game implements GameHooks {
     this.scene.objects = this.scene.objects.filter((o) => o.id !== actor.id);
   }
 
-  goToScene(name: string) {
+  /** `fresh`: as a new run, with the music from its start. */
+  goToScene(name: string, fresh = false) {
     const s = findScene(this.project, name);
     if (!s) { this.log('error', `No scene called ${name}`); return; }
     this.save();
     // In a feed a results scene never loads: the round ends there (feedTakesScene). Anywhere else it loads as usual.
     if (this.feedTakesScene(s.id)) return;
     this.pendingScene = s.id;
+    if (fresh) this.freshRun = true;
   }
 
   // ---------- loop ----------
@@ -498,6 +547,7 @@ export class Game implements GameHooks {
     if (this.destroyed || this.held) return;
     this.autoplayer?.step(Math.min(rawDt, 0.1));
     this.feed?.tick();
+    this.music.tick(rawDt, this.paused);
     if (this.pendingScene) { const id = this.pendingScene; this.pendingScene = null; void this.loadScene(id); return; }
     if (!this.scene) return;
     this.fpsFrames++; this.fpsTime += rawDt;
@@ -592,7 +642,7 @@ export class Game implements GameHooks {
       const info = { x, y, world, ...extra };
       for (const a of [...this.actors]) a.emit(name, info);
     };
-    inp.on('down', (e) => { this.audio.unlock(); this.gestured = true; this.inputState.pointer = { x: e.x, y: e.y, down: true };
+    inp.on('down', (e) => { this.audio.unlock(); this.gestured = true; this.pressed = { beat: this.music.beat, turn: this.music.turn }; this.inputState.pointer = { x: e.x, y: e.y, down: true };
       if (!this.paused && !this.editMode) this.controls.down(e.id ?? 0, e.x, e.y);
       if (e.pointers === 1) pointerEvent('pointerDown', e.x, e.y);
       // Every finger, for two-thumb play (rhythm lanes, dual sticks): pointerDown/Up stay single-finger as before.
@@ -611,14 +661,14 @@ export class Game implements GameHooks {
       this.inputState.tapped = actor;
       if (actor) actor.emit('tap');
       for (const a of this.actors) a.emit('tapAnywhere', actor);
-      this.rules.event('tap', { tapped: actor });
+      this.rules.event('tap', { tapped: actor, pressed: this.pressed });
     });
     inp.on('swipe', (e) => {
       if (this.paused) return;
       const actor = this.pickActor(e.x, e.y);
       this.inputState.swipe = e;
       for (const a of this.actors) a.emit('swipe', e, actor);
-      this.rules.event('swipe', { swipe: e, tapped: actor });
+      this.rules.event('swipe', { swipe: e, tapped: actor, pressed: this.pressed });
     });
     inp.on('keydown', (e) => {
       this.inputState.keys = inp.keys;
@@ -739,6 +789,7 @@ export class Game implements GameHooks {
     const self = this;
     return {
       get time() { return self.time; },
+      music: this.music,
       find: (ref: string) => this.find(ref),
       matchActor: (ref: string, actor: Actor | null | undefined, ctx: RuleContext) => this.matchActor(ref, actor, ctx),
       getVar: (n: string) => this.vars.get(n),
@@ -810,8 +861,10 @@ export class Game implements GameHooks {
       }
       case 'goToScene': this.goToScene(s('scene')); break;
       case 'restartScene': this.pendingScene = this.sceneId; break;
-      case 'showScreen': { if (this.feedTakesScreen(s('screen'))) break; const sc = this.overlays.show(s('screen')); if (sc?.pausesGame) this.paused = true; break; }
-      case 'hideScreen': { this.overlays.hide(s('screen')); if (!this.overlays.shown().some((id) => this.project.screens.find((x) => x.id === id)?.pausesGame)) this.paused = false; break; }
+      case 'playMusic': this.music.change(p.song, p.restart === true || p.restart === 'true'); break;
+      case 'stopMusic': this.music.stop(n('seconds', 1)); break;
+      case 'showScreen': { if (this.feedTakesScreen(s('screen'))) break; if (this.endsRunHere(isResultsScreen(this.project, s('screen')))) this.music.runOver(); const sc = this.overlays.show(s('screen')); if (sc?.pausesGame) this.paused = true; break; }
+      case 'hideScreen': { this.overlays.hide(s('screen')); if (this.music.ended && this.feedMode === null && isResultsScreen(this.project, s('screen'))) this.music.begin('play'); if (!this.overlays.shown().some((id) => this.project.screens.find((x) => x.id === id)?.pausesGame)) this.paused = false; break; }
       case 'spawn': { const tpl = this.scene.objects.find((o) => o.id === s('template') || o.name === s('template')); if (tpl) { const at = p.at ? this.pointOf(s('at'), ctx) ?? undefined : undefined; this.spawnFrom(tpl, at, p.name ? s('name') : undefined); } break; }
       case 'destroy': for (const t of this.targets(s('target'), ctx)) t.destroy(); break;
       case 'show': for (const t of this.targets(s('target'), ctx)) t.show(); break;
@@ -856,7 +909,7 @@ export class Game implements GameHooks {
       case 'slowMotion': this.slowFactor = n('factor', 0.3); this.slowUntil = this.time + n('seconds', 1.5); break;
       case 'pause': this.paused = true; break;
       case 'resume': this.paused = false; break;
-      case 'endRun': { const v = p.score ? Number(this.vars.get(s('score'))) : Number.NaN; this.feed?.over(Number.isFinite(v) ? v : undefined); break; }
+      case 'endRun': { const v = p.score ? Number(this.vars.get(s('score'))) : Number.NaN; if (this.feedMode === null) this.music.runOver(); this.feed?.over(Number.isFinite(v) ? v : undefined); break; }
       case 'levelDone': { const lv = Number(this.vars.get(s('level', 'level'))); const sc = p.score ? Number(this.vars.get(s('score'))) : Number.NaN; this.feed?.level(Number.isFinite(lv) ? lv : 0, Number.isFinite(sc) ? sc : undefined); break; }
       case 'effect': for (const t of this.targets(s('target'), ctx)) { const ps = t.entity.particlesystem; if (!ps) continue; const what = s('do', 'play'); if (what === 'stop') ps.stop(); else { ps.reset(); ps.play(); } } break;
       case 'vibrate': this.vibrate(n('ms', 40)); break;
@@ -902,6 +955,12 @@ export class Game implements GameHooks {
     const api: GameApi = {
       get time() { return self.time; }, get dt() { return self.dt; },
       feed: feedApiOf(() => self.feed, () => self.feedMode),
+      music: {
+        get song() { return self.music.song; }, get beat() { return self.music.beat; }, get bpm() { return self.music.bpm; },
+        play: (id, restart = false) => self.music.change(id, restart === true),
+        stop: (seconds = 1) => self.music.stop(seconds),
+      },
+      get [BEAT]() { return self.music; },
       get gravity() { return self.physics.gravity; }, get floorY() { return self.physics.floorY; },
       get input() { return self.inputState; }, get actors() { return self.actors; }, get camera() { return self.cameraActor; },
       get screen() { const r = self.canvas?.getBoundingClientRect(); return { width: r?.width ?? 390, height: r?.height ?? 844 }; },
@@ -1033,7 +1092,8 @@ export class Game implements GameHooks {
     const target: FeedGame = {
       get project() { return self.project; },
       setHeld: (on) => this.setHeld(on),
-      setMuted: (on) => { this.audio.muted = on; if (on) this.audio.stopAll(); },
+      setMuted: (on) => { this.audio.muted = on; if (on) this.audio.stopAll(); this.music.mute(on); },
+      runOver: () => this.music.runOver(),
       startFresh: async (start, mode) => {
         // The first preview can use the scene the game booted into (same scene, same variables): the card shows sooner.
         const reuse = !!pristine && mode === 'preview' && start.scene === pristine.scene && JSON.stringify(start.set ?? {}) === JSON.stringify(pristine.set ?? {});
@@ -1045,6 +1105,7 @@ export class Game implements GameHooks {
           for (const [k, v] of Object.entries(start.set ?? {})) this.vars.set(k, v);
           this.pendingScene = null;
           this.slowUntil = 0; this.timeScale = 1;
+          this.music.begin(mode);
           await this.loadScene(start.scene);
         }
         // Held until the scene's pictures and models are in (capped): the first frames are the same every
@@ -1110,6 +1171,8 @@ export class Game implements GameHooks {
     if (this.held === on) return;
     this.held = on;
     if (this.app) this.app.autoRender = !on;
+    // The song first: nothing of it may be left to hear when the sound wakes.
+    this.music.hold(on);
     if (on) { this.controls.releaseAll(); this.audio.suspend(); } else this.audio.resume();
   }
 
@@ -1132,6 +1195,8 @@ export class Game implements GameHooks {
     if (this.destroyed) return;
     this.destroyed = true;
     this.autoplayer = null;
+    for (const off of this.offs) off();
+    this.music.destroy();
     this.disposeScene();
     this.resizeObs?.disconnect();
     this.input?.destroy();

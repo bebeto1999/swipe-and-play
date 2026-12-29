@@ -12,9 +12,9 @@
  * stores `readinessRecord(...)` with the published game (public.games.readiness).
  *
  * Only what the project or the build says for sure. The checks, in order:
- *   light         the build downloads in under READY_MAX_BYTES (5 MB, without the shared engine);
+ *   light         the build and the game's own song download in under READY_MAX_BYTES (5 MB, without the shared engine);
  *   portrait      made for a phone held upright: orientation portrait or any (not landscape);
- *   sound         any sound: an audio file or a sound object, a Play a sound action, a built-in
+ *   sound         any sound: a song of ours, an audio file or a sound object, a Play a sound action, a built-in
  *                 behaviour that plays one (SOUND_BUILTINS), or a script calling game.sound() / note();
  *   ending        a run ends (a results scene or screen of the feed settings, End the run,
  *                 game.feed.over(): endsRuns) AND it keeps a score (a score variable, game.feed.score()
@@ -33,6 +33,8 @@
  */
 import type { Project, Rule, Scene, Screen } from '../core/schema';
 import { feedStarts, scoreVarOf } from '../runtime/feed';
+import { songInfo } from '../library/song-info';
+import { songById, songsNamedIn } from '../library/songs';
 import { usedAssetIds } from './assets';
 import { stringLiterals } from './sap-review';
 import { jsonBytes } from './sizes';
@@ -65,7 +67,7 @@ export interface ReadinessRecord {
   checks: Array<{ id: string; ok: boolean }>;
 }
 
-/** What a feed build may weigh and still load light (the shared engine left out: the feed caches it). */
+/** What a feed build and its song may weigh and still load light (the shared engine left out: the feed caches it). */
 export const READY_MAX_BYTES = 5 * 1024 * 1024;
 /** The lowest score that passes. */
 export const READY_PASS_SCORE = 70;
@@ -131,6 +133,7 @@ const actions = (rules: readonly Rule[]) => rules.flatMap((r) => r.then);
 
 /** Any sound the game can make. */
 export function hasSound(p: Project): boolean {
+  if (songsNamedIn(p).some((id) => songById(id))) return true;
   const used = usedAssetIds(p);
   if (p.assets.some((a) => a.kind === 'audio' && used.has(a.id))) return true;
   for (const s of p.scenes) {
@@ -199,7 +202,7 @@ export function estimateFeedBytes(p: Project): number {
 }
 
 export interface ReadinessOptions {
-  /** The build's bytes: measured by the review, `estimateFeedBytes` in the studio. */
+  /** The build's bytes: measured by the review, `estimateFeedBytes` in the studio. The song is not in the build; `readiness` adds it. */
   bytes: number;
 }
 
@@ -209,16 +212,17 @@ export function readiness(p: Project, opts: ReadinessOptions): Readiness {
   const ends = endsRuns(p);
   const score = keepsScore(p);
   const iconAsset = p.settings.icon ? p.assets.find((a) => a.id === p.settings.icon) : undefined;
+  const bytes = opts.bytes + (songInfo(p.settings.music?.song)?.bytes ?? 0);
   const checks: ReadinessCheck[] = [
-    opts.bytes <= READY_MAX_BYTES
-      ? { id: 'light', ok: true, label: 'Loads light', advice: `About ${mb(opts.bytes)} to download: it opens fast.` }
-      : { id: 'light', ok: false, label: 'Loads light', advice: `About ${mb(opts.bytes)} to download: under ${mb(READY_MAX_BYTES)} opens fast on a phone. Use smaller pictures and sounds, or remove what the game does not use.` },
+    bytes <= READY_MAX_BYTES
+      ? { id: 'light', ok: true, label: 'Loads light', advice: `About ${mb(bytes)} to download: it opens fast.` }
+      : { id: 'light', ok: false, label: 'Loads light', advice: `About ${mb(bytes)} to download: under ${mb(READY_MAX_BYTES)} opens fast on a phone. Use smaller pictures and sounds, or remove what the game does not use.` },
     p.settings.orientation !== 'landscape'
       ? { id: 'portrait', ok: true, label: 'Made for a phone held upright', advice: 'Made for a phone held upright, as the feed is.' }
       : { id: 'portrait', ok: false, label: 'Made for a phone held upright', advice: 'Set the game to portrait in Settings: the feed is a phone held upright, so a landscape game plays small.' },
     hasSound(p)
       ? { id: 'sound', ok: true, label: 'Has sound', advice: 'It has sound.' }
-      : { id: 'sound', ok: false, label: 'Has sound', advice: 'Add a sound on taps, hits or points (Play a sound in Logic): it makes the game feel alive.' },
+      : { id: 'sound', ok: false, label: 'Has sound', advice: 'Choose a song (Music in Assets), or add a sound on taps, hits or points (Play a sound in Logic): it makes the game feel alive.' },
     ends && score
       ? { id: 'ending', ok: true, label: 'Has an ending and a score', advice: 'A run ends with a score the feed can show.' }
       : { id: 'ending', ok: false, label: 'Has an ending and a score', advice: !ends && !score

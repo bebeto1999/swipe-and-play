@@ -10,6 +10,7 @@ import { strFromU8 } from 'fflate';
 import sharp from 'sharp';
 import { newAsset } from '../src/core/defaults';
 import type { Project } from '../src/core/schema';
+import { SONGS } from '../src/library/songs';
 import { usedAssetIds } from '../src/export/assets';
 import { readProject, verifySapBuild, type SapVerifyOptions } from '../src/export/sap-verify';
 import { assembleSapFiles, projectForFeed, sapListing } from '../src/export/swipeandplay';
@@ -249,6 +250,16 @@ describe('the build', () => {
     expect(verified.ok).toBe(true);
     expect(verified.faces).toBe(0);
     expect((sapListing(projectForFeed(p)).remix)).toEqual({ of: 'runner', face: `assets/${fox}.png`, faceKind: 'drawn' });
+  });
+
+  it('keeps the music of the game it is made from', async () => {
+    const { project, bytes } = house('runner');
+    project.settings.music = { song: SONGS[0]!.id, volume: 0.6 };
+    const p = remixCopy(project, { of: 'runner', title: 'Sky Runner with @awa' });
+    expect(p.settings.music).toEqual({ song: SONGS[0]!.id, volume: 0.6 });
+    const files = assembleSapFiles(p, { runtime: '', runtimeUrl: RUNTIME_URL, sdk: SDK, assets: bytes });
+    expect((await verifySapBuild(files, OPTS)).problems).toEqual([]);
+    expect(readProject(strFromU8(files['game.js']!))!.project.settings.music).toEqual({ song: SONGS[0]!.id, volume: 0.6 });
   });
 
   it('leaves every game that is not a remix exactly as it was (no remix in its listing)', () => {

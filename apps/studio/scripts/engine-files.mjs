@@ -5,6 +5,7 @@
  *   <base>runtime/                           packages/mminer/dist-runtime/ (npm run build:runtime -w @sap/mminer)
  *   /studio-play/                            packages/mminer/dist-play/, the play frame (dev and preview only:
  *                                            in Swipe & Play it is served by the game origin, VITE_STUDIO_PLAY_URL)
+ *   /assets/song-*                           apps/games/public/assets/, our songs (dev and preview only, as above)
  *
  * The local servers wear Swipe & Play's policies, so a page that only works without them shows up here:
  * the play frame gets the game origin's /studio-play/ policy (apps/games/src/csp.ts, studioPlay) in dev and
@@ -53,6 +54,7 @@ export function engineFiles(engineDir) {
   const media = join(engineDir, 'media');
   const runtime = join(engineDir, 'dist-runtime');
   const play = join(engineDir, 'dist-play');
+  const songs = join(engineDir, '..', '..', 'apps', 'games', 'public', 'assets');
   let base = '/';
   let outDir = 'dist';
   let mediaMoved = false;
@@ -62,6 +64,7 @@ export function engineFiles(engineDir) {
     [`${base}sdk/`, join(media, 'sdk')],
     [`${base}runtime/`, runtime],
     ['/studio-play/', play],
+    ['/assets/song-', songs],
   ];
   /** @type {import('vite').Connect.NextHandleFunction} */
   const serve = (req, res, next) => {
@@ -69,7 +72,7 @@ export function engineFiles(engineDir) {
     try { url = decodeURIComponent((req.url ?? '').split('?')[0]); } catch { next(); return; }
     for (const [prefix, dir] of routes()) {
       if (url !== prefix.slice(0, -1) && !url.startsWith(prefix)) continue;
-      const file = normalize(join(dir, url.slice(prefix.length) || 'index.html'));
+      const file = normalize(join(dir, url.slice(prefix.lastIndexOf('/') + 1) || 'index.html'));
       const ok = file.startsWith(dir + sep) && existsSync(file) && statSync(file).isFile();
       if (!ok) { res.statusCode = 404; res.setHeader('Content-Type', 'text/plain'); res.end(`Not found: ${url}`); return; }
       res.setHeader('Content-Type', TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream');

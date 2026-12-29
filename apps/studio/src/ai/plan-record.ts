@@ -57,7 +57,7 @@ export function hash64(text: string): string {
 /**
  * The fingerprint of what a change replaces: the mode, the start scene, scenes, screens, variables,
  * assets, scripts (not their last test result) and the UI theme. The id, the name, the times and the
- * other settings (developer mode, the feed listing, the icon) are kept across a change, so editing them
+ * other settings (developer mode, the feed listing, the icon, the music) are kept across a change, so editing them
  * is not "editing the game".
  */
 export function fingerprintOf(p: Project): string {

@@ -4,18 +4,21 @@
  * pictures and an AI script out of bounds do not; the photo check gets every own picture, the ones
  * inside models included.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { strFromU8, strToU8 } from 'fflate';
 import sharp from 'sharp';
-import { newAsset, newProject, newScript } from '../src/core/defaults';
+import { newAsset, newObject, newProject, newScript } from '../src/core/defaults';
 import type { Project, SceneObject } from '../src/core/schema';
 import { usedAssetIds } from '../src/export/assets';
 import { sapReviewManifest } from '../src/export/sap-review';
 import { imageSize, modelImages, parseWithFunction, readProject, verifySapBuild, type SapVerifyOptions } from '../src/export/sap-verify';
 import { assembleSapFiles, projectForFeed, sapChecks, sharedRuntimeName } from '../src/export/swipeandplay';
 import { EXAMPLES } from '../src/examples';
+import { SONGS, songPath } from '../src/library/songs';
+import type { AudioEngine } from '../src/runtime/audio';
+import { Music, type MusicOptions } from '../src/runtime/music';
 import { mediaFile, RUNTIME_FILE } from './helpers/paths';
 
 const LIBRARY = new Set((JSON.parse(readFileSync(mediaFile('library/index.json'), 'utf8')) as { files: Array<{ sha256: string }> }).files.map((x) => x.sha256));
@@ -257,6 +260,60 @@ describe('the feed\'s check of a build', () => {
     new Function('window', strFromU8(build(p, assets)['game.js']))({});
     expect(g.__mminerBreakout).toBe(1);
     delete g.__mminerBreakout;
+  });
+
+  it('takes a game with music of ours: its build holds the song\'s name and no sound file', async () => {
+    const { p, assets } = await studioGame();
+    p.settings.music = { song: SONGS[0].id };
+    p.scenes[0].rules.push({ id: 'r1', on: true, when: [{ type: 'sceneStart', params: {} }], then: [{ type: 'playMusic', params: { song: SONGS[1].id } }] });
+    const files = build(p, assets);
+    expect((await verifySapBuild(files, OPTS)).problems).toEqual([]);
+    expect(Object.keys(files).filter((path) => /\.(mp3|wav|ogg|m4a|webm)$/.test(path))).toEqual([]);
+    expect(strFromU8(files['game.js'])).not.toContain('"songs"');
+    // A name we do not have plays nothing: the creator is told, the build is not refused.
+    p.settings.music = { song: 'https://example.com/hit.mp3' };
+    expect((await verifySapBuild(build(p, assets), OPTS)).problems).toEqual([]);
+    expect(sapChecks(p).filter((c) => /song called/.test(c.text))).toEqual([expect.objectContaining({ level: 'warn', text: expect.stringContaining('"https://example.com/hit.mp3"') })]);
+  });
+
+  it('refuses a song of somebody else written into the options by hand', async () => {
+    const { p, assets } = await studioGame();
+    p.settings.music = { song: SONGS[0].id };
+    const files = build(p, assets);
+    const js = strFromU8(files['game.js']);
+    const forged = js.replace('window.__MMINER_OPTIONS__ = {', `window.__MMINER_OPTIONS__ = {"songs":{"${SONGS[0].id}":"data:audio/mpeg;base64,SUQz"},`);
+    expect(forged).not.toBe(js);
+    const r = await verifySapBuild({ ...files, 'game.js': strToU8(forged) }, OPTS);
+    expect(r.problems).toEqual([expect.objectContaining({ code: 'rebuild', file: 'game.js' })]);
+  });
+
+  it('plays our song, not a sound of the creator that has its name', async () => {
+    const { p, assets } = await studioGame();
+    const song = SONGS[0];
+    const own = { ...newAsset('Not ours', 'audio', 'import', 4), id: song.id, blobKey: 'b3' };
+    own.mime = 'audio/mpeg';
+    p.assets.push(own);
+    p.settings.music = { song: song.id };
+    p.scenes[0].objects.push({ ...newObject('sound', 'Speaker'), sound: { asset: own.id, volume: 1, loop: false, autoplay: true } });
+    const files = build(p, { ...assets, [own.id]: strToU8('ID3 ') });
+    expect((await verifySapBuild(files, OPTS)).problems).toEqual([]);
+    const page: Record<string, unknown> = {};
+    new Function('window', strFromU8(files['game.js']))(page);
+    const options = page.__MMINER_OPTIONS__ as MusicOptions & { blobs?: Record<string, string> };
+    expect(Object.keys(files).filter((path) => path.endsWith('.mp3'))).toHaveLength(1); // the creator's sound is there, for the object that plays it
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => { asked.push(url); return new Response('', { status: 404 }); });
+    try {
+      const sound = { ctx: { state: 'running', currentTime: 0 }, master: {}, muted: false, output() { return this; } } as unknown as AudioEngine;
+      // Songs written into the options by hand do not count in a feed either.
+      for (const o of [options, { ...options, songs: { [song.id]: 'data:audio/mpeg;base64,SUQz' } }]) {
+        const music = new Music(sound, page.__MMINER_PROJECT__ as Project, o);
+        music.begin('play');
+        for (let i = 0; i < 10; i++) music.tick(1 / 60, false);
+        await vi.waitFor(() => expect(asked).toHaveLength(1));
+        expect(asked.splice(0)).toEqual([songPath(song)]);
+      }
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it('keeps game.js line 1 a comment whatever the game is called', async () => {

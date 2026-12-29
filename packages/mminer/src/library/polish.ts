@@ -71,8 +71,8 @@ export const POLISH_OVER_BEAT = { factor: 0.4, seconds: 0.3 } as const;
 const TAP_SOUND_BUILTINS = new Set(['tapJump', 'flapFly', 'tapAction', 'laneSwipe', 'swipeDash', 'gridStep']);
 /** Triggers that happen at a thing, so its effects can show there. */
 const ACTION_TRIGGERS = new Set<Condition['type']>(['tap', 'swipe', 'collide', 'enter', 'exit', 'lands', 'keyDown', 'animationEnd']);
-/** Triggers that do not mean the player was hit (a clock, a start, a timer). */
-const NOT_A_HIT = new Set<Condition['type']>(['every', 'sceneStart', 'timerDone']);
+/** Triggers that do not mean the player was hit (a clock, the beat of the music, a start, a timer). */
+const NOT_A_HIT = new Set<Condition['type']>(['every', 'beat', 'sceneStart', 'timerDone']);
 /** Variable names read as lives, first match wins. */
 const LIVES_NAMES = ['lives', 'life', 'hearts', 'health', 'hp'];
 /** Scene names read as where a game ends. */

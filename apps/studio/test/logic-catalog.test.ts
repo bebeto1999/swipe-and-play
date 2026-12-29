@@ -24,8 +24,8 @@ function fixture(): { project: Project; objects: SceneObject[]; ctx: DefaultsCon
 
 describe('catalogue', () => {
   it('covers every condition and action type with a label and fields', () => {
-    expect(CONDITION_TYPES.length).toBe(17);
-    expect(ACTION_TYPES.length).toBe(43);
+    expect(CONDITION_TYPES.length).toBe(19);
+    expect(ACTION_TYPES.length).toBe(45);
     for (const t of CONDITION_TYPES) { expect(CONDITIONS[t].type).toBe(t); expect(CONDITIONS[t].label.length).toBeGreaterThan(3); }
     for (const t of ACTION_TYPES) { expect(ACTIONS[t].type).toBe(t); expect(ACTIONS[t].label.length).toBeGreaterThan(3); }
     expect(new Set(ACTION_TYPES).size).toBe(Object.keys(ACTIONS).length);
@@ -71,6 +71,35 @@ describe('catalogue', () => {
     expect(eventRefsFor({ when: [{ type: 'tap', params: {} }] }).map((e) => e.value)).toEqual(['$tapped']);
     expect(eventRefsFor({ when: [{ type: 'collide', params: {} }, { type: 'near', params: {} }] }).map((e) => e.value)).toEqual(['$a', '$b']);
     expect(eventRefsFor({ when: [{ type: 'varCompare', params: {} }] })).toEqual([]);
+  });
+});
+
+describe('the beat and the music', () => {
+  const { ctx } = fixture();
+
+  it('starts each new block with what the engine expects', () => {
+    // A number, as schema.ts has it, not the text of the list.
+    expect(newCondition('beat', ctx).params).toEqual({ every: 1 });
+    expect(newCondition('onBeat', ctx).params).toEqual({ window: 'normal' });
+    expect(newAction('playMusic', ctx).params).toEqual({ song: '', restart: false });
+    expect(newAction('stopMusic', ctx).params).toEqual({ seconds: 1 });
+    expect(TRIGGER_TYPES).toContain('beat');
+    expect(CHECK_TYPES).toContain('onBeat');
+  });
+
+  it('asks for the song, and for something to judge', () => {
+    const rule = (when: Rule['when'], then: Rule['then']) => ruleProblems({ when, then });
+    const pop = newAction('playSound', ctx);
+    expect(rule([newCondition('beat', ctx)], [newAction('playMusic', ctx)])).toEqual(['Choose the song for Change the music.']);
+    expect(rule([newCondition('beat', ctx)], [{ type: 'playMusic', params: { song: 'gecko-grand-prix' } }])).toEqual([]);
+    expect(rule([newCondition('onBeat', ctx)], [pop])).toEqual(['Right on the beat needs a trigger to judge, such as The player taps.']);
+    expect(rule([newCondition('tap', ctx), newCondition('onBeat', ctx)], [pop])).toEqual([]);
+  });
+
+  it('never says "bar", which only musicians count in', () => {
+    const shown = JSON.stringify([CONDITIONS.beat, CONDITIONS.onBeat, ACTIONS.playMusic, ACTIONS.stopMusic]);
+    expect(shown).toContain('Every 4 beats');
+    expect(shown).not.toMatch(/\bbars?\b/i);
   });
 });
 

@@ -11,6 +11,11 @@ export interface BootOptions {
   sceneId?: string;
   /** Blob or data URLs for imported assets, by asset id. */
   blobs?: Record<string, string>;
+  /**
+   * The game's songs as data URLs, by song id: only a downloaded file brings them, so it plays with no connection.
+   * Apart from `blobs`, whose keys are the creator's asset ids: a file of theirs can never stand in for a song.
+   */
+  songs?: Record<string, string>;
   quality?: QualityTier;
   slowMotion?: number;
   showColliders?: boolean;
@@ -42,7 +47,8 @@ export type ToRuntime =
   | { type: 'colliders'; on: boolean }
   | { type: 'quality'; tier: QualityTier }
   | { type: 'setting'; objectId: string; behaviourId: string; key: string; value: number | string | boolean }
-  | { type: 'goToScene'; sceneId: string }
+  /** `fresh`: as a new run ("Play from the start"), so the music begins anew too. */
+  | { type: 'goToScene'; sceneId: string; fresh?: boolean }
   | { type: 'edit'; on: boolean }
   /** "Record my play" (the preview editor): start or stop recording the play test (play-frame/play.ts answers). */
   | { type: 'record'; on: boolean; maxMs?: number };

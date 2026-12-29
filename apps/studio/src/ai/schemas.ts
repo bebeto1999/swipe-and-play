@@ -100,6 +100,7 @@ export const PlanScript = z.object({
 export const GamePlanOut = z.object({
   title: z.string(), pitch: z.string(), howToPlay: z.array(z.string()), mode: z.string().describe('2d | 3d'),
   ui: z.object({ theme: z.string().describe('clean | arcade | neon | candy | retro | storybook | noir | sport'), primary: z.string(), accent: z.string() }),
+  music: z.string().describe('a song id from the sheet\'s Songs, "" = choose for me, "none" = no music, "keep" = leave the music of the game as it is'),
   variables: z.array(z.object({ name: z.string(), value: Value.describe('initial value: a number, true/false, or text'), saved: z.boolean() })),
   screens: z.array(PlanScreen), scenes: z.array(PlanScene), scripts: z.array(PlanScript).describe('0-2 scripts, only for a core mechanic built-ins and rules cannot do'),
   notes: z.array(z.string()),

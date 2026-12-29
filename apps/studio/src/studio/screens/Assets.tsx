@@ -1,6 +1,7 @@
 /**
  * Assets: the built-in library (characters, props, sprites, sounds, effects) and the creator's own
- * imports. Pick a card, then "Drop … into the scene" makes the object(s) in the current scene.
+ * imports. Pick a card, then "Drop … into the scene" makes the object(s) in the current scene. Music
+ * is one song for the whole game (Music.tsx), nothing in the scene.
  */
 import { t as tr, tn } from '@sap/shared/i18n';
 import { bothWords, named, sizeText } from '@/i18n/say';
@@ -19,12 +20,14 @@ import { PACK_ANIMS, PACK_IMAGES, PACK_MODELS, PACK_SPRITES, dropPackImage, drop
 import { assetUrl, assetUsage, deleteAsset, describeModelMeta, formatBytes, importFiles, markAsSpriteSheet, ownPictureRoom, storeBlobAsset } from '../import';
 import { OWN_PICTURES_FULL } from '@sap/mminer/export/own-pictures';
 import { uniqueName, worldPosition } from './Objects';
+import { SONG_INFO } from '@sap/mminer/library/song-info';
+import { MusicTab, searchSongs } from './Music';
 import { track } from '../metrics';
 
-type Tab = 'characters' | 'models' | 'sprites' | 'sounds' | 'effects' | 'imports';
+type Tab = 'characters' | 'models' | 'sprites' | 'music' | 'sounds' | 'effects' | 'imports';
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: 'characters', label: tr('Characters') }, { id: 'models', label: tr('Models') }, { id: 'sprites', label: tr('Sprites') },
-  { id: 'sounds', label: tr('Sounds') }, { id: 'effects', label: tr('Effects') }, { id: 'imports', label: tr('Imports') },
+  { id: 'music', label: tr('Music') }, { id: 'sounds', label: tr('Sounds') }, { id: 'effects', label: tr('Effects') }, { id: 'imports', label: tr('Imports') },
 ];
 
 type Pick =
@@ -54,11 +57,14 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
   const audioEl = useRef<HTMLAudioElement | null>(null);
   const cameraCheck = useRef(false);
   useEffect(() => () => { audioEl.current?.pause(); }, []);
+  const tab: Tab = TABS.some((t) => t.id === tabProp) ? (tabProp as Tab) : 'characters';
+  // Music, opened from another screen, may be past the edge of a narrow phone.
+  const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => { tabs.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' }); }, [tab]);
 
   if (!p || !s) return null;
 
-  const tab: Tab = TABS.some((t) => t.id === tabProp) ? (tabProp as Tab) : 'characters';
-  const total = libraryCount() + p.assets.length;
+  const total = libraryCount() + SONG_INFO.length + p.assets.length;
   const q = query.trim().toLowerCase();
   const match = (...texts: Array<string | undefined>) => !q || texts.some((t) => bothWords(t, 'library').toLowerCase().includes(q));
   const mine = (kinds: Asset['kind'][]) => p.assets.filter((a) => kinds.includes(a.kind) && match(a.name, a.kind));
@@ -292,33 +298,64 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
   const importedAudio = mine(['audio']);
   const imports = p.assets.filter((a) => a.source === 'import' && match(a.name, a.kind));
   const fromLibrary = p.assets.filter((a) => a.source === 'library' && a.blobKey && match(a.name, a.kind));
+  const characters = LIBRARY.characters.filter((c) => match(c.name, c.set, c.blurb));
+  const packModels = PACK_MODELS.filter((m) => match(m.name, m.set, m.animated ? 'animated rigged' : ''));
+  const props = LIBRARY.models.filter((m) => match(m.name, m.set, m.blurb));
+  const packSprites = PACK_SPRITES.filter((x) => match(x.name, x.set, x.blurb, 'animated'));
+  const packImages = PACK_IMAGES.filter((x) => match(x.name, x.set));
+  const drawn = LIBRARY.sprites.filter((x) => match(x.name, x.set));
+  const sounds = LIBRARY.sounds.filter((x) => match(x.name, x.blurb));
+  const effects = LIBRARY.effects.filter((x) => match(x.name, x.blurb));
+  // What the search finds in each tab: the numbers on the chips.
+  const hits: Record<Tab, number> = {
+    characters: characters.length,
+    models: packModels.length + props.length + importedModels.length,
+    sprites: packSprites.length + packImages.length + drawn.length + importedImages.length,
+    music: searchSongs(q).length,
+    sounds: sounds.length + importedAudio.length,
+    effects: effects.length,
+    imports: imports.length + fromLibrary.length,
+  };
+  const elsewhere = TABS.filter((t) => hits[t.id] > 0);
+  const nothing = q && !hits[tab] ? (
+    <div class="mm-card" style={{ gap: 8 }} role="status">
+      <span class="mm-muted">{elsewhere.length ? tr('Nothing here. Look in:') : tr`Nothing matches "${query.trim()}".`}</span>
+      {elsewhere.length ? (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {elsewhere.map((t) => <button key={t.id} class="mm-chip is-outline" style={{ minHeight: 44 }} onClick={() => go('assets', t.id)}>{t.label} <span class="mm-muted">{hits[t.id]}</span></button>)}
+        </div>
+      ) : null}
+    </div>
+  ) : null;
 
   return (
     <>
       <TopBar title={tr('Assets')} subtitle={tr('Library and your imports')}
         right={<>
-          <Button variant="ghost" size="sm" icon="import" onClick={() => fileInput.current?.click()} disabled={busy}>{busy ? tr('Working…') : tr('Import')}</Button>
+          {/* Not beside the songs: they are ours, and a file of the creator's never becomes one. */}
+          {tab === 'music' ? null : <Button variant="ghost" size="sm" icon="import" onClick={() => fileInput.current?.click()} disabled={busy}>{busy ? tr('Working…') : tr('Import')}</Button>}
           <input ref={fileInput} type="file" multiple accept="image/*,audio/*,.glb,.gltf,.json,model/gltf-binary,model/gltf+json" style={{ display: 'none' }} onChange={() => void onFiles()} />
         </>} />
       <label style={{ flex: 'none', margin: '10px 16px 0', display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 12px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--line-2)' }}>
         <span style={{ color: 'var(--muted)', display: 'inline-flex' }}><Icon.search size={18} /></span>
         <input value={query} placeholder={tr`Search ${total.toLocaleString()} assets`} onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)} style={{ flex: 1, minWidth: 0, border: 0, background: 'transparent', padding: 0, minHeight: 0, height: '100%' }} />
-        {query ? <button aria-label={tr('Clear search')} onClick={() => setQuery('')} style={{ color: 'var(--muted)', display: 'inline-flex' }}><Icon.close size={16} /></button> : null}
+        {query ? <button aria-label={tr('Clear search')} onClick={() => setQuery('')} style={{ color: 'var(--muted)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', width: 44, height: 44, marginRight: -12 }}><Icon.close size={16} /></button> : null}
       </label>
-      <div class="mm-chips" style={{ flex: 'none', padding: '10px 16px 0' }}>
+      <div ref={tabs} class="mm-chips" style={{ flex: 'none', padding: '10px 16px 0' }}>
         {TABS.map((t) => (
-          <button key={t.id} class={`mm-chip${tab === t.id ? ' is-on' : ' is-outline'}`} style={{ height: 36, borderRadius: 10, padding: '0 12px' }} onClick={() => go('assets', t.id)}>
-            {t.label}{t.id === 'imports' && imports.length ? <span class="mm-muted" style={{ fontWeight: 400, color: tab === t.id ? 'var(--bg)' : undefined }}>{imports.length}</span> : null}
+          <button key={t.id} class={`mm-chip${tab === t.id ? ' is-on' : ' is-outline'}`} style={{ height: 44, borderRadius: 10, padding: '0 12px' }} aria-pressed={tab === t.id} onClick={() => go('assets', t.id)}>
+            {t.label}{q || (t.id === 'imports' && imports.length) ? <span class="mm-muted" style={{ fontWeight: 400, color: tab === t.id ? 'var(--bg)' : undefined }}>{q ? hits[t.id] : imports.length}</span> : null}
           </button>
         ))}
       </div>
 
-      <div class="mm-body">
+      {tab === 'music' ? <MusicTab p={p} query={query} nothing={nothing} /> : <div class="mm-body">
+        {nothing}
         {tab === 'characters' ? (
           <>
             <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{tr('Rigged, with animation sets')}</Label><span class="mm-hint">{tr('Any outfit, any colour')}</span></div>
             <div class="mm-grid-2" style={{ gap: 10 }}>
-              {LIBRARY.characters.filter((c) => match(c.name, c.set, c.blurb)).map((c) => <CharacterCard key={c.id} c={c} on={samePick(pick, { type: 'character', id: c.id })} onClick={() => toggle({ type: 'character', id: c.id })} />)}
+              {characters.map((c) => <CharacterCard key={c.id} c={c} on={samePick(pick, { type: 'character', id: c.id })} onClick={() => toggle({ type: 'character', id: c.id })} />)}
             </div>
             <div class="mm-card" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <div class="grow"><div style={{ fontWeight: 600 }}>{tr('Your face on a character')}</div><div class="mm-small mm-muted">{tr('Take a photo, mMiner fits it to any character. 16+ only.')}</div></div>
@@ -333,11 +370,11 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
           <>
             <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{tr('Made with AI, textured 3D')}</Label><span class="mm-hint">{tr('glTF, sized for phones')}</span></div>
             <div class="mm-grid-2" style={{ gap: 10 }}>
-              {PACK_MODELS.filter((m) => match(m.name, m.set, m.animated ? 'animated rigged' : '')).map((m) => <PackModelCard key={m.id} m={m} on={samePick(pick, { type: 'packModel', id: m.id })} onClick={() => toggle({ type: 'packModel', id: m.id })} />)}
+              {packModels.map((m) => <PackModelCard key={m.id} m={m} on={samePick(pick, { type: 'packModel', id: m.id })} onClick={() => toggle({ type: 'packModel', id: m.id })} />)}
             </div>
             <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{tr('Props, built from shapes')}</Label><span class="mm-hint">{tr('0 MB each')}</span></div>
             <div class="mm-grid-2" style={{ gap: 10 }}>
-              {LIBRARY.models.filter((m) => match(m.name, m.set, m.blurb)).map((m) => <PropCard key={m.id} m={m} on={samePick(pick, { type: 'model', id: m.id })} onClick={() => toggle({ type: 'model', id: m.id })} />)}
+              {props.map((m) => <PropCard key={m.id} m={m} on={samePick(pick, { type: 'model', id: m.id })} onClick={() => toggle({ type: 'model', id: m.id })} />)}
             </div>
             <Label>{tr('Your models')}</Label>
             {importedModels.length === 0 ? <div class="mm-hint">{tr('No glTF yet. Import a .glb and it shows here (without Draco compression).')}</div> : (
@@ -353,11 +390,10 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
           <>
             <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{tr('Animated sprites')}</Label><span class="mm-hint">{tr('play("run") switches clips')}</span></div>
             <div class="mm-grid-3">
-              {PACK_SPRITES.filter((x) => match(x.name, x.set, x.blurb, 'animated')).map((x) => <PackSpriteCard key={x.id} sp={x} on={samePick(pick, { type: 'packSprite', id: x.id })} onClick={() => toggle({ type: 'packSprite', id: x.id })} />)}
+              {packSprites.map((x) => <PackSpriteCard key={x.id} sp={x} on={samePick(pick, { type: 'packSprite', id: x.id })} onClick={() => toggle({ type: 'packSprite', id: x.id })} />)}
             </div>
-            {[...new Set(PACK_IMAGES.map((x) => x.set))].map((set) => {
-              const items = PACK_IMAGES.filter((x) => x.set === set && match(x.name, x.set));
-              if (!items.length) return null;
+            {[...new Set(packImages.map((x) => x.set))].map((set) => {
+              const items = packImages.filter((x) => x.set === set);
               return (
                 <div key={set} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{set}</Label><span class="mm-hint">{tr`${items.length} · WebP`}</span></div>
@@ -369,7 +405,7 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
             })}
             <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{tr('Drawn sprites')}</Label><span class="mm-hint">{tr('a small PNG once used')}</span></div>
             <div class="mm-grid-3">
-              {LIBRARY.sprites.filter((x) => match(x.name, x.set)).map((x) => <SpriteCard key={x.id} sp={x} on={samePick(pick, { type: 'sprite', id: x.id })} onClick={() => toggle({ type: 'sprite', id: x.id })} />)}
+              {drawn.map((x) => <SpriteCard key={x.id} sp={x} on={samePick(pick, { type: 'sprite', id: x.id })} onClick={() => toggle({ type: 'sprite', id: x.id })} />)}
             </div>
             <Label>{tr('Your images and sheets')}</Label>
             {importedImages.length === 0 ? <div class="mm-hint">{tr('Import a PNG, JPG or WebP. Name a sheet like hero_8x1.png and mMiner reads the grid.')}</div> : (
@@ -384,7 +420,7 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
           <>
             <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{tr('Built-in sounds')}</Label><span class="mm-hint">{tr('made by code, 0 MB')}</span></div>
             <div class="mm-card" style={{ gap: 2, padding: '4px 4px' }}>
-              {LIBRARY.sounds.filter((x) => match(x.name, x.blurb)).map((x) => {
+              {sounds.map((x) => {
                 const on = samePick(pick, { type: 'sound', id: x.id });
                 return (
                   <div key={x.id} class={`mm-list-row${on ? ' is-on' : ''}`} style={{ paddingLeft: 4, paddingRight: 4, gap: 6 }}>
@@ -421,7 +457,7 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
           <>
             <div class="mm-row" style={{ justifyContent: 'space-between' }}><Label>{tr('Particle effects')}</Label><span class="mm-hint">{tr('tune them in the Inspector')}</span></div>
             <div class="mm-grid-2" style={{ gap: 10 }}>
-              {LIBRARY.effects.filter((x) => match(x.name, x.blurb)).map((x) => <EffectCard key={x.id} e={x} on={samePick(pick, { type: 'effect', id: x.id })} onClick={() => toggle({ type: 'effect', id: x.id })} />)}
+              {effects.map((x) => <EffectCard key={x.id} e={x} on={samePick(pick, { type: 'effect', id: x.id })} onClick={() => toggle({ type: 'effect', id: x.id })} />)}
             </div>
             <div class="mm-hint">{tr('Trail, sparkle and smoke run all the time; burst and confetti fire from a rule ("effect › burst").')}</div>
           </>
@@ -449,9 +485,9 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
             <div class="mm-hint" style={{ lineHeight: 1.4 }}>{tr('Files stay on this phone. Export bundles only what the scenes use.')}</div>
           </>
         ) : null}
-      </div>
+      </div>}
 
-      {canDrop ? (
+      {canDrop && tab !== 'music' ? (
         <div style={{ flex: 'none', padding: '0 16px 12px' }}>
           <Button variant="primary" size="lg" block disabled={busy} onClick={() => void drop()}>{busy ? tr('Working…') : tr`Drop "${pickName(pick)}" into the scene`}</Button>
         </div>

@@ -3,6 +3,7 @@ import { FR_SHARED } from '@sap/shared/fr-shared';
 import { FR_ENGINE } from './fr-engine';
 import { FR_LIBRARY } from './fr-library';
 import { FR_LOGIC } from './fr-logic';
+import { FR_MUSIC } from './fr-music';
 
 /**
  * The studio in French (the owner, 2026-12-22): each key is the English sentence exactly as the code has it (`{0}`, `{1}`: the
@@ -1955,4 +1956,4 @@ const FR_STUDIO: Words = {
   '+1 or {score}': '+1 ou {score}',
 };
 
-export const FR: Words = { ...FR_LIBRARY, ...FR_ENGINE, ...FR_SHARED, ...FR_LOGIC, ...FR_STUDIO };
+export const FR: Words = { ...FR_LIBRARY, ...FR_ENGINE, ...FR_SHARED, ...FR_LOGIC, ...FR_STUDIO, ...FR_MUSIC };

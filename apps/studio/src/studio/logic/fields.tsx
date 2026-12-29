@@ -9,6 +9,7 @@ import type { ComponentChildren } from 'preact';
 import type { ObjectKind, Scene, SceneObject, Screen, Variable } from '@sap/mminer/core/schema';
 import { LOOK_NAMES } from '@sap/mminer/core/defaults';
 import { ClipPicker } from './ClipPicker';
+import { SongPicker } from './SongPicker';
 import { Button, Toggle } from '../components/ui';
 import { COMPARE_OPS, LOOK_IDS, SOUND_PRESETS, exprProblem, interestingObjects, parseTypedValue, type FieldDef, type ParamValue, type Params } from './catalog';
 
@@ -157,7 +158,7 @@ export function ParamField({ field, params, set, ctx }: { field: FieldDef; param
     case 'select':
       return (
         <Field label={field.label} hint={field.hint} wide={field.wide}>
-          <select value={str || String(field.default ?? '')} onChange={(e) => set(field.key, (e.currentTarget as HTMLSelectElement).value)}>
+          <select value={str || String(field.default ?? '')} onChange={(e) => { const v = (e.currentTarget as HTMLSelectElement).value; set(field.key, typeof field.default === 'number' ? Number(v) : v); }}>
             {(field.options ?? (field.key === 'op' ? COMPARE_OPS : [])).map((o) => <option key={o.value} value={o.value}>{tr(o.label)}</option>)}
           </select>
         </Field>
@@ -180,6 +181,12 @@ export function ParamField({ field, params, set, ctx }: { field: FieldDef; param
       return (
         <Field label={field.label} hint={field.hint} wide>
           <ClipPicker value={str || 'idle'} onChange={(v) => set(field.key, v)} />
+        </Field>
+      );
+    case 'song':
+      return (
+        <Field label={field.label} hint={field.hint} wide>
+          <SongPicker value={str} onChange={(v) => set(field.key, v)} />
         </Field>
       );
     case 'look':
@@ -237,7 +244,7 @@ function TimerInput({ value, timers, onChange }: { value: string; timers: string
 export function ParamFields({ fields, params, set, ctx }: { fields: FieldDef[]; params: Params; set: SetParam; ctx: FieldContext }) {
   if (fields.length === 0) return null;
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8 }}>
       {fields.map((f) => <ParamField key={f.key} field={f} params={params} set={set} ctx={ctx} />)}
     </div>
   );

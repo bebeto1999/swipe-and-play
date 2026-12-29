@@ -18,3 +18,7 @@ it('keeps two columns inside the screen: they share its width, and a long button
   expect(rule('.mm-grid-2')).toContain('grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)');
   expect(rule('.mm-grid-2 > .mm-btn')).toContain('white-space: normal');
 });
+
+it('lets a tap through a message at the bottom: it has nothing to press, and stood over the big button of the Music tab (2026-12-29)', () => {
+  expect(rule('.mm-toast')).toContain('pointer-events: none');
+});

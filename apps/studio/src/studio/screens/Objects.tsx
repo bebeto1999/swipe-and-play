@@ -14,6 +14,7 @@ import { addObject, currentScene, duplicateObject, project, removeObject, scene,
 import { go } from '../router';
 import { Button, Empty, IconButton, Sheet, TopBar } from '../components/ui';
 import { Icon, KIND_COLOR, type IconName } from '../components/icons';
+import { MusicDoor, musicDoorText } from './Music';
 
 export interface TreeRow { o: SceneObject; depth: number; }
 
@@ -327,6 +328,8 @@ export function ObjectsScreen() {
                   <I size={22} />{t.label}
                 </button>
               ); })}
+              {/* The rest of the last row. */}
+              <div style={{ gridColumn: 'span 3', display: 'flex', fontSize: 12, lineHeight: 1.3 }}><MusicDoor>{musicDoorText(p)}</MusicDoor></div>
             </div>
           )}
         </Sheet>

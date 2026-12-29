@@ -496,6 +496,9 @@ export interface InputState {
   keys: Set<string>;
 }
 
+/** Where built-ins find the beat of the music: `game.music` may be an object of the creator. */
+export const BEAT = Symbol('beat');
+
 /** The `game` object scripts receive. Actors are also reachable as game.<Name>. */
 export interface GameApi {
   time: number;
@@ -538,6 +541,14 @@ export interface GameApi {
    * (either way the feed gets one `over` per run).
    */
   readonly feed: import('./feed').FeedApi;
+  /**
+   * The music of the game (music.ts): `game.music.beat` counts beats since the run began (3.5 is half way from beat 3 to
+   * beat 4), also without a song (120 a minute) and with the sound off; `play(id)` changes to another of our songs,
+   * `stop(seconds)` fades it out. An object of the creator called "music" takes this name (withActorLookup).
+   */
+  readonly music: import('./music').MusicApi;
+  /** The beat for built-ins, whatever objects a scene has. */
+  readonly [BEAT]?: import('./music').BeatClock;
   /** A table-physics world for round things on a plane: exact circle collisions, spin, cushions, pockets, slopes (discs.ts). */
   discs(opts?: import('./discs').DiscWorldOptions): import('./discs').DiscWorld;
   log(text: string): void;
@@ -586,6 +597,9 @@ export interface GameApi {
 export function withActorLookup(game: GameApi): GameApi {
   return new Proxy(game, {
     get(target, prop, receiver) {
+      // Scripts older than game.music may have an object of exactly that name: theirs stays theirs.
+      const own = prop === 'music' && target.actors.find((a) => a.name === prop);
+      if (own) return own;
       if (typeof prop === 'symbol' || prop in target) return Reflect.get(target, prop, receiver);
       const a = target.find(prop);
       return a ?? undefined;

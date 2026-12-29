@@ -10,6 +10,15 @@ export function mediaBase(): string {
 }
 
 /**
+ * The site our songs lie on (library/songs.ts, songPath): the game site, which serves the play frame too. Without one (local
+ * development, a preview) the page's own server has them.
+ */
+export function songBase(): string {
+  const play = import.meta.env.VITE_STUDIO_PLAY_URL as string | undefined;
+  return new URL(play || '/', typeof location !== 'undefined' ? location.href : 'http://localhost/').origin;
+}
+
+/**
  * The absolute URL of an asset's stored url: library art is stored relative ('library/pack/coin.webp')
  * and lives under the media base; anything else resolves against the page.
  */
