@@ -30,6 +30,26 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-29-f-shelf-runner-outpost',
+    date: '2026-12-29',
+    title: t('Three more old games, all new'),
+    lines: [
+      t('In Shelf Sort, you pack bottles in threes. Quick threes in a row pay more, until the sun has set.'),
+      t('In Sky Runner, you jump through a silent film, with a second jump in the air and two spare hats.'),
+      t('In Snow Outpost, you keep a camp warm for seven cold nights and look for people lost in the snow.'),
+      t('All three have new sounds and music. Points count in a new way, so their best scores start again.'),
+    ],
+  },
+  {
+    id: '2026-12-29-e-links',
+    date: '2026-12-29',
+    title: t('Your links show the game'),
+    lines: [
+      t('Send a game to a friend: the link now shows its picture, its name and the best score to beat.'),
+      t('A challenge link shows the score your friend has to beat.'),
+    ],
+  },
+  {
     id: '2026-12-29-d-iphone-sound',
     date: '2026-12-29',
     title: t('Better on iPhone'),

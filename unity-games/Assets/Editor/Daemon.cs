@@ -68,11 +68,12 @@ namespace Sap
             a = args; busy = true; string G(string k, string d) => a.TryGetValue(k, out var v) ? v : d;
             EditorSceneManager.OpenScene($"Assets/Games/{G("game", "")}/{G("game", "")}.unity"); Game.autoplay = true; Game.fixedDt = 1f / int.Parse(G("fps", "25")); Game.seedOverride = int.Parse(G("seed", "0")); Quality.level = 0;
             float w = int.Parse(G("w", "480")), h = int.Parse(G("h", "854")); Hud.overrideAspect = w / h;
+            EditorUtility.audioMasterMute = true; // no test may be heard (the owner, 2026-12-29); takes write their sound to files
             EditorApplication.playModeStateChanged += OnState; EditorApplication.isPlaying = true;
         }
         static void OnState(PlayModeStateChange s)
         {
-            if (s == PlayModeStateChange.EnteredPlayMode) { var c = new GameObject("Capture").AddComponent<Capture>(); c.a = a; }
+            if (s == PlayModeStateChange.EnteredPlayMode) { EditorUtility.audioMasterMute = true; var c = new GameObject("Capture").AddComponent<Capture>(); c.a = a; }
             if (s == PlayModeStateChange.EnteredEditMode) { EditorApplication.playModeStateChanged -= OnState; busy = false; Game.fixedDt = 0; Hud.overrideAspect = 0; }
         }
     }

@@ -1,0 +1,148 @@
+{
+  "root": 2,
+  "mode": "major",
+  "sources": {
+    "flacon": { "kind": "note", "secs": 3, "body": "glass", "prompt": "A big heavy perfume bottle of thick cut crystal tapped once on its shoulder with a small wooden mallet, one single low warm round clear note, steady pitch, ringing out gently, close microphone, dry quiet room" },
+    "shopbell": { "kind": "note", "secs": 3, "body": "musicbox", "prompt": "The small old brass bell that hangs on a curved spring above a shop door struck once by its clapper, one single low warm round note, steady pitch, short ring, close microphone, dry quiet room" },
+    "gong": { "kind": "note", "secs": 4, "body": "musicbox", "prompt": "The coiled steel gong inside an old wooden wall clock struck once by its small felt hammer, one single low warm round note, steady pitch, ringing out gently, close microphone, dry quiet room" },
+    "stopper": { "kind": "hit", "secs": 2, "prompt": "The ground glass stopper of a small perfume bottle is set once gently into its neck, one single tiny soft short low clink, close microphone, dry quiet room" },
+    "foot": { "kind": "hit", "secs": 2, "prompt": "The thick flat foot of a small full glass bottle is set down once on a wooden shelf, one single short soft round woody knock, close microphone, dry quiet room" },
+    "glide": { "kind": "texture", "secs": 5, "prompt": "A smooth wooden box is pushed slowly and steadily along a waxed wooden shelf, continuous even soft dry woody glide without a stop, close microphone, dry quiet room" },
+    "penny": { "kind": "hit", "secs": 2, "prompt": "One big old copper penny is put down flat once on the marble counter of a shop, one single short soft low clink, close microphone, dry quiet room" },
+    "door": { "kind": "hit", "secs": 2, "prompt": "The heavy old wooden door of a small shop falls shut once against its felt edge, one single short low soft round thud, close microphone, dry quiet room" },
+    "puff": { "kind": "hit", "secs": 2, "prompt": "The rubber bulb of an old glass perfume atomiser is squeezed once, one single short soft airy puff of fine mist that starts at once, close microphone, dry quiet room" }
+  },
+  "pick": {
+    "stopper": { "at": 1.864 },
+    "penny": { "at": 0.017 },
+    "door": { "at": 0.0795 },
+    "puff": { "at": 1.9285 }
+  },
+  "sounds": {
+    "1": { "name": "Lift", "secs": 0.14, "db": -1.5, "layers": [
+      { "src": "stopper", "t": 0, "speed": 0.62, "g": 0.55, "len": 0.075, "rel": 0.055, "hp": 400, "lp": 4500 },
+      { "src": "flacon", "t": 0, "midi": 86, "g": 0.14, "len": 0.1, "rel": 0.085, "att": 0.002, "lp": 4000 },
+      { "src": "foot", "t": 0, "speed": 1.6, "g": 0.16, "len": 0.045, "rel": 0.035, "hp": 400, "lp": 2500 },
+      { "src": "glide", "t": 0, "from": 1.2, "speed": 0.4, "g": 0.7, "len": 0.13, "rel": 0.1, "att": 0.004, "hp": 2500, "lp": 4000 }
+    ] },
+    "2": { "name": "Put", "secs": 0.18, "db": -3, "layers": [
+      { "src": "foot", "t": 0, "speed": 1, "g": 0.6, "len": 0.09, "rel": 0.07, "hp": 200, "lp": 2800 },
+      { "src": "marimba", "t": 0, "midi": 59, "to": 0.75, "glide": 0.07, "g": 0.3, "len": 0.14, "rel": 0.11, "lp": 1600 },
+      { "src": "stopper", "t": 0.004, "speed": 0.55, "g": 0.24, "len": 0.06, "rel": 0.05, "hp": 500, "lp": 3500 }
+    ] },
+    "3": { "name": "Three", "secs": 0.9, "db": -0.5, "room": 0.12, "layers": [
+      { "src": "flacon", "t": 0, "midi": 81, "g": 0.42, "len": 0.86, "rel": 0.7, "lp": 5000, "att": 0.002 },
+      { "src": "musicbox", "t": 0, "midi": 81, "g": 0.32, "len": 0.84, "rel": 0.68, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 69, "g": 0.22, "len": 0.45, "rel": 0.35, "lp": 2500 },
+      { "src": "stopper", "t": 0.04, "speed": 0.7, "g": 0.16, "len": 0.06, "rel": 0.05, "hp": 500, "lp": 4500 },
+      { "src": "stopper", "t": 0.08, "speed": 0.8, "g": 0.12, "len": 0.06, "rel": 0.05, "hp": 500, "lp": 4500 },
+      { "src": "puff", "t": 0, "speed": 0.3, "g": 0.12, "len": 0.24, "rel": 0.18, "att": 0.004, "hp": 500, "lp": 3500 }
+    ] },
+    "4": { "name": "Forward", "secs": 0.36, "db": 0, "layers": [
+      { "src": "glide", "t": 0, "from": 0.95, "speed": 0.45, "to": 0.8, "glide": 0.28, "g": 1.4, "len": 0.28, "rel": 0.16, "att": 0.004, "hp": 2500, "lp": 4000 },
+      { "src": "glide", "t": 0, "from": 2.85, "speed": 0.36, "to": 0.8, "glide": 0.28, "g": 1.2, "len": 0.28, "rel": 0.16, "att": 0.006, "hp": 2500, "lp": 3500 },
+      { "src": "foot", "t": 0.21, "speed": 1.15, "g": 0.09, "len": 0.08, "rel": 0.06, "hp": 300, "lp": 2500 },
+      { "src": "stopper", "t": 0.213, "speed": 0.55, "g": 0.06, "len": 0.06, "rel": 0.05, "hp": 500, "lp": 3500 }
+    ] },
+    "5": { "name": "Shop bell", "secs": 0.85, "db": -0.5, "room": 0.12, "layers": [
+      { "src": "shopbell", "t": 0, "midi": 78, "g": 0.2, "len": 0.13, "rel": 0.04, "lp": 4000 },
+      { "src": "musicbox", "t": 0, "midi": 78, "g": 0.14, "len": 0.13, "rel": 0.04, "lp": 3500 },
+      { "src": "shopbell", "t": 0.12, "midi": 78, "g": 0.42, "len": 0.72, "rel": 0.56, "lp": 4500 },
+      { "src": "musicbox", "t": 0.12, "midi": 78, "g": 0.3, "len": 0.72, "rel": 0.56, "lp": 4000 },
+      { "src": "musicbox", "t": 0.12, "midi": 90, "g": 0.12, "len": 0.5, "rel": 0.4, "lp": 4500 },
+      { "src": "shopbell", "t": 0.29, "midi": 78, "g": 0.1, "len": 0.55, "rel": 0.44, "lp": 4000 },
+      { "src": "musicbox", "t": 0.29, "midi": 78, "g": 0.07, "len": 0.55, "rel": 0.44, "lp": 3500 }
+    ] },
+    "6": { "name": "Sold", "secs": 0.85, "db": 1, "room": 0.12, "layers": [
+      { "src": "door", "t": 0, "speed": 1.7, "g": 0.4, "len": 0.075, "rel": 0.05, "hp": 180, "lp": 3000 },
+      { "src": "foot", "t": 0, "speed": 1.3, "g": 0.2, "len": 0.06, "rel": 0.045, "hp": 220, "lp": 3000 },
+      { "src": "penny", "t": 0.05, "speed": 0.58, "g": 0.72, "len": 0.09, "rel": 0.07, "hp": 500, "lp": 6500 },
+      { "src": "penny", "t": 0.115, "speed": 0.66, "g": 0.6, "len": 0.09, "rel": 0.07, "hp": 500, "lp": 6500 },
+      { "src": "penny", "t": 0.2, "speed": 0.54, "g": 0.43, "len": 0.09, "rel": 0.07, "hp": 500, "lp": 6500 },
+      { "src": "penny", "t": 0.31, "speed": 0.71, "g": 0.24, "len": 0.08, "rel": 0.065, "hp": 500, "lp": 6500 },
+      { "src": "harp", "t": 0, "midi": 62, "g": 0.27, "len": 0.8, "rel": 0.62, "hp": 150, "lp": 3500 },
+      { "src": "harp", "t": 0.055, "midi": 69, "g": 0.29, "len": 0.78, "rel": 0.6, "lp": 4000 },
+      { "src": "harp", "t": 0.11, "midi": 74, "g": 0.12, "len": 0.72, "rel": 0.56, "lp": 4000 },
+      { "src": "musicbox", "t": 0.11, "midi": 74, "g": 0.36, "len": 0.72, "rel": 0.56, "lp": 4500 },
+      { "src": "marimba", "t": 0, "midi": 62, "g": 0.2, "len": 0.4, "rel": 0.3, "lp": 2500 },
+      { "src": "marimba", "t": 0.055, "midi": 69, "g": 0.2, "len": 0.4, "rel": 0.3, "lp": 3000 }
+    ] },
+    "7": { "name": "Wall sold", "secs": 1.75, "db": 0.5, "room": 0.25, "layers": [
+      { "src": "flacon", "t": 0, "midi": 62, "g": 0.26, "len": 1.2, "rel": 0.95, "lp": 4000, "att": 0.002 },
+      { "src": "flacon", "t": 0.075, "midi": 66, "g": 0.26, "len": 1.2, "rel": 0.95, "lp": 4000, "att": 0.002 },
+      { "src": "flacon", "t": 0.15, "midi": 69, "g": 0.26, "len": 1.2, "rel": 0.95, "lp": 4500, "att": 0.002 },
+      { "src": "flacon", "t": 0.225, "midi": 74, "g": 0.35, "len": 1.2, "rel": 0.95, "lp": 4500, "att": 0.002 },
+      { "src": "flacon", "t": 0.3, "midi": 78, "g": 0.36, "len": 1.25, "rel": 1, "lp": 5000, "att": 0.002 },
+      { "src": "flacon", "t": 0.375, "midi": 81, "g": 0.36, "len": 1.3, "rel": 1.05, "lp": 5000, "att": 0.002 },
+      { "src": "flacon", "t": 0.45, "midi": 90, "g": 0.3, "len": 1.25, "rel": 1, "lp": 4500, "att": 0.002 },
+      { "src": "musicbox", "t": 0.225, "midi": 74, "g": 0.31, "len": 1.2, "rel": 0.95, "lp": 4000 },
+      { "src": "musicbox", "t": 0.3, "midi": 78, "g": 0.31, "len": 1.25, "rel": 1, "lp": 4000 },
+      { "src": "musicbox", "t": 0.375, "midi": 81, "g": 0.31, "len": 1.3, "rel": 1.05, "lp": 4000 },
+      { "src": "musicbox", "t": 0.45, "midi": 90, "g": 0.26, "len": 1.25, "rel": 1, "lp": 4000 },
+      { "src": "harp", "t": 0, "midi": 62, "g": 0.25, "len": 1.4, "rel": 1.1, "hp": 150, "lp": 4000 },
+      { "src": "harp", "t": 0.075, "midi": 66, "g": 0.21, "len": 1.4, "rel": 1.1, "lp": 4000 },
+      { "src": "harp", "t": 0.15, "midi": 69, "g": 0.21, "len": 1.4, "rel": 1.1, "lp": 4000 },
+      { "src": "bass", "t": 0, "from": 0.04, "att": 0.006, "midi": 50, "g": 0.24, "len": 1.3, "rel": 1, "hp": 130 },
+      { "src": "clarinet", "t": 0, "midi": 62, "g": 0.1, "len": 1.7, "rel": 1.1, "att": 0.06, "lp": 2200 },
+      { "src": "clarinet", "t": 0.15, "midi": 69, "g": 0.09, "len": 1.55, "rel": 1.05, "att": 0.06, "lp": 2200 },
+      { "src": "clarinet", "t": 0.3, "midi": 78, "g": 0.07, "len": 1.4, "rel": 1, "att": 0.08, "lp": 2200 },
+      { "src": "puff", "t": 0.45, "speed": 0.25, "g": 0.16, "len": 0.29, "rel": 0.24, "att": 0.01, "hp": 500, "lp": 3500 }
+    ] },
+    "8": { "name": "Taken", "secs": 0.22, "db": -1.5, "layers": [
+      { "src": "foot", "t": 0, "speed": 0.85, "g": 0.5, "len": 0.08, "rel": 0.06, "hp": 160, "lp": 2000 },
+      { "src": "marimba", "t": 0, "midi": 57, "to": 0.75, "glide": 0.08, "g": 0.4, "len": 0.1, "rel": 0.07, "lp": 1500 },
+      { "src": "foot", "t": 0.075, "speed": 0.75, "g": 0.36, "len": 0.09, "rel": 0.07, "hp": 150, "lp": 1800 },
+      { "src": "marimba", "t": 0.075, "midi": 54, "to": 0.75, "glide": 0.09, "g": 0.32, "len": 0.14, "rel": 0.11, "lp": 1400 },
+      { "src": "stopper", "t": 0.078, "speed": 0.5, "g": 0.08, "len": 0.05, "rel": 0.04, "hp": 500, "lp": 3000 }
+    ] },
+    "9": { "name": "Making room", "secs": 0.8, "db": -0.5, "room": 0.08, "layers": [
+      { "src": "foot", "t": 0, "speed": 1, "g": 0.5, "len": 0.08, "rel": 0.06, "hp": 170, "lp": 3000 },
+      { "src": "foot", "t": 0.085, "speed": 1.25, "g": 0.4, "len": 0.07, "rel": 0.055, "hp": 170, "lp": 3000 },
+      { "src": "foot", "t": 0.155, "speed": 0.9, "g": 0.46, "len": 0.08, "rel": 0.06, "hp": 170, "lp": 3000 },
+      { "src": "foot", "t": 0.245, "speed": 1.35, "g": 0.38, "len": 0.07, "rel": 0.055, "hp": 170, "lp": 3000 },
+      { "src": "foot", "t": 0.315, "speed": 1.08, "g": 0.44, "len": 0.08, "rel": 0.06, "hp": 170, "lp": 3000 },
+      { "src": "foot", "t": 0.41, "speed": 0.95, "g": 0.38, "len": 0.08, "rel": 0.06, "hp": 170, "lp": 2800 },
+      { "src": "foot", "t": 0.485, "speed": 1.2, "g": 0.32, "len": 0.07, "rel": 0.055, "hp": 170, "lp": 2800 },
+      { "src": "foot", "t": 0.59, "speed": 0.85, "g": 0.42, "len": 0.1, "rel": 0.08, "hp": 160, "lp": 2500 },
+      { "src": "stopper", "t": 0.01, "speed": 0.59, "g": 0.25, "len": 0.05, "rel": 0.04, "hp": 500, "lp": 4500 },
+      { "src": "stopper", "t": 0.165, "speed": 0.72, "g": 0.22, "len": 0.05, "rel": 0.04, "hp": 500, "lp": 4500 },
+      { "src": "stopper", "t": 0.325, "speed": 0.55, "g": 0.25, "len": 0.05, "rel": 0.04, "hp": 500, "lp": 4500 },
+      { "src": "stopper", "t": 0.495, "speed": 0.68, "g": 0.18, "len": 0.05, "rel": 0.04, "hp": 500, "lp": 4000 },
+      { "src": "stopper", "t": 0.6, "speed": 0.52, "g": 0.18, "len": 0.06, "rel": 0.05, "hp": 500, "lp": 3500 },
+      { "src": "glide", "t": 0, "from": 1.6, "speed": 0.4, "g": 0.8, "len": 0.66, "rel": 0.3, "att": 0.03, "hp": 2500, "lp": 3500 }
+    ] },
+    "10": { "name": "Clock", "secs": 1.25, "db": -2, "room": 0.15, "layers": [
+      { "src": "gong", "t": 0, "from": 0.3, "midi": 62, "g": 0.3, "len": 0.5, "rel": 0.42, "att": 0.01, "lp": 3000 },
+      { "src": "musicbox", "t": 0, "midi": 62, "g": 0.4, "len": 1.2, "rel": 0.98, "lp": 1800 },
+      { "src": "musicbox", "t": 0, "midi": 74, "g": 0.26, "len": 0.9, "rel": 0.74, "lp": 2500 },
+      { "src": "marimba", "t": 0, "midi": 62, "g": 0.32, "len": 0.5, "rel": 0.4, "lp": 2000 },
+      { "src": "foot", "t": 0, "speed": 1.8, "g": 0.1, "len": 0.035, "rel": 0.025, "hp": 250, "lp": 2500 }
+    ] },
+    "11": { "name": "Closing", "secs": 2.6, "db": 0, "room": 0.3, "layers": [
+      { "src": "flacon", "t": 0, "midi": 81, "g": 0.38, "len": 1.1, "rel": 0.88, "lp": 4500, "att": 0.002 },
+      { "src": "flacon", "t": 0.19, "midi": 78, "g": 0.38, "len": 1.1, "rel": 0.88, "lp": 4500, "att": 0.002 },
+      { "src": "flacon", "t": 0.38, "midi": 74, "g": 0.38, "len": 1.2, "rel": 0.95, "lp": 4000, "att": 0.002 },
+      { "src": "flacon", "t": 0.57, "midi": 69, "g": 0.38, "len": 1.3, "rel": 1.05, "lp": 4000, "att": 0.002 },
+      { "src": "flacon", "t": 0.76, "midi": 62, "g": 0.4, "len": 1.8, "rel": 1.45, "lp": 3500, "att": 0.002 },
+      { "src": "musicbox", "t": 0, "midi": 81, "g": 0.28, "len": 1.1, "rel": 0.88, "lp": 3500 },
+      { "src": "musicbox", "t": 0.19, "midi": 78, "g": 0.28, "len": 1.1, "rel": 0.88, "lp": 3500 },
+      { "src": "musicbox", "t": 0.38, "midi": 74, "g": 0.28, "len": 1.2, "rel": 0.95, "lp": 3500 },
+      { "src": "musicbox", "t": 0.57, "midi": 69, "g": 0.28, "len": 1.3, "rel": 1.05, "lp": 3000 },
+      { "src": "harp", "t": 0.76, "midi": 62, "g": 0.26, "len": 1.8, "rel": 1.45, "hp": 150, "lp": 3500 },
+      { "src": "harp", "t": 0.76, "midi": 57, "g": 0.12, "len": 1.8, "rel": 1.45, "hp": 150, "lp": 3000 },
+      { "src": "bass", "t": 0.76, "from": 0.04, "att": 0.006, "midi": 50, "g": 0.2, "len": 1.8, "rel": 1.4, "hp": 130 },
+      { "src": "clarinet", "t": 0.38, "midi": 62, "g": 0.09, "len": 2.2, "rel": 1.5, "att": 0.2, "lp": 2000 },
+      { "src": "clarinet", "t": 0.57, "midi": 66, "g": 0.07, "len": 2, "rel": 1.45, "att": 0.2, "lp": 2000 },
+      { "src": "clarinet", "t": 0.76, "midi": 69, "g": 0.07, "len": 1.8, "rel": 1.35, "att": 0.2, "lp": 2000 },
+      { "src": "glide", "t": 0.76, "from": 0.6, "speed": 0.35, "to": 1.3, "glide": 0.38, "g": 1.4, "len": 0.41, "rel": 0.05, "att": 0.25, "hp": 2000, "lp": 3000 },
+      { "src": "door", "t": 1.15, "speed": 1, "g": 0.85, "len": 0.132, "rel": 0.09, "hp": 130, "lp": 2500 },
+      { "src": "door", "t": 1.15, "from": 0.135, "speed": 1, "g": 0.45, "len": 0.22, "rel": 0.17, "hp": 110, "lp": 1500 },
+      { "src": "marimba", "t": 1.15, "midi": 57, "to": 0.7, "glide": 0.14, "g": 0.3, "len": 0.28, "rel": 0.21, "lp": 1400 },
+      { "src": "shopbell", "t": 1.24, "midi": 78, "g": 0.11, "len": 0.17, "rel": 0.05, "lp": 3000 },
+      { "src": "shopbell", "t": 1.4, "midi": 78, "g": 0.07, "len": 1, "rel": 0.82, "lp": 2800 },
+      { "src": "musicbox", "t": 1.24, "midi": 78, "g": 0.09, "len": 0.17, "rel": 0.05, "lp": 2800 },
+      { "src": "musicbox", "t": 1.4, "midi": 78, "g": 0.06, "len": 1, "rel": 0.82, "lp": 2500 }
+    ] }
+  },
+  "music": { "bpm": 92, "key": "D major", "prompt": "Instrumental, the last golden hour in an old perfumer's shop, low sun through rows of coloured glass bottles: a warm soft chord of low clarinets held underneath from the first second to the last, an old music box in a gentle even eighth note figure that never stops, light plucked strings off the beat, a round plucked double bass on one and three, one calm friendly clarinet phrase that comes back every four bars, cosy, glowing and unhurried, smooth, full and even sound, no drum kit, no busy lead melody, no voice, no fade, no ending, 92 BPM, 4/4, D major" },
+  "why": "An old perfumer's shop, so everything is what stands in it: a big crystal bottle that rings when it is tapped, its stopper, its thick foot on the shelf, a wooden box pushed along the board, a copper penny on the marble counter, the coiled gong of the wall clock, the bell on its spring above the door, the door itself, and the puff of an atomiser. The rewards belong to the game's own tune: music box, plucked strings (the shared harp) and a soft clarinet. Lifting and putting down come up to twice a second each and are the shortest and softest: a clink of the stopper, a knock of the foot, and the only tones in them are cut after 80 ms or slide, because the game bends both by chance up to two half steps. Three alike is one single note, A5 with its octave below, no chord, because the game plays it as A, B, C sharp, E and F sharp; two tiny clinks 40 and 80 ms later are the second and third bottle, which leave the shelf that far apart in the picture, and a breath of the atomiser lies under it. What sounds in the same instant was laid out together: a bottle that was asked for gives the three, the sale and the bell for the next customer at once, so the bell is the F sharp below the steps, which rubs against none of the five, and the sale is D and A and D on plucked strings under it; together they are one D chord with the step on top. For the same reason the bell nods softly first and rings fully 0.12 s later, after the stroke of the three; its third nod is only a breath. The last D of the sale is a music box and hardly any harp: the harp sounds strongest an octave above its written note, and that high D rubbed against the C sharp of the three. The last three of a wall sound together with the empty wall: its run over the bottles goes D, F sharp, A, D, F sharp, A and ends on a high F sharp, not on today's D, which would rub against a C sharp of the three; the bell of the next wall answers with the same F sharp 0.75 s later. The clock is a single low D and 2 dB softer than today, because in the last ten seconds it strikes again with every three that are packed; it lies well below them and fits every step. No place left and the clatter hold no notes at all beyond a thump that slides, since the clatter mostly falls together with a three; its eight knocks are uneven in time, pitch and strength, so that it is hands at work and no machine. The end walks down A, F sharp, D, A, D as today, the door is pushed to and falls shut at 1.15 s, and the bell above it nods twice, very softly. The drawer of the till is the door played 1.7 times as fast. Measured on the first takes, heard by nobody yet: the starts of stopper, penny, door and puff are set by hand (pick), because a weaker tick came first or the better stroke came later; the door falls twice, so its layers end before the second fall (0.135 s) or start with it. Stopper and penny ring at 4 to 14 kHz and are played at about half speed. Under the glide lies a strong rumble around 50 to 100 Hz: it is played at 0.35 to 0.45 speed with a high cut from below, which puts the rumble under what one hears. The puff is a sharp hiss and is played at a quarter to a third of its speed. The strike of the gong beats against itself, so the gong comes in softly from 0.3 s into its take, under music box and marimba." }

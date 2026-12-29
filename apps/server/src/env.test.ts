@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REQUIRED_NAMES, envFrom } from './env';
+import { REQUIRED_NAMES, envFrom, originFrom } from './env';
 
 const FULL = {
   SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co',
@@ -42,5 +42,14 @@ describe('the functions\' env from the process environment', () => {
 
   it('refuses an R2 endpoint that is not the account\'s https origin', () => {
     expect(() => envFrom({ ...FULL, R2_ENDPOINT: 'http://insecure.example/bucket' })).toThrow(/R2_ENDPOINT/);
+  });
+});
+
+describe('a site’s address among the settings (2026-12-29)', () => {
+  it('is an origin alone, null when it is not set, refused when it is anything else', () => {
+    expect(originFrom({ A: ' https://play.sholagames.com/ ' }, 'A')).toBe('https://play.sholagames.com');
+    expect(originFrom({ A: 'http://127.0.0.1:5251' }, 'A')).toBe('http://127.0.0.1:5251');
+    for (const empty of [undefined, '', '  ']) expect(originFrom({ A: empty }, 'A')).toBeNull();
+    for (const odd of ['play.sholagames.com', 'https://a.test/path', 'javascript:x', 'https://a.test"><b>']) expect(() => originFrom({ A: odd }, 'A'), odd).toThrow(/^A must be/);
   });
 });

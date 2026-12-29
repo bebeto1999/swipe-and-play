@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { formatCount } from './counts';
-import { deviceLanguage, language, languageFor, num, parseLanguageChoice, readyWords, setLanguage, t, tn, told } from './i18n';
+import { deviceLanguage, language, languageFor, num, parseLanguageChoice, readyWords, sayIn, setLanguage, t, tn, told } from './i18n';
 import { ordinal, standsLine } from './records';
 
 const FR = readyWords({
@@ -55,6 +55,16 @@ describe('the app’s languages (2026-12-22)', () => {
     expect(t`Beat my ${num(1240)} on ${'Hop {0}'}`, 'a value with braces is left alone').toBe('Bats mes 1\u00a0240 points sur Hop {0}');
     expect(t('What’s wrong?')).toBe('Qu’est-ce qui ne va pas\u00a0?');
     expect(t`No games for “${'zzz'}”.`).toBe('Aucun jeu pour «\u00a0zzz\u00a0».');
+  });
+
+  it('speaks one language beside the app’s own, which stays (2026-12-29: the server, a link at a time)', () => {
+    const fr = sayIn('fr', FR);
+    expect(fr.t('Play again')).toBe('Rejouer');
+    expect(fr.t`Beat my ${fr.num(1240)} on ${'Hop {0}'}`).toBe('Bats mes 1\u00a0240 points sur Hop {0}');
+    expect([language(), t('Play again'), num(1240)]).toEqual(['en', 'Play again', '1,240']);
+    setLanguage('fr', FR);
+    const en = sayIn('en');
+    expect([en.t('Play again'), en.num(1240), language()]).toEqual(['Play again', '1,240', 'fr']);
   });
 
   it('counts the French way: 0 and 1 are singular', () => {

@@ -1,6 +1,6 @@
 import type { Env } from '@sap/api/src/env';
 import { matchRoute, type Route } from './routes';
-import { serveStatic, type Site } from './static';
+import { serveSite, serveStatic, type AppPage, type Site } from './static';
 
 /**
  * The web origin as one fetch handler (docs/server.md): what Cloudflare Pages did for the `swipeandplay` project.
@@ -10,7 +10,8 @@ import { serveStatic, type Site } from './static';
  *    `params`, `waitUntil`, `next`, `data`). A path a function routes but none of its handlers takes: 405 `method`. Any
  *    other `/api/*`: 404 `not-found` (Pages would answer the app's index.html). A function that throws: 500 `server`
  *    (the error's message logged, never the request).
- * 3. Everything else: the built app (`static.ts`), exactly as Pages serves it.
+ * 3. Everything else: the built app (`static.ts`), exactly as Pages serves it, its page with what a shared link shows
+ *    (`linkPage.ts`).
  */
 
 export interface AppOptions {
@@ -22,6 +23,8 @@ export interface AppOptions {
   /** Work a function hands over to finish after its answer (tracked by the server, awaited at shutdown). */
   waitUntil(promise: Promise<unknown>): void;
   log(line: string): void;
+  /** The app's page for one address, with what a shared link of it shows; null: the page as built. */
+  page?: AppPage | null;
 }
 
 export const HEALTH_PATH = '/healthz';
@@ -65,7 +68,7 @@ export function createApp(options: AppOptions): { fetch(request: Request): Promi
       if (found) return json(405, { error: 'method' }, { allow: found.allow.join(', ') });
       if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return json(404, { error: 'not-found' });
 
-      const response = serveStatic(site, request);
+      const response = await serveSite(site, request, options.page ?? null);
       if (response.status >= 500) log(`static: ${request.method} ${url.pathname} ${response.status}`);
       return response;
     },

@@ -129,7 +129,7 @@ await ensureServer(`${GAMES}/`, '@sap/games');
 const workRoot = process.env.SAP_CLIPS_WORK ? resolve(process.env.INIT_CWD ?? process.cwd(), process.env.SAP_CLIPS_WORK) : mkdtempSync(join(tmpdir(), 'sap-clips-'));
 mkdirSync(workRoot, { recursive: true });
 const started = Date.now();
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--mute-audio'] });
 let failed = 0;
 try {
   console.log(`catalog:clips: recording ${count} of ${allGames.length} (${takeSeconds} s takes at ${CLIP_FPS} fps, raw frames in ${workRoot})`);
@@ -162,4 +162,6 @@ for (const target of targets) {
   }
 }
 console.log(`catalog:clips: ${count - failed} recorded in ${Math.round((Date.now() - started) / 1000)} s`);
+// 2026-12-29: the picture a chat shows above a shared link is made from the still just recorded.
+if (count > failed) console.log('catalog:clips: now run npm run catalog:cards (the pictures of shared links) and npm run media:upload');
 if (failed > 0) process.exit(1);

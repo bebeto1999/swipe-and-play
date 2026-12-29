@@ -1,0 +1,26 @@
+{
+  "background": "#1a1614",
+  "volume": 0.6,
+  "accent": "#ffc93a",
+  "manifest": {
+    "id": "runner",
+    "title": "Sky Runner",
+    "length": "medium",
+    "moods": [
+      "quick-reflex",
+      "silly"
+    ],
+    "category": "runner",
+    "palette": [
+      "#1a1614",
+      "#fbeccb",
+      "#ffc93a",
+      "#e0341c",
+      "#8fb6ff",
+      "#ffd896"
+    ],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

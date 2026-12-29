@@ -89,7 +89,7 @@ describe('the release', () => {
   it('names in compose.yml and activate.sh only what the release writes', () => {
     const compose = readFileSync(path.join(ROOT, 'infra', 'server', 'compose.yml'), 'utf8');
     const activate = readFileSync(path.join(ROOT, 'infra', 'server', 'activate.sh'), 'utf8');
-    const written = ['SAP_RELEASE', 'SAP_PORT', 'SAP_ENV_DIR', 'SAP_KEEP', 'SAP_WEB_ORIGIN', 'SAP_GAMES_ORIGIN', 'SUPABASE_URL', 'R2_BUCKET'];
+    const written = ['SAP_RELEASE', 'SAP_PORT', 'SAP_ENV_DIR', 'SAP_KEEP', 'SAP_WEB_ORIGIN', 'SAP_GAMES_ORIGIN', 'SAP_MEDIA_ORIGIN', 'SUPABASE_URL', 'R2_BUCKET'];
     for (const name of new Set([...compose.matchAll(/\$\{([A-Z0-9_]+)/g)].map((m) => m[1]))) expect(written, `compose.yml ${name}`).toContain(name);
     for (const name of ['SAP_RELEASE', 'SAP_PORT', 'SAP_ENV_DIR', 'SAP_KEEP']) expect(activate).toContain(name);
     // The web container on the loopback only, the review with no port, both restarted, both locked down.
@@ -143,6 +143,7 @@ describe('the release folder', () => {
         commit: '22c5385',
         settings,
         gamesOrigin: 'https://swipeandplay-games.pages.dev',
+        mediaOrigin: 'https://media.example',
         supabaseUrl: 'https://abcdefghijklmnopqrst.supabase.co',
         bucket: 'swipeandplay-media',
         webDist: path.join(work, 'site'),
@@ -153,7 +154,7 @@ describe('the release folder', () => {
       expect(size.files).toBe(files.length);
       for (const file of files) expect(readFileSync(path.join(target, ...file.split('/')), 'utf8').includes('\r\n'), file).toBe(false);
       const env = readFileSync(path.join(target, '.env'), 'utf8');
-      for (const line of ['SAP_RELEASE="20261208-153012-22c5385"', 'SAP_PORT="8081"', 'SAP_ENV_DIR="/etc/swipeandplay"', 'SAP_KEEP="5"', 'SAP_WEB_ORIGIN="https://play.sholagames.com"', 'SAP_GAMES_ORIGIN="https://swipeandplay-games.pages.dev"', 'SUPABASE_URL="https://abcdefghijklmnopqrst.supabase.co"', 'R2_BUCKET="swipeandplay-media"']) expect(env).toContain(line);
+      for (const line of ['SAP_RELEASE="20261208-153012-22c5385"', 'SAP_PORT="8081"', 'SAP_ENV_DIR="/etc/swipeandplay"', 'SAP_KEEP="5"', 'SAP_WEB_ORIGIN="https://play.sholagames.com"', 'SAP_GAMES_ORIGIN="https://swipeandplay-games.pages.dev"', 'SAP_MEDIA_ORIGIN="https://media.example"', 'SUPABASE_URL="https://abcdefghijklmnopqrst.supabase.co"', 'R2_BUCKET="swipeandplay-media"']) expect(env).toContain(line);
       // The two Dockerfiles copy what the release puts beside them.
       expect(readFileSync(path.join(target, 'web', 'Dockerfile'), 'utf8')).toMatch(/COPY dist\/server\.mjs .*\nCOPY site\/ /);
       expect(readFileSync(path.join(target, 'review', 'Dockerfile'), 'utf8')).toContain('COPY dist/review-worker.mjs ');

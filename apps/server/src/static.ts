@@ -15,9 +15,11 @@ import { attachHeaders, compileHeaderRules, matchHeaderRules, parseHeaders, type
  *   `/a/index.html` redirect (308) to `/a` and `/a/`; `/` serves `index.html`.
  * - Not found: the nearest `404.html` up the path with status 404; with no `404.html` anywhere up the path, the app is a
  *   single-page app and `/index.html` answers with 200 (the web app has no 404.html: every unknown path is the app).
- *   One thing differs from Pages (2026-12-28): a file missing under `/assets/` or `/studio/assets/` answers 404, never kept
- *   (`BUNDLE_PATH`). A page left open across a release asks for its old parts by their old names; Pages' answer (the app's
- *   page, 200, kept for a year as if it were that script) broke it for good.
+ *   One thing differs from Pages (2026-12-28): a file missing under `/assets/`, `/studio/assets/` or `/share/` (2026-12-29:
+ *   the link pictures) answers 404, never kept (`BUNDLE_PATH`). A page left open across a release asks for its old parts by
+ *   their old names; Pages' answer (the app's page, 200, kept for a year as if it were that script) broke it for good.
+ * - The app's page is the same for every address, but for the tags in its head that say what a shared link shows
+ *   (2026-12-29, `linkPage.ts`, through `serveSite`).
  * - GET and HEAD only (405 otherwise, as Pages); an ETag on every file, `If-None-Match` answered 304; Pages' default
  *   `Cache-Control: public, max-age=0, must-revalidate`, which `_headers` replaces (`/assets/*` and `/studio/assets/*`
  *   are a year, immutable: their names carry their hash). One `Range` (videos in Safari) answered 206, as Cloudflare's
@@ -26,8 +28,8 @@ import { attachHeaders, compileHeaderRules, matchHeaderRules, parseHeaders, type
  */
 
 export const DEFAULT_CACHE_CONTROL = 'public, max-age=0, must-revalidate';
-/** The built files whose names carry their hash: a name that is not there is a file of another release, never a page of the app. */
-const BUNDLE_PATH = /^\/(?:studio\/)?assets\//;
+/** The built files whose names carry their hash (the link pictures too): a name that is not there is a file of another release, never a page of the app. */
+const BUNDLE_PATH = /^\/(?:(?:studio\/)?assets|share)\//;
 const NEVER_SERVED = new Set(['/_headers', '/_redirects', '/_routes.json', '/_worker.js']);
 // A file's Content-Type is `@sap/shared` `contentTypeOf`'s, the one map the review and the game origin use too (the merge's
 // step 9: this file kept its own copy until then, with `.js` as `application/javascript`).
@@ -104,7 +106,7 @@ export function parseRange(header: string | null, size: number): { start: number
 const fileBody = (file: string, range?: { start: number; end: number }): ReadableStream<Uint8Array> =>
   Readable.toWeb(createReadStream(file, range ? { start: range.start, end: range.end } : {})) as ReadableStream<Uint8Array>;
 
-const etagMatches = (header: string | null, etag: string): boolean =>
+export const etagMatches = (header: string | null, etag: string): boolean =>
   !!header && header.split(',').some((tag) => {
     const t = tag.trim();
     return t === '*' || t === etag || t === `W/${etag}`;
@@ -138,8 +140,8 @@ function serveFile(request: Request, entry: SiteFile, status = 200): Response {
 const redirect = (pathPart: string, search = ''): Response =>
   new Response(null, { status: 308, headers: { location: `${pathPart.replace(/^\/{2,}/, '/').split('/').map(encodeURIComponent).join('/')}${search}` } });
 
-/** The answer Pages' asset server gives, before `_headers`. */
-function resolve(site: Site, request: Request, url: URL): Response {
+/** The answer Pages' asset server gives, before `_headers`; `app` answers for the app's own page (`/`, and every path that is no file). */
+function resolve<T>(site: Site, request: Request, url: URL, app: (entry: SiteFile) => T): Response | T {
   const find = (p: string) => site.files.get(p);
   let pathname = url.pathname;
   try {
@@ -148,21 +150,21 @@ function resolve(site: Site, request: Request, url: URL): Response {
     // Pages keeps the raw path when it cannot be decoded.
   }
   const search = url.search;
-  const notFound = (): Response => {
+  const notFound = (): Response | T => {
     let cwd = pathname;
     while (cwd) {
       cwd = cwd.slice(0, cwd.lastIndexOf('/'));
       const page = find(`${cwd}/404.html`);
       if (page) return serveFile(request, page, 404);
     }
-    const app = BUNDLE_PATH.test(pathname) ? undefined : find('/index.html');
-    if (app) return serveFile(request, app, 200);
+    const index = BUNDLE_PATH.test(pathname) ? undefined : find('/index.html');
+    if (index) return app(index);
     return new Response('Not Found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
   };
 
   let entry: SiteFile | undefined;
   if (pathname.endsWith('/')) {
-    if ((entry = find(`${pathname}index.html`))) return serveFile(request, entry);
+    if ((entry = find(`${pathname}index.html`))) return pathname === '/' ? app(entry) : serveFile(request, entry);
     if (pathname.endsWith('/index/')) return redirect(`/${pathname.slice(1, -'index/'.length)}`, search);
     if (find(pathname.replace(/\/$/, '.html'))) return redirect(`/${pathname.slice(1, -1)}`, search);
     return notFound();
@@ -180,15 +182,29 @@ function resolve(site: Site, request: Request, url: URL): Response {
   return notFound();
 }
 
-/** A static answer as Pages gives it: the file (or redirect, 304, 404, the app) with Pages' defaults and `_headers`. */
-export function serveStatic(site: Site, request: Request): Response {
-  const url = new URL(request.url);
-  const response =
-    request.method === 'GET' || request.method === 'HEAD'
-      ? resolve(site, request, url)
-      : new Response('Method Not Allowed', { status: 405, headers: { allow: 'GET, HEAD', 'content-type': 'text/plain; charset=utf-8' } });
+/** `_headers` over an answer: the last step of every one. */
+function finish(site: Site, url: URL, response: Response): Response {
   const headers = attachHeaders(response.headers, matchHeaderRules(site.headerRules, url));
   // The year `_headers` gives the bundle is for its files, not for the answer that one is not there.
   if (response.status === 404) headers.set('cache-control', 'no-store');
   return new Response([101, 204, 205, 304].includes(response.status) ? null : response.body, { status: response.status, headers });
+}
+
+const notAllowed = (): Response => new Response('Method Not Allowed', { status: 405, headers: { allow: 'GET, HEAD', 'content-type': 'text/plain; charset=utf-8' } });
+const reads = (request: Request): boolean => request.method === 'GET' || request.method === 'HEAD';
+
+/** A static answer as Pages gives it: the file (or redirect, 304, 404, the app) with Pages' defaults and `_headers`. */
+export function serveStatic(site: Site, request: Request): Response {
+  const url = new URL(request.url);
+  return finish(site, url, reads(request) ? resolve(site, request, url, (entry) => serveFile(request, entry)) : notAllowed());
+}
+
+/** The app's page made for one address (`linkPage.ts`): its answer before `_headers`, or null for the page as built. */
+export type AppPage = (request: Request, url: URL, entry: SiteFile) => Response | Promise<Response> | null;
+
+/** The same, but for the app's own page, which `page` makes for the address asked (2026-12-29: what a shared link shows). */
+export async function serveSite(site: Site, request: Request, page: AppPage | null): Promise<Response> {
+  if (!page || !reads(request)) return serveStatic(site, request);
+  const url = new URL(request.url);
+  return finish(site, url, await resolve(site, request, url, (entry) => page(request, url, entry) ?? serveFile(request, entry)));
 }

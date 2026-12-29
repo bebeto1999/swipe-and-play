@@ -10,9 +10,10 @@ import { MOMENT_UPLOAD_MAX_BYTES } from '@sap/shared/moments';
 import { TEASER_UPLOAD_MAX_BYTES } from '@sap/shared/teasers';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { compileRoutes, listFunctionFiles, type FunctionFile, type FunctionModule } from './routes';
+import { createLinkPages } from './linkPage';
 import { BIG_BODY_BYTES } from './nodeHttp';
 import { MAX_BODY_BYTES, PREVIEW_BODY_BYTES, UPLOADS_AT_ONCE, bodyLimitFor, createWebServer, type RunningServer } from './server';
-import { loadSite, type Site } from './static';
+import { loadSite, type AppPage, type Site } from './static';
 
 let dir = '';
 let site: Site;
@@ -31,9 +32,9 @@ afterEach(async () => {
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-async function start(files: FunctionFile[], options: { maxBodyBytes?: number } = {}) {
+async function start(files: FunctionFile[], options: { maxBodyBytes?: number; page?: AppPage } = {}) {
   const lines: string[] = [];
-  const server = createWebServer({ site, routes: compileRoutes(files), env: {}, release: 'test-1', log: (line) => lines.push(line), ...(options.maxBodyBytes ? { maxBodyBytes: options.maxBodyBytes } : {}) });
+  const server = createWebServer({ site, routes: compileRoutes(files), env: {}, release: 'test-1', log: (line) => lines.push(line), page: options.page ?? null, ...(options.maxBodyBytes ? { maxBodyBytes: options.maxBodyBytes } : {}) });
   running.push(server);
   await new Promise<void>((resolve) => server.server.listen(0, '127.0.0.1', () => resolve()));
   const port = (server.server.address() as AddressInfo).port;
@@ -302,6 +303,23 @@ describe('the server', () => {
     const asset = await fetch(`${base}/assets/a-1.js`, { method: 'HEAD' });
     expect(asset.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
     expect(asset.headers.get('content-length')).toBe('1');
+  });
+
+  it('says in the app\'s page what a shared link shows: GET, HEAD and 304 as they go over the wire (2026-12-29)', async () => {
+    const { port } = await start([], { page: createLinkPages({ site, origin: 'https://play.example' }).page });
+    const ask = (method: string, headers: Record<string, string> = {}) => raw(port, { method, path: '/?creator=swipeandplay&l=fr&x=%22%3E%3Cb%3E', headers: { host: 'evil.example', 'user-agent': 'WhatsApp/2.23.20.0', ...headers } });
+    const page = await ask('GET');
+    expect(page.status).toBe(200);
+    expect(page.body).toContain('<meta property="og:url" content="https://play.example/?creator=swipeandplay&amp;l=fr" />');
+    expect(page.body).toContain('Découvre les jeux de Swipe And Play');
+    expect(page.body).not.toMatch(/evil\.example|<b>/);
+    expect(page.headers['content-length']).toBe(String(Buffer.byteLength(page.body)));
+    expect(page.headers['x-robots-tag']).toBe('noindex');
+    const head = await ask('HEAD');
+    const same = ({ date: _date, ...headers }: IncomingHttpHeaders) => headers;
+    expect([head.status, head.body, same(head.headers)]).toEqual([200, '', same(page.headers)]);
+    const kept = await ask('GET', { 'if-none-match': String(page.headers.etag) });
+    expect([kept.status, kept.body, kept.headers.etag]).toEqual([304, '', page.headers.etag]);
   });
 
   it('runs apps/api\'s real functions with the env it is given', async () => {

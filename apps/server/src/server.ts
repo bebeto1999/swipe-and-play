@@ -7,7 +7,7 @@ import type { Env } from '@sap/api/src/env';
 import { createApp } from './app';
 import { nodeHandler } from './nodeHttp';
 import type { Route } from './routes';
-import type { Site } from './static';
+import type { AppPage, Site } from './static';
 
 /**
  * The HTTP server: the app (`app.ts`) behind Node's server (`nodeHttp.ts`), the functions' `waitUntil` work tracked, and
@@ -47,6 +47,8 @@ export interface ServerOptions {
   release: string;
   log(line: string): void;
   maxBodyBytes?: number;
+  /** What a shared link shows (`linkPage.ts`); null or absent: the app's page as built. */
+  page?: AppPage | null;
 }
 
 export interface RunningServer {
@@ -71,7 +73,7 @@ export function createWebServer(options: ServerOptions): RunningServer {
     background.add(tracked);
     void tracked.finally(() => background.delete(tracked));
   };
-  const app = createApp({ site: options.site, routes: options.routes, env: options.env, release: options.release, waitUntil, log });
+  const app = createApp({ site: options.site, routes: options.routes, env: options.env, release: options.release, waitUntil, log, page: options.page ?? null });
   const handle = nodeHandler((request) => app.fetch(request), {
     maxBodyBytes: options.maxBodyBytes ?? bodyLimitFor,
     maxBigBodies: UPLOADS_AT_ONCE,

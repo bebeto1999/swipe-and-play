@@ -9,6 +9,8 @@
     ".": "./src/index.ts",
     "./i18n": "./src/i18n.ts",
     "./fr-shared": "./src/fr-shared.ts",
+    "./links": "./src/links.ts",
+    "./link-card": "./src/linkCard.ts",
     "./names": "./src/names.ts",
     "./bridge": "./src/bridge.ts",
     "./preview": "./src/preview.ts",

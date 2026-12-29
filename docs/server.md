@@ -25,16 +25,34 @@ phone ──HTTPS──> Cloudflare (the <sub>.sholagames.com hostname; HTTPS en
                    the web origin (the studio's SDK and library list), the game origin (the runtimes)
 ```
 
-- **The static app.** The host serves `apps/web/dist-deploy` the way Pages does: its `_headers` file (the same rules, `!` removals and splats, the same default headers), clean URLs (`/about.html` becomes `/about`), the nearest `404.html` or else the app's `index.html` for an unknown path (the single-page fallback), ETags and `304`, ranges. The caching is whatever `_headers` says, so hashed assets stay `immutable` and `index.html` is revalidated. One difference from Pages (2026-12-28): a file missing under `/assets/` or `/studio/assets/` answers `404` with `no-store`, never the app's page.
+- **The static app.** The host serves `apps/web/dist-deploy` the way Pages does: its `_headers` file (the same rules, `!` removals and splats, the same default headers), clean URLs (`/about.html` becomes `/about`), the nearest `404.html` or else the app's `index.html` for an unknown path (the single-page fallback), ETags and `304`, ranges. The caching is whatever `_headers` says, so hashed assets stay `immutable` and `index.html` is revalidated. One difference from Pages (2026-12-28): a file missing under `/assets/`, `/studio/assets/` or `/share/` answers `404` with `no-store`, never the app's page. Another (2026-12-29): the app's page says what a shared link shows (below).
 - **The functions.** `apps/api` is unchanged. The host maps its files to routes as Pages does (`[id]` params, `onRequest` and `onRequestGet`-style exports), gives each the same context (`request`, `env`, `params`, `waitUntil`), and finishes `waitUntil` work after the answer. The settings come from the container's environment. `MEDIA` and `AI` are the two Cloudflare bindings; the host gives the functions stand-ins with the same methods that go over R2's S3 API and Workers AI's REST API (`apps/server/src/r2.ts`, `workersAi.ts`).
 - **Bodies.** A request body above 15 MiB plus 64 KiB (the review's zip limit with its form overhead) is refused with `413` before any function sees it, whether the size is declared or not. Bodies are streamed, never held whole by the host.
 - **The visitor's address.** Cloudflare sends it as `CF-Connecting-IP`; the host passes the header through unchanged, as on Pages.
+
+## What a shared link shows
+
+2026-12-29 (the owner: "show extra info and the game picture not the app icon"). WhatsApp, Messages, Telegram, Instagram, Facebook, Discord and the like read a link's page once, run none of its scripts, and make the preview from the tags in its head. So the host writes those tags (Open Graph and Twitter's) into `index.html` for the address that was asked, `apps/server/src/linkPage.ts`:
+
+| Link | Title | Line | Picture |
+| --- | --- | --- | --- |
+| `/?g=<id>&s=share`, any address with `g` | the game's name | "Best score: 5,005 by @sam.", then the game's line | the game's card |
+| `/?g=<id>&c=<token>&s=challenge` | "Beat 5,005 on Beat Cube" | the game's line | the game's card |
+| `/?creator=<handle>` | "@mia on Swipe And Play" | "See @mia's games on Swipe And Play" | the app's card |
+| everything else, and a game or a player that is not there | Swipe And Play | Swipe. Play. No more choosing. | the app's card |
+
+- **Words:** `packages/shared/src/linkCard.ts`, through the project's translation. English, or French when the link says `l=fr`: the app adds it to the links it makes in French (`packages/shared/src/links.ts` writes and reads every shared link), and whoever opens the link keeps their own language.
+- **Pictures:** `/share/cards.json` and its JPEGs, part of the site and committed, made with `npm run catalog:cards` (`tools/catalog-form/src/cards/`: 1200 by 630, the game's still and its name, 150 KB at most: WhatsApp is said to leave out pictures above 300 KB), read once at start (the log says how many games have one). `npm run catalog:check`, and so the deploy, refuses a game without its card, or whose still or name changed since. A card's name carries its hash, so a changed one is fetched anew. A creator's game shows its own cover or poster when it is a PNG; a WebP does not show everywhere, so the app's card stands in.
+- **What it asks Supabase** (`linkFacts.ts`): a creator's game, the best score, whether a player's page is there. Only for what reads links, never for a player opening the page; as a visitor without an account (the publishable key), so a hidden, deleted or unapproved game never shows. It waits 0.8 s at most, then shows the general words; at most 8 questions are out at once. Answers are kept a minute, in memory.
+- **Safety:** nothing of the request is written back: the link is read into a game, a sound challenge or a handle, and `og:url` is made again from that on `SAP_WEB_ORIGIN`. Names and titles are escaped. The page keeps its headers and has an ETag of its own for each set of tags.
+- **Settings**, both public and written by the deploy: `SAP_WEB_ORIGIN` (without it the page goes out as built, and the log warns) and `SAP_MEDIA_ORIGIN` (`apps/games/wrangler.toml` `MEDIA_ORIGIN`).
+- **To look at it:** `curl -A "WhatsApp/2" "https://play.sholagames.com/?g=beatcube&s=share"`. Facebook and WhatsApp keep a preview for days; Facebook's Sharing Debugger asks again (its reader may keep an older `robots.txt` for a day). If a reader gets Cloudflare's challenge page in place of ours, its bot protection needs an exception for this hostname.
 
 ## The files
 
 | File | What it is |
 | --- | --- |
-| `apps/server/` | The host (`@sap/server`): `src/main.ts` starts it; `headers.ts`, `static.ts` the Pages asset serving; `routes.ts`, `app.ts` the functions; `nodeHttp.ts`, `server.ts` Node's HTTP side; `r2.ts`, `workersAi.ts`, `env.ts` the bindings and settings. `npm run bundle -w @sap/server` makes one file, `dist/server.mjs`, with the functions built in. |
+| `apps/server/` | The host (`@sap/server`): `src/main.ts` starts it; `headers.ts`, `static.ts` the Pages asset serving; `linkPage.ts`, `linkFacts.ts` what a shared link shows; `routes.ts`, `app.ts` the functions; `nodeHttp.ts`, `server.ts` Node's HTTP side; `r2.ts`, `workersAi.ts`, `env.ts` the bindings and settings. `npm run bundle -w @sap/server` makes one file, `dist/server.mjs`, with the functions built in. |
 | `apps/server/Dockerfile` | The `web` image: `node:22-alpine`, the bundle and the site, as the `node` user. |
 | `tools/review/Dockerfile` | The `review` image: `node:22-bookworm-slim` with Debian's ffmpeg (part 5b's game previews), `review-worker.mjs` and the six preview music tracks, as the `node` user. |
 | `infra/server/compose.yml` | The two containers: locked down (read-only, no capabilities, no new privileges), restarted unless stopped, logs rotated (5 × 10 MB), memory capped (web 1 GB, review 1 GB), health checks. `web` is published on `127.0.0.1:8081` only. |
@@ -89,7 +107,7 @@ The server already has Docker and Compose, the tunnel and the ssh alias `sholaga
 1. Reads `infra/deploy.json` `server` and prints the remote plan.
 2. Builds and checks the web app with `node scripts/deploy.mjs --dry-run --only=web` (the same build and checks as for Pages; it uploads nothing). It fails if the built app names the Pages origin, and warns if the games' last build does not allow the new address to frame them.
 3. Bundles the host and checks it against the built app (`server.mjs --check`: the `_headers` file parses, no Pages-only files the host would ignore), then bundles the review.
-4. Assembles the release in `apps/server/dist/release`: `compose.yml`, `activate.sh`, `.env` (the release's stamp, the port, the origins, the Supabase URL, the bucket), `release.json` (stamp, commit, whether uncommitted changes went in), `env/` (the two templates), `web/` (its Dockerfile, `dist/server.mjs`, the app as `site/`) and `review/` (its Dockerfile and `dist/review-worker.mjs`).
+4. Assembles the release in `apps/server/dist/release`: `compose.yml`, `activate.sh`, `.env` (the release's stamp, the port, the origins, where the bucket is read, the Supabase URL, the bucket), `release.json` (stamp, commit, whether uncommitted changes went in), `env/` (the two templates), `web/` (its Dockerfile, `dist/server.mjs`, the app as `site/`) and `review/` (its Dockerfile and `dist/review-worker.mjs`).
 5. Without `--dry-run` only: streams the release as a tar over `ssh sholagames-server` into `~/sites/swipeandplay/releases/<stamp>` (unpacked beside, renamed when complete), then runs its `activate.sh` there.
 
 `activate.sh` points `current` at the new release, builds both images, swaps the web container and then the review's (`sudo docker compose build`, `up -d web`, `up -d`; the site is away only while web itself is swapped), and waits up to 90 seconds for `/healthz` to answer the new stamp. If it does not, `current` goes back and the previous release is started again. Then it keeps `previous`, removes releases beyond the newest five (never `current` or `previous`) and Docker's unused images.

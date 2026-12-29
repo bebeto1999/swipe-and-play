@@ -142,6 +142,15 @@ namespace Sap
 #endif
             Basis(out var o, out var r, out var d); Put(s, o + r * x + d * y, r, -d, size, col, edgeCol, align, tilt, wave);
         }
+        /// <summary>One sign of the sheet with its own zero point at x, y: the teaching hand's finger tip.</summary>
+        public static void Sign(int sign, float x, float y, float size, Color col, Color edgeCol, float tilt)
+        {
+            if (!gl.TryGetValue(sign, out var g)) return;
+#if UNITY_EDITOR
+            if (drawn != null) { drawn.Add(("(hand)", new Rect(x + g.box.x * size, y, g.box.z * size, -g.box.y * size), col.a)); return; }
+#endif
+            Basis(out var o, out var r, out var d); Put(((char)sign).ToString(), o + r * x + d * y, r, -d, size, col, edgeCol, 0, tilt, 0);
+        }
         static void Basis(out Vector3 o, out Vector3 r, out Vector3 d)
         {
             float z = cam.nearClipPlane * 1.5f + 0.05f, h = 2 * z * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), w = h * cam.aspect; var t = cam.transform;

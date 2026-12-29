@@ -1,0 +1,26 @@
+{
+  "background": "#5a2418",
+  "volume": 0.6,
+  "accent": "#ffb347",
+  "manifest": {
+    "id": "shelfsort",
+    "title": "Shelf Sort",
+    "length": "medium",
+    "moods": [
+      "brainy",
+      "chill"
+    ],
+    "category": "quiz",
+    "palette": [
+      "#5a2418",
+      "#ffb347",
+      "#d0122e",
+      "#12a052",
+      "#1e4ee0",
+      "#f6e2b8"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

@@ -78,6 +78,35 @@ The first plate is worth 40 points, and each later plate 10 more than the one be
 - When water and lava are both there, let them meet before you release the gold.
 - After a ruined casting the plate is exactly the same, so change the order of your pins.
 
+=== shelfsort | puzzle | Shelf Sort
+short: Put three bottles alike on one shelf and sell them before sunset.
+desc: How to play Shelf Sort: put three perfume bottles alike on one shelf before the sun has set. Quick threes, the red card, light, scoring and tips.
+alt: Shelf Sort: orange, yellow, green, pink and purple perfume bottles on wooden shelves in a window, with a pale sun, dark roofs and a small red card
+lead: You have one evening in a small perfume shop, and the sinking sun is your clock. Put three bottles alike on one shelf to sell them, and the sun climbs a little again.
+fact: Controls | Drag a bottle to a free place, or tap both
+fact: A run ends | When the sun has set
+fact: Score | 30 a three, up to 5 times in a streak
+more: puzzle, spicespill, crownswap
+## How to play Shelf Sort
+Drag a bottle to a free place on another shelf, or tap the bottle and then the place. Three alike on one shelf are sold at once. A post cuts each board in two, and each half is a shelf of its own with three places.
+The dark bottles stand in the row behind. You can't take them yet, but the place in front of them may be free. When the front row of a shelf is empty, the next row comes forward. Gold dots under a shelf show how many rows still wait.
+Sell every bottle, and the next wall of shelves comes. The first has 9 bottles of three kinds, the second 30 of four kinds. From the fifth on there are 66, three rows deep.
+## The sun
+You start with 42 seconds of light. The sun waits for your first move, but only for six seconds. The last ten seconds are counted down at the top right.
+Every three gives some light back: about six seconds at the start, three after 50 seconds, and less than one after two and a half minutes. An empty wall gives four. The most you can have is 45. Most runs last between one and three minutes.
+## How the score works
+A three pays 30 points. Sell the next one within four seconds and you have a streak: 60, then 90, 120 and 150 for every one after that. If you take longer, you begin again at 30.
+From the second wall on, a red card at the top right shows a bottle that somebody asks for. Three of that kind pay double and give half as much light again. All three stand in front or in the dark row right behind. Once they are sold, a new card comes.
+An empty wall pays 50 points times its number.
+## When no place is free
+If every place in front is taken, the shop makes room. It brings three alike together and sells them. You get the points, but it takes four seconds of light.
+## Tips
+- Every new wall has a three that needs only one move. Look for two alike beside a free place. If you are quick, your streak goes on.
+- Think before you move the last bottle off a shelf with a dot. The next row fills it, and you lose three free places. From the second wall on, you begin with only six.
+- When it gets tight, sell on a shelf without a dot. All three places are free afterwards.
+- Don't slow down for the card. Alone, a three from it pays only 60. The fifth three of a streak pays 150, and 300 if it is from the card.
+- Each kind has its own shape and its own sign on the label, such as a heart or a moon. Go by the sign when two colours look alike.
+
 === spicespill | puzzle | Spice Spill
 short: Sort spilled spices with one soft brush and three kinds of strokes.
 desc: How to play Spice Spill: sweep pepper, rice, anise and saffron to their sides with slow, firm and quick strokes. Rules, clock, scoring and tips.
@@ -293,6 +322,38 @@ Your multiplier goes up by one every 300 metres, until it reaches 8. A coin is w
 - Stay in the middle when nothing is happening. From there, both other tracks are one swipe away.
 - Rolling in the air brings you down fast, which helps when a high barrier follows a low one.
 - Don't change tracks into the side of a wagon. You bounce back and lose the moment you needed.
+
+=== runner | reflex | Sky Runner
+short: Jump through an old silent film and catch every star in a scene.
+desc: How to play Sky Runner: tap to jump, tap again for the umbrella and catch whole scenes of stars. Spikes, gaps, thunder clouds, spare hats and tips.
+alt: Sky Runner: an acrobat with a hat and a striped turquoise suit leaping over two red spikes towards two golden stars, with a big smiling sun behind
+lead: An acrobat runs through an old silent film that was coloured by hand. You only tell him when to jump, and golden stars show you where.
+fact: Controls | Tap to jump, tap again in the air
+fact: A run ends | When his last hat is gone
+fact: Score | 1 a star, plus 5 for a whole scene
+more: railrush, hoproad, beatcube
+## How to play Sky Runner
+The acrobat runs by himself, and your first tap starts the film. Tap anywhere and he jumps. Tap again in the air, and he opens an umbrella and jumps a second time. After that he has to land. Pressing longer doesn't make him jump higher, and the umbrella doesn't slow his fall.
+The film is made of short scenes, and the stars show you what to do. An arc of stars means jump. A flat row close to the ground means keep running. Stars that climb higher than one jump need the umbrella.
+## Spikes, gaps and clouds
+- **Red spikes:** just one at first, later up to six side by side. One jump clears them all.
+- **Gaps:** they come after about ten seconds.
+- **Thunder clouds:** they hang on ropes, with red lightning below. Run underneath and don't tap.
+- **High clouds:** the ground below them is full of spikes. Jump up, run along the top and simply run off the end.
+- **Wide gaps:** they come after about 24 seconds. Jump just before the edge, and tap again at the top of the jump.
+## Three hats
+He wears one hat and has two spare ones, at the top left. Spikes and thunder clouds knock a hat off. If he falls into a gap, a rope lifts him out, but that costs a hat too. After a mistake he flickers for about two seconds. Spikes and thunder clouds can't hurt him then, but a gap still can.
+LAST HAT! tells you that no spare one is left. You can't win a hat back.
+## How the score works
+Every star is worth 1 point. Catch all the stars of a scene, and you get 5 more. A scene has only four to ten stars, so those five count for a lot. Some scenes have two arcs, and you need both.
+## A new reel every 20 seconds
+A reel is a roll of film, and each one has its own colour and picture: a smiling sun, a sleeping moon, rain, a balloon over the roofs and a planet with a ring. Then the sun comes back. The big lightning behind the rain is only painted.
+He runs faster and faster for almost a minute. At first you have about 0.3 seconds to get a jump over spikes right, and after 75 seconds only about 0.1. From then on nothing gets harder.
+## Tips
+- Tap a moment before he reaches the first star of an arc.
+- At spikes, jump rather too early than too late. The umbrella can save an early jump, but not a late one.
+- If he runs off the edge of a normal gap, tap at once. He can still jump in the air and get across.
+- After about 36 seconds, a thunder cloud can hang close behind spikes. Jump once and then stay down, or the umbrella can carry you into the lightning.
 
 === neonwave | reflex | Neon Wave
 short: Hold and let go to steer a spark up a canyon of light.
@@ -1393,6 +1454,40 @@ Meadow Road only sends bog slimes and the small, quick dashlings, and neither of
 - Dashlings come with the third and the fifth wave. Keep a fast tower near the gate for them.
 - Tap the war flag to call the next wave early and earn extra gold, but only when the road is empty.
 - There are 52 raiders in all. Stop every one and you finish on 1,020 points.
+
+=== snowoutpost | plan | Snow Outpost
+short: Send people for wood, coal and fish, and keep a camp warm for seven nights.
+desc: How to play Snow Outpost: fetch wood, coal and fish, enlarge the furnace and find people lost in the snow. Seven storms, scoring and tips.
+alt: Snow Outpost: a snowy camp in dark violet, seen through a heat camera, with red glowing people around a hot furnace, two huts, and the words Storm -55°
+lead: You see a small camp in the snow through a heat camera, and everything warm glows. Seven nights are coming, each colder than the last. After that comes the thaw.
+fact: Controls | Tap a place to send somebody there
+fact: A run | Seven nights, 168 seconds in all
+fact: Score | 5 a person every morning, 5 a rescue or building
+more: kingdomguard, sunnyfarm, hauntedkeep
+## How to play Snow Outpost
+Four people stand around a furnace. Tap the trees, the mine or the ice hole, and one of them goes there. They bring home wood, coal or fish and go back for more. If nobody is free, somebody comes over from another place.
+The furnace burns coal all the time. Without coal it burns wood, and twice as much of it. Without fish, your people grow weaker.
+## Day and night
+A day lasts 24 seconds, and near its end comes a storm. A line at the top tells you how cold it will be and whether your camp is warm enough. The first storm brings minus 30 degrees, and each one after it is 12 or 13 degrees colder.
+When the camp falls below minus 10, frost grows over the picture and your people lose warmth. Tap the furnace then: 3 coal give 7 degrees more, which fade within five seconds.
+Somebody who has lost half of their warmth stops working and walks home to the fire. The run ends early if nobody is left, or if the fire stays out for 12 seconds.
+## What you can build
+Tap a sign with an arrow to build. Most signs only appear once you can pay the price.
+- **A hut:** three more beds and a little warmth. The first costs 18 wood, and you can build four.
+- **A bigger workplace:** once four people work at a place, you can enlarge it for 24 wood. Then six fit there, and each brings home more.
+- **A bigger furnace:** 12 degrees more, up to four times. The first time costs 28 wood, later you need coal too.
+## People lost in the snow
+A warm spot with a ring around it is somebody who got lost. Tap it within ten seconds, and one of your people runs to fetch them. The new one then waits by the fire until you tap a place.
+You start with seven beds. While all are taken, nobody new shows up.
+## How the score works
+Every morning brings 5 points for each person. Every rescue and everything you build brings 5 as well. After the seventh night, each person pays another 10. With four huts and 19 people, that last morning is worth 285.
+## Tips
+- Fetch everybody you can. With only four people, your camp will hardly get past the fourth night.
+- Build a hut first, then a bigger furnace, then enlarge the trees. Wood pays for almost everything.
+- Each night needs a furnace one size bigger than the last. With two huts as well, you are WARM ENOUGH for the first five nights.
+- One person at the ice hole feeds five or six.
+- WARM ENOUGH doesn't count your coal. Look at it before every storm, because a bigger furnace burns more.
+- The last two storms are too cold even for the biggest furnace and four huts. Have 20 coal ready, and tap the furnace whenever you read TOO COLD.
 
 === sunnyfarm | plan | Sunny Farm
 short: One busy day on the farm: sow, harvest, feed and deliver.

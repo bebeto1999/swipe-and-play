@@ -1,0 +1,23 @@
+sap:check 1.0.0: C:\Dev\SwipeAndPlay\.claude\worktrees\unity-games-2db37a\apps\games\public\builds\runner
+  an HTML5 build (folder, 7 files, 1.5 MB) as /builds/runner/; engine: not recognised; SDK: sap-sdk.js 1.1.0
+  run on the Pixel 7 (Playwright profile, touch, mobile user agent), 412x915, sandbox="allow-scripts", the game origin's Content-Security-Policy
+
+  PASS  Sandbox         loads in sandbox="allow-scripts" (an opaque origin, no allow-same-origin) without errors
+                        - console: Failed to load resource: the server responded with a status of 404 (Not Found)
+                        - console: Failed to load resource: the server responded with a status of 404 (Not Found)
+  PASS  Portrait        fits 412×915 with no sideways scroll; its canvas is 412×915
+  PASS  Touch           a tap in play mode reached the game's own listeners (4 calls)
+  WARN  Load time       3314 ms to the preview’s first frame: over the 3000 ms budget (players swipe on; the warm next card hides some of it)
+                        - sap:ready after 3149 ms, first frame after 3314 ms
+  PASS  Size            6.4 MB in 8 files downloaded in the first run (budget 15 MB)
+  PASS  Network         no request left the game origin (8 requests, all the build's own files)
+  PASS  Audio           silent through loading and the preview
+  PASS  Vertical swipe  a vertical swipe over the game scrolled the feed (351 px) and was not claimed or used
+  PASS  Preview         plays itself in preview mode, never scoring or ending
+  WARN  Messages        10 score messages well formed; no game over in 12 s without input, so sap:over was not checked
+  PASS  Pause           held still on sap:pause and went on at sap:resume
+
+Verdict: WARN (2 warnings)
+Measured: ready 3149 ms, first frame 3314 ms, 6.4 MB transferred, a run without input did not end in 12 s
+Suggested catalog entry fields: {"id":"runner","source":"submitted","build":"/builds/runner/"} (title, creator, moods, category and length are yours: npm run sap:package)
+Wrapping: No source: nothing is injected into the build. Wrapping is the checker plus drag-mode tagging; the SDK is added by the developer by hand (the guide: https://play.sholagames.com/sdk/guide.html). The AI integration agent for games with source is a later build.

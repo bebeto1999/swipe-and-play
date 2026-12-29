@@ -1,0 +1,26 @@
+{
+  "background": "#0a0624",
+  "volume": 0.6,
+  "accent": "#ff8a2a",
+  "manifest": {
+    "id": "snowoutpost",
+    "title": "Snow Outpost",
+    "length": "medium",
+    "moods": [
+      "brainy",
+      "chill"
+    ],
+    "category": "story",
+    "palette": [
+      "#0a0624",
+      "#3c0670",
+      "#c22a70",
+      "#fa660a",
+      "#ffd23a",
+      "#fff5c7"
+    ],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

@@ -5,6 +5,8 @@ import {
   DETACHED_DEFAULTS,
   REVALIDATE_PATHS,
   SEARCH_INDEXING,
+  SHARE_LIST,
+  SHARE_PICTURES,
   STUDIO_PATH,
   STUDIO_PERMISSIONS_POLICY,
   catalogHeaders,
@@ -111,7 +113,10 @@ describe('the feed origin headers (step 42)', () => {
     expect(rule('/packs/*')).toBeUndefined();
     expect(rule('/catalog/*')?.headers['Cache-Control']).toBe(CATALOG_CACHE_CONTROL);
     expect(rule('/assets/*')?.headers).toEqual({ 'Cache-Control': ASSETS_CACHE_CONTROL });
-    expect(rules.map((r) => r.path)).toEqual(['/*', ...REVALIDATE_PATHS, '/catalog/*', '/assets/*', '/studio/*', '/studio/assets/*']);
+    expect(rules.map((r) => r.path)).toEqual(['/*', ...REVALIDATE_PATHS, '/catalog/*', '/assets/*', SHARE_PICTURES, SHARE_LIST, '/studio/*', '/studio/assets/*']);
+    // 2026-12-29: a shared link's picture is named by its hash, so it is kept for a year; their list is asked for each time.
+    expect(rule('/share/*.jpg')?.headers).toEqual({ 'Cache-Control': ASSETS_CACHE_CONTROL });
+    expect(rule('/share/cards.json')?.headers).toEqual({ 'Cache-Control': 'no-cache' });
   });
 
   it('the merge: the studio at /studio/ gets the feed policy plus script-src self and blob:/data: for its own media, in place of the feed’s', () => {

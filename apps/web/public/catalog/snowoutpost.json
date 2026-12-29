@@ -2,7 +2,7 @@
   "id": "snowoutpost",
   "source": "submitted",
   "title": "Snow Outpost",
-  "description": "Keep the furnace burning, gather wood and coal, and stay warm through the cold.",
+  "description": "Tap to send people for wood, coal and fish, and keep the furnace hot for seven cold nights.",
   "creator": "Swipe And Play",
   "category": "story",
   "tags": [
@@ -20,5 +20,7 @@
     ],
     "still": "/catalog/assets/snowoutpost/preview.webp",
     "seconds": 7
-  }
+  },
+  "added": "2026-12-29",
+  "clipSound": true
 }
