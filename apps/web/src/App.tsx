@@ -1,4 +1,5 @@
 import { language, t } from '@sap/shared/i18n';
+import { LINK_LANGUAGE_PARAM } from '@sap/shared/links';
 import { deviceSays } from './i18n/start';
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
@@ -420,11 +421,13 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     trackChallengeArrival(events, challengeLink, challenges);
     if (import.meta.env.DEV || debug) exposeEvents(window, events);
     // The share mark (and a challenge's token, step 31) have done their job: a reload, or a copy of the
-    // address bar, is not another shared arrival or another opened challenge.
-    if (arrival || challengeLink.status !== 'none') {
+    // address bar, is not another shared arrival or another opened challenge. So has the sharer's language (2026-12-29, `l=fr`):
+    // it was for the link's preview in a chat, this app speaks the player's own.
+    if (arrival || challengeLink.status !== 'none' || query.has(LINK_LANGUAGE_PARAM)) {
       const url = new URL(window.location.href);
       url.searchParams.delete(ARRIVAL_PARAM);
       url.searchParams.delete(CHALLENGE_PARAM);
+      url.searchParams.delete(LINK_LANGUAGE_PARAM);
       window.history.replaceState(window.history.state, '', url);
     }
     // Dev and design-lint builds: `?saved=1&seed=<id>` saves a game, so the screen shows a tile;

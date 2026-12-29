@@ -1,5 +1,6 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cardProblems, cardSummary } from './cards/list';
 import { clipSummary } from './clips/manifest';
 import { CATALOG_DEFINITIONS } from './definitions';
 import { buildCatalog, checkCatalog, writeCatalog } from './form';
@@ -14,8 +15,12 @@ import { collectMedia } from './media/plan';
 // recorded by `npm run catalog:clips` (src/clips-cli.ts, step 22), not here; --check also checks them against
 // clips.json (every game's clip present, within the budget, the files the manifest describes), and since step 28
 // against media.json (every clip, still and poster in the R2 bucket as it is on disk: npm run media:upload).
+// 2026-12-29: and against share/cards.json (every game's picture for a shared link, made from the still it has now, and the
+// app's own: npm run catalog:cards).
 // 2026-12-07: the engine games, the built-in library and the gated v2 catalog (decks) went with the old engine.
 export const CATALOG_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'apps', 'web', 'public', 'catalog');
+/** What the web app serves as it is: the catalog, and the pictures of shared links beside it. */
+const PUBLIC_DIR = dirname(CATALOG_DIR);
 
 const check = process.argv.includes('--check') || process.env.CATALOG_CHECK === '1';
 const built = buildCatalog(CATALOG_DEFINITIONS);
@@ -30,12 +35,14 @@ if (check) {
   if (problems.length === 0 && !gamesSqlUpToDate()) problems.push('supabase/seed/games.sql: out of date with the catalog (npm run games:sql, then apply it in the SQL editor)');
   // Step 28: every clip, still and poster is in the R2 bucket as it is on disk (media.json).
   const media = problems.length === 0 ? collectMedia(built.entries, { catalogDir: CATALOG_DIR }) : [];
-  if (problems.length === 0) problems.push(...mediaProblems(media, readMediaManifest(CATALOG_DIR)));
+  // The media and the cards both come from the recorded stills: named together, each line with its own command.
+  if (problems.length === 0) problems.push(...mediaProblems(media, readMediaManifest(CATALOG_DIR)), ...cardProblems(PUBLIC_DIR, built.entries));
   if (problems.length === 0) {
     console.log(`catalog up to date: ${built.index.games.length} games (${summary}), ${built.files.length} files`);
     // Step 22: every game's clip is there, within the budget, the files clips.json describes.
     console.log(clipSummary(CATALOG_DIR, built.entries));
     console.log(mediaSummary(media));
+    console.log(cardSummary(PUBLIC_DIR));
   } else {
     console.error(`catalog out of date (${problems.length}):\n${problems.join('\n')}\nrun: npm run catalog`);
     process.exitCode = 1;
@@ -62,5 +69,7 @@ if (check) {
     // Step 28: a new or changed media file reaches the bucket with the next upload.
     const media = mediaProblems(collectMedia(built.entries, { catalogDir: CATALOG_DIR }), readMediaManifest(CATALOG_DIR));
     if (media.length) console.log(`media: ${media.length} files not in the R2 bucket as they are on disk, run: npm run media:upload`);
+    const cards = cardProblems(PUBLIC_DIR, built.entries);
+    if (cards.length) console.log(`cards: ${cards.length} pictures of shared links to make, run: npm run catalog:cards`);
   }
 }

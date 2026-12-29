@@ -12,6 +12,7 @@
   "dependencies": {
     "@sap/api": "*",
     "@sap/shared": "*",
+    "@sap/web": "*",
     "aws4fetch": "^1.0.20"
   }
 }

@@ -1,3 +1,4 @@
+import { language } from '@sap/shared/i18n';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_NAME, encodeChallenge } from '@sap/shared';
@@ -325,6 +326,18 @@ describe('Saved and shared links in the app (step 29)', () => {
     expect(named(events.recent(), 'app-open')[0]?.data).toEqual({ visit: 'first', from: 'share', flow: 'taste-card' });
     expect(new URLSearchParams(window.location.search).has('s')).toBe(false);
     expect(new URLSearchParams(window.location.search).get('g')).toBe('dune-dash');
+  });
+
+  it('a link from an app in French changes nothing of this one’s language, and its mark leaves the address (2026-12-29)', async () => {
+    for (const address of ['/?g=dune-dash&s=share&l=fr', '/?g=dune-dash&l=fr']) {
+      window.history.replaceState({}, '', address);
+      const { unmount } = render(<App events={testTracker()} reactions={memoryReactions()} />);
+      await screen.findByTestId('feed');
+      const query = new URLSearchParams(window.location.search);
+      expect([query.get('g'), query.has('l'), query.has('s')], address).toEqual(['dune-dash', false, false]);
+      expect([language(), document.documentElement.lang === 'fr'], address).toEqual(['en', false]);
+      unmount();
+    }
   });
 
   it('a plain open says nothing about where it came from', async () => {

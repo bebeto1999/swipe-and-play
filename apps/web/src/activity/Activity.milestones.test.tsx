@@ -107,7 +107,8 @@ describe('Activity: milestones (part 4b)', () => {
     expect(save.getAttribute('download')).toBe('swipe-and-play-1000-plays.png');
     const { text, url } = milestoneShareText({ kind: 'plays', step: 1000, game: 'hoop', title: 'Hoop Hero', at: NOW }, 'mia_plays');
     expect(within(sheet).getByTestId('milestone-whatsapp').getAttribute('href')).toBe(whatsappHref(text, url));
-    expect(url).toContain('g=hoop');
+    expect(url).toBe(`${window.location.origin}/?g=hoop&s=share`);
+    expect(milestoneShareText({ kind: 'followers', step: 100, game: null, title: null, at: NOW }, 'mia_plays').url).toBe(`${window.location.origin}/?creator=mia_plays`);
     act(() => within(sheet).getByTestId('milestone-cancel').click());
     expect(screen.queryByTestId('milestone-sheet')).toBeNull();
   });

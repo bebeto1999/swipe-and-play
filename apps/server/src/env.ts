@@ -25,6 +25,14 @@ export const AI_NAMES = ['CF_ACCOUNT_ID', 'CF_AI_TOKEN'] as const;
 /** What every function needs (ANTHROPIC_API_KEY and AI_MODEL are optional). */
 export const REQUIRED_NAMES = ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY', 'PHOTO_CHECK_SECRET', ...MEDIA_NAMES, ...AI_NAMES] as const;
 
+/** A site's address among the public settings (`https://play.sholagames.com`, nothing after it), or null when it is not set. */
+export function originFrom(source: Record<string, string | undefined>, name: string): string | null {
+  const value = source[name]?.trim().replace(/\/$/, '');
+  if (!value) return null;
+  if (!/^https?:\/\/[A-Za-z0-9.-]+(?::\d{1,5})?$/.test(value)) throw new Error(`${name} must be a site's address like https://play.sholagames.com`);
+  return value;
+}
+
 export interface EnvDeps {
   fetch?: typeof fetch;
 }

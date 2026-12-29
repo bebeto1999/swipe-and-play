@@ -2,7 +2,7 @@ import { t } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import { APP_NAME, milestoneLine, milestoneNumber, type Milestone } from '@sap/shared';
 import { useOwnSheetBack } from '../shell/sheetBack';
-import { creatorHref } from '../social/CreatorLine';
+import { pageShareUrl } from '../profile/ProfileBits';
 import { shareUrl } from '../social/share';
 import { makeMilestonePicture, pictureFileName, type MilestonePictureData } from './milestonePicture';
 
@@ -30,7 +30,7 @@ export const MILESTONE_SHARE_COPY = {
 /** The words that go with the picture or the link, and the link: the game's for plays, the creator's page for followers. */
 export function milestoneShareText(milestone: Milestone, handle: string, origin: string = window.location.origin): { text: string; url: string } {
   if (milestone.kind === 'followers') {
-    return { text: t`I just reached ${milestoneNumber(milestone.step)} followers on ${APP_NAME}. See my games:`, url: new URL(creatorHref(handle), origin).href };
+    return { text: t`I just reached ${milestoneNumber(milestone.step)} followers on ${APP_NAME}. See my games:`, url: pageShareUrl(handle, origin) };
   }
   return { text: t`My game ${milestone.title ?? ''} just reached ${milestoneNumber(milestone.step)} plays on ${APP_NAME}. Play it:`, url: shareUrl(milestone.game ?? '', origin) };
 }

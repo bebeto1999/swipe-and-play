@@ -27,6 +27,13 @@ export const ASSETS_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 export const REVALIDATE_CACHE_CONTROL = 'no-cache';
 /** Paths answered with `REVALIDATE_CACHE_CONTROL` (Pages serves `index.html` at `/`). */
 export const REVALIDATE_PATHS = ['/', '/index.html', '/sw.js', '/manifest.webmanifest'] as const;
+/**
+ * The pictures of shared links (2026-12-29, `tools/catalog-form` `cards/`): `/share/<id>.<hash8>.jpg`, asked for by the
+ * crawlers of the chats. The name carries the picture's hash, so a year, immutable: a changed card has a new address. Their
+ * list keeps its name and is revalidated.
+ */
+export const SHARE_PICTURES = '/share/*.jpg';
+export const SHARE_LIST = '/share/cards.json';
 
 /**
  * Step 42: the deployed sites ask search engines not to index them until the owner decides to launch
@@ -198,6 +205,9 @@ export function feedHeadersFile(options: FeedCspOptions, { indexing = SEARCH_IND
     ...SHARED_DATA_PATHS.flatMap((prefix) => block(`${prefix}*`, catalogHeaders())),
     '# The hashed bundle.',
     ...block('/assets/*', { 'Cache-Control': ASSETS_CACHE_CONTROL }),
+    '# The pictures of shared links, each named by its hash, and their list.',
+    ...block(SHARE_PICTURES, { 'Cache-Control': ASSETS_CACHE_CONTROL }),
+    ...block(SHARE_LIST, { 'Cache-Control': REVALIDATE_CACHE_CONTROL }),
     "# The merge: mMiner Studio. Its own policy and the camera (its face photo, 16 and over) in place of the feed's (detached",
     '# first: Pages applies rules in file order, so the two are never joined), and its hashed bundle immutable.',
     ...block(`${STUDIO_PATH}*`, { 'Content-Security-Policy': studioCsp(options), 'Permissions-Policy': STUDIO_PERMISSIONS_POLICY }, [], ['Content-Security-Policy', 'Permissions-Policy']),

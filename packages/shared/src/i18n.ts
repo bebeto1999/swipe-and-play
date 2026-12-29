@@ -13,7 +13,8 @@
  *   mark('Every few seconds')           marks a sentence of a table that stays English (the AI reads it too): said with `t` where it shows
  *
  * What players write (names, comments, captions, titles) never goes through any of these. The server and the tests
- * never set a language, so everything they say stays English.
+ * never set a language, so everything they say stays English; only the words of a shared link's preview, which the server
+ * writes in the sharer's language, are asked for with `sayIn` (`linkCard.ts`).
  *
  * Plain TS, no imports: the web app, the studio, the review job and the tests share it.
  */
@@ -60,25 +61,50 @@ export function setLanguage(language: Language, list: Words | null = null): void
 
 export const language = (): Language => current;
 
+const localeOf = (language: Language): string => (language === 'fr' ? 'fr-FR' : 'en-US');
 /** The locale numbers and dates are written in (English as it always was). */
-export const locale = (): string => (current === 'fr' ? 'fr-FR' : 'en-US');
+export const locale = (): string => localeOf(current);
 
 const fill = (text: string, values: readonly unknown[]): string => text.replace(/\{(\d+)\}/g, (whole, i: string) => (Number(i) < values.length ? String(values[Number(i)]) : whole));
+
+/** The sentence of a call to `t` in a word list (null: English), its values filled in. */
+function saidIn(list: Words | null, text: string | TemplateStringsArray, values: readonly unknown[]): string {
+  if (typeof text === 'string') return list?.[text] ?? text;
+  const key = text.reduce((all, part, i) => (i === 0 ? part : `${all}{${i - 1}}${part}`), '');
+  return fill(list?.[key] ?? key, values);
+}
 
 /** A sentence in the player's language; as a template tag, its values are `{0}`, `{1}`... in the word list. */
 export function t(text: string): string;
 export function t(parts: TemplateStringsArray, ...values: unknown[]): string;
 export function t(text: string | TemplateStringsArray, ...values: unknown[]): string {
-  if (typeof text === 'string') return words?.[text] ?? text;
-  const key = text.reduce((all, part, i) => (i === 0 ? part : `${all}{${i - 1}}${part}`), '');
-  return fill(words?.[key] ?? key, values);
+  return saidIn(words, text, values);
 }
 
 /** Marks a sentence for the word list and leaves it in English: a table other code reads, said with `t` where it is shown. */
 export const mark = (text: string): string => text;
 
+const numberIn = (place: string, value: number, options?: Intl.NumberFormatOptions): string => value.toLocaleString(place, options).replace(/\u202f/g, '\u00a0');
 /** A whole number as the language writes it: 1,240 or 1 240 (a plain no-break space: the app's faces have no narrow one). */
-export const num = (value: number, options?: Intl.NumberFormatOptions): string => value.toLocaleString(locale(), options).replace(/\u202f/g, '\u00a0');
+export const num = (value: number, options?: Intl.NumberFormatOptions): string => numberIn(locale(), value, options);
+
+/** `t` and `num` of one language, whatever the app's own is. */
+export interface Say {
+  t: typeof t;
+  num: typeof num;
+}
+
+/**
+ * A language spoken beside the app's (2026-12-29): the server makes the page of a French link and of an English one in the
+ * same breath, so it never sets a language (`setLanguage` is one for the whole process): it asks for the words of each.
+ */
+export function sayIn(language: Language, list: Words | null = null): Say {
+  const own = language === 'en' ? null : list;
+  return {
+    t: (text: string | TemplateStringsArray, ...values: unknown[]) => saidIn(own, text, values),
+    num: (value, options) => numberIn(localeOf(language), value, options),
+  };
+}
 
 /** One or many, with `{n}` as the number: English counts 1 as one; French 0 and 1 too. */
 export function tn(n: number, one: string, many: string): string {

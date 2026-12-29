@@ -1,3 +1,4 @@
+import { setLanguage } from '@sap/shared/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { decodeChallenge, encodeChallenge, type Challenge } from '@sap/shared';
 import { named, testTracker } from '../test/events';
@@ -46,6 +47,14 @@ describe('the challenge link (step 31)', () => {
   it('carries no personal data: the game, the score, a random id and a time', () => {
     const url = challengeUrl(DUNE, ORIGIN);
     expect(url).toBe(`${ORIGIN}/?g=dune-dash&c=v1.dune-dash.1240.Ab3_x-.t5xxb4.Q7aNl4XJ&s=challenge`);
+  });
+
+  it('from an app in French it says so, and reads the same (2026-12-29)', () => {
+    setLanguage('fr', {});
+    const url = new URL(challengeUrl(DUNE, ORIGIN));
+    setLanguage('en');
+    expect(url.toString()).toBe(`${challengeUrl(DUNE, ORIGIN)}&l=fr`);
+    expect(readChallengeLink(url.search)).toEqual({ status: 'valid', challenge: DUNE });
   });
 
   it('reads a sound token for its own game, and refuses an edited, malformed or misplaced one', () => {

@@ -1,4 +1,5 @@
 import { flag, tasteCode, tasteSteers, type EventDataMap, type FeedAlgo, type FeedModeName, type SapEvent, type Taste } from '@sap/shared';
+import { LINK_GAME_PARAM } from '@sap/shared/links';
 import type { Tracker } from '../events/track';
 import { readSeenGames } from '../events/visits';
 import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
@@ -30,7 +31,7 @@ import { utcToday } from './trial';
 export const ORDER_PARAM = 'order';
 export const HAND_ORDER = 'hand';
 /** The query parameter that names the active game: `/?g=<id>` (`Feed` exports it too). */
-export const GAME_PARAM = 'g';
+export const GAME_PARAM = LINK_GAME_PARAM;
 /** The tab session's plan: `{seed, seen, first?}` JSON in `sessionStorage`. */
 export const FEED_SESSION_KEY = 'sap:feed';
 
