@@ -102,13 +102,15 @@ The server already has Docker and Compose, the tunnel and the ssh alias `sholaga
 
 ## Deploying
 
+**The games site goes first** (`npm run deploy -- --only=games`): a game that is published with an engine the game origin does not have yet is refused, and a song that is not there is silence. A real deploy asks the game origin for both and stops when something is missing.
+
 `npm run deploy:server` on the PC:
 
 1. Reads `infra/deploy.json` `server` and prints the remote plan.
 2. Builds and checks the web app with `node scripts/deploy.mjs --dry-run --only=web` (the same build and checks as for Pages; it uploads nothing). It fails if the built app names the Pages origin, and warns if the games' last build does not allow the new address to frame them.
 3. Bundles the host and checks it against the built app (`server.mjs --check`: the `_headers` file parses, no Pages-only files the host would ignore), then bundles the review.
 4. Assembles the release in `apps/server/dist/release`: `compose.yml`, `activate.sh`, `.env` (the release's stamp, the port, the origins, where the bucket is read, the Supabase URL, the bucket), `release.json` (stamp, commit, whether uncommitted changes went in), `env/` (the two templates), `web/` (its Dockerfile, `dist/server.mjs`, the app as `site/`) and `review/` (its Dockerfile and `dist/review-worker.mjs`).
-5. Without `--dry-run` only: streams the release as a tar over `ssh sholagames-server` into `~/sites/swipeandplay/releases/<stamp>` (unpacked beside, renamed when complete), then runs its `activate.sh` there.
+5. Without `--dry-run` only: checks that the game origin has the engine and the songs the app names, streams the release as a tar over `ssh sholagames-server` into `~/sites/swipeandplay/releases/<stamp>` (unpacked beside, renamed when complete), then runs its `activate.sh` there.
 
 `activate.sh` points `current` at the new release, builds both images, swaps the web container and then the review's (`sudo docker compose build`, `up -d web`, `up -d`; the site is away only while web itself is swapped), and waits up to 90 seconds for `/healthz` to answer the new stamp. If it does not, `current` goes back and the previous release is started again. Then it keeps `previous`, removes releases beyond the newest five (never `current` or `previous`) and Docker's unused images.
 

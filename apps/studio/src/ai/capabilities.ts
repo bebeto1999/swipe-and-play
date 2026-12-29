@@ -14,6 +14,7 @@ import { EFFECTS } from '@sap/mminer/library/effects';
 import { POST_PRESETS } from '@sap/mminer/core/defaults';
 import type { UiThemeId } from '@sap/mminer/core/schema';
 import { allClips, LOCO_STYLES } from '@sap/mminer/runtime/anim';
+import { songLines } from './prompts';
 import { BLOCK_GRID_SCRIPT, GENRE_RECIPES, RECIPE_RULES, SNAKE_SCRIPT } from './genre-recipes';
 
 export const UI_THEMES: Array<{ id: UiThemeId; feel: string }> = [
@@ -165,6 +166,11 @@ export function capabilitySheet(): string {
     BLOCK_GRID_SCRIPT,
     'SnakeGame script (snake; adapt the numbers, keep the logic):',
     SNAKE_SCRIPT,
+    '',
+    '## Songs (the plan\'s music; the playMusic action; game.music.play in scripts)',
+    '- The game has ONE song: the plan\'s music field. It loops by itself over all scenes of a run. Use these ids only.',
+    '- For things that go with the music: the beat trigger (spawn, pop or change something every beat, or every 4) and the onBeat check (tap + onBeat = tapped in time). Scripts read game.music.beat.',
+    ...songLines(),
     '',
     '## Art by use (pick from here first; ids below)',
     ...ART_BY_USE,

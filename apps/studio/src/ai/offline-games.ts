@@ -772,6 +772,7 @@ export function offlinePlan(choice: OfflineChoice): GamePlan {
     ui: { theme: m.theme, primary: m.primary, accent: m.accent },
     variables: vars, screens, scenes: [menu, play, results], scripts: parts.scripts ?? [],
     notes: [...parts.features, `${GENRE_LABEL[choice.genre]} · ${goalText} · stars and a saved best score`],
+    music: '',
   };
 }
 

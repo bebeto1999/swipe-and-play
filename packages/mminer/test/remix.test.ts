@@ -10,6 +10,7 @@ import { strFromU8 } from 'fflate';
 import sharp from 'sharp';
 import { newAsset } from '../src/core/defaults';
 import type { Project } from '../src/core/schema';
+import { SONGS } from '../src/library/songs';
 import { usedAssetIds } from '../src/export/assets';
 import { readProject, verifySapBuild, type SapVerifyOptions } from '../src/export/sap-verify';
 import { assembleSapFiles, projectForFeed, sapListing } from '../src/export/swipeandplay';
@@ -58,11 +59,11 @@ function addAsset(p: Project, name: string, kind: 'image' | 'audio', mime: strin
 
 describe('remixCopy', () => {
   it('makes a new game named for the player that remembers what it was made from', () => {
-    const { project } = house('runner');
-    const r = remixCopy(project, { of: 'runner', title: 'Sky Runner with @awa', now: 1 });
+    const { project } = house('skysweep');
+    const r = remixCopy(project, { of: 'skysweep', title: 'Sky Sweep with @awa', now: 1 });
     expect(r.id).not.toBe(project.id);
-    expect(r.name).toBe('Sky Runner with @awa');
-    expect(r.remix).toEqual({ of: 'runner' });
+    expect(r.name).toBe('Sky Sweep with @awa');
+    expect(r.remix).toEqual({ of: 'skysweep' });
     expect(r.createdAt).toBe(1);
     // The game itself is the same game: every scene, object and asset id kept.
     expect(r.scenes.map((s) => s.objects.length)).toEqual(project.scenes.map((s) => s.objects.length));
@@ -72,8 +73,8 @@ describe('remixCopy', () => {
   });
 
   it('takes out an earlier remix\'s face and voice, and every face photo, so only the new player\'s go in', async () => {
-    const { project } = house('runner');
-    const first = remixCopy(project, { of: 'runner', title: 'Sky Runner with @amara' });
+    const { project } = house('skysweep');
+    const first = remixCopy(project, { of: 'skysweep', title: 'Sky Sweep with @amara' });
     const hero = heroOf(first)!.object;
     const face = addAsset(first, 'My face', 'image', 'image/png', { face: true, width: 256, height: 256 });
     const voice = addAsset(first, 'Jump', 'audio', 'audio/wav');
@@ -87,7 +88,7 @@ describe('remixCopy', () => {
       character: { preset: 'runner', colors: { skin: '#fff', shirt: '#f00', pants: '#00f' }, height: 1.8, face: ownFace }, behaviours: [],
     });
 
-    const second = remixCopy(first, { of: 'u-0123456789ab', title: 'Sky Runner with @tunde' });
+    const second = remixCopy(first, { of: 'u-0123456789ab', title: 'Sky Sweep with @tunde' });
     expect(second.remix).toEqual({ of: 'u-0123456789ab' });
     expect(second.scenes.flatMap((s) => s.objects).filter((o) => o.tags.includes(REMIX_TAG))).toEqual([]);
     expect(objectById(second, 'o_char')!.object.character!.face).toBeUndefined();
@@ -99,7 +100,7 @@ describe('remixCopy', () => {
   });
 
   it('lists the imported files whose bytes are in the build', () => {
-    const { project } = house('runner');
+    const { project } = house('skysweep');
     const files = buildFiles(project);
     for (const f of files) expect(f.path).toMatch(/^assets\/[A-Za-z0-9_-]+\.[a-z0-9]+$/);
     expect(files.every((f) => usedAssetIds(project).has(f.asset.id))).toBe(true);
@@ -108,7 +109,7 @@ describe('remixCopy', () => {
 
 describe('the hero and the face', () => {
   it('finds the hero a face goes on, in the scene a run starts in', () => {
-    for (const id of ['runner', 'followme', 'skysweep', 'badminton', 'dropshot']) {
+    for (const id of ['followme', 'skysweep', 'badminton', 'dropshot']) {
       const { project } = house(id);
       const hero = heroOf(project);
       expect(hero, id).not.toBeNull();
@@ -119,7 +120,7 @@ describe('the hero and the face', () => {
   });
 
   it('puts a round sticker on a 2D hero, attached to it, and moves it when another thing is tapped', () => {
-    const p = remixCopy(house('runner').project, { of: 'runner', title: 'T' });
+    const p = remixCopy(house('skysweep').project, { of: 'skysweep', title: 'T' });
     const hero = heroOf(p)!.object;
     const face = addAsset(p, 'My face', 'image', 'image/png', { face: true });
     expect(setFace(p, hero.id, face)).toBe(true);
@@ -146,7 +147,7 @@ describe('the hero and the face', () => {
     clearFace(p);
     expect(faceSticker(p)).toBeNull();
     expect(p.assets.some((a) => a.id === face)).toBe(false);
-    expect(p.remix).toEqual({ of: 'runner' });
+    expect(p.remix).toEqual({ of: 'skysweep' });
   });
 
   it('wears the face on a 3D character\'s own face plate, and floats it over other 3D things facing the camera', () => {
@@ -166,7 +167,7 @@ describe('the hero and the face', () => {
   });
 
   it('refuses what cannot wear a face', () => {
-    const p = remixCopy(house('runner').project, { of: 'runner', title: 'T' });
+    const p = remixCopy(house('skysweep').project, { of: 'skysweep', title: 'T' });
     const face = addAsset(p, 'My face', 'image', 'image/png', { face: true });
     const camera = p.scenes.flatMap((s) => s.objects).find((o) => o.kind === 'camera' || o.kind === 'light' || o.kind === 'sound');
     if (camera) expect(setFace(p, camera.id, face)).toBe(false);
@@ -240,19 +241,29 @@ describe('the build', () => {
   });
 
   it('marks a drawn face as a picture, not a face (everyone may use one)', async () => {
-    const { project, bytes } = house('runner');
-    const p = remixCopy(project, { of: 'runner', title: 'Sky Runner with @kid' });
+    const { project, bytes } = house('skysweep');
+    const p = remixCopy(project, { of: 'skysweep', title: 'Sky Sweep with @kid' });
     const fox = addAsset(p, 'Fox', 'image', 'image/png', { face: false, drawn: true, width: 256, height: 256 });
     setFace(p, heroOf(p)!.object.id, fox);
     const files = assembleSapFiles(p, { runtime: '', runtimeUrl: RUNTIME_URL, sdk: SDK, assets: { ...bytes, [fox]: await facePng() } });
     const verified = await verifySapBuild(files, OPTS);
     expect(verified.ok).toBe(true);
     expect(verified.faces).toBe(0);
-    expect((sapListing(projectForFeed(p)).remix)).toEqual({ of: 'runner', face: `assets/${fox}.png`, faceKind: 'drawn' });
+    expect((sapListing(projectForFeed(p)).remix)).toEqual({ of: 'skysweep', face: `assets/${fox}.png`, faceKind: 'drawn' });
+  });
+
+  it('keeps the music of the game it is made from', async () => {
+    const { project, bytes } = house('skysweep');
+    project.settings.music = { song: SONGS[0]!.id, volume: 0.6 };
+    const p = remixCopy(project, { of: 'skysweep', title: 'Sky Sweep with @awa' });
+    expect(p.settings.music).toEqual({ song: SONGS[0]!.id, volume: 0.6 });
+    const files = assembleSapFiles(p, { runtime: '', runtimeUrl: RUNTIME_URL, sdk: SDK, assets: bytes });
+    expect((await verifySapBuild(files, OPTS)).problems).toEqual([]);
+    expect(readProject(strFromU8(files['game.js']!))!.project.settings.music).toEqual({ song: SONGS[0]!.id, volume: 0.6 });
   });
 
   it('leaves every game that is not a remix exactly as it was (no remix in its listing)', () => {
-    const { project } = house('runner');
+    const { project } = house('skysweep');
     expect('remix' in sapListing(project)).toBe(false);
   });
 });

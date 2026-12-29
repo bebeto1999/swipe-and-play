@@ -35,9 +35,9 @@ where everyone can see it.
 ## 3. "Ready to publish?"
 
 Seven checks, written once (`packages/mminer/src/export/readiness.ts`) and used by the Studio and the review:
-- light: at most 5 MB without the shared engine;
+- light: at most 5 MB without the shared engine (its song counts, though the build does not hold it);
 - made for a phone held upright;
-- has sound;
+- has sound (one of our songs counts, wherever the game names it);
 - a run ends and keeps a score;
 - says what to do (an action phrase like "Tap to …" at the start);
 - a real title;

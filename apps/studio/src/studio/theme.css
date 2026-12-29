@@ -142,7 +142,7 @@ select option { background: var(--surface); }
 .mm-range { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line-2); }
 .mm-range input[type=range] { width: 100%; accent-color: var(--primary); min-height: 28px; padding: 0; border: 0; background: transparent; }
 .mm-range .mm-row { justify-content: space-between; font-size: 12px; }
-.mm-toast { position: absolute; left: 16px; right: 16px; bottom: 92px; padding: 12px 16px; border-radius: 16px; background: rgba(38,30,51,.94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--glass-line); font-weight: 600; font-size: 13px; z-index: 30; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+.mm-toast { position: absolute; left: 16px; right: 16px; bottom: 92px; pointer-events: none; padding: 12px 16px; border-radius: 16px; background: rgba(38,30,51,.94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--glass-line); font-weight: 600; font-size: 13px; z-index: 30; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
 .mm-toast.is-bad { border-color: var(--red-line); }
 .mm-hint { font-size: 11px; color: var(--muted); }
 .mm-viewport { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #8CC1EC; }

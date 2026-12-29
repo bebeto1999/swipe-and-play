@@ -81,6 +81,14 @@ describe('the polish report', () => {
     }
   });
 
+  it('takes a life lost to a clock or to the beat for no hit', () => {
+    for (const when of [{ type: 'every', params: { seconds: 1 } }, { type: 'beat', params: { every: 4 } }] as Rule['when']) {
+      const { p, play } = plainGame();
+      play.rules.find((r) => r.id === 'r2')!.when = [when];
+      expect([states(p).hitFx, states(p).hitShake], when.type).toEqual(['na', 'na']);
+    }
+  });
+
   it('counts what builtins and scripts already do: tap-to-jump sounds, collectibles, health, later waves', () => {
     const { p, play } = plainGame();
     play.rules = play.rules.filter((r) => r.id === 'r3');

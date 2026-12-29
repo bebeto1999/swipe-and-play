@@ -9,14 +9,14 @@ import type { Action, ActionType, Condition, ConditionType, Rule } from '@sap/mm
 import { clone } from '@sap/mminer/core/defaults';
 import { uid } from '@sap/mminer/core/ids';
 import { describeRule } from '../logic/say';
-import { project, scene, upsertRule, removeRule, objectName, showToast } from '../store';
+import { project, scene, update, upsertRule, removeRule, objectName, showToast } from '../store';
 import { go } from '../router';
 import { Button, Chip, Empty, IconButton, Label, TopBar } from '../components/ui';
 import { Icon } from '../components/icons';
 import { track } from '../metrics';
 import {
   ACTIONS, ACTION_GROUPS, ACTION_TYPES, CHECK_TYPES, CONDITIONS, TRIGGER_TYPES,
-  actionFields, eventRefsFor, groupsIn, isTrigger, newAction, newCondition, polishDescription, prettyRef, retypeParams, ruleProblems, suggestedActionType, timerNames,
+  actionFields, eventRefsFor, groupsIn, isTrigger, missingVariables, newAction, newCondition, polishDescription, prettyRef, retypeParams, ruleProblems, suggestedActionType, timerNames,
   type DefaultsContext, type ParamValue,
 } from '../logic/catalog';
 import { ParamFields, type FieldContext } from '../logic/fields';
@@ -70,6 +70,9 @@ export function RuleScreen({ ruleId }: { ruleId?: string }) {
   const save = () => {
     if (!canSave) return;
     const clean: Rule = { ...rule, name: rule.name?.trim() || undefined, group: rule.group?.trim() || undefined };
+    // A new name typed into a block becomes a variable, as in a rule written from a sentence: without it the feed shows no score.
+    const fresh = missingVariables([clean], p.variables);
+    if (fresh.length) update((d) => { d.variables.push(...fresh); });
     upsertRule(clean);
     track('rule_saved', { new: isNew, conditions: clean.when.length, actions: clean.then.length });
     showToast(isNew ? tr('Rule added') : tr('Rule saved'));

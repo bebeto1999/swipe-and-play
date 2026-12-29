@@ -13,6 +13,7 @@
  */
 import { t as tr } from '@sap/shared/i18n';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { songById, songsNamedIn } from '@sap/mminer/library/songs';
 import { PREVIEW_LIMITS, PREVIEW_MUSIC, checkPreviewEdit, previewProblemText, type PreviewEdit, type PreviewLayout } from '@sap/shared/preview';
 import { project, showToast } from '../store';
 import { go } from '../router';
@@ -106,7 +107,7 @@ export function PreviewEditorScreen() {
         : made && made.ms >= L.gameMinMs ? useTake(before.edit, made)
         : r.takes.some((t) => t.id === before.edit.game.media) ? before.edit : null;
       cameBack.current = again !== null;
-      let e = again ? again : r.edit && r.takes.some((t) => t.id === r.edit?.game.media) ? normalize(r.edit) : newest ? newEdit(newest) : null;
+      let e = again ? again : r.edit && r.takes.some((t) => t.id === r.edit?.game.media) ? normalize(r.edit) : newest ? newEdit(newest, songsNamedIn(p).some((id) => songById(id))) : null;
       if (e && access === 'game-only') e = withoutFaceAndVoice(e);
       if (e) e = dropMissing(e, r);
       startEdit.current = r.edit ? JSON.stringify(r.edit) : '';

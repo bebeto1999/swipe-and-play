@@ -6,6 +6,8 @@ import type { Action, Condition, Project, Scene } from '../core/schema';
 import { findImports, violatesPolicy } from '../runtime/scripts';
 import { scriptInfo } from '../play/script-info';
 import { FEED_MODE_VAR } from '../runtime/feed';
+import { songById, songsNamedIn } from '../library/songs';
+import { SONGS_IN_DOWNLOADS } from './song-files';
 
 export interface CheckItem {
   kind: 'ok' | 'warn' | 'bad';
@@ -20,6 +22,8 @@ export interface CheckReport { ok: boolean; items: CheckItem[] }
 export interface CheckExtras {
   /** A used model needs the Draco decoder and public/draco/ is missing. */
   dracoMissing?: boolean;
+  /** Whether the downloaded file carries the game's songs (song-files.ts). */
+  songsInside?: boolean;
 }
 
 const FREE_REFS = new Set(['', '*', 'anywhere', 'anything', '$tapped', '$a', '$b']);
@@ -97,15 +101,17 @@ export function loadProblems(project: Project): string[] {
             if (ref && !SYNTH_PRESETS.has(ref) && !resolvesInScene(scene, ref)) problems.push(`${where}: no sound called ${ref}.`);
             break;
           }
+          case 'playMusic': { const ref = String(a.params.song ?? ''); if (ref && !songById(ref)) problems.push(`${where}: no song called ${ref}.`); break; }
           default: break;
         }
       }
     }
   }
-  // Screen buttons may change scene or screen too.
+  // Screen buttons may change scene, screen or music too.
   for (const sc of project.screens) for (const e of sc.elements) for (const a of e.actions ?? []) {
     if (a.type === 'goToScene' && a.params.scene && !sceneExists(String(a.params.scene))) problems.push(`${sc.name}: a button goes to a scene that does not exist (${String(a.params.scene)}).`);
     if ((a.type === 'showScreen' || a.type === 'hideScreen') && a.params.screen && !screenExists(String(a.params.screen))) problems.push(`${sc.name}: a button opens a screen that does not exist (${String(a.params.screen)}).`);
+    if (a.type === 'playMusic' && a.params.song && !songById(a.params.song)) problems.push(`${sc.name}: a button plays a song that does not exist (${String(a.params.song)}).`);
   }
   for (const s of project.scripts) {
     if (s.from === 'ai') { const bad = violatesPolicy(s.source); if (bad) { problems.push(`${s.name} ${bad}; AI behaviours may only use the engine API.`); continue; } }
@@ -155,6 +161,9 @@ export function runChecks(project: Project, runtimeOk: boolean, extras: CheckExt
   const net = networkUses(project);
   if (net.length === 0) items.push({ kind: 'ok', title: 'Works offline, no network calls inside' });
   else items.push({ kind: 'warn', title: 'This game loads a library / calls the network:', text: `${listOf(net)}. It still exports; players need a connection for that part.` });
+
+  const inside = extras.songsInside ?? SONGS_IN_DOWNLOADS;
+  if (!inside && songsNamedIn(project).some((id) => songById(id))) items.push({ kind: 'warn', title: 'The music plays only in Swipe And Play.', text: 'A downloaded file plays without it.' });
 
   const icon = project.settings.icon ? project.assets.find((a) => a.id === project.settings.icon) : undefined;
   if (!icon) items.push({ kind: 'warn', title: 'No icon yet.', text: 'Stores and home screens will show a blank square.', fix: 'icon' });

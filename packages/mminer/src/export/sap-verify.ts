@@ -155,7 +155,7 @@ export async function verifySapBuild(files: Record<string, Uint8Array>, opts: Sa
         const a = want[path], b = files[path];
         if (!a) problems.push({ code: 'rebuild', file: path, text: `${path} is in the build, but mMiner would not put it there.` });
         else if (!b) problems.push({ code: 'rebuild', file: path, text: `${path} is missing from the build.` });
-        else if (!sameBytes(a, b)) problems.push({ code: 'rebuild', file: path, text: `${path} is not what mMiner builds from this game.` });
+        else if (!sameBytes(a, b)) problems.push({ code: 'rebuild', file: path, text: `${path} is not what mMiner builds from this game. Reload the game maker and publish again.` });
       }
     }
 

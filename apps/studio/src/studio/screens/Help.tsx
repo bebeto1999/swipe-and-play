@@ -1,6 +1,6 @@
 /**
- * Help: publish guides, privacy (and the "delete everything" switch), local stats, the developers'
- * API text, and About. Topics are hash routes: #/help/<topic>.
+ * Help: publish guides, music and the beat, privacy (and the "delete everything" switch), local stats,
+ * the developers' API text, and About. Topics are hash routes: #/help/<topic>.
  */
 import { t as tr } from '@sap/shared/i18n';
 import { named } from '@/i18n/say';
@@ -9,6 +9,7 @@ import { API_DOC } from '@/ai/api-doc.js';
 import { wipeEverything } from '@sap/mminer/storage/db';
 import { GUIDES, guideById } from '@sap/mminer/export/guides';
 import { MMINER_VERSION } from '@sap/mminer/export/bundle';
+import { SONGS_IN_DOWNLOADS } from '@sap/mminer/export/song-files';
 import { project, closeProject, showToast } from '../store';
 import { go } from '../router';
 import { metrics, resetMetrics, type Metrics } from '../metrics';
@@ -17,6 +18,7 @@ import { Icon } from '../components/icons';
 
 const TOPICS = [
   { id: 'publish', label: tr('Publish') },
+  { id: 'music', label: tr('Music and the beat') },
   { id: 'privacy', label: tr('Privacy') },
   { id: 'stats', label: tr('Stats') },
   { id: 'developers', label: tr('Developers') },
@@ -36,6 +38,7 @@ export function HelpScreen({ topic }: { topic?: string }) {
       </div>
       <div class="mm-body">
         {t === 'publish' ? <Publish /> : null}
+        {t === 'music' ? <Music /> : null}
         {t === 'privacy' ? <Privacy /> : null}
         {t === 'stats' ? <Stats /> : null}
         {t === 'developers' ? <Developers /> : null}
@@ -68,6 +71,45 @@ function Publish() {
         {g.link ? <a href={g.link.href} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', fontWeight: 600, fontSize: 12 }}>{tr`Open ${g.link.label} in the browser`}</a> : null}
       </div>
       <div class="mm-hint">{tr('mMiner hosts no games. Where the file goes, and who sees it, is your call.')}</div>
+    </>
+  );
+}
+
+/** A rule as Logic shows it: what starts it, then what it does. */
+function ExampleRule({ when, then }: { when: string[]; then: string[] }) {
+  const line = (label: string, parts: string[]) => <div><b>{label}</b>{' '}{parts.join(' + ')}</div>;
+  return <div class="mm-card" style={{ gap: 4, lineHeight: 1.45 }}>{line(tr('When'), when)}{line(tr('Then'), then)}</div>;
+}
+
+/** The names of buttons, blocks and screens in these texts are the ones the studio shows (test/help-music.test.ts). */
+function Music() {
+  return (
+    <>
+      <Label>{tr('Choose a song')}</Label>
+      <div class="mm-card" style={{ gap: 8, lineHeight: 1.45 }}>
+        <p style={{ margin: 0 }}>{tr('Open Assets, then Music. Tap a song to hear it, and use the big button at the bottom to put it in your game.')}</p>
+        <p style={{ margin: 0 }}>{tr('Every song in the list is our own. You may use any of them in your games.')}</p>
+        {project.value ? <Button variant="ghost" onClick={() => go('assets', 'music')}>{tr('Open Music')}</Button> : null}
+      </div>
+      <Label>{tr('What the music does by itself')}</Label>
+      <div class="mm-card" style={{ gap: 8, lineHeight: 1.45 }}>
+        <p style={{ margin: 0 }}>{tr('It starts when a player taps Play, and goes on from scene to scene. When the game is paused it stops, and then goes on from the same place.')}</p>
+        <p style={{ margin: 0 }}>{tr('When a run is over, it fades out. The next run begins at another place in the song.')}</p>
+        <p style={{ margin: 0 }}>{tr('A run is over at the scene you chose under Run ends on (in Export), or with the action End the run. In a game with neither, the song plays on until the player leaves.')}</p>
+        <p style={{ margin: 0 }}>{tr('Your card in the feed has a sound of its own: your preview video, or the Song on your card (in Export).')}</p>
+        <p style={{ margin: 0 }}>{tr('Players with the sound off hear no music, and a phone that saves data may leave it out.')}</p>
+        {SONGS_IN_DOWNLOADS ? null : <p style={{ margin: 0 }}>{tr('The music plays only in Swipe And Play.')} {tr('A downloaded file plays without it.')}</p>}
+      </div>
+      <Label>{tr('Rules that follow the beat')}</Label>
+      <div class="mm-hint">{tr('Make them in Logic. An enemy every 4 beats:')}</div>
+      <ExampleRule when={[tr('On the beat: Every 4 beats')]} then={[tr('Spawn a copy: Enemy')]} />
+      <div class="mm-hint">{tr('Points for a tap at the right moment:')}</div>
+      <ExampleRule when={[tr('The player taps'), tr('Right on the beat: Normal')]} then={[tr('Add to a variable: score, 2'), tr('Floating text: Perfect!')]} />
+      <div class="mm-card" style={{ gap: 8, lineHeight: 1.45 }}>
+        <p style={{ margin: 0 }}>{tr('Change the music and Stop the music are actions too: another song for a boss, or silence before the last ten seconds.')}</p>
+        <p style={{ margin: 0 }}>{tr('The behaviour Bounce to the beat makes an object swell on the beat.')}</p>
+        <p style={{ margin: 0 }}>{tr('Without music the beat goes on, at 120 beats a minute.')}</p>
+      </div>
     </>
   );
 }

@@ -9,7 +9,8 @@
 // 2. Assembles the release in apps/server/dist/release (git-ignored): compose.yml and activate.sh (infra/server), a
 //    `.env` of public values (the stamp, the port, the origins, the Supabase URL from apps/api/wrangler.toml, the bucket),
 //    release.json, web/ (the host's Dockerfile, dist/server.mjs, site/) and review/ (its Dockerfile and bundle).
-// 3. Without --dry-run only: streams the release as a tar over `ssh <server.host>` into
+// 3. Without --dry-run only: asks the game origin for the engine and the songs this app names, and stops when one is not there yet (the games go up
+//    first: a game published with an engine that is not hosted is refused), then streams the release as a tar over `ssh <server.host>` into
 //    <server.path>/releases/<stamp>, then runs its activate.sh there over `ssh -t` (sudo asks the owner's password):
 //    `current` -> the release, `sudo docker compose up -d --build`, curl /healthz until it names the stamp, else back to
 //    the previous release.
@@ -27,6 +28,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
+import { currentRuntime } from './engine-runtime.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const RELEASE_DIR = path.join(ROOT, 'apps', 'server', 'dist', 'release');
@@ -35,6 +37,22 @@ const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 // ---------------------------------------------------------------------------------------------
 // The settings.
 // ---------------------------------------------------------------------------------------------
+
+/**
+ * Which of `files` (each named after the first 8 hex of its sha256) the game origin does not have as they should be under /assets/. Asked for with
+ * `?check=`, so that no wrong answer is kept anywhere under the real address.
+ */
+export async function missingOnGames(origin, files, stamp, get = fetch) {
+  const missing = [], left = [...files];
+  const right = async (file) => {
+    const answer = await get(`${origin}/assets/${file}?check=${stamp}`);
+    if (!answer.ok) return false;
+    return createHash('sha256').update(Buffer.from(await answer.arrayBuffer())).digest('hex').startsWith(/-([0-9a-f]{8})\.\w+$/.exec(file)?.[1] ?? 'no hash');
+  };
+  const ask = async () => { for (let file = left.shift(); file; file = left.shift()) if (!(await right(file).catch(() => right(file)).catch(() => false))) missing.push(file); };
+  await Promise.all(Array.from({ length: 6 }, ask));
+  return files.filter((file) => missing.includes(file));
+}
 
 /** infra/deploy.json's `server` block, checked: `{settings}` or `{problems}`. A placeholder origin is a problem unless `dryRun`. */
 export function serverSettings(deploy, { dryRun = false } = {}) {
@@ -383,6 +401,12 @@ async function main(argv) {
     console.log('deploy-server: --dry-run, nothing uploaded, nothing changed on the server (the plan is above)');
     return;
   }
+
+  // The games go up first: a game sent with an engine the game origin does not have is refused, and a song that is not there is silence.
+  const songs = JSON.parse(readFileSync(path.join(ROOT, 'packages', 'mminer', 'src', 'library', 'songs.json'), 'utf8')).map((s) => s.file);
+  const missing = await missingOnGames(deploy.games.origin, [currentRuntime().name, ...songs], stamp);
+  if (missing.length) fail(`the game origin does not have ${missing.length} of the files this app needs (${missing.slice(0, 5).join(', ')}): deploy the games first (npm run deploy -- --only=games)`);
+  console.log(`deploy-server: the game origin has the engine and the ${songs.length} songs this app names`);
 
   // 4. The remote steps.
   console.log(`\ndeploy-server: uploading to ${settings.host}`);

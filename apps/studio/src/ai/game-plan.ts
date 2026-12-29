@@ -27,6 +27,8 @@ import { MODELS } from '@sap/mminer/library/models';
 import { CHARACTERS } from '@sap/mminer/library/characters';
 import { EFFECTS } from '@sap/mminer/library/effects';
 import { loadProblems } from '@sap/mminer/export/checks';
+import { songById } from '@sap/mminer/library/songs';
+import { songsFor } from '@sap/mminer/library/song-info';
 
 // ---------- Plan types (mirrors the zod schema in server/ai-server.mjs) ----------
 
@@ -114,6 +116,8 @@ export interface GamePlan {
   howToPlay: string[];
   mode: '2d' | '3d';
   ui: { theme: UiThemeId; primary: string | null; accent: string | null };
+  /** A song's id, '' (choose for me), 'none', or 'keep' (leave the music as it is). Plans kept from before there was music have none: read it with planMusic. */
+  music?: string;
   variables: PlanVariable[];
   screens: PlanScreen[];
   scenes: PlanScene[];
@@ -178,6 +182,18 @@ export function loose(v: PlanValue): PlanValue {
 }
 /** Param keys whose value is always text (never turned into a number). */
 const TEXT_KEYS = new Set(['text', 'color', 'color2', 'values', 'expr', 'name', 'shape', 'scene', 'screen', 'clip', 'key', 'look', 'method', 'transition', 'do', 'side', 'in', 'op', 'direction', 'preset', 'target', 'a', 'b', 'at', 'to', 'from', 'towards', 'template', 'other', 'by']);
+
+/** The id of the song an answer names, by its id or its name ("Kite Weather"); undefined when we have no such song. */
+const songId = (v: unknown): string | undefined => songById(slug(str(v).replace(/['’]/g, '')))?.id;
+
+/**
+ * What a plan says about the music: the id of a song we have, 'none', or 'keep' for everything that names neither ('keep'
+ * itself, '', nothing, an unknown song). In a new game 'keep' leaves the choice to the studio (buildProjectFromPlan); in a
+ * change the music stays the creator's (mergeChange).
+ */
+export function planMusic(plan: Pick<GamePlan, 'music'>): string {
+  return songId(plan.music) ?? (str(plan.music).trim().toLowerCase() === 'none' ? 'none' : 'keep');
+}
 
 /** {key, value} pairs (or a plain object) to a params record. */
 export function pairsToParams(list: unknown): Record<string, PlanValue> {
@@ -348,7 +364,7 @@ function cleanStep(ctx: Ctx, scene: Scene, step: unknown, kind: 'condition' | 'a
       if (f.optional || (f.kind === 'object' && f.point)) { delete params[f.key]; continue; }
       if (f.kind === 'sound') { if (given.target === undefined) params.preset = 'pop'; continue; }
       if (f.default !== undefined) { params[f.key] = f.default; continue; }
-      if (f.kind === 'variable' || f.kind === 'object' || f.kind === 'scene' || f.kind === 'screen') { ctx.issues.push(`${where}: ${type} needs "${f.key}".`); return null; }
+      if (f.kind === 'variable' || f.kind === 'object' || f.kind === 'scene' || f.kind === 'screen' || f.kind === 'song') { ctx.issues.push(`${where}: ${type} needs "${f.key}".`); return null; }
       continue;
     }
     switch (f.kind) {
@@ -394,6 +410,11 @@ function cleanStep(ctx: Ctx, scene: Scene, step: unknown, kind: 'condition' | 'a
         }
         break;
       }
+      case 'song': {
+        const id = songId(v);
+        if (!id) { ctx.issues.push(`${where}: no song called "${str(v)}".`); return null; }
+        params[f.key] = id; break;
+      }
       case 'look': params[f.key] = oneOf(v, LOOK_IDS, 'sunny'); break;
       case 'number': {
         const n = num(v, typeof f.default === 'number' ? f.default : 0);
@@ -403,7 +424,13 @@ function cleanStep(ctx: Ctx, scene: Scene, step: unknown, kind: 'condition' | 'a
         break;
       }
       case 'boolean': params[f.key] = truthy(v); break;
-      case 'select': { const opts = (f.options ?? []).map((o) => o.value); if (opts.length && !opts.includes(str(v))) params[f.key] = (f.default as PlanValue) ?? opts[0]; break; }
+      case 'select': {
+        const opts = (f.options ?? []).map((o) => o.value);
+        // A choice of numbers takes the nearest one: "every 8 beats" is not on the list.
+        if (typeof f.default === 'number') { const n = num(v, f.default); params[f.key] = opts.map(Number).reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a)); }
+        else if (opts.length && !opts.includes(str(v))) params[f.key] = (f.default as PlanValue) ?? opts[0];
+        break;
+      }
       case 'direction': {
         const d = str(v);
         if (d.startsWith('towards:')) { const r = resolveRef(scene, d, { point: true }); if (!r) { ctx.issues.push(`${where}: launch towards "${d.slice(8)}", which is not in the scene.`); return null; } params[f.key] = r; }
@@ -458,17 +485,18 @@ function cleanRule(ctx: Ctx, scene: Scene, raw: unknown, index: number): Rule | 
  */
 function compoundingSpeed(ctx: Ctx, rule: Rule, where: string) {
   const trig = rule.when.find((c) => isTrigger(c.type));
-  const repeats = trig?.type === 'every' || trig?.type === 'timerDone';
+  const repeats = trig?.type === 'every' || trig?.type === 'timerDone' || trig?.type === 'beat';
   const gated = rule.when.some((c) => c.type === 'varCompare' || c.type === 'varVsVar');
   if (!repeats || gated) return;
-  const secs = trig!.type === 'every' ? Math.max(0.05, num(trig!.params.seconds, 1)) : 10;
+  // Beats at 120 a minute: near enough for a warning, whichever song it is.
+  const secs = trig!.type === 'every' ? Math.max(0.05, num(trig!.params.seconds, 1)) : trig!.type === 'beat' ? num(trig!.params.every, 1) / 2 : 10;
   for (const a of rule.then) {
     if (a.type !== 'setSpeedScale' || a.params.absolute === true) continue;
     const f = num(a.params.factor, 1);
     if (f === 1) continue;
     const perMinute = Math.pow(f, 60 / secs);
     if (perMinute > 2.5 || perMinute < 0.4) {
-      ctx.issues.push(`${where}: setSpeedScale multiplies by ${f} every ${trig!.type === 'every' ? `${secs} s` : 'timer'} with nothing to stop it, so after one minute things move ${perMinute.toFixed(1)}× as fast and it keeps growing. Add a check (varCompare on a level/speed variable) that caps it, or use absolute: true with the factor for each level.`);
+      ctx.issues.push(`${where}: setSpeedScale multiplies by ${f} every ${trig!.type === 'timerDone' ? 'timer' : `${secs} s`} with nothing to stop it, so after one minute things move ${perMinute.toFixed(1)}× as fast and it keeps growing. Add a check (varCompare on a level/speed variable) that caps it, or use absolute: true with the factor for each level.`);
     }
   }
 }
@@ -779,6 +807,11 @@ export function buildProjectFromPlan(planIn: GamePlan): BuildResult {
   project.settings.ui = { theme: oneOf(ui.theme, THEMES, 'clean') };
   if (hex(ui.primary)) project.settings.ui.primary = hex(ui.primary);
   if (hex(ui.accent)) project.settings.ui.accent = hex(ui.accent);
+
+  // Music: the plan's song, else one that suits the look, the same for the same title.
+  const music = planMusic(plan);
+  const song = music === 'none' ? undefined : music === 'keep' ? songsFor(project, 1)[0]?.id : music;
+  if (song) project.settings.music = { song };
 
   // Variables.
   for (const v of arr<PlanVariable>(plan.variables)) {

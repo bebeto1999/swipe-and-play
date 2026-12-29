@@ -20,7 +20,7 @@ import { aiMode, aiTokensLeft } from '@/studio/store';
 import { API_DOC } from './api-doc.js';
 import { capabilitySheet } from './capabilities';
 import { AiError, aiAuthHeaders, aiBase, ask, noteTokensLeft, type AiProgress, type SystemPart, aiCharged } from './claude';
-import { buildProjectFromPlan, NO_ENDING, type BuildResult, type GameOutline, type GamePlan } from './game-plan';
+import { buildProjectFromPlan, NO_ENDING, planMusic, type BuildResult, type GameOutline, type GamePlan } from './game-plan';
 import { endsRuns } from '@sap/mminer/export/swipeandplay';
 import { answersText, languageLine, OPEN_PICKS, REVIEW_RULES, SYSTEM_BUILD, SYSTEM_CLARIFY } from './prompts';
 import { ClarifyOut, DecideOut, GamePlanOut, ReviewOut } from './schemas';
@@ -141,10 +141,15 @@ export function clarifyPrompt(req: ClarifyRequest, pick = OPEN_PICKS[Math.floor(
 /** The longest change request sent (the sheet's text box holds as much). */
 export const CHANGE_MAX = 1500;
 
+/** The start of a plan as JSON. Its music goes back as "keep", so an AI that only copies the plan never changes the song; which song it is stands below. */
+function planText(plan: GamePlan, song: string | undefined, max: number): string {
+  return `${JSON.stringify({ ...plan, music: 'keep' }).slice(0, max)}\n\nThe song in the game now: ${song ?? 'none'}. Leave music as "keep" unless the creator asks for other music.`;
+}
+
 /** What the build step asks: the idea, the answers, the outline, and a previous plan with its problems or the creator's change. */
 export function buildPrompt(req: GameBuildRequest): string {
   const prev = req.previous;
-  const plan = prev ? JSON.stringify(prev.plan).slice(0, 200000) : '';
+  const plan = prev ? planText(prev.plan, prev.song, 200000) : '';
   return [
     `The creator's idea: """${req.description.slice(0, 4000)}"""`,
     `Their answers:\n${answersText(req.answers)}`,
@@ -245,6 +250,8 @@ export interface ReviewRequest {
   shots: Array<{ label: string; dataUrl: string }>; facts: string; round: number; capabilities: string;
   /** The creator's change request ("Change with AI"): the version under review should have it. */
   change?: string;
+  /** The song in the version under review (GameBuildRequest.previous). */
+  song?: string;
 }
 
 /** What the review step sees: the idea, the plan under review, the studio's findings, then each screenshot after its label. */
@@ -255,7 +262,7 @@ export function reviewContent(req: ReviewRequest): Array<Record<string, unknown>
       `Their answers:\n${answersText(req.answers)}`,
       req.outline ? `The outline you agreed on:\n${JSON.stringify(req.outline)}` : '',
       req.change ? `The creator played the game and asked for this change, which this version should have (keep it in any improved plan):\n"""${String(req.change).slice(0, CHANGE_MAX)}"""` : '',
-      `Your current plan (review round ${Number(req.round) || 1}):\n${JSON.stringify(req.plan).slice(0, 220000)}`,
+      `Your current plan (review round ${Number(req.round) || 1}):\n${planText(req.plan, req.song, 220000)}`,
       `What the studio found when it built, test-played (bots) and measured the game:\n${(req.problems.length ? req.problems : ['nothing']).map((p) => `- ${p}`).join('\n')}`,
       req.facts ? `How the test play went: ${String(req.facts).slice(0, 2000)}` : '',
       'Screenshots follow, each after its label.',
@@ -325,8 +332,8 @@ export interface MakeOptions {
   signal?: AbortSignal;
   /** Most review rounds (default 2). */
   rounds?: number;
-  /** "Change with AI": the plan the game was made from and the creator's words for what should change. */
-  change?: { plan: GamePlan; request: string };
+  /** "Change with AI": the plan the game was made from, the creator's words for what should change, and the song the game has now. */
+  change?: { plan: GamePlan; request: string; song?: string };
 }
 
 /**
@@ -375,13 +382,20 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
   const looker: Looker = opts.looker ?? captureGame;
   const maxRounds = opts.rounds ?? 2;
 
-  const evaluate = async (plan: GamePlan, round: number): Promise<Version> => {
+  /**
+   * One version of the game. `before` is the music of the version it improves, which stays unless the plan names other
+   * music: in a change "keep", the creator's own; in a new game the song its first version got, also under a new title.
+   */
+  const evaluate = async (answer: GamePlan, round: number, before = 'keep'): Promise<Version> => {
+    const said = planMusic(answer);
+    let plan: GamePlan = { ...answer, music: said === 'keep' ? before : said };
     say({ stage: 'assemble', round });
     // The plan's scripts are checked by running them, in the play frame: get its answers first, then build
     // (and once more if the build had scripts the plan did not show as such).
     try { await warmScripts((plan.scripts ?? []).map((s) => ({ from: 'ai' as const, lang: 'js' as const, source: String(s?.source ?? ''), name: String(s?.name ?? '') }))); } catch { /* the test play below reports a frame that does not answer */ }
     let built = buildProjectFromPlan(plan);
     try { if (await warmProject(built.project)) built = buildProjectFromPlan(plan); } catch { /* as above */ }
+    if (!opts.change) plan = { ...plan, music: built.project.settings.music?.song ?? 'none' };
     // The platform's share of the polish: sounds, sparkles, a gentle shake, a soft start and end, a ramp
     // (whatever the plan left out), before the game is tested, so the bots play the polished game.
     const polished = addMissingPolish(built.project);
@@ -395,11 +409,14 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
     return { plan, built, test, shots, layout };
   };
 
+  /** The song of a version, for the AI. */
+  const songOf = (v: Version) => (v.plan.music === 'keep' ? opts.change?.song : v.plan.music);
+
   // 1. The design (for a change: the plan the game was made from, with the creator's change made).
   const change = opts.change ? opts.change.request.trim().slice(0, CHANGE_MAX) : '';
   if (opts.change && !change) throw new MakerError(tr('Say what should change first.'));
   say({ stage: 'design' });
-  const previous = opts.change ? { plan: opts.change.plan, problems: [], change } : undefined;
+  const previous = opts.change ? { plan: opts.change.plan, problems: [], change, song: opts.change.song } : undefined;
   const plan = await buildPlanOnline(buildRequest(description, answers, outline, previous), (ai) => say({ stage: 'design', ai }), opts.signal);
   let current: Version = await evaluate(plan, 0);
   const versions: Version[] = [current];
@@ -416,7 +433,7 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
       out = await reviewOnline({
         description: description.trim(), answers, outline, plan: current.plan, problems,
         shots: shots.map((s) => ({ label: s.label, dataUrl: s.dataUrl })),
-        facts: current.test.summary, round, capabilities: capabilities(), ...(change ? { change } : {}),
+        facts: current.test.summary, round, capabilities: capabilities(), song: songOf(current), ...(change ? { change } : {}),
       }, (ai) => say({ stage: 'review', round, ai, shots }), opts.signal);
     } catch (e) {
       if (e instanceof MakerError && (e.kind === 'refused' || e.kind === 'offline')) throw e;
@@ -426,7 +443,7 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
     rounds++;
     current.review = out.review;
     if (!out.plan || out.review.score >= 9) break;
-    const next = await evaluate(out.plan, round);
+    const next = await evaluate(out.plan, round, current.plan.music);
     // A polish that broke the game (more errors, or far more problems) is dropped.
     if (next.test.errors.length > current.test.errors.length || badness(next) > badness(current) + 4) break;
     next.parent = current;
@@ -455,8 +472,8 @@ export async function makeGame(description: string, answers: ClarifyAnswer[], ou
     const round = rounds + 1;
     say({ stage: 'ending', round, detail: tr('Making sure every run ends') });
     try {
-      const fixedPlan = await buildPlanOnline(buildRequest(description, answers, outline, { plan: best.plan, problems: endingProblems(best) }), (ai) => say({ stage: 'ending', round, ai }), opts.signal);
-      const fixed = await evaluate(fixedPlan, round);
+      const fixedPlan = await buildPlanOnline(buildRequest(description, answers, outline, { plan: best.plan, problems: endingProblems(best), song: songOf(best) }), (ai) => say({ stage: 'ending', round, ai }), opts.signal);
+      const fixed = await evaluate(fixedPlan, round, best.plan.music);
       if (fixed.test.errors.length <= best.test.errors.length) {
         fixed.parent = best;
         fixed.endingFix = true;

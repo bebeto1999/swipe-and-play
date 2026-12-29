@@ -14,6 +14,7 @@ import { Icon, KIND_COLOR, KIND_ICON } from '../components/icons';
 import { describeKind, focusInScene } from './Scene';
 import { track } from '../metrics';
 import { AnimPreview, AnimationsSection } from './inspect-anim';
+import { MusicDoor, musicDoorText } from './Music';
 
 type Tab = 'transform' | 'behaviours' | 'physics' | 'look';
 
@@ -360,6 +361,7 @@ function LookTab({ o, edit }: { o: SceneObject; edit: (fn: (x: SceneObject) => v
           <Range label={tr('Volume')} value={o.sound.volume} min={0} max={1} step={0.05} onChange={(v) => edit((x) => { x.sound!.volume = v; }, 'vol')} />
           <Toggle label={tr('Loop')} checked={o.sound.loop} onChange={(v) => edit((x) => { x.sound!.loop = v; })} />
           <Toggle label={tr('Plays from the start')} checked={o.sound.autoplay} onChange={(v) => edit((x) => { x.sound!.autoplay = v; })} />
+          <MusicDoor>{musicDoorText(p)}</MusicDoor>
         </>
       ) : null}
       {o.kind === 'marker' && o.marker ? (

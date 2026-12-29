@@ -30,6 +30,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-29-h-songs-for-your-games',
+    date: '2026-12-29',
+    title: t('Songs for the games you make'),
+    lines: [
+      t('In the game maker, open Assets, then Music. Tap a song to hear it, and put it in your game.'),
+      t('Calm, fast, funky or sung: nearly 50 songs of our own, free to use in your games.'),
+      t('New rules follow the beat: an enemy every four beats, or extra points for a tap right on the beat.'),
+      t('A game you published before keeps its sound. To give it a song, choose one and publish it again.'),
+    ],
+  },
+  {
     id: '2026-12-29-g-farm-fruit-traffic',
     date: '2026-12-29',
     title: t('A farm, a fruit jar and a fast road'),

@@ -50,6 +50,8 @@ export interface FeedGame {
   setInsets(insets: Insets): void;
   /** The stand-in player of a preview without a demo of its own: taps and sideways drags now and then. */
   setAutoplay(on: boolean): void;
+  /** The run of this start has ended (never in a preview): its music fades out. */
+  runOver?(): void;
 }
 
 /** The script API's view of the feed (`game.feed`). Every call does nothing outside a feed. */
@@ -244,6 +246,7 @@ export class FeedController implements FeedApi {
     if (score !== undefined && Number.isFinite(score)) this.explicitScore = score;
     const s = Math.max(this.currentScore() ?? 0, Number.isFinite(this.lastScore) ? this.lastScore : 0);
     if (s !== this.lastScore) { this.lastScore = s; this.host.score(s); }
+    this.game.runOver?.();
     this.host.over(s);
   }
 

@@ -24,6 +24,7 @@ export type FieldKind =
   | 'screen'      // a screen (stores the name)
   | 'clip'        // a character animation clip
   | 'sound'       // a sound preset or a sound object (writes params.preset or params.target)
+  | 'song'        // one of our own songs (stores its id, library/songs.ts)
   | 'look'
   | 'direction'   // launch direction
   | 'key'
@@ -78,7 +79,8 @@ export const COMPARE_OPS: Array<{ value: string; label: string }> = [
 
 const obj = (key: string, label: string, extra: Partial<FieldDef> = {}): FieldDef => ({ key, label, kind: 'object', event: true, wide: true, ...extra });
 const num = (key: string, label: string, def: number, extra: Partial<FieldDef> = {}): FieldDef => ({ key, label, kind: 'number', default: def, step: 0.1, ...extra });
-const sel = (key: string, label: string, options: Array<{ value: string; label: string }>, def: string): FieldDef => ({ key, label, kind: 'select', options, default: def });
+/** A choice; with a number as its default the rule stores numbers, not the texts of the list. */
+const sel = (key: string, label: string, options: Array<{ value: string; label: string }>, def: string | number): FieldDef => ({ key, label, kind: 'select', options, default: def });
 
 // ---------- Conditions ----------
 
@@ -103,15 +105,21 @@ export const CONDITIONS: Record<ConditionType, ConditionDef> = {
   animationEnd: { type: 'animationEnd', label: mark('An animation finishes'), group: 'Triggers', fields: [obj('target', mark('On'), { event: false }), { key: 'clip', label: mark('Clip'), kind: 'clip', default: 'swing' }] },
   varChanged: { type: 'varChanged', label: mark('A variable changes'), group: 'Triggers', fields: [{ key: 'name', label: mark('Variable'), kind: 'variable', wide: true }], hint: mark('Fires once each time the value changes, for example when the door loses HP.') },
   timerDone: { type: 'timerDone', label: mark('A timer ends'), group: 'Triggers', fields: [{ key: 'name', label: mark('Timer'), kind: 'timer', default: 'timer', wide: true }], hint: mark('Start timers with the "Start a timer" action.') },
+  beat: {
+    type: 'beat', label: mark('On the beat'), group: 'Triggers',
+    fields: [{ ...sel('every', mark('How often'), [{ value: '0.5', label: mark('Twice a beat') }, { value: '1', label: mark('Every beat') }, { value: '2', label: mark('Every 2 beats') }, { value: '4', label: mark('Every 4 beats') }, { value: '16', label: mark('Every 16 beats') }], 1), wide: true }],
+    hint: mark('Follows the music of the game. Without music it counts 120 beats a minute.'),
+  },
   near: { type: 'near', label: mark('Two things are close'), group: 'Checks', fields: [obj('a', mark('This')), obj('b', mark('Is near')), num('distance', mark('Within'), 1.5, { min: 0.05, unit: 'm' })] },
   varCompare: { type: 'varCompare', label: mark('A variable is…'), group: 'Checks', fields: [{ key: 'name', label: mark('Variable'), kind: 'variable', wide: true }, sel('op', mark('Compare'), COMPARE_OPS, 'gte'), { key: 'value', label: mark('Value'), kind: 'value', default: 10 }] },
   belowFloor: { type: 'belowFloor', label: mark('Something falls too low'), group: 'Checks', fields: [obj('target', mark('What')), num('y', mark('Below height'), -5, { step: 0.5, unit: 'm' })] },
   varVsVar: { type: 'varVsVar', label: mark('A variable compared with another'), group: 'Checks', fields: [{ key: 'name', label: mark('Variable'), kind: 'variable', wide: true }, sel('op', mark('Compare'), COMPARE_OPS, 'gt'), { key: 'other', label: mark('Other variable'), kind: 'variable' }], hint: mark('For example progress is over best.') },
   chance: { type: 'chance', label: mark('By chance'), group: 'Checks', fields: [num('percent', mark('Chance'), 50, { min: 0, max: 100, step: 5, unit: '%', wide: true, hint: mark('50 = half the time, 10 = now and then') })], hint: mark('Rolls the dice each time the trigger fires. Pair it with a trigger such as Every few seconds.') },
+  onBeat: { type: 'onBeat', label: mark('Right on the beat'), group: 'Checks', fields: [{ ...sel('window', mark('How exact'), [{ value: 'easy', label: mark('Easy') }, { value: 'normal', label: mark('Normal') }, { value: 'strict', label: mark('Strict') }], 'normal'), wide: true }], hint: mark('Pair it with a trigger such as The player taps. Each beat counts once, and tapping very fast hits none.') },
 };
 
-export const TRIGGER_TYPES: ConditionType[] = ['sceneStart', 'every', 'tap', 'swipe', 'keyDown', 'collide', 'enter', 'exit', 'lands', 'animationEnd', 'timerDone', 'varChanged'];
-export const CHECK_TYPES: ConditionType[] = ['near', 'varCompare', 'varVsVar', 'chance', 'belowFloor'];
+export const TRIGGER_TYPES: ConditionType[] = ['sceneStart', 'every', 'tap', 'swipe', 'keyDown', 'collide', 'enter', 'exit', 'lands', 'animationEnd', 'timerDone', 'varChanged', 'beat'];
+export const CHECK_TYPES: ConditionType[] = ['near', 'varCompare', 'varVsVar', 'chance', 'belowFloor', 'onBeat'];
 export const CONDITION_TYPES: ConditionType[] = [...TRIGGER_TYPES, ...CHECK_TYPES];
 
 export function isTrigger(type: ConditionType): boolean { return CONDITIONS[type].group === 'Triggers'; }
@@ -149,6 +157,8 @@ export const ACTIONS: Record<ActionType, ActionDef> = {
   hideScreen: { type: 'hideScreen', label: mark('Hide a screen'), group: 'Scenes & screens', fields: [{ key: 'screen', label: mark('Screen'), kind: 'screen', wide: true }] },
 
   playSound: { type: 'playSound', label: mark('Play a sound'), group: 'Sound & feel', fields: [{ key: 'preset', label: mark('Sound'), kind: 'sound', default: 'pop' }, num('volume', mark('Volume'), 0.8, { min: 0, max: 1, step: 0.1 })] },
+  playMusic: { type: 'playMusic', label: mark('Change the music'), group: 'Sound & feel', fields: [{ key: 'song', label: mark('Song'), kind: 'song', wide: true }, { key: 'restart', label: mark('Start it again if it is playing already'), kind: 'boolean', default: false, wide: true }], hint: mark('The song goes on over the next scenes. A new run starts with the song of the game again.') },
+  stopMusic: { type: 'stopMusic', label: mark('Stop the music'), group: 'Sound & feel', fields: [num('seconds', mark('Fade out'), 1, { min: 0, max: 10, step: 0.5, unit: 's' })] },
   setLook: { type: 'setLook', label: mark('Change the look'), group: 'Sound & feel', fields: [{ key: 'look', label: mark('Look'), kind: 'look', default: 'sunny', wide: true }] },
   shake: { type: 'shake', label: mark('Shake the camera'), group: 'Sound & feel', fields: [num('strength', mark('Strength'), 0.25, { min: 0.02, max: 2, step: 0.05, unit: 'm' }), num('seconds', mark('For'), 0.3, { min: 0.05, max: 3, step: 0.05, unit: 's' })] },
   flash: { type: 'flash', label: mark('Flash the screen'), group: 'Sound & feel', fields: [{ key: 'color', label: mark('Colour'), kind: 'text', default: '#FFFFFF', placeholder: '#FFFFFF' }, num('seconds', mark('For'), 0.25, { min: 0.05, max: 2, step: 0.05, unit: 's' })] },
@@ -172,7 +182,7 @@ export const ACTION_TYPES: ActionType[] = [
   'setVar', 'addVar', 'toggleVar', 'maxVar', 'mulVar', 'clampVar', 'randomVar', 'calcVar', 'pickVar',
   'playAnim', 'show', 'hide', 'destroy', 'spawn', 'moveTo', 'teleport', 'launch', 'setSpeedScale', 'addForce', 'serve', 'effect', 'callScript',
   'goToScene', 'restartScene', 'showScreen', 'hideScreen',
-  'playSound', 'setLook', 'vibrate', 'slowMotion', 'shake', 'flash', 'burst', 'popText', 'postPulse', 'setLight',
+  'playSound', 'playMusic', 'stopMusic', 'setLook', 'vibrate', 'slowMotion', 'shake', 'flash', 'burst', 'popText', 'postPulse', 'setLight',
   'startTimer', 'pause', 'resume', 'save', 'endRun', 'levelDone', 'log',
 ];
 
@@ -223,6 +233,7 @@ export function defaultFor(field: FieldDef, ctx: DefaultsContext, slot = 0): Par
     case 'scene': return ctx.sceneNames[0] ?? '';
     case 'screen': return ctx.screenNames[0] ?? '';
     case 'sound': return field.default ?? 'pop';
+    case 'song': return field.default ?? '';
     case 'clip': return field.default ?? 'jump';
     case 'look': return field.default ?? 'sunny';
     case 'direction': return field.default ?? 'forward';
@@ -357,6 +368,8 @@ export function ruleProblems(rule: Pick<Rule, 'when' | 'then'>): string[] {
   const triggers = rule.when.filter((c) => isTrigger(c.type));
   if (triggers.length > 1) out.push(mark('Only the first trigger starts the rule; the others are ignored.'));
   if (triggers.length === 0 && rule.when.some((c) => c.type === 'chance')) out.push(mark('A chance check needs a trigger to roll on, such as Every few seconds or a tap.'));
+  if (triggers.length === 0 && rule.when.some((c) => c.type === 'onBeat')) out.push(mark('Right on the beat needs a trigger to judge, such as The player taps.'));
+  if (rule.then.some((a) => a.type === 'playMusic' && !a.params.song)) out.push(mark('Choose the song for Change the music.'));
   for (const a of rule.then) if (a.type === 'calcVar') { const err = exprProblem(String(a.params.expr ?? '')); if (err) out.push(`${mark('Sum')}: ${err}`); }
   return out;
 }

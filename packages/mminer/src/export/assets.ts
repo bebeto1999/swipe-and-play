@@ -14,6 +14,23 @@ export function blobToDataUrl(b: Blob): Promise<string> {
   });
 }
 
+function bytesToBase64(bytes: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+/** A served file as a data URL; null when it is not there. */
+export async function fetchDataUrl(url: string, mime: string): Promise<string | null> {
+  try {
+    const r = await fetch(url, { cache: 'force-cache' });
+    if (!r.ok) return null;
+    const ct = r.headers.get('content-type') ?? '';
+    if (ct.includes('text/html')) return null; // SPA fallback page, not the file
+    return `data:${mime};base64,${bytesToBase64(new Uint8Array(await r.arrayBuffer()))}`;
+  } catch { return null; }
+}
+
 /** Returns asset id → data URL for every imported asset the project references. */
 export async function collectAssetDataUrls(project: Project, onlyUsed = true): Promise<Record<string, string>> {
   const out: Record<string, string> = {};

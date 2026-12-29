@@ -7,8 +7,9 @@ import type { Project } from '../core/schema';
 import { clone } from '../core/defaults';
 import type { BootOptions } from '../runtime/bridge';
 import { getPlan } from '../core/plan';
-import { collectAssetDataUrls, usedAssetIds } from './assets';
+import { collectAssetDataUrls, fetchDataUrl, usedAssetIds } from './assets';
 import { runtimeSource } from './runtime-source';
+import { collectSongs, SONGS_IN_DOWNLOADS } from './song-files';
 import { slugify } from './sizes';
 
 export const MMINER_VERSION = '0.1.0';
@@ -96,22 +97,6 @@ export function needsDraco(project: Project): boolean {
   return project.assets.some((a) => a.kind === 'model' && used.has(a.id) && !!a.meta?.draco);
 }
 
-function bytesToBase64(bytes: Uint8Array): string {
-  let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(s);
-}
-
-async function fetchDataUrl(url: string, mime: string): Promise<string | null> {
-  try {
-    const r = await fetch(url, { cache: 'force-cache' });
-    if (!r.ok) return null;
-    const ct = r.headers.get('content-type') ?? '';
-    if (ct.includes('text/html')) return null; // SPA fallback page, not the file
-    return `data:${mime};base64,${bytesToBase64(new Uint8Array(await r.arrayBuffer()))}`;
-  } catch { return null; }
-}
-
 /** Draco decoder files from the media folder (draco/), as data URLs; null when the folder is missing. */
 export async function dracoDataUrls(): Promise<{ jsUrl: string; wasmUrl: string } | null> {
   const base = mediaBase();
@@ -122,13 +107,15 @@ export async function dracoDataUrls(): Promise<{ jsUrl: string; wasmUrl: string 
   return js && wasm ? { jsUrl: js, wasmUrl: wasm } : null;
 }
 
-/** Gathers the runtime, assets and options and builds the file. */
-export async function buildHtml(project: Project): Promise<BuiltHtml> {
+/** Gathers the runtime, assets, songs and options and builds the file. */
+export async function buildHtml(project: Project, songsInside = SONGS_IN_DOWNLOADS): Promise<BuiltHtml> {
   const warnings: string[] = [];
   const plan = getPlan();
   const shipped = projectForExport(project, plan);
-  const [runtime, blobs] = await Promise.all([runtimeSource(), collectAssetDataUrls(shipped, true)]);
+  const [runtime, blobs, music] = await Promise.all([runtimeSource(), collectAssetDataUrls(shipped, true), collectSongs(shipped, songsInside)]);
   const options = exportOptions(shipped, plan);
+  if (music) options.songs = music.songs;
+  if (music?.missing.length) warnings.push('The song could not be put into the file: it plays only in Swipe And Play. Check your connection and download the file again.');
   if (needsDraco(shipped)) {
     const draco = await dracoDataUrls();
     if (draco) options.draco = draco;
