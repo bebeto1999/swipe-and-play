@@ -82,20 +82,22 @@ namespace Sap
             foreach (var b in bits) Page.Put(high, b.p.x, b.p.y, 11, 7, b.c.A(Mathf.Clamp01((b.life - b.t) * 4)), 3, 0, b.turn); if (!Bot && !Hud.quiet && !Over) Show();
         }
         void Plate(int cat, float a = 1) { float h = Low ? 34 : 42; Card(177.5f, TabY, 323, h, CAT[cat], 2, 1, a); if (a > .8f) { Sign(42, TabY, h * .68f, 10 + cat, White); Hud.Text(CNAME[cat], 66, TabY - 1, Low ? 16 : 18, White, None, 0); } }
+        /// <summary>Where the rival's small head stands on an answer: far enough out to cover no letter of it.</summary>
+        Vector3 Foe(Vector2 p) => AnsH < 84 ? new(p.x + AW / 2 - 3, p.y - AnsH / 2 + 1, 28) : new(p.x + AW / 2 - 4, p.y - AnsH / 2 + 1, 30);
         void Asking()
         {
             var ph = R.phase; float t = (float)R.at, k = ph == DuelRules.Phase.Read ? Ease.Back(Mathf.Clamp01(t * 5)) : 1; Card(206, QY, 380, QH, White, 2.5f, 1, k); Flat(206, QY - QH / 2 + 7, 375, 10, CAT[R.cat], 1, k); if (k > .6f) Write(R.q.text, 1, 206, QY + 5, 350, QH - 26, Low ? 21 : 25, 15, Ink, k); Plate(R.cat); if (R.Double) { Sign(306, TabY, Low ? 38 : 46, 0, Gold); Hud.Text("×2", 306, TabY - 1, Low ? 15 : 19, Ink, None); }
             if (ph == DuelRules.Phase.Read) return; bool show = ph == DuelRules.Phase.Show; for (int i = 0; i < 4; i++)
             {
                 var p = Ans(i); float g = show ? 1 : Ease.Back(Mathf.Clamp01((t - i * .045f) * 6)); if (g <= .02f) continue; bool good = show && i == R.rightAt, bad = show && i == R.picked && !good, dull = show && !good && !bad; var c = good ? Good : bad ? Bad : dull ? C("#D8DEDD") : White; float d = press[i] * 3, up = good ? 1 + .04f * Mathf.Sin(Mathf.Clamp01(t * 4) * Mathf.PI) : 1; Card(p.x, p.y + d, AW, AnsH, c, 2.5f, up, g * up); if (g < .7f) continue; bool mark = good || bad; if (mark) Sign(p.x, p.y + AnsH * .5f - 17, 24, good ? 1 : 2, White); Write(R.answers[i], 10 + i, p.x, p.y + d - (mark ? 11 : 1), AW - 20, AnsH - (Low ? 20 : 34), Low ? 18 : 21, 12, mark ? White : Ink, g);
-                if (show && i == R.foePick && t > .15f) Head(small, R.rival, foeMood == 1 ? 1 : 2, p.x + AW / 2 - 17, p.y - AnsH / 2 + 8, 40);
+                if (show && i == R.foePick && t > .15f) { var h = Foe(p); Head(small, R.rival, foeMood == 1 ? 1 : 2, h.x, h.y, h.z); }
             }
         }
         void Between(bool win, bool lost)
         {
             var ph = R.phase; float t = (float)R.at, k = ph == DuelRules.Phase.Enter ? Ease.Back(Mathf.Clamp01((comeT - .15f) * 5)) : win || lost ? Ease.Back(Mathf.Clamp01(t * 5)) : 1; if (k > .02f) Card(206, QY, 380, QH, win ? Gold : White, 2.5f, 1, k); if (k > .6f)
             {
-                string big = win ? R.rival == 8 ? "Champion!" : "You win" : lost ? WHO[R.rival] + " wins" : ph == DuelRules.Phase.Enter ? WHO[R.rival] : R.Yours ? "You choose" : WHO[R.rival] + " chooses"; float y = QY - QH * .27f; Hud.Text(big, win && R.rival < 8 ? 160 : lost ? 150 : 206, y, (Low ? 26 : 32) * k, Ink, None); if (win) Hud.Text("+" + DuelRules.BEAT * R.rival, R.rival < 8 ? 312 : 356, y, (Low ? 22 : 28) * k, C("#8A2E00"), None); if (lost) Hud.Text(R.you + " : " + R.foe, 322, y, (Low ? 20 : 25) * k, Ink, None);
+                string big = win ? R.rival == 8 ? "Champion!" : "You win" : lost ? WHO[R.rival] + " wins" : ph == DuelRules.Phase.Enter ? WHO[R.rival] : R.Yours ? "You choose" : WHO[R.rival] + " chooses"; float y = QY - QH * .27f; Hud.Text(big, win ? R.rival < 8 ? 160 : 150 : lost ? 150 : 206, y, (Low ? 26 : 32) * k, Ink, None); if (win) Hud.Text("+" + DuelRules.BEAT * R.rival, R.rival < 8 ? 312 : 325, y, (Low ? 22 : 28) * k, C("#8A2E00"), None); if (lost) Hud.Text(R.you + " : " + R.foe, 322, y, (Low ? 20 : 25) * k, Ink, None);
                 /* the ladder: whom you have beaten, who stands before you, who waits */
                 float s = 41, ly = QY + QH * .20f; Flat(206, ly + s * .52f, 352, 3, Ink); for (int i = 1; i <= 8; i++) { float x = 206 + (i - 4.5f) * 44; bool past = i < R.rival || win && i == R.rival, now = i == R.rival; float z = now ? 1.18f + .04f * Mathf.Sin(sceneT * 5) : 1; Head(small, i, past ? 2 : now ? foeMood : 4, x, ly + s * .5f - s * z * .5f, s * z); if (past) { Sign(x, ly + s * .62f, 18, 0, Good); Sign(x, ly + s * .62f, 11, 1, White); } else if (now) Sign(x, ly + s * .62f, 9, 0, Orange); }
             }

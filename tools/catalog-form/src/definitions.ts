@@ -995,7 +995,7 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     id: 'doubleup',
     source: 'submitted',
     title: 'Double Up',
-    description: 'Swipe to join equal tiles. Every new big number turns the smallest tiles over into the next ones.',
+    description: 'Swipe to join equal tiles. Make 256, 512 or 1024 and the smallest tiles all move up one step.',
     creator: HOUSE_NAME,
     creatorHandle: HOUSE_HANDLE,
     category: 'quiz',

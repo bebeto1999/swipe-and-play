@@ -29,7 +29,7 @@ export const FR_GAMES: Words = {
   'Pick the right tool and rub away mud, grease and rust until it all shines.': 'Choisis le bon outil et frotte la boue, la graisse et la rouille jusqu’à ce que tout brille.',
   'Swipe to turn, jump and slide along a cliff path high above the mist.': 'Glisse pour tourner, sauter et te baisser sur un chemin de falaise au-dessus de la brume.',
   'Swap royal sweets, match three, make striped jellies and sugar bombs, and please the pudding king.': 'Échange les bonbons royaux, alignes-en trois, crée gelées rayées et bombes en sucre, et régale le roi pudding.',
-  'Swipe to join equal tiles. Every new big number turns the smallest tiles over into the next ones.': 'Glisse pour réunir les tuiles égales. Chaque nouveau grand nombre fait monter les plus petites.',
+  'Swipe to join equal tiles. Make 256, 512 or 1024 and the smallest tiles all move up one step.': 'Glisse pour réunir les tuiles égales. Atteins 256, 512 ou 1024 : les plus petites montent d’un cran.',
   'Hold to drive, let go to stop. Bring the ink across a living blueprint, past rulers and stamps.': 'Appuie pour rouler, lâche pour freiner. Livre une bouteille d’encre sur un plan qui prend vie : règles, tampons et ponts-levis.',
   'Move the basket to catch every egg rolling down the four chutes.': 'Déplace le panier pour attraper tous les œufs qui roulent des quatre rampes.',
   'Bounce the jumpers from the burning house safely into the ambulance.': 'Fais rebondir ceux qui sautent de la maison en feu jusqu’à l’ambulance.',
