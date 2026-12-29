@@ -1,0 +1,1 @@
+{ "name": "Sap.HelixFall", "rootNamespace": "Sap", "references": ["Sap.Core"], "autoReferenced": true }

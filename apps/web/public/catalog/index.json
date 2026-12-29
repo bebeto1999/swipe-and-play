@@ -1273,6 +1273,95 @@
       "clipSound": true
     },
     {
+      "id": "hoproad",
+      "source": "submitted",
+      "template": "html5",
+      "category": "runner",
+      "title": "Hop Road",
+      "description": "Tap to hop a chalk cat over roads, rivers and rails, swipe to step aside. Two lives to spare.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "silly"
+      ],
+      "length": "medium",
+      "url": "/catalog/hoproad.json",
+      "build": "/builds/hoproad/",
+      "preview": {
+        "poster": "/catalog/assets/hoproad/poster.svg",
+        "clip": "/catalog/assets/hoproad/preview.webm",
+        "clips": [
+          "/catalog/assets/hoproad/preview.mp4",
+          "/catalog/assets/hoproad/preview.webm"
+        ],
+        "still": "/catalog/assets/hoproad/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
+      "id": "stacktower",
+      "source": "submitted",
+      "template": "html5",
+      "category": "timing",
+      "title": "Stack Tower",
+      "description": "Tap to set each sliding stone on the tower. Set it exactly and the joint turns to gold.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "chill"
+      ],
+      "length": "short",
+      "url": "/catalog/stacktower.json",
+      "build": "/builds/stacktower/",
+      "preview": {
+        "poster": "/catalog/assets/stacktower/poster.svg",
+        "clip": "/catalog/assets/stacktower/preview.webm",
+        "clips": [
+          "/catalog/assets/stacktower/preview.mp4",
+          "/catalog/assets/stacktower/preview.webm"
+        ],
+        "still": "/catalog/assets/stacktower/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
+      "id": "helixfall",
+      "source": "submitted",
+      "template": "html5",
+      "category": "physics",
+      "title": "Helix Fall",
+      "description": "Turn the plant so the drop of water falls between its leaves, down to the next flower.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "quick-reflex",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/helixfall.json",
+      "build": "/builds/helixfall/",
+      "preview": {
+        "poster": "/catalog/assets/helixfall/poster.svg",
+        "clip": "/catalog/assets/helixfall/preview.webm",
+        "clips": [
+          "/catalog/assets/helixfall/preview.mp4",
+          "/catalog/assets/helixfall/preview.webm"
+        ],
+        "still": "/catalog/assets/helixfall/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1326,61 +1415,6 @@
         "seconds": 7
       },
       "handleMode": true
-    },
-    {
-      "id": "helixfall",
-      "source": "submitted",
-      "template": "html5",
-      "category": "physics",
-      "title": "Helix Fall",
-      "description": "Turn the tower so the ball drops through the gaps, and keep clear of the red.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/helixfall.json",
-      "build": "/builds/helixfall/",
-      "preview": {
-        "poster": "/catalog/assets/helixfall/poster.svg",
-        "clip": "/catalog/assets/helixfall/preview.webm",
-        "clips": [
-          "/catalog/assets/helixfall/preview.mp4",
-          "/catalog/assets/helixfall/preview.webm"
-        ],
-        "still": "/catalog/assets/helixfall/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "stacktower",
-      "source": "submitted",
-      "template": "html5",
-      "category": "timing",
-      "title": "Stack Tower",
-      "description": "Tap to drop each sliding slab and build the tallest tower you can.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "chill"
-      ],
-      "length": "short",
-      "url": "/catalog/stacktower.json",
-      "build": "/builds/stacktower/",
-      "preview": {
-        "poster": "/catalog/assets/stacktower/poster.svg",
-        "clip": "/catalog/assets/stacktower/preview.webm",
-        "clips": [
-          "/catalog/assets/stacktower/preview.mp4",
-          "/catalog/assets/stacktower/preview.webm"
-        ],
-        "still": "/catalog/assets/stacktower/preview.webp",
-        "seconds": 7
-      }
     },
     {
       "id": "badminton",
@@ -1871,34 +1905,6 @@
           "/catalog/assets/holemuncher/preview.webm"
         ],
         "still": "/catalog/assets/holemuncher/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "hoproad",
-      "source": "submitted",
-      "template": "html5",
-      "category": "runner",
-      "title": "Hop Road",
-      "description": "Hop Mochi the cat across roads, rivers and railways, and ride the logs.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "quick-reflex",
-        "silly"
-      ],
-      "length": "medium",
-      "url": "/catalog/hoproad.json",
-      "build": "/builds/hoproad/",
-      "preview": {
-        "poster": "/catalog/assets/hoproad/poster.svg",
-        "clip": "/catalog/assets/hoproad/preview.webm",
-        "clips": [
-          "/catalog/assets/hoproad/preview.mp4",
-          "/catalog/assets/hoproad/preview.webm"
-        ],
-        "still": "/catalog/assets/hoproad/preview.webp",
         "seconds": 7
       },
       "handleMode": true

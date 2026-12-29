@@ -1,0 +1,123 @@
+{
+  "root": 5,
+  "mode": "major",
+  "sources": {
+    "mbira": { "kind": "note", "secs": 3, "body": "marimba", "prompt": "One long tongue of a wooden thumb piano plucked once with the soft side of the thumb, one single low warm round note, steady pitch, short gentle ring, close microphone, dry quiet room" },
+    "elder": { "kind": "note", "secs": 4, "body": "flute", "prompt": "A small flute carved from a branch of elder wood holds one single long steady note in its middle register, soft, mellow and round, clear quick start, no vibrato, close microphone, dry quiet room" },
+    "gourd": { "kind": "hit", "secs": 2, "prompt": "Half a hollow calabash gourd floating upside down on water is tapped once with a soft padded stick, one single short round low watery note, close microphone, dry quiet room" },
+    "leafpat": { "kind": "hit", "secs": 2, "prompt": "A wet fingertip pats once on the broad thick fleshy leaf of a rubber plant, one single short soft dull round pat, close microphone, dry quiet room" },
+    "plip": { "kind": "hit", "secs": 2, "prompt": "One ripe gooseberry drops once into a deep wooden bucket full of rain water, one single short soft round low plop, close microphone, quiet garden" },
+    "stalk": { "kind": "hit", "secs": 2, "prompt": "A thick fresh juicy stalk of rhubarb is snapped in two once with both hands, one single short crisp low crack, close microphone, dry quiet room" },
+    "sunstone": { "kind": "hit", "secs": 2, "prompt": "A big drop of water lands once on a hot flat stone, one single short soft hiss that starts at once and fades away quickly, close microphone, dry quiet room" },
+    "breeze": { "kind": "texture", "secs": 6, "prompt": "A light steady breeze moves through a dense bush of small soft green leaves, continuous even soft airy rustle without gusts or pauses, close microphone, quiet garden" }
+  },
+  "pick": {
+    "leafpat": { "at": 0.01 },
+    "plip": { "at": 0.016 },
+    "sunstone": { "at": 0.0215 }
+  },
+  "sounds": {
+    "1": { "name": "Bounce", "secs": 0.26, "db": -3.5, "layers": [
+      { "src": "mbira", "t": 0, "midi": 65, "to": 2, "glide": 0.1, "g": 0.42, "len": 0.24, "rel": 0.2, "lp": 2200 },
+      { "src": "marimba", "t": 0, "midi": 65, "to": 2, "glide": 0.1, "g": 0.2, "len": 0.16, "rel": 0.13, "lp": 1500 },
+      { "src": "leafpat", "t": 0, "speed": 0.9, "g": 1.6, "len": 0.04, "rel": 0.03, "hp": 250, "lp": 2200 },
+      { "src": "plip", "t": 0, "speed": 1.1, "g": 0.2, "len": 0.05, "rel": 0.04, "hp": 250, "lp": 2200 }
+    ] },
+    "2": { "name": "Fall", "secs": 0.44, "db": -0.5, "layers": [
+      { "src": "mbira", "t": 0, "midi": 72, "g": 0.6, "len": 0.42, "rel": 0.38 },
+      { "src": "marimba", "t": 0, "midi": 72, "g": 0.2, "len": 0.08, "rel": 0.07, "lp": 900 },
+      { "src": "leafpat", "t": 0, "speed": 1, "g": 1.6, "len": 0.03, "rel": 0.02, "hp": 300, "lp": 1600 }
+    ] },
+    "3": { "name": "Glow", "secs": 0.95, "db": 0.5, "room": 0.25, "layers": [
+      { "src": "mbira", "t": 0, "midi": 79, "g": 0.42, "len": 0.6, "rel": 0.46 },
+      { "src": "mbira", "t": 0.07, "midi": 84, "g": 0.42, "len": 0.65, "rel": 0.5 },
+      { "src": "mbira", "t": 0.14, "midi": 88, "g": 0.42, "len": 0.75, "rel": 0.58 },
+      { "src": "marimba", "t": 0, "midi": 67, "g": 0.24, "len": 0.5, "rel": 0.38, "lp": 1800 },
+      { "src": "marimba", "t": 0.07, "midi": 72, "g": 0.24, "len": 0.5, "rel": 0.38, "lp": 1800 },
+      { "src": "marimba", "t": 0.14, "midi": 76, "g": 0.2, "len": 0.5, "rel": 0.38, "lp": 1200 },
+      { "src": "glass", "t": 0.14, "midi": 84, "g": 0.2, "len": 0.78, "rel": 0.62, "lp": 3500 },
+      { "src": "elder", "t": 0, "from": 0.9, "midi": 72, "g": 0.14, "len": 0.94, "rel": 0.6, "att": 0.2, "lp": 3000 },
+      { "src": "elder", "t": 0, "from": 1.2, "midi": 79, "g": 0.1, "len": 0.94, "rel": 0.6, "att": 0.35, "lp": 3000 },
+      { "src": "breeze", "t": 0, "from": 1, "speed": 0.3, "to": 1.8, "glide": 0.6, "g": 0.38, "len": 0.94, "rel": 0.6, "att": 0.3, "hp": 500, "lp": 3500 },
+      { "src": "breeze", "t": 0, "from": 3.2, "speed": 0.26, "to": 1.8, "glide": 0.6, "g": 0.38, "len": 0.94, "rel": 0.6, "att": 0.3, "hp": 500, "lp": 3500 }
+    ] },
+    "4": { "name": "Break", "secs": 0.52, "db": -0.5, "layers": [
+      { "src": "stalk", "t": 0, "speed": 0.7, "g": 0.6, "len": 0.1, "rel": 0.07, "hp": 250, "lp": 5000 },
+      { "src": "stalk", "t": 0, "speed": 0.4, "g": 0.8, "len": 0.14, "rel": 0.1, "hp": 250, "lp": 3500 },
+      { "src": "stalk", "t": 0, "speed": 0.26, "g": 0.8, "len": 0.16, "rel": 0.12, "hp": 250, "lp": 3000 },
+      { "src": "gourd", "t": 0, "speed": 1.6, "to": 0.6, "glide": 0.16, "g": 0.34, "len": 0.26, "rel": 0.22, "hp": 150, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 65, "to": 0.5, "glide": 0.14, "g": 0.48, "len": 0.24, "rel": 0.2, "lp": 2600 },
+      { "src": "marimba", "t": 0.04, "midi": 72, "to": 2, "glide": 0.12, "g": 0.36, "len": 0.32, "rel": 0.25, "lp": 3000 },
+      { "src": "glass", "t": 0.04, "midi": 72, "to": 2, "glide": 0.12, "g": 0.14, "len": 0.32, "rel": 0.25, "lp": 3000 },
+      { "src": "breeze", "t": 0, "from": 1.5, "speed": 0.55, "g": 0.7, "len": 0.13, "rel": 0.125, "att": 0.002, "hp": 500, "lp": 4500 },
+      { "src": "breeze", "t": 0, "from": 3.6, "speed": 0.34, "g": 0.5, "len": 0.42, "rel": 0.4, "att": 0.004, "hp": 400, "lp": 3000 }
+    ] },
+    "5": { "name": "Bead", "secs": 0.5, "db": 0.5, "room": 0.2, "layers": [
+      { "src": "plip", "t": 0, "speed": 1, "to": 1.4, "glide": 0.08, "g": 0.3, "len": 0.1, "rel": 0.07, "hp": 250, "lp": 4500 },
+      { "src": "marimba", "t": 0, "midi": 72, "to": 2, "glide": 0.1, "g": 0.34, "len": 0.2, "rel": 0.14, "lp": 2200 },
+      { "src": "mbira", "t": 0, "midi": 72, "to": 2, "glide": 0.1, "g": 0.3, "len": 0.2, "rel": 0.14 },
+      { "src": "glass", "t": 0, "midi": 72, "to": 2, "glide": 0.1, "g": 0.2, "len": 0.2, "rel": 0.14, "lp": 3000 },
+      { "src": "plip", "t": 0.08, "speed": 1.5, "to": 1.4, "glide": 0.08, "g": 0.3, "len": 0.1, "rel": 0.07, "hp": 250, "lp": 5000 },
+      { "src": "marimba", "t": 0.08, "midi": 79, "to": 2, "glide": 0.1, "g": 0.34, "len": 0.4, "rel": 0.32, "lp": 2600 },
+      { "src": "mbira", "t": 0.08, "midi": 79, "to": 2, "glide": 0.1, "g": 0.36, "len": 0.41, "rel": 0.33 },
+      { "src": "glass", "t": 0.08, "midi": 79, "to": 2, "glide": 0.1, "g": 0.24, "len": 0.41, "rel": 0.33, "lp": 3500 },
+      { "src": "mbira", "t": 0.17, "midi": 91, "g": 0.09, "len": 0.33, "rel": 0.25, "att": 0.03 }
+    ] },
+    "6": { "name": "Sting", "secs": 0.55, "db": -0.5, "layers": [
+      { "src": "leafpat", "t": 0, "speed": 1, "g": 1.6, "len": 0.05, "rel": 0.04, "hp": 250, "lp": 4000 },
+      { "src": "breeze", "t": 0, "from": 2, "speed": 0.55, "to": 0.7, "glide": 0.2, "g": 0.8, "len": 0.17, "rel": 0.165, "att": 0.002, "hp": 900, "lp": 4500 },
+      { "src": "breeze", "t": 0, "from": 4, "speed": 0.36, "to": 0.7, "glide": 0.4, "g": 0.45, "len": 0.5, "rel": 0.48, "att": 0.004, "hp": 700, "lp": 3500 },
+      { "src": "sunstone", "t": 0, "speed": 0.9, "g": 0.4, "len": 0.12, "rel": 0.09, "hp": 200, "lp": 4000 },
+      { "src": "gourd", "t": 0, "speed": 1.2, "to": 0.6, "glide": 0.2, "g": 0.35, "len": 0.34, "rel": 0.26, "hp": 150, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 72, "to": 0.5, "glide": 0.22, "g": 0.42, "len": 0.36, "rel": 0.27, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 65, "to": 0.5, "glide": 0.22, "g": 0.42, "len": 0.38, "rel": 0.28, "lp": 2400 }
+    ] },
+    "7": { "name": "Flower", "secs": 1.9, "db": 0.5, "room": 0.3, "layers": [
+      { "src": "mbira", "t": 0, "midi": 60, "g": 0.36, "len": 1.2, "rel": 0.95 },
+      { "src": "mbira", "t": 0.07, "midi": 65, "g": 0.36, "len": 1.2, "rel": 0.95 },
+      { "src": "mbira", "t": 0.14, "midi": 69, "g": 0.4, "len": 1.2, "rel": 0.9 },
+      { "src": "mbira", "t": 0.21, "midi": 72, "g": 0.42, "len": 1.3, "rel": 1 },
+      { "src": "mbira", "t": 0.28, "midi": 77, "g": 0.48, "len": 1.4, "rel": 1.1 },
+      { "src": "mbira", "t": 0.35, "midi": 81, "g": 0.55, "len": 1.5, "rel": 1.15 },
+      { "src": "marimba", "t": 0, "midi": 60, "g": 0.3, "len": 0.7, "rel": 0.52, "lp": 3000 },
+      { "src": "marimba", "t": 0.14, "midi": 69, "g": 0.24, "len": 0.8, "rel": 0.6, "lp": 1800 },
+      { "src": "marimba", "t": 0.28, "midi": 77, "g": 0.24, "len": 0.9, "rel": 0.68, "lp": 2200 },
+      { "src": "marimba", "t": 0.35, "midi": 81, "g": 0.22, "len": 0.9, "rel": 0.68, "lp": 2200 },
+      { "src": "harp", "t": 0, "midi": 53, "g": 0.24, "len": 1.7, "rel": 1.3, "hp": 120 },
+      { "src": "gourd", "t": 0, "speed": 1, "g": 0.16, "len": 0.3, "rel": 0.22, "hp": 140, "lp": 2500 },
+      { "src": "elder", "t": 0.21, "from": 0.9, "midi": 72, "g": 0.13, "len": 1.65, "rel": 1.1, "att": 0.15, "lp": 3000 },
+      { "src": "elder", "t": 0.35, "from": 0.8, "midi": 77, "g": 0.13, "len": 1.5, "rel": 1, "att": 0.15, "lp": 3000 },
+      { "src": "glass", "t": 0.35, "midi": 81, "g": 0.2, "len": 1.4, "rel": 1.1, "lp": 4000 },
+      { "src": "breeze", "t": 0, "from": 0.8, "speed": 0.32, "to": 1.6, "glide": 1, "g": 0.26, "len": 1.6, "rel": 1.1, "att": 0.2, "hp": 450, "lp": 3000 },
+      { "src": "breeze", "t": 0, "from": 3.2, "speed": 0.26, "to": 1.6, "glide": 1, "g": 0.26, "len": 1.6, "rel": 1.1, "att": 0.3, "hp": 450, "lp": 3000 }
+    ] },
+    "8": { "name": "Low", "secs": 0.42, "db": -1, "layers": [
+      { "src": "mbira", "t": 0, "midi": 81, "to": 0.749, "glide": 0.12, "g": 0.36, "len": 0.17, "rel": 0.12, "lp": 3500 },
+      { "src": "marimba", "t": 0, "midi": 81, "to": 0.749, "glide": 0.12, "g": 0.2, "len": 0.16, "rel": 0.11, "lp": 1800 },
+      { "src": "plip", "t": 0, "speed": 1.1, "to": 0.75, "glide": 0.08, "g": 0.16, "len": 0.06, "rel": 0.04, "hp": 250, "lp": 3000 },
+      { "src": "mbira", "t": 0.13, "midi": 79, "to": 0.749, "glide": 0.12, "g": 0.4, "len": 0.28, "rel": 0.24, "lp": 3500 },
+      { "src": "marimba", "t": 0.13, "midi": 79, "to": 0.749, "glide": 0.12, "g": 0.22, "len": 0.28, "rel": 0.24, "lp": 1800 },
+      { "src": "plip", "t": 0.13, "speed": 1, "to": 0.75, "glide": 0.08, "g": 0.16, "len": 0.06, "rel": 0.04, "hp": 250, "lp": 3000 }
+    ] },
+    "9": { "name": "End", "secs": 2.4, "db": 0.5, "room": 0.35, "layers": [
+      { "src": "mbira", "t": 0, "midi": 72, "g": 0.48, "len": 1, "rel": 0.75 },
+      { "src": "mbira", "t": 0.2, "midi": 69, "g": 0.48, "len": 1.1, "rel": 0.85 },
+      { "src": "mbira", "t": 0.42, "midi": 65, "g": 0.55, "len": 1.9, "rel": 1.45 },
+      { "src": "marimba", "t": 0, "midi": 72, "g": 0.3, "len": 0.6, "rel": 0.45, "lp": 2200 },
+      { "src": "marimba", "t": 0.2, "midi": 69, "g": 0.28, "len": 0.7, "rel": 0.52, "lp": 1800 },
+      { "src": "marimba", "t": 0.42, "midi": 65, "g": 0.36, "len": 1.1, "rel": 0.85, "lp": 2200 },
+      { "src": "harp", "t": 0.42, "midi": 53, "g": 0.34, "len": 1.9, "rel": 1.45, "hp": 120 },
+      { "src": "harp", "t": 0.42, "midi": 60, "g": 0.2, "len": 1.8, "rel": 1.4 },
+      { "src": "gourd", "t": 0.42, "speed": 1, "g": 0.16, "len": 0.35, "rel": 0.26, "hp": 140, "lp": 2500 },
+      { "src": "elder", "t": 0.42, "from": 0.9, "midi": 65, "g": 0.14, "len": 1.95, "rel": 1.4, "att": 0.15, "lp": 2800 },
+      { "src": "plip", "t": 1.05, "speed": 0.9, "to": 1.4, "glide": 0.1, "g": 0.24, "len": 0.12, "rel": 0.08, "hp": 200, "lp": 4000 },
+      { "src": "mbira", "t": 1.05, "midi": 72, "to": 2, "glide": 0.12, "g": 0.24, "len": 0.5, "rel": 0.42 },
+      { "src": "marimba", "t": 1.05, "midi": 72, "to": 2, "glide": 0.12, "g": 0.12, "len": 0.4, "rel": 0.3, "lp": 2200 },
+      { "src": "glass", "t": 1.05, "midi": 72, "to": 2, "glide": 0.12, "g": 0.14, "len": 0.6, "rel": 0.48, "lp": 3000 },
+      { "src": "breeze", "t": 0, "from": 0.8, "speed": 0.36, "g": 0.18, "len": 2.35, "rel": 1.6, "att": 0.05, "hp": 400, "lp": 2200 },
+      { "src": "breeze", "t": 0, "from": 2.8, "speed": 0.28, "g": 0.18, "len": 2.35, "rel": 1.6, "att": 0.2, "hp": 400, "lp": 2200 }
+    ] }
+  },
+  "music": { "bpm": 104, "key": "F major", "prompt": "Instrumental, a garden by a little brook on an early summer morning, played by a small woodwind group: a mellow wooden flute sings one calm friendly tune that comes back every four bars, a softly finger-picked nylon string guitar rolls evenly underneath and never stops, two warm clarinets and a bassoon hold soft chords from the first second to the last, a round plucked double bass on the first and third beat, a very small triangle now and then, smooth, full and even sound, flowing, fresh, light and clear, no thumb piano, no marimba, no drum kit, no voice, no fade, no ending, 104 BPM, 4/4, F major" },
+  "why": "One plant in the morning sun, heard from as near as it is seen, so everything is leaf, water and wood: a wet fingertip on a thick leaf is the drop that lands (real drops on a leaf came with a second one in Night Swarm), a berry falling into rain water is the plop, a thumb piano is the voice of the falling, half a gourd floating on water gives the low knocks, a snapped stalk of rhubarb is the leaf that breaks, a drop on a sun-hot stone is the red leaf's sting (the take is a plop without any hiss, so the hiss is the breeze, slowed down and dying away at once), a flute of elder wood stands in the light, and leaves in a breeze open the flower. Water is told by the way it goes: a tone that jumps up an octave is water that lives (the bounce, the bead, the last drop), two that sink a fourth are water that runs out (the warning). No bowl of water and no rubbed glass here, those belong to Sky Dip and Brick Blitz. The fall is one single C5, because the game climbs thirteen steps from it, C, D, E, G, A and on, all of them notes of the tune's F major, up to five times as high, so it is the thumb piano nearly alone, a plain tone (the marimba sounds a fifth and higher notes with its own, which would whistle up there: only 80 ms of it, dark, are left as the knock); the third floor in one fall is an E and the glow starts in the same moment, so the glow is G, C and E as today. The flower and the end stand at home in F (the flower was a C chord): C, F, A, C, F, A going up when it opens, C, A, F going down when the water is gone, and one last drop. The sting is C and F falling an octave together under the hiss (a G flat against the F made it growl). The bounce comes about twice a second and is the shortest, darkest and softest; its pitch slides with the size of the drop, so it has no note that could be wrong. The takes of water, leaf and stalk hold second hits and are cut before them; the stalk is played slower, because the take cracks above 5000 Hz. The flute is used from 0.8 s on, after a wobble in the take, and the gourd rings an F at its own speed. Nothing in the code follows the beat."
+}

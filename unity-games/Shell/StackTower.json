@@ -1,0 +1,26 @@
+{
+  "background": "#8fa6c8",
+  "volume": 0.6,
+  "accent": "#f0c460",
+  "manifest": {
+    "id": "stacktower",
+    "title": "Stack Tower",
+    "length": "short",
+    "moods": [
+      "quick-reflex",
+      "chill"
+    ],
+    "category": "timing",
+    "palette": [
+      "#f2ece2",
+      "#e8a08c",
+      "#1f7a5c",
+      "#27479c",
+      "#f0c460",
+      "#8fa6c8"
+    ],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

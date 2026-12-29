@@ -298,7 +298,7 @@ namespace Sap
     {
         static float trauma, t; static Vector3 kick, kickV;
         public static Vector3 pos; public static Quaternion rot = Quaternion.identity; public static float hfov = 40;
-        public static void Reset(Camera c) { trauma = 0; kick = kickV = Vector3.zero; }
+        public static void Reset(Camera c) { trauma = t = 0; /* and every run shakes alike */ kick = kickV = Vector3.zero; }
         public static void Shake(float a) => trauma = Mathf.Min(1, trauma + a);
         public static void Kick(Vector3 v) => kickV += v;
         public static void Step(Camera c, float dt)

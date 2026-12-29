@@ -57,6 +57,7 @@ Hundreds of whole runs without pictures, to see how they end, and small measurem
 ./go.sh "shot game=Clatterline sim=100 who=demo,clumsy,slip,novice,mash,steady,idle,repeat,rest,late,early cap=250 wall=6"
 # repeat: one move for ever (the results are listed per move); rest: the finger lies still first; late, early: good moves at the wrong time.
 ./go.sh "shot game=BeatCube twice=4 who=good,human,random wall=40"       # every game must pass this and fresh= below. Twice.cs: the same seed and the same player must score the same after itself, after a preview, after somebody else's run and after a run left half way
+./go.sh "shot game=SwingHook words=20 who=learned,human w=375 h=553"        # Words.cs: whole runs without pictures; which words lie on each other, are cut by the edge or lie under the feed's Skip tab, with the run and second of the worst case. Do it at 375x553, 390x844 and 600x800
 ./go.sh "shot game=Clatterline fresh=11 fps=30 w=240 h=520"             # Fresh.cs: is a run after the preview, or after another run, the same as after loading?
 ./go.sh "shot game=Clatterline check=back" "shot game=ToppleTrain check=Tipping"   # the moment after Resume, and do the sound loops fall silent?; is the tower saved by letting go?
 ./go.sh "shot game=RopeTroop check=touch"             # is the touch that TOUCH TO GO ON asks for played as a move? a tap, a finger that stays, a lift after .8 s
@@ -100,7 +101,7 @@ npm run catalog
 `--from 11` after the folder picks the seconds yourself instead of the liveliest ones. The clips in the catalog: Glowcoil from 11,
 Slippy Derby from 12.9, Chop Hop from 10.6, Noodle Pup the liveliest, Skydip from 5.5, Octogoal from 9.4, Rope Troop from 2.6,
 Snowplop from 5.3, Topple Train from 8.5, Clatterline from 10.2, Snug Pot from 2.5, Whooshfish from 5.2, Zesty Loop from 7.2, Tick Trot from 5.5,
-Hill Climber from 9.7, Stunt Bike from 8.6, Drive Over from 7.6, Neon Wave from 10.6, Burger Stack from 6.4, Brick Blitz from 9, Pin Pull from 7, Idle Mine from 12, Swing Hook from 12.8, Paint Grab from 9, Army Merge from 5.6, Spice Spill from 34.5 (`secs=52`: the plate between two trays), Quartetto from 62, Beat Cube from 10.6 (`set.from=4 set.beat=124`, `song=1`) and Bopalong from 41.5 (longer takes with the song, `secs=76` and `secs=54`: the flight from one song into the next).
+Hill Climber from 9.7, Stunt Bike from 8.6, Drive Over from 7.6, Neon Wave from 10.6, Burger Stack from 6.4, Brick Blitz from 9, Pin Pull from 7, Idle Mine from 12, Swing Hook from 12.8, Paint Grab from 9, Army Merge from 5.6, Hop Road from 7.8, Stack Tower from 3.4, Helix Fall from 12.9, Spice Spill from 34.5 (`secs=52`: the plate between two trays), Quartetto from 62, Beat Cube from 10.6 (`set.from=4 set.beat=124`, `song=1`) and Bopalong from 41.5 (longer takes with the song, `secs=76` and `secs=54`: the flight from one song into the next).
 
 The clips have the run's own sound. A preview is silent in the game, so with `sound=1` the harness writes down what the game would
 have told the page (`sound.json`: which sound, when, how loud) beside the samples themselves. `mix.ts` does with them what
@@ -140,9 +141,6 @@ Three things every game gets from `Game.cs`, so that nobody works them out again
 
 - **Size.** `code.bin` and `data.bin` are gzip files that `shell.js` unpacks with the browser's own `DecompressionStream`, because
   the game origin does not compress unknown file types. It needs Safari 16.4, Chrome 91 or newer (so does Unity's WebAssembly 2023).
-  The live site also has both a quarter smaller (brotli, under `/packed/`): `npm run deploy` makes them (`scripts/packed.mjs`, about a
-  minute for a new game) and names them in the page once the live site sends them right. When one does not come right on a phone,
-  `shell.js` takes the gzip file. Nothing to do when a game is packed; the builds in the repository stay as they are.
 - **Policy.** No inline script, no eval, no worker, no storage, no request to another site.
 - **Input.** `shell.js` listens on a layer over the canvas with passive listeners, so Unity never takes the browser's swipe. Chop Hop
   and Rope Troop are played with taps, Skydip, Topple Train and Whooshfish with a hold (swipe mode); the others use drags (`needsVerticalInput: true`). In swipe mode
@@ -150,9 +148,6 @@ Three things every game gets from `Game.cs`, so that nobody works them out again
   turning where it is, and pressing again goes on from there.
 - **Slow connections.** The feed gives a page 10 seconds to say ready. When loading takes longer than 5, `shell.js` says it before Unity
   is there: the card keeps its clip (or the page's loading bar, after Play) and the game starts by itself once it has arrived.
-  It also says that its files are still coming (the event `files`, `{coming: true}`, later `false`): until then the feed loads no
-  other game beside this one, which would halve the line. The recorded instruments and the music wait for the same moment,
-  also when Play was tapped before: beside the game's own files they made it come later. A song (`song`, `songs`) does not wait: the game gives it 4 seconds.
 - **Holding still.** On `sap:pause`, and after loading until its turn, the frame loop is stopped, not just the game's clock.
 - **Going on.** After `sap:resume` a run waits for a touch, 2.5 s at most (`Core/Game.cs`); its sound loops are silent and its messages hidden until
   then. A game in which a tap, a hold or a lift is a move says with `OnlyBack` for how many seconds that touch only means "go on"; a finger that
@@ -253,6 +248,9 @@ the page 11 ms after its time (middle value; mostly 5 to 15), and the tile is on
 - **Swing Hook.** `SwingRules.cs` is an exact port of the old game (`tools/port-group9.ts`), `SwingRun.cs` the endless flight laid from its parts. Six sheets of a woodblock print, all flat shapes in one shader. `set.from` starts further on (stays set: reset it).
 - **Paint Grab.** `PaintRules.cs` and `PaintRun.cs`, the same way. The paint is one picture of the owners, filtered in the shader, so land costs no meshes. A tap turns the tin towards it, a thumb low on the glass is a stick. `check=Steer`.
 - **Army Merge.** `ArmyRules.cs` and `ArmyRun.cs`, the same way. A vase painting: every figure is drawn by the shader, no models; the key-pattern border is the front line and moves with the battle. A finger picks a fighter by his body (`BodyAt`), and he is put down by the way the finger has moved (`DropAt`). `check=Hands`, `check=Drags`.
+- **Hop Road.** `HopRules.cs` is the old game's rules made exact (`tools/port-group10.ts`), `HopRun.cs` what is new: spare lives, fish, non-stop runs. `HopPlan.cs` looks ahead for the preview and the simulated hands. Coloured chalk on asphalt, every drawing by one shader. `check=Hands`; `set.at` starts further on, `set.safe` keeps the cat alive.
+- **Stack Tower.** `StackRules.cs`, the same way. Stones cut from marble, malachite, lapis and onyx, worked out per point; the clouds are a variant of the shader (`CLOUDS`). A tap counts from the moment the finger landed, not from the next picture. `check=Taps`.
+- **Helix Fall.** `HelixRules.cs`, the same way. Leaves and petals are grown in `HelixFall.Look.cs`; the garden is discs of light in the shader (`GARDEN`), and the drop shows the same garden upside down. The drop's size is its water. `check=Drags`.
 - **One count, compiled once.** Every new shader for instanced quads says `#pragma instancing_options assumeuniformscaling forcemaxcount:125 nolightprobe nolightmap`. Without the fixed count Unity compiles the whole shader again each time more things are drawn together (2, 32, 64, 96 ...), in the middle of play. The number 125 also fits the small buffers of phones. Everything must be drawn in the first frame at the latest, so that it is compiled before "ready"; `Fx` draws one empty quad for that.
 - **Long shaders.** What is called three times stands in the shader three times, loops are written out. Arrow Hero's had 409,569 characters and took a computer up to 18 s, again and again (2026-12-28: ready after 35.6 s; now 3.1 s). Ask for the costly function once, choose first which figure is near, and split into a few variants (`multi_compile_local_fragment`, one material each) where the drawing order allows it.
 - **`tools/firststart.ts`** measures the very first start with an empty Edge profile: ready, longest stop, which shaders are compiled when. Run it on every new game: no shader "again", none during play.

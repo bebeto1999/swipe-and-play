@@ -16,7 +16,7 @@ $copy = [string][char]0xA9
 $groups = [ordered]@{
   puzzle  = @('Puzzles and words', 'No hurry, mostly. These are for when you want to think a little: blocks, jewels, chess, words, numbers and one very full car park.')
   reflex  = @('Quick reflexes', 'Short runs and fast thumbs. Most of these end with one mistake, and most of them make you want one more try.')
-  physics = @('Fall, roll and swing', 'Games where the fun is in how things move: a jar of blobs, a bouncy jeep, a rope and a falling ball.')
+  physics = @('Fall, roll and swing', 'Games where the fun is in how things move: a jar of blobs, a bouncy jeep, a rope and a falling drop of water.')
   sport   = @('Sports', 'A short round, a frame, a shoot-out or a match, all with one or two thumbs.')
   plan    = @('Plan and build', 'Spend well, build in the right place, and be ready for what comes next.')
 }
@@ -162,7 +162,7 @@ $sb = New-Object Text.StringBuilder
 [void]$sb.AppendLine("  <p class=`"lead`">Swipe And Play has more than 80 games. These are $($games.Count) we like a lot, each with its rules, its scoring and a few tips from the people who made it.</p>")
 [void]$sb.AppendLine('  <h2>Not sure where to start?</h2>')
 [void]$sb.AppendLine('  <ul class="list">')
-[void]$sb.AppendLine('    <li><strong>You have one minute:</strong> <a href="/games/stacktower.html">Stack Tower</a>. One tap a slab, and you will know at once if it was a good one.</li>')
+[void]$sb.AppendLine('    <li><strong>You have one minute:</strong> <a href="/games/stacktower.html">Stack Tower</a>. One tap a stone, and you will know at once if it was a good one.</li>')
 [void]$sb.AppendLine('    <li><strong>You want to relax:</strong> <a href="/games/meldrop.html">Meldrop</a>. No clock, just a jar of smiling blobs.</li>')
 [void]$sb.AppendLine('    <li><strong>You want to think:</strong> <a href="/games/numberplace.html">Number Place</a> or <a href="/games/fiveletters.html">Five Letters</a>.</li>')
 [void]$sb.AppendLine('    <li><strong>You want a challenge:</strong> <a href="/games/beatcube.html">Beat Cube</a>. Put your sound on for this one.</li>')

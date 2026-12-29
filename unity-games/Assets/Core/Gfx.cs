@@ -43,6 +43,10 @@ namespace Sap
         /// <summary>A mesh made at run time (a snake's body, a slide), drawn once with its own material.</summary>
         public static void One(Mesh mesh, in Matrix4x4 m, Material mat, bool cast = true, bool receive = true, Color? tint = null, Vector4 fx = default)
         {
+#if UNITY_EDITOR
+            if (Hud.drawn != null) return;
+#endif
+
             onePb ??= new MaterialPropertyBlock(); onePb.SetVector(Tint, tint ?? Color.white); onePb.SetVector(FxId, fx);
             var rp = new RenderParams(mat) { matProps = onePb, worldBounds = huge, shadowCastingMode = cast ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = receive };
             Graphics.RenderMesh(rp, mesh, 0, m);
