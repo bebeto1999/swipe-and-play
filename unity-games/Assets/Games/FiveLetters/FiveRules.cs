@@ -5,7 +5,7 @@ public sealed class FiveRules
 {
     public enum Ev { Key, Back, Short, Unknown, Row, Found, Next, Missed, Over }
     public struct Said { public Ev ev; public int a, n; } public readonly List<Said> said = new(); void Say(Ev e, int a = 0, int n = 0) => said.Add(new Said { ev = e, a = a, n = n });
-    public struct Guess { public string w; public int[] mark, pay; public bool clue; } public readonly List<Guess> rows = new(); public string typed = ""; public readonly string[] answer = new string[2]; public int word, score, used; public bool over, won; public readonly int[] key = new int[26]; /* what is known of a letter: -1 nothing, 0 not in it, 1 elsewhere, 2 in place */ bool[] hit = new bool[5], near = new bool[26];
+    public struct Guess { public string w; public int[] mark, pay; public bool clue; } public readonly List<Guess> rows = new(); public string typed = ""; public readonly string[] answer = new string[2]; public int word, score, used; public bool over, won; public Guess last; public readonly int[] key = new int[26]; /* what is known of a letter: -1 nothing, 0 not in it, 1 elsewhere, 2 in place */ bool[] hit = new bool[5], near = new bool[26];
     static HashSet<string> known; static string[] first, second; public static bool Known(string w) { Lists(); return known.Contains(w); } public static string[] First { get { Lists(); return first; } } public static string[] Second { get { Lists(); return second; } }
     static void Lists() { if (known != null) return; first = Words5.FIRST.Split(' '); second = Words5.SECOND.Split(' '); known = new HashSet<string>(); foreach (var s in new[] { Words5.KNOWN, Words5.FIRST, Words5.SECOND }) for (int i = 0; i + 5 <= s.Length; i += 6) known.Add(s.Substring(i, 5)); }
     public static readonly HashSet<string> seen = new(); /* the words of this session: none comes twice */
@@ -20,7 +20,7 @@ public sealed class FiveRules
     {
         if (over) return false; if (typed.Length < 5) { Say(Ev.Short); return false; } if (!known.Contains(typed)) { Say(Ev.Unknown); return false; }
         string g = typed; typed = ""; used++; var m = Mark(g, Answer); var pay = new int[5]; int by = word + 1, sum = 0; for (int i = 0; i < 5; i++) { int c = g[i] - 'a'; if (m[i] == 2 && !hit[i]) { hit[i] = true; pay[i] = (near[c] ? 20 : 30) * by; } sum += pay[i]; } for (int i = 0; i < 5; i++) { int c = g[i] - 'a'; if (m[i] == 1 && !near[c]) { near[c] = true; pay[i] = 10 * by; sum += pay[i]; } }
-        Learn(g, m); rows.Add(new Guess { w = g, mark = m, pay = pay }); score += sum; Say(Ev.Row, rows.Count - 1, sum);
+        Learn(g, m); rows.Add(last = new Guess { w = g, mark = m, pay = pay }); score += sum; Say(Ev.Row, rows.Count - 1, sum);
         if (g == Answer) { int b = 100 * (Left + 1) * by; score += b; seen.Add(g); Say(Ev.Found, word, b); if (word == 1) { over = won = true; Say(Ev.Over); return true; } word = 1; used = 0; rows.Clear(); hit = new bool[5]; near = new bool[26]; for (int i = 0; i < 26; i++) key[i] = -1; var c = Mark(g, Answer); Learn(g, c); rows.Add(new Guess { w = g, mark = c, pay = new int[5], clue = true }); Say(Ev.Next); }
         else if (Left == 0) { seen.Add(Answer); over = true; Say(Ev.Missed, word); Say(Ev.Over); }
         return true;

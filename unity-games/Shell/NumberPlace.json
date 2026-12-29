@@ -1,0 +1,16 @@
+{
+  "background": "#7cc9b0",
+  "volume": 0.6,
+  "accent": "#1f4fb8",
+  "manifest": {
+    "id": "numberplace",
+    "title": "Number Place",
+    "length": "medium",
+    "moods": ["brainy", "chill"],
+    "category": "quiz",
+    "palette": ["#7cc9b0", "#fffcf3", "#22242a", "#1f4fb8", "#ffe680", "#c62828"],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "background": "#cfe0da",
+  "volume": 0.6,
+  "accent": "#1e7f4c",
+  "manifest": {
+    "id": "fiveletters",
+    "title": "Five Letters",
+    "length": "medium",
+    "moods": ["brainy", "chill"],
+    "category": "quiz",
+    "palette": ["#cfe0da", "#2a2c31", "#1e7f4c", "#f5b82e", "#fffdf5", "#fff6df"],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}
