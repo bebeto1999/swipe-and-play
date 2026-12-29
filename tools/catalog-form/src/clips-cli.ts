@@ -129,7 +129,7 @@ await ensureServer(`${GAMES}/`, '@sap/games');
 const workRoot = process.env.SAP_CLIPS_WORK ? resolve(process.env.INIT_CWD ?? process.cwd(), process.env.SAP_CLIPS_WORK) : mkdtempSync(join(tmpdir(), 'sap-clips-'));
 mkdirSync(workRoot, { recursive: true });
 const started = Date.now();
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--mute-audio'] });
 let failed = 0;
 try {
   console.log(`catalog:clips: recording ${count} of ${allGames.length} (${takeSeconds} s takes at ${CLIP_FPS} fps, raw frames in ${workRoot})`);

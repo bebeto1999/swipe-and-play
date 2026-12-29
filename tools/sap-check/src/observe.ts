@@ -104,7 +104,7 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 export async function launch(): Promise<Browser> {
   // The feed delegates autoplay to the frame (`allow="autoplay"`) after the player's first tap: the
   // checker plays the worst case, where nothing in the browser stops a sound a game starts by itself.
-  return chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  return chromium.launch({ args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 }
 
 async function newContext(browser: Browser): Promise<BrowserContext> {
