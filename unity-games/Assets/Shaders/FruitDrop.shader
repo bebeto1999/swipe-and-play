@@ -46,7 +46,7 @@ Shader "Sap/FruitDrop"
                 }
                 /* the back of the jar: a little lighter and greener than what is behind it */
                 float2 hs = float2((_FdJar.y - _FdJar.x) * .5 + 5, (_FdJar.z - _FdJar.w) * .5 + 3), q = p - float2((_FdJar.x + _FdJar.y) * .5, (_FdJar.z + _FdJar.w) * .5 + 3); float2 e = abs(q) - hs + 20; float d = length(max(e, 0)) + min(max(e.x, e.y), 0) - 20; float ins = saturate(.5 - d / w); c = lerp(c, c * float3(.70, .80, .78) + float3(.085, .125, .115), ins); c += float3(.30, .38, .34) * ins * exp(-(hs.x - abs(q.x)) / 9) * .35;
-                float ell = length((p - float2(206, _FdJar.w)) / float2(hs.x, 11)); c += float3(.25, .32, .30) * saturate(1 - abs(ell - 1) * 7) * .5;
+                float ell = length((p - float2((_FdJar.x + _FdJar.y) * .5, _FdJar.w)) / float2(hs.x, 11)); c += float3(.25, .32, .30) * saturate(1 - abs(ell - 1) * 7) * .5;
                 return half4(Safe(c), 1);
             }
         #elif defined(FRUIT)
@@ -73,12 +73,12 @@ Shader "Sap/FruitDrop"
             {
                 /* f: kind, turn, gold's strength (1 fresh, 0 gone, below 0 none), flash */
                 float2 q = i.p * 1.5; float R = length(q), w = fwidth(q.x) + 1e-4, au = i.f.z; float cover = saturate(.5 + (1 - R) / w);
-                float ha = au > -.5 ? exp(-max(0, R - 1) * 7) * saturate(1 - (R - 1) / .5) * (.45 + .2 * sin(_FdNow.x * 7)) * saturate(au * 5) : 0; if (cover <= 0) return half4(float3(1.7, 1.05, .25), ha * i.c.a * saturate(1.5 - max(abs(i.p.x), abs(i.p.y))));
+                float ha = au > -.5 ? exp(-max(0, R - 1) * 7) * saturate(1 - (R - 1) / .5) * (.75 + .2 * sin(_FdNow.x * 7)) * saturate(au * 5) : 0; if (cover <= 0) return half4(float3(1.7, 1.05, .25), ha * i.c.a * saturate(1.5 - max(abs(i.p.x), abs(i.p.y))));
                 float z = sqrt(saturate(1 - R * R)); float3 n = float3(q.x, q.y, z); float cs = cos(i.f.y), sn = sin(i.f.y); float3 m = float3(cs * q.x + sn * q.y, cs * q.y - sn * q.x, z); float4 sk = Skin(i.f.x, m); float3 al = sk.rgb; float g = sk.a;
                 float dif = dot(n, SUN), lit = smoothstep(-.35, 1, dif), rim = pow(1 - z, 3); float3 c = al * (float3(1.95, 1.72, 1.32) * lit * lit + lerp(float3(.20, .17, .10), float3(.30, .42, .36), n.y * .5 + .5)); c += al * al * float3(1.1, .7, .3) * smoothstep(.45, -.55, dif) * rim * 1.3;
                 /* the window of light in it, and the sky along the edge */
                 float3 r = reflect(float3(0, 0, -1), n); float sp = pow(saturate(dot(r, SUN)), 46), br = pow(saturate(dot(r, SUN)), 7); c += float3(1.5, 1.4, 1.15) * (sp * g * 1.5 + br * .10 * (.3 + g)) + float3(.34, .48, .40) * rim * (.20 + .45 * g) * saturate(n.y + .7); c *= lerp(.50, 1, saturate(z * 2.6));
-                if (au > -.5) { float y = r.y * .8 + .35 * r.x + .25 * (Noise3(m * 5) - .5); float3 e = lerp(float3(.30, .110, .006), float3(1.05, .58, .06), smoothstep(-.75, .10, y)); e = lerp(e, float3(2.2, 1.65, .62), smoothstep(.28, .75, y)); e = lerp(e, float3(.62, .28, .02), smoothstep(-.10, -.02, y) * smoothstep(.10, .03, y) * .6); float sw = frac(_FdNow.x * .45) * 4 - 2; e += float3(1.5, 1.2, .6) * exp(-pow((q.x + q.y * .5 - sw) * 5, 2)); e *= .72 + .7 * dot(al, float3(.3, .5, .2)); e += 2.2 * sp; e *= lerp(float3(1, 1, 1), .35 + 1.5 * al / max(.05, max(al.r, max(al.g, al.b))), .38); c = lerp(c, e, .90 * saturate(au * 6)); }
+                if (au > -.5) { float y = r.y * .8 + .35 * r.x + .25 * (Noise3(m * 5) - .5); float3 e = lerp(float3(.42, .190, .006), float3(1.15, .68, .03), smoothstep(-.75, .10, y)); e = lerp(e, float3(1.75, 1.25, .22), smoothstep(.28, .75, y)); e = lerp(e, float3(.62, .30, .01), smoothstep(-.10, -.02, y) * smoothstep(.10, .03, y) * .6); float sw = frac(_FdNow.x * .45) * 4 - 2; float3 sh = float3(1.5, 1.2, .6) * exp(-pow((q.x + q.y * .5 - sw) * 5, 2)); e += sh; e += 1.2 * sp; float dk = 1 - .62 * saturate(1 - abs(R - .74) / .055); e *= dk; float on = saturate(au * 6); c = lerp(c, e, on * lerp(.12, 1, smoothstep(.70, .76, R))) + sh * .45 * on; } /* gold is a broad rim and a moving light; the middle keeps the fruit's own skin, so its twin can be told */
                 c = lerp(c, float3(1.6, 1.5, 1.3), i.f.w); return half4(lerp(float3(1.7, 1.05, .25), Safe(c), cover), i.c.a * max(cover, ha));
             }
         #elif defined(JAR)

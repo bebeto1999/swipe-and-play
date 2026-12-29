@@ -1808,29 +1808,29 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/fruitdrop/preview.mp4",
-          "bytes": 591351,
-          "sha256": "b36e2d25168cae1cac3df6fba3d7faeb91d8de8a028cb7ff08c1570c8eca49e9"
+          "bytes": 560343,
+          "sha256": "b2ba624eb8af59cbdd0e1089268befb6dfddf2a546c260aa28c0d6c0b6a5a381"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/fruitdrop/preview.webm",
-          "bytes": 611005,
-          "sha256": "88d11c91263ba0dd1a69e57a90836d5751289c7bddb15d4a1ae6c38449f68ceb"
+          "bytes": 601713,
+          "sha256": "8ac20b0776a6c8e2484fa6bd59be1f42f472658b01446ac57a452c98b4d57689"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/fruitdrop/preview.webp",
-        "bytes": 41364,
-        "sha256": "18eebd0063ce02ab6316165f8fd949e68582e0cd62e95df2ed32d79397586470"
+        "bytes": 41450,
+        "sha256": "1e45297e3742bdbd13e4b01a237c80df856d2525782fc2edb25dc0d538020062"
       },
       "seconds": 7,
       "window": {
-        "from": 1.4,
-        "to": 8.4
+        "from": 1.92,
+        "to": 8.92
       },
-      "liveliness": 0.746,
-      "recordedAt": "2026-12-29T02:10:47.825Z",
+      "liveliness": 0.74,
+      "recordedAt": "2026-12-29T05:56:22.207Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,

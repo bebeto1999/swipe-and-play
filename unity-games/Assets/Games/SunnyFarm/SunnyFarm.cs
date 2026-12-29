@@ -7,13 +7,13 @@ namespace Sap
     /// <summary>One day on the farm: sweep over the plots to bring in and to sow, tap the hens, the cow, the bakery and the orders. The rules are in FarmRules, what it looks and sounds like in SunnyFarm.Look.</summary>
     public sealed partial class SunnyFarm : Game
     {
-        FarmRules R; int level; /* each thumb by itself: one takes seeds while the other sweeps */ readonly bool[] on = new bool[2]; readonly Vector2[] was = new Vector2[2]; readonly bool[,] done = new bool[2, FarmRules.PLOTS]; readonly int[] stroke = new int[2]; int known; float idle; double botAt, stepAt; Rng bot = new(3); readonly Queue<int> way = new();
+        FarmRules R; int level; /* each thumb by itself: one takes seeds while the other sweeps */ readonly bool[] on = new bool[2]; readonly Vector2[] was = new Vector2[2]; readonly bool[,] done = new bool[2, FarmRules.PLOTS]; readonly int[] stroke = new int[2]; int known, learnt; /* the moves this player has made, kept from run to run */ float idle; double botAt, stepAt; Rng bot = new(3); readonly Queue<int> way = new();
         /// <summary>For the harness: a run begins so many seconds in, played by the demo.</summary>
         public static float from = 0;
-        public override string Hand => "drag"; protected override float OverDelay => 2.6f; protected override void Halted() { on[0] = on[1] = false; R?.Lift(); } protected override void TouchedBack() { Lands(0, new Vector2(finger.pos.x, Hud.H - finger.pos.y)); } void Lands(int f, Vector2 p) { on[f] = true; was[f] = p; stroke[f] = 0; for (int i = 0; i < FarmRules.PLOTS; i++) done[f, i] = false; } bool Lit(int i) => on[0] && done[0, i] || on[1] && done[1, i];
+        public override string Hand => "drag"; protected override float OverDelay => 2.6f; protected override void Halted() { on[0] = on[1] = false; R?.Lift(0); R?.Lift(1); } protected override void TouchedBack() { if (finger.held) Lands(0, new Vector2(finger.pos.x, Hud.H - finger.pos.y)); } void Lands(int f, Vector2 p) { on[f] = true; was[f] = p; stroke[f] = 0; for (int i = 0; i < FarmRules.PLOTS; i++) done[f, i] = false; } bool Lit(int i) => on[0] && done[0, i] || on[1] && done[1, i];
         protected override void Begin()
         {
-            int seed = seedOverride != 0 ? seedOverride : preview ? 6 : 1 + rng.I(1 << 20); R = new FarmRules((uint)seed); on[0] = on[1] = false; known = Bot ? 15 : 0; idle = 9; way.Clear(); botAt = .5; stepAt = 0; clock = 0; bot = new Rng(seed); float t = preview && from == 0 ? 46 : from; if (t > 0) { known = 15; while (R.t < t && !R.over) { Demo(1 / 60f); R.Step(1 / 60.0); } if (R.over) R = new FarmRules((uint)seed); R.events.Clear(); } LookBegin();
+            int seed = seedOverride != 0 ? seedOverride : preview ? 6 : 1 + rng.I(1 << 20); R = new FarmRules((uint)seed); on[0] = on[1] = false; known = Bot ? 31 : learnt; idle = 9; way.Clear(); botAt = .5; stepAt = 0; clock = 0; bot = new Rng(seed); float t = preview && from == 0 ? 46 : from; if (t > 0) { known = 31; while (R.t < t && !R.over) { Demo(1 / 60f); R.Step(1 / 60.0); } if (R.over) R = new FarmRules((uint)seed); R.events.Clear(); } LookBegin();
         }
 
         // ------------------------------------------------------------------ what is worth doing now: for the demo and for the thumbs of the tests
@@ -34,17 +34,18 @@ namespace Sap
 
         // ------------------------------------------------------------------ the thumb
         /// <summary>A thumb is over a plot; each stroke touches a plot once, so a trembling thumb does not sow where it has just picked. The crops stand up from their plot, so a touch counts a little lower.</summary>
-        void Over_(int f, Vector2 p) { int i = Cell(p + new Vector2(0, 8)); if (i < 0 || done[f, i]) return; done[f, i] = true; bool ripe = R.Ripe(i); if (!R.Touch(i)) return; stroke[f]++; if (stroke[f] >= 2 || ripe && R.Open == 12) known |= ripe ? 1 : 2; }
+        void Over_(int f, Vector2 p) { int i = Cell(p + new Vector2(0, 8)); if (i < 0 || done[f, i]) return; done[f, i] = true; bool ripe = R.Ripe(i); if (!R.Touch(i, f)) return; stroke[f]++; if (stroke[f] >= 2 || ripe && R.Open == 12) known |= ripe ? 1 : 2; }
         void Sweep(int f, Vector2 a, Vector2 b) { int n = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / 9)); for (int i = 1; i <= n; i++) Over_(f, Vector2.Lerp(a, b, i / (float)n)); }
         void Press(int f, Vector2 p)
         {
-            if (p.y > Hud.H - 80) { int c = Mathf.Clamp(Mathf.RoundToInt((p.x - 206) / 78 + 2), 0, 4); if (R.Pick(c)) { bagT[c] = 1; Snd.Play((int)Sfx.Pick, .4f, 1 + .06f * c); } return; } if (p.y < CardY + 52) { if (p.y < CardY - 60) return; int j = Mathf.Clamp((int)(p.x / 137.4f), 0, 2); if (R.Fill(j)) known |= 4; return; }
+            if (p.y > Hud.H - 80) { int c = Mathf.Clamp(Mathf.RoundToInt((p.x - 206) / 78 + 2), 0, 4); int old = R.seed; if (R.Pick(c)) { if (c != old) known |= 16; bagT[c] = 1; Snd.Play((int)Sfx.Pick, .4f, 1 + .06f * c); } return; } if (p.y < CardY + 52) { if (p.y < CardY - 60) return; int j = Mathf.Clamp((int)(p.x / 137.4f), 0, 2); if (R.Fill(j)) known |= 4; return; }
             if (Cell(p) >= 0) { Over_(f, p); return; } int best = -1; float d = 62; for (int i = 0; i < 3; i++) { float e = (p - Spot(i)).magnitude; if (e < d) { d = e; best = i; } } if (best == 2) { if (R.Bakery()) known |= 8; } else if (best >= 0 && R.Stable(best)) known |= 8;
         }
         protected override void Step(float dt)
         {
             if (Over) { Lively(dt); return; } idle += dt; if (on[0] || on[1]) idle = 0;
-            if (Bot) { if (dt > 0) Demo(dt); } else foreach (var e in touches) { var p = new Vector2(e.x, Hud.H - e.y); int f = e.type >= Bridge.Ev.Down2 ? 1 : 0; switch (f == 1 ? e.type - 10 : e.type) { case Bridge.Ev.Down: Lands(f, p); idle = 0; Press(f, p); break; case Bridge.Ev.Move: if (!on[f]) break; Sweep(f, was[f], p); was[f] = p; break; case Bridge.Ev.Up: case Bridge.Ev.Cancel: on[f] = false; if (!on[0] && !on[1]) R.Lift(); break; } }
+            if (Bot) { if (dt > 0) Demo(dt); } else foreach (var e in touches) { var p = new Vector2(e.x, Hud.H - e.y); int f = e.type >= Bridge.Ev.Down2 ? 1 : 0; switch (f == 1 ? e.type - 10 : e.type) { case Bridge.Ev.Down: Lands(f, p); idle = 0; Press(f, p); break; case Bridge.Ev.Move: if (!on[f]) break; Sweep(f, was[f], p); was[f] = p; break; case Bridge.Ev.Up: case Bridge.Ev.Cancel: on[f] = false; R.Lift(f); break; } }
+            if (!Bot) learnt = known;
             if (dt > 0) R.Step(dt); if (R.events.Count > 0) Heard(); Lively(dt); SetScore(R.score); level = R.level; if (!R.over) return; if (preview) Restart(true); else { Ended(); EndRun(); }
         }
     }

@@ -74,6 +74,7 @@
   touch.addEventListener('pointerdown', function (e) { if (e.button > 0) return; var two = finger !== null && finger !== e.pointerId; if (two && second !== null) return; if (two) second = e.pointerId; else { finger = e.pointerId; mouse = e.pointerType === 'mouse'; } try { touch.setPointerCapture(e.pointerId); } catch (_) {} at(e, EV.down + (two ? 10 : 0)); if (SAP.mode === 'play') sound.wake(); }, passive);
   touch.addEventListener('pointermove', function (e) { if (e.pointerId === finger) at(e, EV.move); else if (e.pointerId === second) at(e, EV.move + 10); }, passive);
   touch.addEventListener('pointerup', function (e) { if (e.pointerId === finger) { finger = null; at(e, EV.up); } else if (e.pointerId === second) { second = null; at(e, EV.up + 10); } if (SAP.mode === 'play') sound.wake(); }, passive);
+  ['touchend', 'click'].forEach(function (name) { touch.addEventListener(name, function () { if (SAP.mode === 'play') sound.wake(); }, passive); }); // iPhones: the moment they let sound start
   touch.addEventListener('pointercancel', function (e) { if (e.pointerId === finger) { finger = null; at(e, EV.cancel); } else if (e.pointerId === second) { second = null; at(e, EV.cancel + 10); } }, passive);
 
   // ---- sound: the game computes its samples, the page plays them; nothing starts before the player pressed Play

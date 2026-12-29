@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Sap
@@ -120,11 +121,12 @@ namespace Sap
             if (Bot || Hud.quiet || on[0] || on[1]) return; Show();
         }
         float H3 => Hud.H * .30f;
-        /// <summary>The hand, for each move until it has been made once: sweep over what is ripe, sweep to sow, tap an order that can be filled, tap the hens.</summary>
+        /// <summary>The hand, for each move until it has been made once: sweep over what is ripe, sweep to sow, tap an order that can be filled, tap the hens, and take another bag of seeds when somebody waits for what no plot grows.</summary>
+        int BagTip() { if ((known & 16) != 0 || R.level < 2) return -1; int c = Short(); return c == R.seed || !(R.Wanted(c) > 0 || c == 1 && R.level >= 3) || R.crop.Any(q => q == c) ? -1 : c; }
         void Show()
         {
             int ripe = -1, free = -1; for (int r = 0; r < 3 && (ripe < 0 || free < 0); r++) { int a = 0, b = 0; for (int c = 0; c < 4; c++) { if (R.Ripe(r * 4 + c)) a++; if (R.Empty(r * 4 + c)) b++; } if (a >= 3 && ripe < 0) ripe = r; if (b >= 3 && free < 0) free = r; } if (idle < .9f) return;
-            Vector2 A(int r, int c) => Pt(Plot(r * 4 + c)) + new Vector2(0, -4); void Row(int r) => Teach.Drag(.85f, 1, A(r, 0), A(r, 3)); if ((known & 1) == 0 && ripe >= 0) { Row(ripe); return; } if ((known & 2) == 0 && free >= 0) { Row(free); return; } if ((known & 4) == 0) for (int j = 0; j < 3; j++) if (R.CanFill(j)) { Teach.Tap(CardAt(j) + new Vector2(0, 8)); return; } if ((known & 8) == 0 && R.Animal(0) is 1 or 3 && (R.Animal(0) == 3 || R.have[0] > 0)) Teach.Tap(Spot(0) + new Vector2(0, 6));
+            Vector2 A(int r, int c) => Pt(Plot(r * 4 + c)) + new Vector2(0, -4); void Row(int r) => Teach.Drag(.85f, 1, A(r, 0), A(r, 3)); if ((known & 1) == 0 && ripe >= 0) { Row(ripe); return; } if ((known & 2) == 0 && free >= 0) { Row(free); return; } if ((known & 4) == 0) for (int j = 0; j < 3; j++) if (R.CanFill(j)) { Teach.Tap(CardAt(j) + new Vector2(0, 8)); return; } if ((known & 8) == 0 && R.Animal(0) is 1 or 3 && (R.Animal(0) == 3 || R.have[0] > 0)) { Teach.Tap(Spot(0) + new Vector2(0, 6)); return; } int bag = BagTip(); if (bag >= 0) { /* from above, the bags lie at the edge */ Teach.tilt = 2.75f; Teach.Tap(BagAt(bag) + new Vector2(4, -10)); Teach.tilt = .30f; }
         }
     }
 }

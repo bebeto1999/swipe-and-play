@@ -2,7 +2,7 @@ using System; using System.Collections.Generic; using System.Linq;
 namespace Sap {
 /// <summary>
 /// Sunny Farm's rules: one day on the farm. From the first version (unity-games/tools/port-group12.ts): twelve plots, eight at first; a swipe sows the chosen seed and brings in what is ripe, two for one; hens eat wheat and lay eggs, the cow eats corn and gives milk, the bakery bakes; three orders wait at the gate, and everything grows with the farm's level.
-/// New: the orders differ from day to day (they were the same every day, and so was the score) and pay more the sooner they are filled, those that wait too long leave; what is brought in with one sweep pays more the longer the sweep; one tap on the stable or the bakery does what is due (no windows); the crops need a few seconds instead of up to 75, so that all of them come up in one day; and the front row stands ripe in the morning.
+/// New: the orders differ from day to day (they were the same every day, and so was the score) and pay more the sooner they are filled, those that wait too long leave; what is brought in with one sweep pays more the longer the sweep, each thumb by itself; one tap on the stable or the bakery does what is due (no windows); the crops need a few seconds instead of up to 75, so that all of them come up in one day; and the front row stands ripe in the morning.
 /// Goods: 0 wheat 1 corn 2 carrot 3 tomato 4 strawberry 5 egg 6 milk 7 bread 8 cookies 9 pizza 10 cake.
 /// </summary>
 public sealed class FarmRules {
@@ -10,14 +10,15 @@ public sealed class FarmRules {
   public static readonly int[][] NEEDS = { new[] { 0, 3 }, new[] { 0, 2, 5, 2 }, new[] { 0, 2, 3, 2, 6, 1 }, new[] { 0, 2, 5, 2, 6, 1, 4, 2 } };
   public enum Ev { Sow, Ripe, Reap, Feed, Collect, Bake, Baked, Order, Fill, Late, Level, Soon, End, No } public struct Event { public Ev e; public int i, k, n, pts; }
   public sealed class Order { public readonly List<(int k, int n)> items = new(); public int worth, face; public double left, whole; }
-  public readonly List<Event> events = new(); public readonly int[] have = new int[11], crop = new int[PLOTS]; public readonly double[] grown = new double[PLOTS], fed = { -1, -1 }, due = new double[3]; public readonly Order[] orders = new Order[3]; public int score, seed, baking = -1, sweep, filled, row, late, level = 1, best; public double t, oven; public bool over, begun; uint s; int made;
+  public readonly List<Event> events = new(); public readonly int[] have = new int[11], crop = new int[PLOTS]; public readonly int[] sweep = new int[2]; public readonly double[] grown = new double[PLOTS], fed = { -1, -1 }, due = new double[3]; public readonly Order[] orders = new Order[3]; public int score, seed, baking = -1, filled, row, late, level = 1, best; public double t, oven; public bool over, begun; uint s; int made;
   public FarmRules(uint sd) { s = sd * 2654435761u + 17; for (int i = 0; i < PLOTS; i++) { crop[i] = i < COLS ? 0 : -1; grown[i] = 99; } due[1] = 1.5; due[2] = 9; for (int i = 0; i < 4; i++) Rnd(); }
   double Rnd() { unchecked { s = s * 1664525 + 1013904223; } return (s >> 4) / 268435456.0; } public int Open => level >= 3 ? 12 : 8; public int Seeds => Math.Min(5, level); public double Left => Math.Max(0, DAY - t);
   public bool Ripe(int i) => i < Open && crop[i] >= 0 && grown[i] >= GROW[crop[i]] * GROWTH; public bool Empty(int i) => i < Open && crop[i] < 0; public double Share(int i) => crop[i] < 0 ? 0 : Math.Min(1, grown[i] / (GROW[crop[i]] * GROWTH));
   void Say(Ev e, int i = 0, int k = 0, int n = 0, int pts = 0) => events.Add(new Event { e = e, i = i, k = k, n = n, pts = pts });
-  public void Lift() { best = Math.Max(best, sweep); sweep = 0; }
+  /// <summary>Each thumb has a sweep of its own: one that rests on the glass must not keep the other's going.</summary>
+  public void Lift(int f = 0) { best = Math.Max(best, sweep[f]); sweep[f] = 0; }
   /// <summary>The finger comes onto a plot: what is ripe is brought in, what is empty is sown.</summary>
-  public bool Touch(int i) { if (over || i < 0 || i >= Open) return false; begun = true; if (Ripe(i)) { int c = crop[i]; crop[i] = -1; have[c] += 2; sweep++; int p = VALUE[c] * Math.Min(8, sweep); score += p; Say(Ev.Reap, i, c, sweep, p); return true; } if (!Empty(i)) return false; crop[i] = seed; grown[i] = 0; Say(Ev.Sow, i, seed); return true; }
+  public bool Touch(int i, int f = 0) { if (over || i < 0 || i >= Open) return false; begun = true; if (Ripe(i)) { int c = crop[i]; crop[i] = -1; have[c] += 2; int k = ++sweep[f]; int p = VALUE[c] * Math.Min(8, k); score += p; Say(Ev.Reap, i, c, k, p); return true; } if (!Empty(i)) return false; crop[i] = seed; grown[i] = 0; Say(Ev.Sow, i, seed); return true; }
   public bool Pick(int c) { if (over || c >= Seeds) return false; begun = true; seed = c; return true; }
   /// <summary>0 not here yet, 1 wants food, 2 busy, 3 ready.</summary>
   public int Animal(int a) => ALVL[a] > level ? 0 : fed[a] < 0 ? 1 : fed[a] >= LONG[a] * GROWTH ? 3 : 2;
