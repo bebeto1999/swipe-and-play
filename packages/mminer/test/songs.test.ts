@@ -292,12 +292,14 @@ describe('the engine file', () => {
 
   it('carries nothing of song-info: a better word makes no new engine', async () => {
     const words = SONG_INFO.flatMap((s) => [s.genre, s.goodFor]).filter((w) => w.includes(' '));
+    // As a text of its own, in quotes: the engine's own sentences may well say "like old arcade games" too.
+    const has = (code: string, w: string) => ['"', "'", '`'].some((q) => code.includes(q + w + q));
     const info = await bundle('src/library/song-info.ts');
     expect(info).toContain('goodFor');
-    expect(words.filter((w) => !info.includes(w))).toEqual([]);
+    expect(words.filter((w) => !has(info, w))).toEqual([]);
     const engine = await bundle('src/runtime/standalone.ts');
     expect(engine.length).toBeGreaterThan(1e6);
     expect(engine).not.toContain('goodFor');
-    expect(words.filter((w) => engine.includes(w))).toEqual([]);
+    expect(words.filter((w) => has(engine, w))).toEqual([]);
   });
 });
