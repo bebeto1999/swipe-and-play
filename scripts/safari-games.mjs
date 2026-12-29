@@ -10,6 +10,7 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { brotliDecompressSync } from 'node:zlib';
 import { webkit } from 'playwright-core';
 
 process.env.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = '1';
@@ -60,7 +61,9 @@ for (const id of ids) {
       const at = decodeURIComponent(new URL(route.request().url()).pathname);
       const file = path.join(DIST, at.endsWith('/') ? `${at}index.html` : at);
       if (!file.startsWith(DIST) || !existsSync(file)) return route.fulfill({ status: 404, body: 'not in the built site', headers: { 'access-control-allow-origin': '*' } });
-      await route.fulfill({ body: readFileSync(file), headers: { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream', 'access-control-allow-origin': '*', 'content-security-policy': policy } });
+      // Files under /packed/ are kept compressed and the site sends them with Content-Encoding: br (scripts/packed.mjs): here they go out unpacked.
+      const body = at.startsWith('/packed/') ? brotliDecompressSync(readFileSync(file)) : readFileSync(file);
+      await route.fulfill({ body, headers: { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream', 'access-control-allow-origin': '*', 'content-security-policy': policy } });
     });
   }
   const frame = `<iframe id="f" sandbox="allow-scripts" allow="accelerometer; gyroscope; autoplay" style="border:0;width:100vw;height:100vh" src="${GAMES}/builds/${id}/"></iframe>`;
