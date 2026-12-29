@@ -30,6 +30,12 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-29-c-iphone',
+    date: '2026-12-29',
+    title: t('Games now play on iPhone'),
+    lines: [t('On iPhones, games stopped with “The game could not load.” That is mended, for every game.'), t('Pictures that were missing in some games on iPhone are back.')],
+  },
+  {
     id: '2026-12-29-b-hop-stack-helix',
     date: '2026-12-29',
     title: t('Three old games, made new again'),

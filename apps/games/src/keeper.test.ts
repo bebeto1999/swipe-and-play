@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { KEEPER_URL, keeperEtag, keeperTag, withKeeper } from './keeper';
+import { KEEPER_URL, keeperEtag, keeperTag, OWN_FILES_URL, withKeeper, withOwnFiles } from './keeper';
 
 // Part 6 ("Share my run"): the rolling recorder the game origin adds to the feed's game pages.
 describe('the keeper on the game origin’s pages', () => {
@@ -35,5 +35,68 @@ describe('the keeper on the game origin’s pages', () => {
   it('marks the ETag with the keeper’s hash, weak or strong', () => {
     expect(keeperEtag('"abc"', '/assets/sap-keep-0123abcd.js')).toBe('"abc-k0123abcd"');
     expect(keeperEtag('W/"abc"', '/assets/sap-keep-0123abcd.js')).toBe('W/"abc-k0123abcd"');
+  });
+});
+
+// 2026-12-29, iPhones: Safari draws a game's own pictures with WebGL only when they were asked for with CORS.
+describe('the helper for a game’s own pictures', () => {
+  const file = path.resolve(__dirname, '..', 'public', OWN_FILES_URL.slice(1));
+  const code = readFileSync(file, 'utf8');
+
+  it('is hosted under the hash of its content, and comes before every other script of the page, once', async () => {
+    const { createHash } = await import('node:crypto');
+    expect(createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 8)).toBe(/sap-own-([0-9a-f]{8})/.exec(OWN_FILES_URL)![1]);
+    const tag = `<script src="${OWN_FILES_URL}"></script>`;
+    const once = withOwnFiles('<!doctype html>\n<html><head lang="en"><script src="a.js"></script></head><body></body></html>');
+    expect(once).toBe(`<!doctype html>\n<html><head lang="en">\n${tag}<script src="a.js"></script></head><body></body></html>`);
+    expect(withOwnFiles(once)).toBe(once);
+    expect(withOwnFiles('<!doctype html><header>x</header><script src="a.js"></script>')).toBe(`<!doctype html><header>x</header>${tag}\n<script src="a.js"></script>`);
+    expect(withOwnFiles('no script')).toBe(`no script\n${tag}\n`);
+  });
+
+  /** The helper run on a stand-in for the page: what `crossOrigin` a picture has when its address is set. */
+  const run = (origin: string) => {
+    class Element {
+      attributes: Record<string, unknown> = {};
+      setAttribute(name: string, value: unknown) {
+        this.attributes[name] = value;
+      }
+    }
+    class HTMLImageElement extends Element {
+      crossOrigin: string | null = null;
+      #src = '';
+      get src() {
+        return this.#src;
+      }
+      set src(value: string) {
+        this.#src = value;
+      }
+    }
+    const page = 'https://games.example/builds/x/';
+    new Function('self', 'document', 'HTMLImageElement', 'Element', code)({ origin }, { baseURI: page, URL: page }, HTMLImageElement, Element);
+    return (url: string, set: (img: HTMLImageElement) => void = (img) => void (img.src = url)) => {
+      const img = new HTMLImageElement();
+      set(img);
+      return img;
+    };
+  };
+
+  it('asks for the page’s own pictures with CORS, and leaves every other one as the game asked', () => {
+    const picture = run('null');
+    expect(picture('assets/a.webp')).toMatchObject({ crossOrigin: 'anonymous', src: 'assets/a.webp' });
+    expect(picture('https://games.example/assets/a.webp').crossOrigin).toBe('anonymous');
+    expect(picture('', (img) => img.setAttribute('SRC', '/assets/a.webp')).crossOrigin).toBe('anonymous');
+    for (const url of ['https://elsewhere.example/a.png', 'data:image/png;base64,AA', 'blob:null/1', 'http://[']) expect(picture(url).crossOrigin, url).toBeNull();
+    expect(
+      picture('', (img) => {
+        img.crossOrigin = 'use-credentials';
+        img.src = 'a.webp';
+      }).crossOrigin,
+    ).toBe('use-credentials');
+    expect(picture('', (img) => img.setAttribute('alt', 'a.webp'))).toMatchObject({ crossOrigin: null, attributes: { alt: 'a.webp' } });
+  });
+
+  it('does nothing outside a sandbox', () => {
+    expect(run('https://games.example')('assets/a.webp').crossOrigin).toBeNull();
   });
 });

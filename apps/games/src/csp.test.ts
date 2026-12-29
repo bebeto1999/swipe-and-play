@@ -37,12 +37,14 @@ describe('the game origin CSP', () => {
     expect(BUILD_SCRIPT_SRC).toBe("'wasm-unsafe-eval'");
     expect(player['script-src']).toEqual(["'self'"]);
     expect(build['script-src']).toEqual(["'self'", "'wasm-unsafe-eval'"]);
+    // A picture inside a 3D model comes from a blob: address in Safari (2026-12-29); one of the page's own making, so nothing from elsewhere.
+    expect(build['img-src']).toEqual(["'self'", 'data:', 'blob:', WEB, MEDIA]);
     // Every other directive is the same: no eval, no inline code, no workers, nothing from elsewhere.
-    expect({ ...build, 'script-src': player['script-src'] }).toEqual(player);
+    expect({ ...build, 'script-src': player['script-src'], 'img-src': player['img-src'] }).toEqual(player);
     expect(Object.values(build).flat()).not.toContain("'unsafe-eval'");
     expect(Object.values(build).flat()).not.toContain("'unsafe-inline'");
     expect(build['worker-src']).toEqual(["'none'"]);
-    expect(cspHeader({ ...options, build: true })).toBe(cspHeader(options).replace("script-src 'self';", "script-src 'self' 'wasm-unsafe-eval';"));
+    expect(cspHeader({ ...options, build: true })).toBe(cspHeader(options).replace("script-src 'self';", "script-src 'self' 'wasm-unsafe-eval';").replace("img-src 'self' data:", "img-src 'self' data: blob:"));
   });
 
   it('the merge (the owner’s decision 1, 2026-12-08): the studio’s play frame adds eval and data:/blob:, fetches nowhere else, and nothing more', () => {
@@ -73,6 +75,21 @@ describe('the game origin CSP', () => {
     expect(() => cspDirectives({ ...options, build: true, studioPlay: true })).toThrow();
     // In dev, Vite's socket as well.
     expect(cspDirectives({ feedOrigins: ['http://localhost:5173'], dev: true, studioPlay: true })['connect-src']).toEqual(["'self'", 'data:', 'blob:', 'ws://localhost:5174']);
+  });
+
+  it('2026-12-29, iPhones: names the game origin beside every ‘self’, which Safari does not match in a sandboxed frame, and opens nothing else', () => {
+    const GAMES = 'https://games.example';
+    for (const kind of [{}, { build: true }, { studioPlay: true }]) {
+      const options = { feedOrigins: [WEB], dev: false, supabaseOrigin: SUPABASE, mediaOrigin: MEDIA, ...kind };
+      const plain = cspDirectives(options);
+      const named = cspDirectives({ ...options, gamesOrigin: GAMES });
+      expect(Object.keys(named)).toEqual(Object.keys(plain));
+      for (const [name, values] of Object.entries(plain)) {
+        const at = values.indexOf("'self'");
+        expect(named[name], name).toEqual(at < 0 ? values : [...values.slice(0, at + 1), GAMES, ...values.slice(at + 1)]);
+      }
+      expect(named['connect-src']?.slice(0, 2)).toEqual(["'self'", GAMES]);
+    }
   });
 
   it('adds only what Vite needs in dev', () => {

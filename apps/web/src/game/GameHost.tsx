@@ -3,7 +3,7 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } f
 import { HostBridge, type GameMessage, type Mode } from '@sap/shared/bridge';
 import { CLIP_ANSWER_TIMEOUT_MS } from '@sap/shared/moments';
 import { checkClipAnswer, type TakenClip } from './clip';
-import { BUILD_PATH_RULE, isBuildPath, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
+import { BUILD_PATH_RULE, STUDIO_GAME_PATH, isBuildPath, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
 import { GAMES_ORIGIN } from './origin';
 
 /**
@@ -162,6 +162,9 @@ export function buildPageUrl(gamesOrigin: string, build: string | undefined): st
   try {
     const origin = new URL(gamesOrigin).origin;
     const url = new URL(build, origin);
+    // 2026-12-29: until this day a creator's page was kept for a year together with a policy under which no iPhone could play it: a new address,
+    // so a phone that met it then asks again (the function serves the page whatever the query, apps/games/src/studioGames.ts).
+    if (url.pathname.startsWith(STUDIO_GAME_PATH) && !url.search) url.search = '?p=2';
     return url.origin === origin ? url.toString() : null;
   } catch {
     return null;

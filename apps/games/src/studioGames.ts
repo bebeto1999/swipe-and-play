@@ -24,8 +24,8 @@
  */
 import { STUDIO_GAME_ID_PATTERN, STUDIO_GAME_PATH, contentTypeOf, studioGameKey } from '@sap/shared';
 import { originListFrom, type CspOptions } from './csp';
-import { studioGameHeaders } from './headers';
-import { KEEPER_URL, keeperEtag, withKeeper } from './keeper';
+import { policyMark, studioGameHeaders } from './headers';
+import { KEEPER_URL, OWN_FILES_URL, keeperEtag, withKeeper, withOwnFiles } from './keeper';
 
 /** What the function reads of an R2 object (`R2Object`). */
 export interface GameObject {
@@ -81,10 +81,10 @@ function originOf(raw: string | undefined): string | null {
 }
 
 /** The production policy's options from the function's `[vars]`, or null without a feed origin (nothing may frame it). */
-export function studioGameCspOptions(env: GamesEnv): CspOptions | null {
+export function studioGameCspOptions(env: GamesEnv, gamesOrigin: string | null = null): CspOptions | null {
   const feedOrigins = originListFrom(env.HOST_ORIGINS);
   if (feedOrigins.length === 0) return null;
-  return { feedOrigins, dev: false, supabaseOrigin: originOf(env.SUPABASE_URL), mediaOrigin: originOf(env.MEDIA_ORIGIN) };
+  return { feedOrigins, dev: false, gamesOrigin, supabaseOrigin: originOf(env.SUPABASE_URL), mediaOrigin: originOf(env.MEDIA_ORIGIN) };
 }
 
 export type StudioGameRoute = { kind: 'file'; game: string; path: string; key: string } | { kind: 'folder'; location: string };
@@ -131,7 +131,9 @@ export function etagMatches(ifNoneMatch: string | null, etag: string): boolean {
 
 /** Serves `/u/<game id>/<path>` from the media bucket (the module comment above). */
 export async function serveStudioGame(request: Request, env: GamesEnv): Promise<Response> {
-  const options = studioGameCspOptions(env);
+  const url = new URL(request.url);
+  // The address it was asked at is the game origin's own (src/csp.ts: Safari needs it named).
+  const options = studioGameCspOptions(env, url.origin);
   if (!options) {
     // Misconfigured (no `HOST_ORIGINS`): no policy can be made, so no game is served at all.
     return new Response(request.method === 'HEAD' ? null : 'The game origin is not configured.\n', {
@@ -149,7 +151,6 @@ export async function serveStudioGame(request: Request, env: GamesEnv): Promise<
   const plain = (status: number, text: string, extra: Record<string, string> = {}) => answer(status, `${text}\n`, { 'Content-Type': TEXT, ...extra });
 
   if (request.method !== 'GET' && !head) return plain(405, 'Method not allowed', { Allow: STUDIO_GAME_METHODS });
-  const url = new URL(request.url);
   const route = studioGameRoute(url.pathname);
   if (!route) return plain(404, 'Not found');
   if (route.kind === 'folder') return answer(308, null, { Location: `${route.location}${url.search}` });
@@ -168,10 +169,11 @@ export async function serveStudioGame(request: Request, env: GamesEnv): Promise<
     return plain(503, 'Try again', { 'Cache-Control': 'no-store' });
   }
   if (!object) return plain(404, 'Not found');
-  // Part 6: the game's page gets the rolling recorder, under an ETag of its own.
+  // Part 6: the game's page gets the rolling recorder, under an ETag of its own. 2026-12-29: the policy's mark is in it too, and the page is asked
+  // for again each time (its stored year would keep an old policy on a phone: `withPolicyMark` in headers.ts).
   const page = route.path === 'index.html';
-  const etag = page ? keeperEtag(object.httpEtag, KEEPER_URL) : object.httpEtag;
-  const cache = { ...(object.httpMetadata?.cacheControl ? { 'Cache-Control': object.httpMetadata.cacheControl } : {}), ETag: etag };
+  const etag = page ? keeperEtag(object.httpEtag, KEEPER_URL).replace(/"$/, `-p${policyMark(`${origin['Content-Security-Policy'] ?? ''} ${OWN_FILES_URL}`)}"`) : object.httpEtag;
+  const cache = { ...(object.httpMetadata?.cacheControl && !page ? { 'Cache-Control': object.httpMetadata.cacheControl } : {}), ETag: etag };
   if (etagMatches(request.headers.get('If-None-Match'), etag)) {
     await body?.cancel().catch(() => undefined);
     return answer(304, null, cache);
@@ -184,7 +186,7 @@ export async function serveStudioGame(request: Request, env: GamesEnv): Promise<
     } catch {
       return plain(503, 'Try again', { 'Cache-Control': 'no-store' });
     }
-    return answer(200, withKeeper(html, KEEPER_URL), { 'Content-Type': type, ...cache });
+    return answer(200, withOwnFiles(withKeeper(html, KEEPER_URL)), { 'Content-Type': type, ...cache });
   }
   return answer(200, body, {
     // An object stored without a type (the review always stores one) gets the type of its extension from the map the

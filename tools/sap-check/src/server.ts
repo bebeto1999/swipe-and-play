@@ -73,7 +73,8 @@ export async function startServers(dir: string, id: string, shared: string | nul
   });
   const hostPort = await listen(host, 'localhost');
   const hostOrigin = `http://localhost:${hostPort}`;
-  const production = { feedOrigins: [hostOrigin], dev: false, supabaseOrigin: null, mediaOrigin: null };
+  // The game origin's own address is known once it listens (below); nothing asks before.
+  const production = { feedOrigins: [hostOrigin], dev: false, gamesOrigin: null as string | null, supabaseOrigin: null, mediaOrigin: null };
 
   const game = createServer((req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
@@ -134,6 +135,7 @@ export async function startServers(dir: string, id: string, shared: string | nul
   });
   const gamePort = await listen(game, '127.0.0.1');
   const gameOrigin = `http://127.0.0.1:${gamePort}`;
+  production.gamesOrigin = gameOrigin;
   const buildUrl = `${gameOrigin}${buildPath}`;
 
   return {

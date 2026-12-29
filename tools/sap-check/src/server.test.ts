@@ -17,11 +17,11 @@ describe("the checker's two origins", () => {
     const page = await fetch(servers.buildUrl);
     expect(page.status).toBe(200);
     expect(page.headers.get('content-type')).toContain('text/html');
-    const production = { feedOrigins: [servers.hostOrigin], dev: false, supabaseOrigin: null, mediaOrigin: null };
+    const production = { feedOrigins: [servers.hostOrigin], dev: false, gamesOrigin: servers.gameOrigin, supabaseOrigin: null, mediaOrigin: null };
     for (const [name, value] of Object.entries(headersFor('/builds/good/', production))) expect(page.headers.get(name), name).toBe(value);
     expect(page.headers.get('content-security-policy')).toContain(`frame-ancestors ${servers.hostOrigin}`);
     // Step 41: the builds' own policy (WebAssembly allowed) and CORS, as deployed.
-    expect(page.headers.get('content-security-policy')).toContain("script-src 'self' 'wasm-unsafe-eval';");
+    expect(page.headers.get('content-security-policy')).toContain(`script-src 'self' ${servers.gameOrigin} 'wasm-unsafe-eval';`);
     expect(page.headers.get('access-control-allow-origin')).toBe('*');
     expect(new URL(servers.gameOrigin).host).not.toBe(new URL(servers.hostOrigin).host);
   });
@@ -54,7 +54,7 @@ describe('the game origin with a shared folder', () => {
     try {
       const shared = await fetch(`${servers.gameOrigin}/assets/index.html`);
       expect(shared.status).toBe(200);
-      const production = { feedOrigins: [servers.hostOrigin], dev: false, supabaseOrigin: null, mediaOrigin: null };
+      const production = { feedOrigins: [servers.hostOrigin], dev: false, gamesOrigin: servers.gameOrigin, supabaseOrigin: null, mediaOrigin: null };
       for (const [name, value] of Object.entries(headersFor('/assets/index.html', production))) expect(shared.headers.get(name), name).toBe(value);
       expect((await fetch(`${servers.gameOrigin}/assets/..%2f..%2fsrc%2fserver.ts`)).status).toBe(403);
       expect((await fetch(`${servers.buildUrl}game.js`)).status).toBe(200);

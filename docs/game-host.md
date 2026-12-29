@@ -76,9 +76,9 @@ The catalog entry of a build (`@sap/templates` `ThirdPartyGameSchema`, one branc
 Production (every page, header and `<meta>`; since step 41 the third-party build pages under `/builds/*` get the same policy with `script-src 'self' 'wasm-unsafe-eval'`, below):
 
 ```
-default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: <feed origins> <media>;
-media-src 'self' blob: <feed origins> <media>; connect-src 'self' <feed origins> <supabase> <media>;
-font-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';
+default-src 'self' <games>; script-src 'self' <games>; style-src 'self' <games>; img-src 'self' <games> data: <feed origins> <media>;
+media-src 'self' <games> blob: <feed origins> <media>; connect-src 'self' <games> <feed origins> <supabase> <media>;
+font-src 'self' <games>; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';
 frame-src 'none'; frame-ancestors <feed origins>
 ```
 
@@ -91,6 +91,23 @@ frame-src 'none'; frame-ancestors <feed origins>
 - Step 42 (online, `docs/deploy.md`): `dist/_headers` also sends `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex` everywhere, `Cache-Control: no-cache` on the pages (`/`, `/builds/*`, and since the merge `/studio-play/*`; `/play/` until 2026-12-07), and detaches the `Access-Control-Allow-Origin: *` Cloudflare Pages adds to every file, so CORS stays on `/assets/*` alone (step 41: and `/builds/*`, below). The dev fixtures (`public/dev/`) are dropped from every build. `@sap/templates` runs zod `jitless`: zod's probe for `new Function` was reported as a `script-src eval` violation in every player frame (caught by zod, so nothing broke and the console stayed quiet; the live smoke test saw it, and `host.spec.ts` now records violations inside the frame).
 
 The feed origin's own CSP header (step 42, `apps/web/src/hosting/headers.ts`): `frame-src <games origin>`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, step 23's `connect-src` and (step 28) `img-src 'self' data: <media>`, `media-src 'self' <media>` with `<media>` in `connect-src` too (the prefetch and the service worker fetch from the bucket); scripts and styles stay unrestricted until the ads origin is known (`docs/deploy.md` "Headers").
+
+## Safari (iPhones)
+
+2026-12-29: no game started on any iPhone ("The game could not load."), while Chrome and Edge, where every check ran, were fine. Three causes, all of the
+sandboxed frame's opaque origin, each found in Safari's own engine:
+
+- **`'self'` does not match a fetch there.** Safari refused every `fetch`/XHR of the page's own files. So `<games>`, this origin's own address
+  (`VITE_GAMES_ORIGIN`, for `/u/*` the address it was asked at), stands beside every `'self'` (`gamesOrigin` in `apps/games/src/csp.ts`). It is the same place: nothing more is allowed.
+- **A picture packed in a 3D model comes from a `blob:` address** the page makes itself (Chrome decodes it without one): `img-src` of `/builds/*` and `/u/*` has `blob:`.
+- **A picture of the game's own files asked for without CORS cannot be drawn with WebGL** ("The operation is insecure"): `public/assets/sap-own-<hash>.js`, the
+  first script of every game page (`withOwnFiles` in `apps/games/src/keeper.ts`), asks for them with CORS. Unity's loader and our own engine need no change.
+
+A phone that kept a page would have kept its old policy too: WebKit leaves the `content-` headers of a "not changed" answer out. So every page ends with a mark of its policy
+(`withPolicyMark` in `apps/games/src/headers.ts`; for `/u/*` in the ETag): a new policy is a new page.
+
+Try every change of the policy, the frame, the SDK or a game's page start in Safari's engine: `scripts/safari-games.mjs` (it says how) opens the live or the built games in the
+app's frame, plays them and lists what was refused. The Windows build of that engine has no Web Audio: sound is replaced by a stand-in there, so sound is checked on a real iPhone.
 
 ## Proof
 
