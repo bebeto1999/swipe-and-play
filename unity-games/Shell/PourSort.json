@@ -1,0 +1,26 @@
+{
+  "background": "#ddeff7",
+  "volume": 0.6,
+  "accent": "#ffc53a",
+  "manifest": {
+    "id": "poursort",
+    "title": "Pour Sort",
+    "length": "medium",
+    "moods": [
+      "chill",
+      "brainy"
+    ],
+    "category": "quiz",
+    "palette": [
+      "#ddeff7",
+      "#f8f5ee",
+      "#e5344a",
+      "#ff8a1f",
+      "#2fb56b",
+      "#3b4fc4"
+    ],
+    "needsVerticalInput": false,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

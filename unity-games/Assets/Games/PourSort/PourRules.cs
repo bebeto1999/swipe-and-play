@@ -1,5 +1,6 @@
 using System; using System.Collections.Generic;
-namespace Sap.PourSort {
+#nullable enable
+namespace Sap {
 /// <summary>The rules of Pour Sort, without a picture: four shelves of 3, 4, 5 and 6 drinks, two empty jars, a stock of pours. Jars closed one directly after another pay 10, 20, 30 ...</summary>
 public sealed class PourRules {
   public const int HIGH = 4; public static readonly int[] COLOURS = { 3, 4, 5, 6 }, EXTRA = { 6, 3, 2, 1 };
@@ -12,14 +13,19 @@ public sealed class PourRules {
   double F() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed / 4294967296.0; } int I(int n) => (int)(F() * n);
   public int Colours => COLOURS[shelf];
   void Shelf() {
-    var d = Deal(Colours); jars.Clear(); closed.Clear(); foreach (var j in d) { jars.Add(new List<int>(j)); closed.Add(false); } least = Solve(d)!.Count; pours += least + EXTRA[shelf]; row = 0; spareHere = false; stuck = false; last = default; Say(Ev.Shelf, shelf, 0, least);
+    while (ready == null) Prepare(4000); var d = ready; jars.Clear(); closed.Clear(); foreach (var j in d) { jars.Add(new List<int>(j)); closed.Add(false); } least = readyLeast; ready = null; pours += least + EXTRA[shelf]; row = 0; spareHere = false; stuck = false; last = default; Say(Ev.Shelf, shelf, 0, least); for_ = shelf + 1;
   }
-  /// <summary>Full jars at random: none of one drink, none with three alike on top, and there must be a way out.</summary>
+  List<int>[]? ready, trying; int readyLeast, for_; Search? look;
+  /// <summary>Works on the next shelf: so many looks of the search. Whatever is not done when it is needed is done then.</summary>
+  public void Prepare(int looks) {
+    if (ready != null || for_ > 3) return; if (look == null) { trying = Deal(COLOURS[for_]); look = new Search(trying); } if (!look.Go(looks)) return;
+    if (look.way != null) { ready = trying; readyLeast = look.way.Count; } look = null;
+  }
+  /// <summary>Full jars at random: none of one drink, none with three alike on top.</summary>
   List<int>[] Deal(int k) {
     for (; ; ) {
       made++; var all = new int[k * HIGH]; for (int i = 0; i < all.Length; i++) all[i] = i / HIGH; for (int i = all.Length - 1; i > 0; i--) { int j = I(i + 1); (all[i], all[j]) = (all[j], all[i]); }
-      var d = new List<int>[k + 2]; bool good = true; for (int i = 0; i < k + 2; i++) { d[i] = new List<int>(); if (i < k) for (int n = 0; n < HIGH; n++) d[i].Add(all[i * HIGH + n]); if (i < k && d[i][3] == d[i][2] && d[i][2] == d[i][1]) good = false; }
-      if (good && Solve(d) != null) return d;
+      var d = new List<int>[k + 2]; bool good = true; for (int i = 0; i < k + 2; i++) { d[i] = new List<int>(); if (i < k) for (int n = 0; n < HIGH; n++) d[i].Add(all[i * HIGH + n]); if (i < k && d[i][3] == d[i][2] && d[i][2] == d[i][1]) good = false; } if (good) return d;
     }
   }
   public static int Run(List<int> j) { int n = 0; while (n < j.Count && j[j.Count - 1 - n] == j[^1]) n++; return n; }
@@ -56,18 +62,24 @@ public sealed class PourRules {
   static int Count(ulong v) { int n = 0; while (v > 1) { v >>= 4; n++; } return n; }
   static int Blocks(ulong v) { int n = 0; ulong was = 99; while (v > 1) { if ((v & 15) != was) { n++; was = v & 15; } v >>= 4; } return n; }
   static string Key(ulong[] t) { var s = (ulong[])t.Clone(); Array.Sort(s); var c = new char[s.Length * 2]; for (int i = 0; i < s.Length; i++) { c[2 * i] = (char)(s[i] & 65535); c[2 * i + 1] = (char)(s[i] >> 16); } return new string(c); }
-  /// <summary>The shortest list of pours that sorts these jars, or null.</summary>
-  public static List<(int a, int b)>? Solve(IReadOnlyList<List<int>> from, int most = 400000) {
-    var t0 = new ulong[from.Count]; var kinds = new HashSet<int>(); for (int i = 0; i < t0.Length; i++) { t0[i] = Pack(from[i]); foreach (int c in from[i]) kinds.Add(c); } int goal = kinds.Count; int H(ulong[] t) { int n = 0; foreach (var v in t) n += Blocks(v); return n - goal; }
-    var open = new List<Stack<Node>>(); void Put(Node n, int f) { while (open.Count <= f) open.Add(new Stack<Node>()); open[f].Push(n); } var seen = new Dictionary<string, int>(); Put(new Node { t = t0 }, H(t0)); seen[Key(t0)] = 0; int looked = 0;
-    for (int f = 0; f < open.Count; f++) while (open[f].Count > 0) {
-      var n = open[f].Pop(); if (seen[Key(n.t)] < n.g) continue; if (H(n.t) == 0) { var o = new List<(int, int)>(); for (var x = n; x.up != null; x = x.up) o.Add((x.a, x.b)); o.Reverse(); return o; } if (++looked > most) return null;
-      for (int a = 0; a < n.t.Length; a++) { var A = n.t[a]; int ca = Count(A); if (ca == 0) continue; int ba = Blocks(A); if (ba == 1 && ca == HIGH) continue; ulong top = A & 15; bool empty = false;
-        for (int b = 0; b < n.t.Length; b++) { if (a == b) continue; var B = n.t[b]; int cb = Count(B); if (cb == HIGH) continue; if (cb == 0) { if (empty || ba == 1) continue; empty = true; } else if ((B & 15) != top) continue;
-          var t = (ulong[])n.t.Clone(); ulong x = A, y = B; int left = HIGH - cb; while (left-- > 0 && x > 1 && (x & 15) == top) { x >>= 4; y = y << 4 | top; } t[a] = x; t[b] = y; int g = n.g + 1; var k = Key(t); if (seen.TryGetValue(k, out int old) && old <= g) continue; seen[k] = g; Put(new Node { t = t, up = n, a = a, b = b, g = g }, g + H(t)); } }
+  /// <summary>Looks for the shortest list of pours that sorts these jars, as many looks at a time as one likes.</summary>
+  public sealed class Search {
+    readonly List<Stack<Node>> open = new(); readonly Dictionary<string, int> seen = new(); readonly int goal; int f, looked; public List<(int a, int b)>? way;
+    int H(ulong[] t) { int n = 0; foreach (var v in t) n += Blocks(v); return n - goal; } void Put(Node n, int k) { while (open.Count <= k) open.Add(new Stack<Node>()); open[k].Push(n); }
+    public Search(IReadOnlyList<List<int>> from) { var t0 = new ulong[from.Count]; var kinds = new HashSet<int>(); for (int i = 0; i < t0.Length; i++) { t0[i] = Pack(from[i]); foreach (int c in from[i]) kinds.Add(c); } goal = kinds.Count; Put(new Node { t = t0 }, H(t0)); seen[Key(t0)] = 0; }
+    /// <summary>True: done, and way is the answer, or null if there is none.</summary>
+    public bool Go(int looks, int most = 400000) {
+      while (looks-- > 0) {
+        while (f < open.Count && open[f].Count == 0) f++; if (f >= open.Count || looked++ > most) return true; var n = open[f].Pop(); if (seen[Key(n.t)] < n.g) continue; if (H(n.t) == 0) { way = new List<(int, int)>(); for (var x = n; x.up != null; x = x.up) way.Add((x.a, x.b)); way.Reverse(); return true; }
+        for (int a = 0; a < n.t.Length; a++) { var A = n.t[a]; int ca = Count(A); if (ca == 0) continue; int ba = Blocks(A); if (ba == 1 && ca == HIGH) continue; ulong top = A & 15; bool empty = false;
+          for (int b = 0; b < n.t.Length; b++) { if (a == b) continue; var B = n.t[b]; int cb = Count(B); if (cb == HIGH) continue; if (cb == 0) { if (empty || ba == 1) continue; empty = true; } else if ((B & 15) != top) continue;
+            var t = (ulong[])n.t.Clone(); ulong x = A, y = B; int left = HIGH - cb; while (left-- > 0 && x > 1 && (x & 15) == top) { x >>= 4; y = y << 4 | top; } t[a] = x; t[b] = y; int g = n.g + 1; var k = Key(t); if (seen.TryGetValue(k, out int old) && old <= g) continue; seen[k] = g; Put(new Node { t = t, up = n, a = a, b = b, g = g }, g + H(t)); } }
+      }
+      return false;
     }
-    return null;
   }
+  /// <summary>The shortest list of pours that sorts these jars, or null.</summary>
+  public static List<(int a, int b)>? Solve(IReadOnlyList<List<int>> from) { var s = new Search(from); while (!s.Go(100000)) { } return s.way; }
   /// <summary>The next pour on a shortest way from here (for the hand), or (-1, -1).</summary>
   public (int a, int b) Hint() { var s = Solve(jars); return s == null || s.Count == 0 ? (-1, -1) : s[0]; }
 }
