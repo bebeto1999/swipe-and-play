@@ -13,6 +13,8 @@ namespace Sap
             int seed = seedOverride != 0 ? seedOverride : preview ? 3 : 1 + rng.I(1 << 30); dice = new System.Random(seed); var all = PatienceDeals.All; R = new PatienceRules(all[dice.Next(all.Length)], dice.Next(8)); think = preview ? .5f : 1.8f; still = level = 0; grab = -1; finger_ = -1; pulled = false; pressed = 0; holdT = 0;
             if (preview) for (int i = 0; i < 16 && !R.homing; i++) Best(); R.events.Clear(); hint = R.Best(); LookBegin();
         }
+        /// <summary>On a pause the page forgets the finger: let go of everything.</summary>
+        protected override void Halted() { grab = -1; pressed = 0; finger_ = -1; pulled = false; holdT = 0; }
         void Best() { var m = R.Best(); if (m.from >= 0) R.Move(m.from, m.i, m.to); else if (R.PackHelps()) R.Draw(); else if (R.CanDraw) R.Draw(); else R.Bell(); }
         // ------------------------------------------------------------------ thumbs: the one that holds a card is the only one that counts; one that touched nothing does not hold anything up
         int grab = -1, grabI, grabN, pressed, finger_ = -1; Vector2 grabAt, grabOff, now; bool pulled; float holdT;

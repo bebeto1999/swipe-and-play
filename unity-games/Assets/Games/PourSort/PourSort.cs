@@ -32,7 +32,7 @@ namespace Sap
         {
             if (Over) { Lively(dt); return; } if (Bot) { if (dt > 0) Demo(dt); }
             else foreach (var e in touches) if (e.type is Bridge.Ev.Down or Bridge.Ev.Down2) { var p = new Vector2(e.x, Hud.H - e.y); if (UndoKey.Contains(p)) Back(); else if (SpareKey.Contains(p)) More(); else Jar(Under(p)); }
-            still += dt; if (dt > 0) R.Prepare(60); Lively(dt); SetScore(R.score); level = R.shelf; if (!R.over || cur.kind != 0 || acts.Count > 0) return; if (preview) Restart(true); else { Ended(); EndRun(); }
+            if (still <= 8 && still + dt > 8 && R.shelf == 0) hint = R.Hint(); /* what was a good pour when the shelf began may be a senseless one now */ still += dt; if (dt > 0) R.Prepare(60); Lively(dt); SetScore(R.score); level = R.shelf; if (!R.over || cur.kind != 0 || acts.Count > 0) return; if (preview) Restart(true); else { Ended(); EndRun(); }
         }
     }
 }

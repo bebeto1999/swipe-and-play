@@ -4,7 +4,7 @@ namespace Sap {
 /// <summary>The rules of Pour Sort, without a picture: four shelves of 3, 4, 5 and 6 drinks, two empty jars, a stock of pours. Jars closed one directly after another pay 10, 20, 30 ...</summary>
 public sealed class PourRules {
   public const int HIGH = 4; public static readonly int[] COLOURS = { 3, 4, 5, 6 }, EXTRA = { 6, 3, 2, 1 };
-  public enum Ev { Shelf, Pour, Close, Row, Done, Spare, Undo, Few, Stuck, Over }
+  public enum Ev { Shelf, Pour, Close, Row, Done, Spare, Undo, Few, Stuck, Over, Saved }
   public readonly struct E { public readonly Ev ev; public readonly int a, b, n; public E(Ev e, int x, int y, int z) { ev = e; a = x; b = y; n = z; } }
   public readonly Queue<E> said = new(); void Say(Ev e, int a = 0, int b = 0, int n = 0) => said.Enqueue(new E(e, a, b, n));
   public readonly List<List<int>> jars = new(); public readonly List<bool> closed = new();
@@ -37,7 +37,7 @@ public sealed class PourRules {
     if (!Can(a, b) || pours <= 0) return false; var A = jars[a]; var B = jars[b]; int c = A[^1], n = Math.Min(Run(A), HIGH - B.Count); for (int i = 0; i < n; i++) { A.RemoveAt(A.Count - 1); B.Add(c); }
     pours--; last = (a, b, n, true); Say(Ev.Pour, a, b, n);
     if (B.Count == HIGH && One(B)) { closed[b] = true; row++; best = Math.Max(best, row); score += 10 * row; last.on = false; Say(Ev.Close, b, row, 10 * row); } else row = 0;
-    if (Solved()) { int p = 10 * (shelf + 1); if (row == Colours) { score += 50; Say(Ev.Row, 0, 0, 50); } score += p; Say(Ev.Done, shelf, 0, p); if (shelf == 3) { score += 5 * pours; End(); } else { shelf++; Shelf(); } return true; }
+    if (Solved()) { int p = 10 * (shelf + 1); if (row == Colours) { score += 50; Say(Ev.Row, 0, 0, 50); } score += p; Say(Ev.Done, shelf, 0, p); if (shelf == 3) { score += 5 * pours; if (pours > 0) Say(Ev.Saved, pours, 0, 5 * pours); End(); } else { shelf++; Shelf(); } return true; }
     if (pours == 0) { End(); return true; } if (pours == 3) Say(Ev.Few); Look(); return true;
   }
   void Look() {
@@ -46,10 +46,10 @@ public sealed class PourRules {
   }
   /// <summary>Is there a pour that is more than carrying a whole jar of one drink to an empty one?</summary>
   public bool Useful() { for (int a = 0; a < jars.Count; a++) for (int b = 0; b < jars.Count; b++) if (Can(a, b) && !(jars[b].Count == 0 && One(jars[a]))) return true; return false; }
-  void Add() { sparesUsed++; spareHere = true; stuck = false; jars.Add(new List<int>()); closed.Add(false); Say(Ev.Spare, jars.Count - 1); }
+  void Add(int cost = 0) { sparesUsed++; spareHere = true; stuck = false; jars.Add(new List<int>()); closed.Add(false); Say(Ev.Spare, jars.Count - 1, 0, cost); }
   public bool CanSpare => !over && !spareHere && (sparesUsed == 0 || pours >= 6);
   /// <summary>The first spare jar of a run is free, a later one costs five pours; one for a shelf.</summary>
-  public bool Spare() { if (!CanSpare) return false; if (sparesUsed > 0) pours -= 5; last = default; Add(); return true; }
+  public bool Spare() { if (!CanSpare) return false; int cost = sparesUsed > 0 ? 5 : 0; pours -= cost; last = default; Add(cost); return true; }
   public bool CanUndo => !over && last.on;
   /// <summary>Takes the last pour back. A closed jar stays closed, and the row is over.</summary>
   public bool Undo() { if (!CanUndo) return false; var A = jars[last.a]; var B = jars[last.b]; for (int i = 0; i < last.n; i++) { A.Add(B[^1]); B.RemoveAt(B.Count - 1); } pours++; row = 0; stuck = false; Say(Ev.Undo, last.a, last.b, last.n); last = default; return true; }

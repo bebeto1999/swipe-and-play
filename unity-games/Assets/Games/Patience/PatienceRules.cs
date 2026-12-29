@@ -5,10 +5,12 @@ namespace Sap {
 public sealed class PatienceRules {
   /// <summary>Spades, hearts, diamonds, clubs; 1 to 13. A card is suit * 13 + rank - 1.</summary>
   public static int Suit(int c) => c / 13; public static int Rank(int c) => c % 13 + 1; public static bool Red(int c) => c / 13 is 1 or 2; public const int WASTE = 11, STOCK = 12, PASSES = 3;
-  public enum Ev { Move, Turn, Draw, Again, Undo, No, Open, Home, Bell, Win, Over }
+  public enum Ev { Move, Turn, Draw, Again, Undo, No, Open, Home, Bell, Win, Over, Row }
   public struct E { public Ev e; public int a, b, n, c; } public readonly List<E> events = new(); void Say(Ev e, int a = -1, int b = -1, int n = 0, int c = -1) => events.Add(new E { e = e, a = a, b = b, n = n, c = c });
   /// <summary>0 to 3 home, 4 to 10 the columns, 11 the card that was drawn, 12 the pack (its last card is next).</summary>
-  public readonly List<int>[] p = new List<int>[13]; public readonly bool[] up = new bool[52], gold = new bool[52]; public int score, pass = 1, actions; public double t; public bool over, won, homing; double wait; readonly Stack<(int[][] p, bool[] up, int pass)> old = new();
+  public readonly List<int>[] p = new List<int>[13]; public readonly bool[] up = new bool[52], gold = new bool[52]; public int score, pass = 1, actions; public double t; public bool over, won, homing; double wait; readonly Stack<(int[][] p, bool[] up, int pass, int row, int extra, bool[] home)> old = new();
+  /// <summary>Cards opened or brought home directly one after another: the second pays 5 more, the third 10, up to 20. Each card counts once.</summary>
+  public int row, extra; readonly bool[] home = new bool[52]; public const int ROW = 5, MOST = 20;
   sealed class Dice { uint s; public Dice(uint x) { s = x * 2654435769u + 0x9E3779B9u; if (s == 0) s = 1; Next(); Next(); } uint Next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return s; } public int I(int n) => (int)((Next() >> 8) / 16777216.0 * n); }
   /// <summary>Deals number `deal`; `look` (0 to 7) changes suits of one colour, and the colours, so that the same deal looks like another one.</summary>
   public PatienceRules(uint deal, int look = 0) {
@@ -18,28 +20,30 @@ public sealed class PatienceRules {
     for (int s = 0; s < 4; s++) for (int q = 0; q < 2; q++) { p[s].Add(s * 13 + q); up[s * 13 + q] = true; }
   }
   static int Last(List<int> q) => q[q.Count - 1]; public int Covered { get { int n = 0; for (int i = 4; i < 11; i++) foreach (int c in p[i]) if (!up[c]) n++; return n; } } public int AtHome => p[0].Count + p[1].Count + p[2].Count + p[3].Count - 8;
-  int Worth() { int g = 3; for (int i = 4; i < 11; i++) foreach (int c in p[i]) if (gold[c] && !up[c]) g--; return AtHome * 10 + (21 - Covered) * 5 + g * 25; }
+  int Worth() { int g = 3; for (int i = 4; i < 11; i++) foreach (int c in p[i]) if (gold[c] && !up[c]) g--; return AtHome * 10 + (21 - Covered) * 5 + g * 25 + extra; }
   public bool Fits(int c, int n, int to) { var q = p[to]; if (to < 4) return n == 1 && Suit(c) == to && Rank(c) == q.Count + 1; if (to >= 11) return false; if (q.Count == 0) return Rank(c) == 13; int t_ = Last(q); return up[t_] && Red(t_) != Red(c) && Rank(t_) == Rank(c) + 1; }
   /// <summary>How many cards go along when this one is taken, 0 if it lies fast.</summary>
   public int Run(int from, int i) { var q = p[from]; if (from == STOCK || i < 0 || i >= q.Count || (from == WASTE || from < 4) && i != q.Count - 1 || from < 4 && q.Count < 3) return 0; for (int k = i; k < q.Count; k++) if (!up[q[k]] || k > i && (Red(q[k - 1]) == Red(q[k]) || Rank(q[k - 1]) != Rank(q[k]) + 1)) return 0; return q.Count - i; }
-  void Keep() { var a = new int[13][]; for (int i = 0; i < 13; i++) a[i] = p[i].ToArray(); old.Push((a, (bool[])up.Clone(), pass)); }
+  void Keep() { var a = new int[13][]; for (int i = 0; i < 13; i++) a[i] = p[i].ToArray(); old.Push((a, (bool[])up.Clone(), pass, row, extra, (bool[])home.Clone())); }
   public bool Move(int from, int i, int to) {
-    if (over || homing || from == to) return false; int n = Run(from, i); if (n == 0 || !Fits(p[from][i], n, to)) return false; Keep(); actions++; Shift(from, i, to); var s = p[from]; if (from is >= 4 and < 11 && s.Count > 0 && !up[Last(s)]) { up[Last(s)] = true; Say(Ev.Turn, from, Last(s), gold[Last(s)] ? 1 : 0); } After(); return true;
+    if (over || homing || from == to) return false; int n = Run(from, i); if (n == 0 || !Fits(p[from][i], n, to)) return false; Keep(); actions++; int c = p[from][i]; bool good = to < 4 && !home[c]; if (good) home[c] = true; Shift(from, i, to); var s = p[from]; if (from is >= 4 and < 11 && s.Count > 0 && !up[Last(s)]) { up[Last(s)] = good = true; Say(Ev.Turn, from, Last(s), gold[Last(s)] ? 1 : 0); } if (!good) row = 0; else if (++row > 1) { int pay = Math.Min(MOST, ROW * (row - 1)); extra += pay; Say(Ev.Row, to, row, pay); } After(); return true;
   }
   void Shift(int from, int i, int to) { var s = p[from]; Say(Ev.Move, from, to, s.Count - i, s[i]); p[to].AddRange(s.GetRange(i, s.Count - i)); s.RemoveRange(i, s.Count - i); }
   public bool CanDraw => !over && !homing && (p[STOCK].Count > 0 || p[WASTE].Count > 0 && pass < PASSES); /// <summary>The pack has been gone through three times: a bell stands in its place.</summary>
   public bool CanBell => !over && !homing && p[STOCK].Count == 0 && !CanDraw;
   public bool Draw() {
-    if (!CanDraw) return false; Keep(); actions++; if (p[STOCK].Count == 0) { pass++; for (int k = p[WASTE].Count - 1; k >= 0; k--) { up[p[WASTE][k]] = false; p[STOCK].Add(p[WASTE][k]); } p[WASTE].Clear(); Say(Ev.Again, pass); } else { int c = Last(p[STOCK]); p[STOCK].RemoveAt(p[STOCK].Count - 1); up[c] = true; p[WASTE].Add(c); Say(Ev.Draw, c); } After(); return true;
+    if (!CanDraw) return false; Keep(); actions++; row = 0; if (p[STOCK].Count == 0) { pass++; for (int k = p[WASTE].Count - 1; k >= 0; k--) { up[p[WASTE][k]] = false; p[STOCK].Add(p[WASTE][k]); } p[WASTE].Clear(); Say(Ev.Again, pass); } else { int c = Last(p[STOCK]); p[STOCK].RemoveAt(p[STOCK].Count - 1); up[c] = true; p[WASTE].Add(c); Say(Ev.Draw, c); } After(); return true;
   }
   public bool CanUndo => !over && !homing && old.Count > 0;
   /// <summary>As often as one likes: it costs nothing and brings nothing.</summary>
-  public bool Undo() { if (!CanUndo) return false; var o = old.Pop(); for (int i = 0; i < 13; i++) { p[i].Clear(); p[i].AddRange(o.p[i]); } Array.Copy(o.up, up, 52); pass = o.pass; actions++; Say(Ev.Undo); return true; }
+  public bool Undo() { if (!CanUndo) return false; var o = old.Pop(); for (int i = 0; i < 13; i++) { p[i].Clear(); p[i].AddRange(o.p[i]); } Array.Copy(o.up, up, 52); Array.Copy(o.home, home, 52); pass = o.pass; row = o.row; extra = o.extra; dead = false; actions++; Say(Ev.Undo); return true; }
   public void Bell() { if (CanBell) { Say(Ev.Bell); End(); } }
+  /// <summary>Nothing goes any more: so many seconds are left to take a move back, then the bell rings by itself.</summary>
+  public const double LAST = 6; public double Ends => dead ? Math.Max(0, wait / LAST) : 1;
   void End() { over = true; Say(Ev.Over); }
-  void After() { score = Math.Max(score, Worth()); if (Covered == 0) { homing = true; wait = .55; Say(Ev.Open); return; } if (CanBell && Dead()) { wait = 1.1; dead = true; } else dead = false; } public bool dead;
+  void After() { score = Math.Max(score, Worth()); if (Covered == 0) { homing = true; wait = .55; Say(Ev.Open); return; } if (CanBell && Dead()) { wait = LAST; dead = true; } else dead = false; } public bool dead;
   public void Step(double dt) {
-    if (over) return; if (!homing) { t += dt; if (dead && (wait -= dt) <= 0) End(); return; } if ((wait -= dt) > 0) return;
+    if (over) return; if (!homing) { t += dt; if (dead && (wait -= dt) <= 0) { Say(Ev.Bell); End(); } return; } if ((wait -= dt) > 0) return;
     /* the lowest card that is wanted: it always lies free, in a column, drawn or in the pack */
     for (; ; ) { int best = -1, at = 0, i = 0; for (int s = 0; s < 4; s++) { if (p[s].Count == 13) continue; int c = s * 13 + p[s].Count; if (best < 0 || Rank(c) < Rank(best)) best = c; } if (best < 0) { won = true; score = Math.Max(score, Worth()) + 200 + 100 * (PASSES - pass) + Bonus; Say(Ev.Win, 200, 100 * (PASSES - pass), Bonus); End(); return; } up[best] = true; for (int q = 4; q < 13; q++) { int k = p[q].IndexOf(best); if (k >= 0) { at = q; i = k; } } var from = p[at]; Say(Ev.Home, at, Suit(best), 1, best); from.RemoveAt(i); p[Suit(best)].Add(best); score = Math.Max(score, Worth()); wait += .06; if (wait > 0) return; }
   }

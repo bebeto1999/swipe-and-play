@@ -36,7 +36,7 @@ namespace Sap
         Vector2 Place(int pile, int i)
         {
             if (pile < 4) return new Vector2(SX, Y0 + CH / 2 + pile * HomeStep); if (pile == PatienceRules.WASTE) return DrawnAt; if (pile == PatienceRules.STOCK) return PackAt + new Vector2(0, -.12f * i); var q = R.p[pile]; int cov = 0; while (cov < q.Count && !R.up[q[cov]]) cov++;
-            float open = Mathf.Min(34, (Hud.H - 8 - Y0 - CH - cov * 10) / Mathf.Max(1, q.Count - cov - 1)); return new Vector2(ColX(pile - 4), Y0 + CH / 2 + Mathf.Min(i, cov) * 10 + Mathf.Max(0, i - cov) * open);
+            float open = Mathf.Min(40, (Hud.H - 8 - Y0 - CH - cov * 10) / Mathf.Max(1, q.Count - cov - 1)); return new Vector2(ColX(pile - 4), Y0 + CH / 2 + Mathf.Min(i, cov) * 10 + Mathf.Max(0, i - cov) * open);
         }
         (int, int) Under(Vector2 p)
         {
@@ -45,7 +45,7 @@ namespace Sap
         }
 
         // ------------------------------------------------------------------ what moves
-        readonly Vector2[] pos = new Vector2[52], vel = new Vector2[52]; readonly float[] flip = new float[52], shake = new float[52], wait = new float[52], turn = new float[52]; float sceneT, dealT, endT, nodT, day, punchT, ringT, shown; int nodC = -1; Material ground, low, mid, high, top; struct Bit { public Vector2 p, v; public float t; } readonly List<Bit> bits = new();
+        readonly Vector2[] pos = new Vector2[52], vel = new Vector2[52]; readonly float[] flip = new float[52], shake = new float[52], wait = new float[52], turn = new float[52]; float sceneT, dealT, endT, nodT, day, punchT, ringT, shown; int heard; int nodC = -1; Material ground, low, mid, high, top; struct Bit { public Vector2 p, v; public float t; } readonly List<Bit> bits = new();
         static readonly int G_U = Shader.PropertyToID("_PtU"), G_B = Shader.PropertyToID("_PtB"); readonly Vector4[] gu = new Vector4[13], gb = new Vector4[13];
         protected override void Build()
         {
@@ -53,16 +53,17 @@ namespace Sap
         }
         void LookBegin()
         {
-            bits.Clear(); sceneT = preview ? 20 : dice.Next(400); endT = 0; dealT = preview ? 9 : 0; nodT = punchT = ringT = 9; nodC = -1; day = R.pass - 1; shown = R.score; int order = 0; for (int i = 0; i < 52; i++) { shake[i] = wait[i] = turn[i] = 0; vel[i] = Vector2.zero; flip[i] = R.up[i] ? 1 : 0; }
+            bits.Clear(); sceneT = preview ? 20 : dice.Next(400); endT = 0; dealT = preview ? 9 : 0; nodT = punchT = ringT = 9; nodC = -1; day = R.pass - 1; shown = heard = R.score; int order = 0; for (int i = 0; i < 52; i++) { shake[i] = wait[i] = turn[i] = 0; vel[i] = Vector2.zero; flip[i] = R.up[i] ? 1 : 0; }
             for (int k = 0; k < 13; k++) for (int i = 0; i < R.p[k].Count; i++) pos[R.p[k][i]] = Place(k, i); if (!preview) { for (int row = 0; row < 7; row++) for (int k = row; k < 7; k++) { int c = R.p[4 + k][row]; pos[c] = PackAt; wait[c] = .06f + .034f * order++; flip[c] = 0; } Snd.Play((int)Sfx.Deal, .5f); } Page.Eye();
         }
         void Heard()
         {
+            int rose = R.score - heard; heard = R.score; /* an undone move that is made again brings nothing */
             foreach (var e in R.events) switch (e.e)
             {
-                case PatienceRules.Ev.Move: if (e.b < 4) Homes(e.b, .55f); else Snd.Play((int)Sfx.Down, .5f, .95f + .1f * (float)dice.NextDouble()); break; case PatienceRules.Ev.Turn: if (e.n == 1) { Snd.Play((int)Sfx.Gold, .55f); var c = Place(e.a, R.p[e.a].Count - 1); for (int i = 0; i < 14; i++) { float a = (float)dice.NextDouble() * 6.283f, v = 50 + 110 * (float)dice.NextDouble(); bits.Add(new Bit { p = c, v = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * v }); } Hud.PopHud("+30", Mathf.Clamp(c.x, 34, 320), c.y + CH * .95f, 24, C("#FFD978"), Brown, 1, 14); } else Snd.Play((int)Sfx.Turn, .45f); break;
-                case PatienceRules.Ev.Draw: Snd.Play((int)Sfx.Draw, .5f); break; case PatienceRules.Ev.Again: Snd.Play((int)Sfx.Punch, .55f); punchT = 0; break; case PatienceRules.Ev.Undo: Snd.Play((int)Sfx.Undo, .45f); break; case PatienceRules.Ev.Open: Snd.Play((int)Sfx.Open, .6f); break; case PatienceRules.Ev.Home: Homes(e.b, .4f); break; case PatienceRules.Ev.Bell: Snd.Play((int)Sfx.Bell, .6f); ringT = 0; break;
-                case PatienceRules.Ev.Win: Snd.Play((int)Sfx.Win, .8f); Hud.PopHud("+" + (e.a + e.b + e.n), 180, Hud.H * .40f, 54, C("#FFD978"), Brown, 3, 26); break;
+                case PatienceRules.Ev.Move: if (e.b < 4) Homes(e.b, .55f); else Snd.Play((int)Sfx.Down, .5f, .95f + .1f * (float)dice.NextDouble()); break; case PatienceRules.Ev.Turn: if (e.n == 1 && rose >= 30) { rose -= 30; Snd.Play((int)Sfx.Gold, .55f); var c = Place(e.a, R.p[e.a].Count - 1); for (int i = 0; i < 14; i++) { float a = (float)dice.NextDouble() * 6.283f, v = 50 + 110 * (float)dice.NextDouble(); bits.Add(new Bit { p = c, v = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * v }); } Hud.PopHud("+30", Mathf.Clamp(c.x, 34, 320), c.y + CH * .95f, 24, C("#FFD978"), Brown, 1, 14); } else Snd.Play((int)Sfx.Turn, .45f); break;
+                case PatienceRules.Ev.Row: if (rose >= e.n) { var c = Place(e.a, Mathf.Max(0, R.p[e.a].Count - 1)); Hud.PopHud("+" + e.n, e.a < 4 ? SX - 48 : c.x, e.a < 4 ? c.y : c.y + CH * .5f + 22, 22, C("#FFD978"), Brown, .9f, 14); } break; case PatienceRules.Ev.Draw: Snd.Play((int)Sfx.Draw, .5f); break; case PatienceRules.Ev.Again: Snd.Play((int)Sfx.Punch, .55f); punchT = 0; break; case PatienceRules.Ev.Undo: Snd.Play((int)Sfx.Undo, .45f); break; case PatienceRules.Ev.Open: Snd.Play((int)Sfx.Open, .6f); break; case PatienceRules.Ev.Home: Homes(e.b, .4f); break; case PatienceRules.Ev.Bell: Snd.Play((int)Sfx.Bell, .6f); ringT = 0; break;
+                case PatienceRules.Ev.Win: Snd.Play((int)Sfx.Win, .8f); Hud.PopHud("+" + (e.a + e.n), 180, Hud.H * .40f, 54, C("#FFD978"), Brown, 3, 26); if (e.b > 0) Hud.PopHud("+" + e.b, SX - 78, PackAt.y + CH / 2 - 4, 34, C("#FFD978"), Brown, 3, 12); break;
             }
             R.events.Clear();
         }
@@ -96,11 +97,11 @@ namespace Sap
                 }
             }
             /* the pack's tickets, one for each pass; the turned pack; the bell */
-            { bool empty = R.p[PatienceRules.STOCK].Count == 0; if (empty && !R.over) Page.Put(mid, PackAt.x, PackAt.y, 60, 60, new Color(1, 1, 1, R.CanBell ? 1 : .9f), R.CanBell ? 5 : 8, pressed != 0 && R.CanBell ? holdT / .6f : 0, ringT < .8f ? 12 * Mathf.Sin(ringT * 30) * (1 - ringT / .8f) : 0); for (int i = 0; i < 3; i++) { bool left = i >= R.pass - 1; float pop = i == R.pass - 2 && punchT < .5f ? 1 + .5f * Mathf.Sin(punchT / .5f * Mathf.PI) : 1; Page.Put(high, PackAt.x - 14 + 14 * i, PackAt.y + CH / 2 - 1, 20, 20, White, 4, left ? 1 : 0, 0, pop, pop); } }
-            { bool u = R.CanUndo; var r = UndoKey; Page.Put(mid, r.center.x, r.center.y, 64, 64, White.A(u ? 1 : .45f), 6, u ? 1 : 0, 0, r.height / 58, r.height / 58); }
+            { bool empty = R.p[PatienceRules.STOCK].Count == 0; if (empty && !R.over) Page.Put(mid, PackAt.x, PackAt.y, 60, 60, new Color(1, 1, 1, R.CanBell ? 1 : .9f), R.CanBell ? 5 : 8, R.dead ? 1 - (float)R.Ends : pressed != 0 && R.CanBell ? holdT / .6f : 0, ringT < .8f ? 12 * Mathf.Sin(ringT * 30) * (1 - ringT / .8f) : 0); for (int i = 0; i < 3; i++) { bool left = i >= R.pass - 1; float pop = i == R.pass - 2 && punchT < .5f ? 1 + .5f * Mathf.Sin(punchT / .5f * Mathf.PI) : 1; Page.Put(high, PackAt.x - 14 + 14 * i, PackAt.y + CH / 2 - 1, 20, 20, White, 4, left ? 1 : 0, 0, pop, pop); } }
+            { bool u = R.CanUndo; var r = UndoKey; float Beat = R.dead && !R.over ? 1 + .09f * Mathf.Sin(sceneT * 9) : 1; Page.Put(mid, r.center.x, r.center.y, 64, 64, White.A(u ? 1 : .45f), 6, u ? 1 : 0, 0, r.height / 58 * Beat, r.height / 58 * Beat); }
             foreach (var b in bits) Page.Put(top, b.p.x, b.p.y, 14, 14, C("#FFD978").A(1 - b.t / .8f), 7);
             Hud.Text(Mathf.RoundToInt(shown).ToString(), 206, WIN - 18, 30, Ivory, Brown);
-            if (Bot || Over || Hud.quiet || dealT < 1.4f || R.over || R.homing || grab >= 0 || R.dead) return; if (!moved && hint.from >= 0) { var p = Place(hint.from, hint.i); Teach.Tap(new Vector2(p.x + 4, p.y - CH * .16f)); } else if (!drew && hint.from < 0 && R.CanDraw) Teach.Tap(PackAt + new Vector2(-4, 4)); else if (!rang && R.CanBell && hint.from < 0) Teach.Hold(PackAt + new Vector2(-4, 4), .7f);
+            if (Bot || Over || Hud.quiet || dealT < 1.4f || R.over || R.homing || grab >= 0) return; if (R.dead) { if (R.CanUndo) Teach.Tap(UndoKey.center + new Vector2(-4, 4)); return; } if (!moved && hint.from >= 0) { var p = Place(hint.from, hint.i); Teach.Tap(new Vector2(p.x + 4, p.y - CH * .16f)); } else if (!drew && hint.from < 0 && R.CanDraw) Teach.Tap(PackAt + new Vector2(-4, 4)); else if (!rang && R.CanBell && hint.from < 0) Teach.Hold(PackAt + new Vector2(-4, 4), .7f);
         }
     }
 }
