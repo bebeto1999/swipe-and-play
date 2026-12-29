@@ -24,7 +24,8 @@ export class AudioEngine {
       this.master.gain.value = 0.9;
       this.master.connect(this.ctx.destination);
     }
-    if (this.ctx.state === 'suspended' && !this.suspended) void this.ctx.resume();
+    // Not only 'suspended': after a phone call an iPhone says 'interrupted' (2026-12-29).
+    if (this.ctx.state !== 'running' && !this.suspended) void this.ctx.resume().catch(() => undefined);
     return this.ctx;
   }
 
@@ -69,7 +70,7 @@ export class AudioEngine {
 
   resume() {
     this.suspended = false;
-    if (this.ctx && this.ctx.state === 'suspended') void this.ctx.resume().catch(() => undefined);
+    if (this.ctx && this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined);
   }
 
   close() { this.stopAll(); if (this.ctx) { void this.ctx.close().catch(() => undefined); this.ctx = null; this.master = null; } }

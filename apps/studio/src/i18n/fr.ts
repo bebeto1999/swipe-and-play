@@ -1843,6 +1843,7 @@ const FR_STUDIO: Words = {
   // games/Projects
   'Made "{0}"': '« {0} » créé',
   'My projects': 'Mes projets',
+  'Safari can delete projects when you stay away for 7 days. Add the app to your Home Screen, or export your game, to keep them.': 'Safari peut supprimer tes projets si tu ne viens pas pendant 7 jours. Pour les garder, ajoute l’app à ton écran d’accueil ou exporte ton jeu.',
   '{0} saved on this device': '{0} enregistrés sur cet appareil',
   'Loading…': 'Chargement…',
   'The examples did not load. Check your connection and try again.': 'Les exemples ne se sont pas chargés. Vérifie ta connexion et réessaie.',

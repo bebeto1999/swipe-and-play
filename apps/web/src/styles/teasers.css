@@ -829,6 +829,8 @@
   color: var(--color-text);
   user-select: none;
   -webkit-user-select: none;
+  /* A held finger pauses a story: no picture menu of the iPhone over it. */
+  -webkit-touch-callout: none;
   touch-action: none;
 }
 

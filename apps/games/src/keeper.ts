@@ -29,7 +29,7 @@ export function withKeeper(html: string, url: string = KEEPER_URL): string {
  * frame Safari refuses to draw a game's own pictures with WebGL unless they were asked for with CORS, which engines do only for another site's.
  * Named by the hash of its content (keeper.test.ts holds them together); the files under public/builds/ and the stored games are never changed.
  */
-export const OWN_FILES_URL = '/assets/sap-own-83d5f236.js';
+export const OWN_FILES_URL = '/assets/sap-own-21907346.js';
 export function withOwnFiles(html: string, url: string = OWN_FILES_URL): string {
   if (/\/assets\/sap-own-[0-9a-f]{8}\.js/.test(html)) return html;
   const tag = `<script src="${url}"></script>`;
@@ -45,9 +45,9 @@ export function withOwnFiles(html: string, url: string = OWN_FILES_URL): string 
  * naming the file it was published with; its page loads the mended one. An entry stays for good, as the files do.
  */
 export const MENDED_RUNTIMES: Readonly<Record<string, string>> = {
-  '3ed224e9': 'd586ca05',
-  '44e11e55': '82481043',
-  a3465215: '79c5682e',
+  '3ed224e9': '17d50dfc',
+  '44e11e55': 'a4849a90',
+  a3465215: '06778845',
 };
 export function withMendedRuntime(html: string): string {
   return html.replace(/(\/assets\/mminer-runtime-)([0-9a-f]{8})(\.js)/g, (_, before: string, hash: string, after: string) => `${before}${MENDED_RUNTIMES[hash] ?? hash}${after}`);

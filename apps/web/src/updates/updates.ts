@@ -30,6 +30,16 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-29-d-iphone-sound',
+    date: '2026-12-29',
+    title: t('Better on iPhone'),
+    lines: [
+      t('Many games played without their sound effects on iPhone. The sound now starts as you tap Play.'),
+      t('Stories with a photo show their picture again, and a story opens sooner.'),
+      t('In the game maker, saving works again after a pause, and your photos stay light.'),
+    ],
+  },
+  {
     id: '2026-12-29-c-iphone',
     date: '2026-12-29',
     title: t('Games now play on iPhone'),

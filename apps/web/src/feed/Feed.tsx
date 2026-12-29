@@ -209,6 +209,13 @@ export { GAME_PARAM };
 export const FEED_SETTLE_MS = 150;
 /** Without `scrollend`, a finger that rests on the glass defers the settle this long at most (a lift the page never saw cannot stall the feed). */
 export const FEED_REST_MAX_MS = 2000;
+/**
+ * With `scrollend`, the scroller counts as settled this long after its last scroll event all the same, should the end never be said
+ * (2026-12-29: Safari has the event since 26.2, and a feed that waits for one that does not come is dead). A finger holds it back
+ * longer than on the timer path: the browser's own word, which waits for the lift, is due after it.
+ */
+export const FEED_END_LOST_MS = 700;
+export const FEED_END_REST_MAX_MS = 10_000;
 /** How the feed learns that a scroll is over: `auto` picks `scrollend` where the browser has it, else the timer. */
 export type SettleMode = 'auto' | 'scrollend' | 'timer';
 /** Whether this window fires `scrollend` (Chrome, Firefox; not Safari as of this step). */
@@ -818,19 +825,15 @@ export function FeedList({ games, marks = NO_MARKS, debug = false, gamesOrigin, 
       settle(next);
       flushSync(() => moveIndex(next));
     };
-    const settler = createSettleTracker(commit, { settleMs: FEED_SETTLE_MS, restMaxMs: FEED_REST_MAX_MS });
-    tracker.current = settler;
     const useScrollEnd = settleMode === 'scrollend' || (settleMode === 'auto' && supportsScrollEnd());
-    if (useScrollEnd) {
-      const onEnd = () => settler.ended();
-      el.addEventListener('scrollend', onEnd);
-      return () => {
-        el.removeEventListener('scrollend', onEnd);
-        settler.dispose();
-        tracker.current = null;
-      };
-    }
-    // No `scrollend`: a quiet spell after the last scroll event, held while a finger is known to be
+    const settler = createSettleTracker(
+      commit,
+      useScrollEnd ? { settleMs: FEED_END_LOST_MS, restMaxMs: FEED_END_REST_MAX_MS } : { settleMs: FEED_SETTLE_MS, restMaxMs: FEED_REST_MAX_MS },
+    );
+    tracker.current = settler;
+    const onEnd = () => settler.ended();
+    if (useScrollEnd) el.addEventListener('scrollend', onEnd);
+    // No `scrollend`, or one that never came: a quiet spell after the last scroll event, held while a finger is known to be
     // down. The feed's own touches are read here (passive, never prevented); a touch that starts
     // over a game frame is that frame's, which reports it through its card (`onFinger`).
     const onScroll = () => settler.scrolled();
@@ -844,6 +847,7 @@ export function FeedList({ games, marks = NO_MARKS, debug = false, gamesOrigin, 
       el.removeEventListener('touchstart', onTouch);
       el.removeEventListener('touchend', onTouch);
       el.removeEventListener('touchcancel', onTouch);
+      el.removeEventListener('scrollend', onEnd);
       settler.dispose();
       tracker.current = null;
     };

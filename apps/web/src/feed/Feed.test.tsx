@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
-import { AD_ANNOUNCEMENT, END_TITLE, FEED_FENCE_MS, FEED_MOVE_GRACE_MS, FEED_REST_MAX_MS, FEED_SETTLE_MS, FEED_WINDOW, Feed, PEEK_PAUSE_PX, PLAY_EXIT_FRACTION, exitTarget, fenceTop, indexAt, initialIndex, isAdBreakItem, isGameItem, isMoodCardItem, keyTarget, MOOD_CARD_ID, positionOf, prefetchTargets, supportsScrollEnd, warmIndexOf, windowAround, withAdBreak, withMoodCard, type FeedProps } from './Feed';
+import { AD_ANNOUNCEMENT, END_TITLE, FEED_END_LOST_MS, FEED_FENCE_MS, FEED_MOVE_GRACE_MS, FEED_REST_MAX_MS, FEED_SETTLE_MS, FEED_WINDOW, Feed, PEEK_PAUSE_PX, PLAY_EXIT_FRACTION, exitTarget, fenceTop, indexAt, initialIndex, isAdBreakItem, isGameItem, isMoodCardItem, keyTarget, MOOD_CARD_ID, positionOf, prefetchTargets, supportsScrollEnd, warmIndexOf, windowAround, withAdBreak, withMoodCard, type FeedProps } from './Feed';
 import { DEAL_ME_THESE, TASTE_TITLE } from '../taste/MoodCard';
 import { GRACE_MS, HANDLE_LABEL, HOUSE_REVEAL_FALLBACK_MS, PAUSED_CUE, WATCH_TO_CONTINUE } from './GameCard';
 import { createAds } from '../ads/ads';
@@ -887,6 +887,21 @@ describe('Feed: the landing rule and the settle fallback (step 14)', () => {
       act(() => void vi.advanceTimersByTime(GRACE_MS));
       expect(exits(perf)).toHaveLength(1);
       expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'swipe', secondsPlayed: 1, swipeOutUnder5s: true } });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('settles on a timer all the same when the browser has scrollend but never says it', () => {
+    vi.useFakeTimers();
+    try {
+      const { feed, activeTitle } = mount('/', { settle: 'scrollend' });
+      feed.scrollTop = HEIGHT;
+      act(() => void fireEvent.scroll(feed));
+      act(() => void vi.advanceTimersByTime(FEED_SETTLE_MS * 2));
+      expect(activeTitle(), 'the browser’s own word is waited for first').toBe('Game 1');
+      act(() => void vi.advanceTimersByTime(FEED_END_LOST_MS));
+      expect(activeTitle()).toBe('Game 2');
     } finally {
       vi.useRealTimers();
     }

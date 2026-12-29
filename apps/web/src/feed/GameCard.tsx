@@ -661,6 +661,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   // `refused` (the browser declined to play it: the poster stands in).
   const [clipFailed, setClipFailed] = useState<'load' | 'refused' | null>(null);
   const [posterFailed, setPosterFailed] = useState(false);
+  const [stillFailed, setStillFailed] = useState(false);
   // Bumped when the card leaves the screen (after the grace, if it had one): the host that ran
   // there is replaced by a fresh one (held, if the card is the next one again), never kept mid-run.
   const [generation, setGeneration] = useState(0);
@@ -717,6 +718,9 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   const posterUrl = posterFailed ? undefined : (previewUrl(entry, entry.preview?.poster) ?? creatorPoster);
   const sources = useMemo(() => (creatorVideo ? [] : cardClipSources(entry)), [entry, creatorVideo]);
   const stillUrl = previewUrl(entry, entry.preview?.still) ?? posterUrl;
+  // The card's own picture is the game itself (its clip's still); the drawn poster stands in where there is none or it does not come
+  // (2026-12-29: a phone in Low Power Mode refuses the clip, and every card showed the same drawing).
+  const pictureUrl = stillFailed ? posterUrl : stillUrl;
 
   /** The card as it was before any run: preview, the Play pill, a fresh host. */
   const reset = () => {
@@ -1132,6 +1136,8 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
       reset();
       return;
     }
+    // Straight from the tap: an iPhone lets the game start its sound only then (2026-12-29).
+    if (sound) host.current?.wake();
     const replay = mode === 'play';
     // v2.0 step 10+: a game started from its preview is one more of the player's first games (the play tip
     // is done); a replay is the end state's tip seen and acted on.
@@ -1379,14 +1385,14 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
       data-grace={inGrace ? 'true' : undefined}
       data-handle={handleMode ? 'true' : undefined}
       data-preview={kind}
-      data-poster={posterUrl ? 'true' : undefined}
+      data-poster={pictureUrl ? 'true' : undefined}
       data-revealed={revealed ? 'true' : undefined}
       data-clip={kind === 'clip' ? (clipOn ? 'playing' : 'paused') : undefined}
       aria-labelledby={titleId}
       aria-busy={phase === 'loading'}
     >
       <div className="card__screen">
-        {posterUrl && !creatorShown ? <img className="card__poster" src={posterUrl} crossOrigin={mediaCrossOrigin(posterUrl)} alt="" aria-hidden="true" decoding="async" loading={active || warm ? 'eager' : 'lazy'} draggable={false} onError={() => setPosterFailed(true)} /> : null}
+        {pictureUrl && !creatorShown ? <img className="card__poster" src={pictureUrl} crossOrigin={mediaCrossOrigin(pictureUrl)} alt="" aria-hidden="true" decoding="async" loading={active || warm ? 'eager' : 'lazy'} draggable={false} onError={() => (pictureUrl === posterUrl ? setPosterFailed(true) : setStillFailed(true))} /> : null}
         {hostMounted ? (
           <GameHost
             readyTimeoutMs={CARD_READY_TIMEOUT_MS}

@@ -106,6 +106,16 @@ sandboxed frame's opaque origin, each found in Safari's own engine:
 A phone that kept a page would have kept its old policy too: WebKit leaves the `content-` headers of a "not changed" answer out. So every page ends with a mark of its policy
 (`withPolicyMark` in `apps/games/src/headers.ts`; for `/u/*` in the ETag): a new policy is a new page.
 
+Sound (the same day). Safari lets a page start sound only inside a tap, and of a touch it counts the lifted finger, not the one coming down. The tap on Play lands on
+the app's page. But a message sent inside a tap counts as that tap where it arrives (also from a timer up to a second later, so after the double-tap wait too), though only for
+`AudioContext.suspend()`, which frees a context for good; `resume()` wants a tap in the game's own page (WebKit's AudioContext.cpp). So the card sends `sap:wake` as Play is
+tapped (`GameHostHandle.wake`), before the game is ready as well, and `sap-own` calls `suspend()`, then `resume()`, on what the game has made and on the first two contexts it
+will make. Safari 27.3 carries both out only after the message: there a tenth of a second of silence, started in it, gives one more second. When the page was not there yet, the
+next lifted finger in the game does it: our engine, the Unity shell and the added music all ask again then. A game needs nothing for it. `keeper.test.ts` holds the rule.
+
+Two limits of Safari that nothing here lifts: a game's frame draws 30 pictures a second until the player has tapped inside it (the recorder allows for it, `KEEP_CAP`), and an
+iPhone ignores a page's `volume` (so the songs under the previews are quiet files, `preview-music/quiet/`).
+
 Try every change of the policy, the frame, the SDK or a game's page start in Safari's engine: `scripts/safari-games.mjs` (it says how) opens the live or the built games in the
 app's frame, plays them and lists what was refused. The Windows build of that engine has no Web Audio: sound is replaced by a stand-in there, so sound is checked on a real iPhone.
 

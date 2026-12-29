@@ -108,6 +108,11 @@ async function writeDraftSlot(p: Project | null) {
   try { await setMeta<Draft | null>('draft', p ? { project: p, worth: true } : null); } catch { /* storage full: the draft lives in memory only */ }
 }
 
+/** Asks the browser not to clear this site's files when the device runs short of room. It answers by itself; a no changes nothing. */
+function keepForGood(): void {
+  try { void navigator.storage?.persist?.().catch(() => false); } catch { /* an old browser */ }
+}
+
 /** Saves the open game to My projects (the creator's Save). A draft becomes a saved game that autosaves from then on. */
 export async function keepProject(): Promise<boolean> {
   const p = project.peek();
@@ -118,6 +123,7 @@ export async function keepProject(): Promise<boolean> {
   try { await saveProject(p); }
   catch { saved.value = 'unsaved'; showToast(t('Could not save on this device'), true); return false; }
   batch(() => { kept.value = true; draftWorth.value = false; saved.value = 'saved'; });
+  if (first) keepForGood();
   void writeDraftSlot(null);
   if (cloudSync.enabled) void cloudSync.push(p);
   if (first) { track('project_saved', { example: p.example ?? null }); showToast(t('Saved to My projects')); }

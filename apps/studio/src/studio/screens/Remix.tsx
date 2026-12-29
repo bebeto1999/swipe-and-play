@@ -22,6 +22,7 @@ import {
 import { REMIX_GONE, REMIX_LINE_MAX, REMIX_LOOKS, remixCreditWords, remixLookFilter, type DrawnFace, type RemixCredit } from '@sap/shared/remix';
 import { openCamera, openMicrophone, stopStream } from '@sap/shared/capture';
 import { kept, openProject, project, showToast, update } from '../store';
+import { freeInTap } from '../freeInTap';
 import { go } from '../router';
 import { restoreLastProject } from '../session';
 import { readyToLeave } from '../leave';
@@ -86,10 +87,12 @@ async function keepFile(p: Project, name: string, kind: Asset['kind'], blob: Blo
 /** Plays one of the remix's own sounds on this page (the start and end sounds: the feed plays them, so the studio does). */
 async function playSound(p: Project, assetId: string | undefined): Promise<void> {
   const key = p.assets.find((a) => a.id === assetId)?.blobKey;
+  const audio = new Audio();
+  freeInTap(audio);
   const blob = key ? await getBlob(key) : undefined;
   if (!blob) return;
   const url = URL.createObjectURL(blob);
-  const audio = new Audio(url);
+  audio.src = url;
   audio.onended = () => URL.revokeObjectURL(url);
   void audio.play().catch(() => URL.revokeObjectURL(url));
 }

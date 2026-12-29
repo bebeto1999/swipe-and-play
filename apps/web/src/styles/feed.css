@@ -174,7 +174,7 @@
    sits on the rail's line at the right, under the shoulder's record and crown pills, clear of the chips and the rail. The pills stand
    a row lower where they do not fit beside the chips (every phone under about 400 px wide): the place counts on that (2026-12-28). */
 .card__preview {
-  --preview-media-top: calc(var(--space-md) + 36px + var(--space-2xs) + 28px + var(--space-xl) + var(--space-2xs) + env(safe-area-inset-top, 0px));
+  --preview-media-top: calc(var(--space-md) + 36px + var(--space-2xs) + 28px + var(--space-xl) + var(--space-2xs));
   --preview-media-right: calc(var(--space-sm) + var(--space-3xs) + env(safe-area-inset-right, 0px));
 }
 

@@ -600,7 +600,8 @@ export class Game implements GameHooks {
     });
     inp.on('drag', (e) => { this.inputState.pointer = { ...this.inputState.pointer, x: e.x, y: e.y, down: true }; if (e.pointers === 1) pointerEvent('pointerMove', e.x, e.y); });
     inp.on('fingermove', (e) => { this.controls.move(e.id ?? 0, e.x, e.y); pointerEvent('fingerMove', e.x, e.y, { finger: e.id ?? 0, fingers: e.pointers }); });
-    inp.on('up', (e) => { this.controls.up(e.id ?? 0, e.x, e.y, e.cancelled === true); this.inputState.pointer = { ...this.inputState.pointer, x: e.x, y: e.y, down: e.pointers > 0 }; const gone = e.cancelled ? { cancelled: true } : {};
+    // Sound is asked for as the finger lifts too: an iPhone takes no other moment of a touch for it (2026-12-29: every effect stayed silent there).
+    inp.on('up', (e) => { this.audio.unlock(); this.controls.up(e.id ?? 0, e.x, e.y, e.cancelled === true); this.inputState.pointer = { ...this.inputState.pointer, x: e.x, y: e.y, down: e.pointers > 0 }; const gone = e.cancelled ? { cancelled: true } : {};
       if (e.pointers === 0) pointerEvent('pointerUp', e.x, e.y, gone);
       pointerEvent('fingerUp', e.x, e.y, { finger: e.id ?? 0, fingers: e.pointers, ...gone });
     });
@@ -1033,7 +1034,8 @@ export class Game implements GameHooks {
     const target: FeedGame = {
       get project() { return self.project; },
       setHeld: (on) => this.setHeld(on),
-      setMuted: (on) => { this.audio.muted = on; if (on) this.audio.stopAll(); },
+      // Un-muted by the Play tap, whose message an iPhone counts as the tap itself.
+      setMuted: (on) => { this.audio.muted = on; if (on) this.audio.stopAll(); else this.audio.unlock(); },
       startFresh: async (start, mode) => {
         // The first preview can use the scene the game booted into (same scene, same variables): the card shows sooner.
         const reuse = !!pristine && mode === 'preview' && start.scene === pristine.scene && JSON.stringify(start.set ?? {}) === JSON.stringify(pristine.set ?? {});

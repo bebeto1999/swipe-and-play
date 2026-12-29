@@ -59,6 +59,7 @@ describe('the install offer: what the device can do (2026-12-09)', () => {
     resetInstallForTests();
     expect(installChance(fakeWindow(IPHONE) as never)).toBe('ios');
     expect(installChance(fakeWindow(IPHONE, true) as never)).toBeNull();
+    expect(installChance(fakeWindow(`${IPHONE} Instagram 361.0.0.35.82`) as never), 'a browser inside another app cannot add it').toBeNull();
   });
 
   it('the prompt: accepted ends the offer on the device; it is used once', async () => {

@@ -10,6 +10,7 @@ import type { Asset, SceneObject, Vec3 } from '@sap/mminer/core/schema';
 import { newObject } from '@sap/mminer/core/defaults';
 import { AudioEngine } from '@sap/mminer/runtime/audio';
 import { currentScene, project, scene, select, selected, showToast, update, updateObject } from '../store';
+import { freeInTap } from '../freeInTap';
 import { accountsOn, cameraAccess, CAMERA_REFUSALS, currentAccount, type Account } from '../account';
 import { go } from '../router';
 import { Button, Empty, IconButton, Label, TopBar } from '../components/ui';
@@ -243,10 +244,12 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
   // ---- previews ----
   const playSynth = (id: LibrarySound['id']) => { synth.unlock(); synth.synth(id, 0.9); };
   const playAsset = async (a: Asset) => {
+    const el = new Audio();
+    freeInTap(el);
     const url = await assetUrl(a);
     if (!url) { showToast(tr('That file is missing'), true); return; }
     audioEl.current?.pause();
-    const el = new Audio(url);
+    el.src = url;
     audioEl.current = el;
     el.play().catch(() => showToast(tr('Could not play it'), true));
   };

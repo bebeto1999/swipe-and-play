@@ -88,7 +88,7 @@ for (const id of ids) {
     }
     if (slow) {
       const frame = page.frames().find((f) => f.url().startsWith(`${GAMES}/builds/`));
-      await frame?.evaluate(() => window.mminer?.game?.setQuality('low')).catch((error) => said.push(`slow: ${String(error).slice(0, 120)}`));
+      await frame?.evaluate(() => window.mminer?.game?.setQuality?.('low')).catch((error) => said.push(`slow: ${String(error).slice(0, 120)}`));
       await page.waitForTimeout(500);
     }
     heard = await log();

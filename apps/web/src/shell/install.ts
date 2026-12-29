@@ -27,7 +27,8 @@ export const INSTALL_TITLE = t('Get the app');
 export const INSTALL_LINE = t('Add Swipe And Play to your home screen: full screen, one tap away.');
 export const INSTALL_BUTTON = t('Install');
 export const INSTALL_LATER = t('Not now');
-export const INSTALL_IOS_LINE = t('Tap Share, then “Add to Home Screen”.');
+/** Since iOS 26 Share may stand inside the menu button beside the address (2026-12-29). */
+export const INSTALL_IOS_LINE = t('Tap Share (or the menu “…”, then Share), then “Add to Home Screen”.');
 export const INSTALL_IOS_OK = t('Got it');
 /** The offer's accessible name (a region). */
 export const INSTALL_LABEL = t('Install Swipe And Play');
@@ -83,6 +84,11 @@ export function isIos(nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> | nul
   return /iPhone|iPad|iPod/.test(nav.userAgent) || (/Macintosh/.test(nav.userAgent) && (nav.maxTouchPoints ?? 0) > 1);
 }
 
+/** The browser inside another app (a link opened in Instagram, TikTok, Facebook…): on an iPhone it cannot add to the home screen. */
+export function isInApp(nav: Pick<Navigator, 'userAgent'> | null = typeof navigator === 'undefined' ? null : navigator): boolean {
+  return /FBAN|FBAV|Instagram|musical_ly|BytedanceWebview|TikTok|Snapchat|Twitter|LinkedInApp|Pinterest|\bLine\//i.test(nav?.userAgent ?? '');
+}
+
 /** The offer is put away on this device: installed, or "Not now" less than `INSTALL_SNOOZE_DAYS` ago. */
 export function installPutAway(storage: KeyValueStore | null = safeLocalStorage(), now: number = Date.now()): boolean {
   try {
@@ -116,7 +122,7 @@ export function markInstalled(storage: KeyValueStore | null = safeLocalStorage()
 export function installChance(win: (Pick<Window, 'matchMedia'> & { navigator: Navigator }) | null = typeof window === 'undefined' ? null : window): InstallChance {
   if (installed || !win || isStandalone(win)) return null;
   if (deferred) return 'prompt';
-  return isIos(win.navigator) ? 'ios' : null;
+  return isIos(win.navigator) && !isInApp(win.navigator) ? 'ios' : null;
 }
 
 /** Opens the browser's install prompt; true when the player accepted. The prompt can be used once: it is dropped. */

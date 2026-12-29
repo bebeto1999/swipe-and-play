@@ -3,6 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { dressed, KEEPER_URL, keeperEtag, keeperTag, MENDED_RUNTIMES, OWN_FILES_URL, withKeeper, withMendedRuntime, withOwnFiles } from './keeper';
 
+const { mend } = await import(/* @vite-ignore */ new URL('../../../scripts/mend-runtimes.mjs', import.meta.url).href);
+
 // Part 6 ("Share my run"): the rolling recorder the game origin adds to the feed's game pages.
 describe('the keeper on the game origin’s pages', () => {
   it('names a hosted keeper whose bytes match its name', async () => {
@@ -105,29 +107,135 @@ describe('the helper for a game’s own pictures', () => {
 describe('the mended engine files', () => {
   const hosted = (hash: string) => readFileSync(path.resolve(__dirname, '..', 'public', 'assets', `mminer-runtime-${hash}.js`));
 
-  it('are hosted under their own hash, differ from the old file in that one piece, and leave the sun alone', async () => {
+  it('are hosted under their own hash, are the old file with those pieces changed', async () => {
     const { createHash } = await import('node:crypto');
     for (const [old, mended] of Object.entries(MENDED_RUNTIMES)) {
       expect(createHash('sha256').update(hosted(mended)).digest('hex').slice(0, 8)).toBe(mended);
-      const [was, is] = [hosted(old).toString(), hosted(mended).toString()];
-      let from = 0;
-      while (was[from] === is[from]) from++;
-      let end = 0;
-      while (was.at(-1 - end) === is.at(-1 - end)) end++;
-      const taken = was.slice(from, was.length - end);
-      expect(taken.length).toBeLessThan(60);
-      expect(was.slice(from - 20, was.length - end + 160)).toMatch(/this\.sunEntity&&\w+\(this\.sunEntity,\w+,this\.quality\).*Quality: /);
-      expect(is.slice(from, is.length - end)).not.toMatch(/Angle|sunEntity,/);
+      // The old file with the script's own changes and nothing else (scripts/mend-runtimes.mjs).
+      expect(hosted(mended).toString() === mend(hosted(old).toString())).toBe(true);
       expect(MENDED_RUNTIMES[mended], 'a mended file needs no further one').toBeUndefined();
     }
   });
 
   it('take the place of the old one in a game’s page, and nothing else changes', () => {
     const page = (hash: string) => `<body><script src="/assets/mminer-runtime-${hash}.js"></script></body>`;
-    expect(withMendedRuntime(page('a3465215'))).toBe(page('79c5682e'));
-    expect(withMendedRuntime(page('79c5682e'))).toBe(page('79c5682e'));
+    expect(withMendedRuntime(page('a3465215'))).toBe(page('06778845'));
+    expect(withMendedRuntime(page('06778845'))).toBe(page('06778845'));
     expect(withMendedRuntime(page('0123abcd'))).toBe(page('0123abcd'));
     expect(dressed(dressed(page('a3465215')))).toBe(dressed(page('a3465215')));
-    expect(dressed(page('a3465215'))).toContain('/assets/mminer-runtime-79c5682e.js');
+    expect(dressed(page('a3465215'))).toContain('/assets/mminer-runtime-06778845.js');
+  });
+});
+
+// 2026-12-29, iPhones: a page may start sound only in a tap, and the tap on Play is not in the game's page. The app's message sent in that tap counts.
+describe('the helper asks for sound as Play is tapped', () => {
+  const code = readFileSync(path.resolve(__dirname, '..', 'public', OWN_FILES_URL.slice(1)), 'utf8');
+  /**
+   * A page under WebKit's rule (AudioContext.cpp): `resume()` needs a tap in this very page; `suspend()` also takes the tap that came with a message, and
+   * frees the context for good. From Safari 27.3 (`later`) both are carried out after the message, when only a sound that was started in the tap and
+   * has just ended still speaks for it.
+   */
+  const page = ({ vendor = 'Apple Computer, Inc.', origin = 'null', later = false } = {}) => {
+    let message = false;
+    let ended = -Infinity;
+    const forMedia = () => message || performance.now() - ended < 1000;
+    class AudioContext {
+      now = 'suspended';
+      locked = true;
+      line: Promise<void> = Promise.resolve();
+      constructor(readonly options?: { sampleRate?: number }) {}
+      get state() {
+        return this.now;
+      }
+      do(what: () => void) {
+        if (later) this.line = this.line.then(() => new Promise<void>((done) => setTimeout(done))).then(what);
+        else what();
+      }
+      async resume() {
+        this.do(() => void (this.locked || (this.now = 'running')));
+      }
+      async suspend() {
+        this.do(() => {
+          if (this.locked && !forMedia()) return;
+          this.locked = false;
+          this.now = 'suspended';
+        });
+      }
+    }
+    class Audio {
+      onended: (() => void) | null = null;
+      constructor(readonly src: string) {}
+      async play() {
+        if (!forMedia()) throw new Error('NotAllowedError');
+        setTimeout(() => {
+          ended = performance.now();
+          this.onended?.();
+        }, 20);
+      }
+    }
+    class Element { setAttribute() { /* not looked at here */ } }
+    class HTMLImageElement extends Element { get src() { return ''; } set src(_: string) { /* not looked at here */ } }
+    const parent = {};
+    const handlers: ((event: unknown) => void)[] = [];
+    const window: Record<string, unknown> = { origin, AudioContext, webkitAudioContext: AudioContext };
+    const names = ['self', 'navigator', 'parent', 'addEventListener', 'HTMLImageElement', 'Element', 'document', 'Audio', 'URL'];
+    new Function(...names, code)(window, { vendor }, parent, (_: string, handler: (event: unknown) => void) => handlers.push(handler), HTMLImageElement, Element, {}, Audio, { createObjectURL: () => 'blob:quiet' });
+    const say = (data: unknown, tapped: boolean, source: unknown = parent) => {
+      message = tapped;
+      for (const handler of handlers) handler({ source, data });
+      message = false;
+    };
+    const make = (options?: object) => new (window.AudioContext as new (options?: object) => InstanceType<typeof AudioContext>)(options);
+    return { say, make, AudioContext, listens: handlers.length > 0 };
+  };
+  const aWhile = () => new Promise((done) => setTimeout(done, 120));
+
+  for (const later of [false, true]) {
+    it(`what the game has made and the first two it will make may play from then on (${later ? 'Safari 27.3' : 'before'})`, async () => {
+      const { say, make, AudioContext } = page({ later });
+      const early = make();
+      say({ type: 'sap:wake' }, true);
+      await aWhile();
+      expect(early.state).toBe('running');
+      const music = make();
+      expect(music).toBeInstanceOf(AudioContext);
+      void music.resume();
+      await aWhile();
+      expect(music.state).toBe('running');
+      const late = make();
+      void late.resume();
+      await aWhile();
+      expect(late.state, 'one too many: it waits for a finger in the game').toBe('suspended');
+    });
+
+    it(`sound the game put to sleep stays asleep until the game wakes it, and then it may (${later ? 'Safari 27.3' : 'before'})`, async () => {
+      const { say, make } = page({ later });
+      const [held, woken] = [make(), make()];
+      void held.suspend();
+      void woken.suspend();
+      say({ type: 'sap:wake' }, true);
+      void woken.resume();
+      await aWhile();
+      expect([held.state, woken.state]).toEqual(['suspended', 'running']);
+      void held.resume();
+      await aWhile();
+      expect(held.state).toBe('running');
+    });
+  }
+
+  it('takes the word of the app alone, and a context of a special rate is made as asked', async () => {
+    const { say, make } = page();
+    say({ type: 'sap:wake' }, true, {});
+    say({ type: 'sap:sound', on: true }, true);
+    const before = make();
+    void before.resume();
+    expect(before.state).toBe('suspended');
+    say({ type: 'sap:wake' }, true);
+    const odd = make({ sampleRate: 8000 });
+    expect(odd.options).toEqual({ sampleRate: 8000 });
+  });
+
+  it('leaves every other browser and a page outside the sandbox alone', () => {
+    for (const other of [page({ vendor: 'Google Inc.' }), page({ origin: 'https://games.example' })]) expect(other.listens).toBe(false);
   });
 });

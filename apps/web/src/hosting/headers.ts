@@ -71,7 +71,7 @@ export function connectSrc(supabaseOrigin: string | null, mediaOrigin: string | 
  * Remix (2026-12-16): and the game origin, where a remix's own files live (the face wall's faces, `/u/<id>/assets/…`).
  */
 export function imgSrc(mediaOrigin: string | null = null, gamesOrigin: string | null = null): string {
-  return ['img-src', "'self'", 'data:', ...(mediaOrigin ? [mediaOrigin] : []), ...(gamesOrigin ? [gamesOrigin] : [])].join(' ');
+  return ['img-src', "'self'", 'data:', 'blob:', ...(mediaOrigin ? [mediaOrigin] : []), ...(gamesOrigin ? [gamesOrigin] : [])].join(' ');
 }
 
 /**

@@ -76,6 +76,8 @@ export interface GameHostHandle {
   restart(): void;
   pause(): void;
   resume(): void;
+  /** Play was tapped (`sap:wake`): called inside the tap itself, whether the game is ready or still loading, so that Safari lets it start its sound. */
+  wake(): void;
   /**
    * Step 34, the ad hook: grants a reward the player watched a rewarded ad for (`sap:reward`), at a game
    * over in play mode only. The run goes on: the state is `playing` again. Returns whether it was sent.
@@ -431,6 +433,8 @@ export function GameHost(props: GameHostProps) {
       },
       pause: pauseNow,
       resume: resumeNow,
+      // Before the game is ready too: what counts is the moment of the tap.
+      wake: () => send({ type: 'sap:wake' }),
       reward: (kind: RewardKind) => {
         if (!readyRef.current || stateRef.current !== 'over' || latest.current.mode !== 'play') return false;
         send({ type: 'sap:reward', reward: kind });
