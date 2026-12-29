@@ -227,7 +227,7 @@ test('a long swipe during play leaves: the next card is active, the card that le
 });
 
 test('a hard fling during play moves exactly one card, either way: the scroller never runs on past the neighbour and back (the owner’s 2026-12-09 report)', async ({ page }) => {
-  // Follow Me and Five Letters above it, two plain games (no drag mode, which locks the scroller) and light builds (a heavy one makes every touch event of a long drag wait on a busy
+  // Follow Me and Fire Catch above it, two plain games (no drag mode, which locks the scroller) and light builds (a heavy one makes every touch event of a long drag wait on a busy
   // renderer in the headless shell), deep enough in the list that both ways have cards beyond the neighbour. Still
   // slow under the parallel suite (47 s measured 2026-12-09), hence the long budget.
   test.setTimeout(90_000);
