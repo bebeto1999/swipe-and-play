@@ -30,7 +30,7 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
-    id: '2026-12-29-g-songs-for-your-games',
+    id: '2026-12-29-h-songs-for-your-games',
     date: '2026-12-29',
     title: t('Songs for the games you make'),
     lines: [
