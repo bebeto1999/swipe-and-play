@@ -8,7 +8,6 @@
   "cleanshine",
   "cliffdash",
   "driftline",
-  "fiveletters",
   "heartmaze",
   "holemuncher",
   "kingdomguard",
@@ -17,15 +16,13 @@
   "mergecafe",
   "mergekeep",
   "minigolf",
-  "numberplace",
   "poolbreak",
   "railrush",
   "skysweep",
   "tiletrio",
   "tunnelglide",
   "unscrew",
-  "wheelrush",
-  "wordwheel"
+  "wheelrush"
  ],
  "at": {
   "point": [0.15, 0.55],

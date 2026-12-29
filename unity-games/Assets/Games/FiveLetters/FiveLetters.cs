@@ -9,7 +9,7 @@ namespace Sap
         public override string Hand => "tap"; protected override bool WaitsBack => false; protected override float OverDelay => .5f;
         protected override void Begin()
         {
-            int seed = seedOverride != 0 ? seedOverride : preview ? 3 : 1 + rng.I(1 << 30); R = preview ? new FiveRules(3, "ocean", "dance") : new FiveRules((uint)seed); dice = new System.Random(seed); think = preview ? .4f : .8f; botWord = null; script = 0; full = 0; refused = false; LookBegin();
+            int seed = seedOverride != 0 ? seedOverride : preview ? 3 : 1 + rng.I(1 << 30); if (seedOverride != 0) FiveRules.seen.Clear(); R = preview ? new FiveRules(3, "ocean", "dance") : new FiveRules((uint)seed); dice = new System.Random(seed); think = preview ? .4f : .8f; botWord = null; script = 0; full = 0; refused = false; LookBegin();
             if (preview) { foreach (var w in new[] { "crane", "bacon" }) { foreach (char c in w) R.Type(c); R.Enter(); view.Add(new Row { g = R.last, t = 9, landed = 5 }); for (int i = 0; i < 5; i++) known[w[i] - 'a'] = Mathf.Max(known[w[i] - 'a'], R.last.mark[i]); } R.said.Clear(); seen = R.score; shown = seen; }
         }
         /// <summary>0 to 25 a letter, 26 enter, 27 back.</summary>

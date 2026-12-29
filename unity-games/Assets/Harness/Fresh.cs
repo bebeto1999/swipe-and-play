@@ -18,18 +18,18 @@ namespace Sap
         static readonly int[] LOOK = { 0, 1, 2, 12, 45, 100 };
         struct Before { public string name; public bool preview; public int seed; public float secs, clumsy; }
         static readonly Before[] BEFORE = { new() { name = "nothing" }, new() { name = "3 frames of preview", preview = true, seed = 7, secs = .1f }, new() { name = "preview 14 s", preview = true, seed = 7, secs = 14 }, new() { name = "a good run to its end", seed = 41, secs = 400 }, new() { name = "a careless run to its end", seed = 43, secs = 400, clumsy = 1 }, new() { name = "a run left at 5 s", seed = 47, secs = 5 }, new() { name = "a run left at 19 s", seed = 53, secs = 19 }, new() { name = "a run left at 33 s", seed = 59, secs = 33 }, new() { name = "a run left at 47 s", seed = 61, secs = 47, clumsy = 1 } };
-        Action<string> log; Action done; Game g; RenderTexture rt; Texture2D tex; int seed, b, f = -1; bool warming; float over; readonly Dictionary<int, Dictionary<string, string>> state = new(); readonly Dictionary<int, Color32[]> pics = new(); readonly HashSet<string> told = new(); readonly List<string> fields = new(), shots = new(); int bad;
+        Action<string> log; Action done; Game g; RenderTexture rt; Texture2D tex; int seed, b, f = -1; bool warming; float over, gone; readonly Dictionary<int, Dictionary<string, string>> state = new(); readonly Dictionary<int, Color32[]> pics = new(); readonly HashSet<string> told = new(); readonly List<string> fields = new(), shots = new(); int bad;
         public void Go(int s, RenderTexture target, Texture2D t, Action<string> l, Action d) { seed = s; rt = target; tex = t; log = l; done = d; g = Game.I; g.StopAllCoroutines(); b = 0; Time.timeScale = 0; Warm(); }
         void Warm()
         {
-            var w = BEFORE[b]; if (w.name == "nothing") { Measure(); return; } warming = true; over = 0; Game.seedOverride = w.seed; Game.clumsy = w.clumsy; UnityEngine.Random.InitState(9 + b); g.Restart(w.preview);
+            var w = BEFORE[b]; if (w.name == "nothing") { Measure(); return; } warming = true; over = gone = 0; /* a preview may begin anew before its time is up */ Game.seedOverride = w.seed; Game.clumsy = w.clumsy; UnityEngine.Random.InitState(9 + b); g.Restart(w.preview);
         }
         void Measure() { warming = false; f = -1; Game.seedOverride = seed; Game.clumsy = 0; UnityEngine.Random.InitState(5); typeof(Game).GetProperty("Real").SetValue(g, 0f); g.Restart(false); if (b > 0) Compare("begin", state[-1], Dump()); else state[-1] = Dump(); }
         void LateUpdate()
         {
             if (done == null) return; if (warming)
             {
-                var w = BEFORE[b]; if (w.secs > 1) for (int i = 0; i < 7 && g.T < w.secs && over < 3; i++) { g.Sim(Game.fixedDt); if (g.Over) over += Game.fixedDt; } if (g.T >= w.secs || over >= 3) Measure(); return;
+                var w = BEFORE[b]; if (w.secs > 1) for (int i = 0; i < 7 && gone < w.secs && over < 3; i++) { g.Sim(Game.fixedDt); gone += Game.fixedDt; if (g.Over) over += Game.fixedDt; } if (w.secs > 1 ? gone >= w.secs || over >= 3 : g.T >= w.secs) Measure(); return;
             }
             f++; if (LOOK.Contains(f))
             {

@@ -35,18 +35,20 @@ namespace Sap
         // ------------------------------------------------------------------ what moves
         readonly float[] laid = new float[40], pop = new float[8]; readonly bool[] dark = new bool[40]; readonly Vector2[] lies = new Vector2[8]; float sceneT, setT, shown, rip = 9, ripA, shufT = 9, sinceT = 9, wobT, dug, endT; string say = ""; int sayKind; Color sayC; readonly Vector4[] way = new Vector4[8]; int wayN; Material ground, low, mid, top; struct Ring { public Vector2 p; public float t, r; } readonly List<Ring> rings = new();
         protected override void Build() { ground = Page.Mat(2900, "GROUND"); low = Page.Mat(2910); mid = Page.Mat(2920); top = Page.Mat(2940); }
-        void LookBegin() { sceneT = endT = 0; shufT = sinceT = rip = 9; wobT = dug = 0; say = ""; wayN = 0; rings.Clear(); shown = R.score; R.said.Clear(); Table(); if (preview) setT = 9; Page.Eye(); }
+        void LookBegin() { sceneT = endT = 0; shufT = sinceT = rip = 9; wobT = dug = ripA = 0; say = ""; sayKind = level = 0; sayX = 206; at = Vector2.zero; raked = false; wayN = 0; for (int i = 0; i < 8; i++) way[i] = WC; rings.Clear(); shown = R.score; R.said.Clear(); Table(); if (preview) setT = 9; Page.Eye(); }
         void Table() { setT = 0; for (int i = 0; i < 40; i++) { laid[i] = i < R.cells.Count && R.cells[i].by != 0 ? 9 : -99; dark[i] = i < R.cells.Count && R.cells[i].by == 1; } for (int k = 0; k < 8; k++) { pop[k] = 0; lies[k] = k < R.letters.Length ? Stone(k) : WC; } }
         static readonly int[] FIVE = { 0, 2, 5, 7, 9, 12, 14 }; void Touched(int i) { pop[path[^1]] = 1; Snd.Play((int)Sfx.Note, .45f, Mathf.Pow(2, FIVE[Mathf.Min(6, i)] / 12f)); }
         /// <summary>The furrow stays for a moment when the word has been sent.</summary>
-        void Keep() { say = Drawn.ToUpperInvariant(); sayKind = 0; sinceT = 0; }
+        void Keep() { say = Drawn.ToUpperInvariant(); sayKind = 0; sinceT = 0; sayX = 206; }
+        float sayX = 206; /// <summary>Where the points stand: right of the word, and both together in the middle.</summary>
+        float Beside(string p) { float a = Hud.Width(say, 34), b = Hud.Width(p, 30), l = 206 - (a + 14 + b) / 2; sayX = l + a / 2; return l + a + 14 + b / 2; }
         void Heard(string sent)
         {
             foreach (var e in R.said) switch (e.ev)
             {
-                case WheelRules.Ev.Word: { var w = R.words[e.a]; int n = 0; foreach (int i in w.at) { if (laid[i] < 0 && laid[i] > -50) continue; if (!dark[i]) { laid[i] = -.05f - .075f * n; n++; } dark[i] = true; } sayKind = 1; Snd.Play((int)Sfx.Right, .5f); Hud.PopHud("+" + e.n, 322, StripY, 30, Moss, Ivory, 1.2f, 14); break; }
-                case WheelRules.Ev.Long: rip = 0; ripA = 1; Snd.Play((int)Sfx.Bowl, .7f); Hud.PopHud("+" + e.n, 206, WC.y, 46, Red, Ivory, 1.6f, 10); break;
-                case WheelRules.Ev.Extra: sayKind = 2; rings.Add(new Ring { p = new Vector2(206, StripY), r = 60 }); Snd.Play((int)Sfx.Drop, .55f); Hud.PopHud("+" + e.n, 322, StripY, 30, Moss, Ivory, 1.2f, 14); break; case WheelRules.Ev.Again: sayKind = 3; Snd.Play((int)Sfx.Again, .5f, .8f); if (e.a >= 0) foreach (int i in R.words[e.a].at) if (laid[i] > .4f) laid[i] = .16f; break;
+                case WheelRules.Ev.Word: { var w = R.words[e.a]; int n = 0; foreach (int i in w.at) { if (laid[i] < 0 && laid[i] > -50) continue; if (!dark[i]) { laid[i] = -.05f - .075f * n; n++; } dark[i] = true; } sayKind = 1; Snd.Play((int)Sfx.Right, .5f); Hud.PopHud("+" + e.n, Beside("+" + e.n), StripY, 30, Moss, Ivory, 1.2f, 14); break; }
+                case WheelRules.Ev.Long: rip = 0; ripA = 1; Snd.Play((int)Sfx.Bowl, .7f); Hud.PopHud("+" + e.n, 206, WC.y, 37, Red, Ivory, 1.6f, 10); break;
+                case WheelRules.Ev.Extra: sayKind = 2; rings.Add(new Ring { p = new Vector2(206, StripY), r = 60 }); Snd.Play((int)Sfx.Drop, .55f); Hud.PopHud("+" + e.n, Beside("+" + e.n), StripY, 30, Moss, Ivory, 1.2f, 14); break; case WheelRules.Ev.Again: sayKind = 3; Snd.Play((int)Sfx.Again, .5f, .8f); if (e.a >= 0) foreach (int i in R.words[e.a].at) if (laid[i] > .4f) laid[i] = .16f; break;
                 case WheelRules.Ev.Wrong: sayKind = 4; wobT = 1; Snd.Play((int)Sfx.Wrong, .55f); break; case WheelRules.Ev.Stone: laid[e.a] = 0; dark[e.a] = false; Snd.Play((int)Sfx.Help, .45f); break;
                 case WheelRules.Ev.Clean: Snd.Play((int)Sfx.Clean, .55f); Hud.PopHud("+" + e.n, 206, Mid.y, 58, Red, Ivory, 1.5f, 20); break; case WheelRules.Ev.Full: if (rip > 1) { rip = 0; ripA = .6f; } raked = false; break; case WheelRules.Ev.Wheel: Table(); break;
             }
@@ -81,7 +83,7 @@ namespace Sap
             { float b = 1 + .12f * Mathf.Exp(-shufT * 8), a = R.full || Over ? .55f : 1; Page.Put(mid, Mixer.x, Mixer.y, 58 + 26, 58 + 26, C("#F6EFDC").A(a), 5, 0, shufT < .4f ? 180 * Ease.S(shufT / .4f) : 0, b, b); }
             foreach (var q in rings) { float u = q.t / .5f; Page.Put(top, q.p.x, q.p.y, q.r * 2 * (.5f + .6f * u), q.r * 2 * (.5f + .6f * u), C("#7A6542").A(.55f * (1 - u)), 6); }
             /* the word as it grows, what became of the last one */
-            if (path.Count > 0) Page.Word(Drawn.ToUpperInvariant(), 206, StripY, 34, Red, Ivory); else if (sinceT < .8f && say.Length > 1) { float u = sinceT / .8f; var c = sayKind switch { 1 or 2 => Moss, 4 => Red, _ => Ink }; Page.Word(say, 206 + (sayKind == 4 ? wob : 0), StripY - (sayKind is 1 or 2 ? 10 * u : 0), 34, c.A(1 - Ease.In(u)), Ivory.A(1 - Ease.In(u))); }
+            if (path.Count > 0) Page.Word(Drawn.ToUpperInvariant(), 206, StripY, 34, Red, Ivory); else if (sinceT < .8f && say.Length > 1) { float u = sinceT / .8f; var c = sayKind switch { 1 or 2 => Moss, 4 => Red, _ => Ink }; Page.Word(say, sayX + (sayKind == 4 ? wob : 0), StripY - (sayKind is 1 or 2 ? 10 * u : 0), 34, c.A(1 - Ease.In(u)), Ivory.A(1 - Ease.In(u))); }
             float ty = Hud.Top + 27; Hud.Text(Mathf.RoundToInt(shown).ToString(), 206, ty, 40, Ink, Sand); for (int i = 0; i < 3; i++) Page.Put(mid, 24 + i * 22, ty, 30, 30, i < R.wheel ? Rock : i == R.wheel ? Red : C("#C9B78F"), 1, i);
             if (Bot || Over || Hud.quiet || setT < .6f || path.Count > 0 || R.full) return;
             if (!wrote && R.wheel == 0) { var w = R.words.FindAll(x => !x.done); if (w.Count == 0) return; w.Sort((a, b) => a.w.Length - b.w.Length); var pts = new List<Vector2>(); var used = new List<int>(); foreach (char ch in w[0].w) for (int k = 0; k < R.letters.Length; k++) if (R.letters[k] == ch && !used.Contains(k)) { used.Add(k); pts.Add(Stone(k) + new Vector2(2, 6)); break; } Teach.Drag(.35f * pts.Count, 1, pts.ToArray()); }

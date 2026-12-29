@@ -34,7 +34,7 @@ namespace Sap
         enum Turn { None, Found, Clear, Clue, Both, Missed } Turn turn; float turnT, sceneT, shown, shakeT, hopT = 9, plate; readonly int[] known = new int[26]; readonly float[] push = new float[28], land = new float[26]; int seen, bonus; FiveRules.Guess clue; string answerShown; Material ground, low, mid, line; bool Done => turn is Turn.Both && turnT > 2.1f || turn == Turn.Missed && turnT > 3; bool Blocked => turn != Turn.None || hopNext;
         bool hopNext; Turn wait;
         protected override void Build() { ground = Page.Mat(2900, "GROUND"); low = Page.Mat(2910); mid = Page.Mat(2920); line = Page.Mat(3950); }
-        void LookBegin() { view.Clear(); turn = wait = Turn.None; hopNext = false; turnT = sceneT = shakeT = plate = 0; hopT = 9; seen = bonus = 0; shown = 0; answerShown = null; for (int i = 0; i < 26; i++) { known[i] = -1; land[i] = 0; } System.Array.Clear(push, 0, 28); R.said.Clear(); Page.Eye(); }
+        void LookBegin() { view.Clear(); turn = wait = Turn.None; hopNext = false; turnT = sceneT = shakeT = plate = 0; hopT = 9; seen = bonus = level = 0; clue = default; shown = 0; answerShown = null; for (int i = 0; i < 26; i++) { known[i] = -1; land[i] = 0; } System.Array.Clear(push, 0, 28); R.said.Clear(); Page.Eye(); }
         void Heard()
         {
             foreach (var e in R.said) switch (e.ev)
@@ -78,12 +78,13 @@ namespace Sap
             }
             if (view.Count > 0 && view[0].g.clue) Page.Put(mid, Flap(0, 0).x - PX / 2 - 21, Row0, 30, PY - 4, C("#5C626B"), 7);
             float ty = Hud.Top + 22; Hud.Text(Mathf.RoundToInt(shown).ToString(), 206, ty, 40, Ink, Tile); for (int i = 0; i < 2; i++) Page.Put(mid, 28 + i * 27, ty, 28, 24, i < R.word || R.won ? Right : i == R.word ? Ink : C("#9DB5AD"), 1, i < R.word || R.won ? 2 : 0);
+            float up = turn == Turn.Missed && turnT > .35f ? Ease.Back((turnT - .35f) / .35f) : 0, plateY = Mathf.Lerp(Hud.H + 80, KeyTop + 1.45f * KeyH, up);
             for (int k = 0; k < 28; k++)
             {
-                var p = KeyAt(k); float d = push[k], w = k >= 26 ? 60 : 37.6f, h = KeyH - 5; p.y += 2.5f * d; int st = k < 26 ? known[k] : -1; float pop = k < 26 ? 1 + .12f * land[k] : 1; bool ready = k == 26 && R.typed.Length == 5 && !Blocked; var c = st switch { 2 => Right, 1 => Near, 0 => Used, _ => ready ? Right : KeyC }; if (st == 0) p.y += 1.5f;
-                Page.Put(mid, p.x, p.y, w + 10, h + 10, Color.Lerp(c, Color.black, .10f * d), k == 27 ? 4 : 2, st == 2 ? 2 : st == 1 ? 1 : st == 0 ? 3 : 0, 0, pop, pop); if (k < 26) Page.Word(((char)('A' + k)).ToString(), p.x, p.y, 31 * pop, st == 2 ? Color.white : st == 0 ? C("#6E6A5E") : Ink, None); else if (k == 26) Page.Word("ENTER", p.x, p.y, 17.5f, ready ? Color.white : Ink, None, .86f);
+                var p = KeyAt(k); float see = up <= 0 ? 1 : Mathf.Abs(p.y - plateY) < PY / 2 + 25 && Mathf.Abs(p.x - 206) < 2.5f * PX + 30 ? 0 : 1 - .6f * Mathf.Clamp01(up); /* letters lie above all plates */ float d = push[k], w = k >= 26 ? 60 : 37.6f, h = KeyH - 5; p.y += 2.5f * d; int st = k < 26 ? known[k] : -1; float pop = k < 26 ? 1 + .12f * land[k] : 1; bool ready = k == 26 && R.typed.Length == 5 && !Blocked; var c = st switch { 2 => Right, 1 => Near, 0 => Used, _ => ready ? Right : KeyC }; if (st == 0) p.y += 1.5f;
+                Page.Put(mid, p.x, p.y, w + 10, h + 10, Color.Lerp(c, Color.black, .10f * d), k == 27 ? 4 : 2, st == 2 ? 2 : st == 1 ? 1 : st == 0 ? 3 : 0, 0, pop, pop); if (k < 26) Page.Word(((char)('A' + k)).ToString(), p.x, p.y, 31 * pop, (st == 2 ? Color.white : st == 0 ? C("#6E6A5E") : Ink).A(see), None); else if (k == 26) Page.Word("ENTER", p.x, p.y, 17.5f, (ready ? Color.white : Ink).A(see), None, .86f);
             }
-            if (turn == Turn.Missed && turnT > .35f) { float u = Ease.Back((turnT - .35f) / .35f), y = Mathf.Lerp(Hud.H + 80, KeyTop + 1.45f * KeyH, u); Page.Put(low, 206, KeyTop + 1.6f * KeyH, 1400, 3.6f * KeyH + 30, C("#1B1D22").A(.55f * Mathf.Clamp01(u)), 8); Page.Put(mid, 206, y, 5 * PX + 28, PY + 26, C("#5C626B"), 6); for (int i = 0; i < 5; i++) { bool run = turnT < .8f + i * .13f; Card(new Vector2(206 + (i - 2) * PX, y), answerShown[i], 2, run, 1, 1, 90 + i); } }
+            if (turn == Turn.Missed && turnT > .35f) { float u = up, y = plateY; Page.Put(low, 206, KeyTop + 1.6f * KeyH, 1400, 3.6f * KeyH + 30, C("#1B1D22").A(.55f * Mathf.Clamp01(u)), 8); Page.Put(mid, 206, y, 5 * PX + 28, PY + 26, C("#5C626B"), 6); for (int i = 0; i < 5; i++) { bool run = turnT < .8f + i * .13f; Card(new Vector2(206 + (i - 2) * PX, y), answerShown[i], 2, run, 1, 1, 90 + i); } }
         }
     }
 }
