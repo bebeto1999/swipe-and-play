@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { currentRuntime, hostRuntime, hostedRuntimes } from './engine-runtime.mjs';
 import { checkKeeper, hostedKeepers } from './keep-clip.mjs';
 import { packSite } from './packed.mjs';
+import { wrongUnityFiles } from './unity-files.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG = JSON.parse(readFileSync(path.join(ROOT, 'infra', 'deploy.json'), 'utf8'));
@@ -274,6 +275,8 @@ for (const site of SITES) {
     } catch (error) {
       fail(`the rolling recorder: ${error.message} (npm run keep:clip)`);
     }
+    const unity = wrongUnityFiles(path.join(ROOT, site.dist));
+    if (unity.length) fail(`Unity builds whose files don't belong together:\n  ${unity.join('\n  ')}`);
     read(site, 'studio-play/index.html');
     read(site, 'studio-play/tools.html');
     expectIn(headers, 'sandbox allow-scripts allow-pointer-lock', `${site.dist}/_headers (the /studio-play/* policy)`);
