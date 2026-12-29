@@ -3,16 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<meta name="generator" content="mMiner 0.1.0">
+<meta name="generator" content="Unity 6000.7.1f1">
 <title>Block Drop</title>
+<link rel="preload" href="/assets/unity-code-c9b85433.bin" as="fetch" crossorigin>
+<link rel="preload" href="data.bin" as="fetch" crossorigin>
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
 <noscript>This game needs JavaScript.</noscript>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="touch"></div>
+<div id="load" data-kit="/assets/kit-blockdrop-a463d6c0.mp3" data-kit-at="1:0.24000:0.13000,2:0.49000:0.24000,3:0.85000:0.11000,5:1.08000:0.18000,6:1.38000:0.24000,7:1.74000:0.46000,10:2.32000:1.37000,4:3.81000:1.10000,9:5.03000:2.42000,11:7.57000:2.92000,8:10.61000:1.92000" data-music="/assets/music-blockdrop-dcb61363.mp3" data-loop="0,1.34603,32.91794" data-framework="/assets/unity-framework-ae2a7a00.js" data-code="/assets/unity-code-c9b85433.bin" data-bytes="6630994" data-volume="0.6"><b>Block Drop</b><span><i id="bar"></i></span></div>
 <script src="sap-sdk.js"></script>
-<script src="/assets/sap-effects-8e3d988a.js" data-src="/assets/effects-bright-04b52ddb.mp3" data-at="point:0.15:0.55,hit:0.85:0.24,whoosh:1.24:0.45,cheer:1.84:2,click:3.99:0.22,fail:4.36:0.6,jump:5.11:0.32,coin:5.58:0.7,pop:6.43:0.3,smash:6.88:0.6,place:7.63:0.3,clear:8.08:1,combo:9.23:1.1,over:10.48:1.5,select:12.13:0.24,whistle:12.52:0.75"></script>
-<script src="/assets/sap-music-fbce5100.js" data-src="/assets/music-blockdrop-eab2b8e0.mp3" data-start="0" data-from="13.86524" data-to="32.51588" data-volume="0.35"></script>
-<script src="game.js"></script>
-<script src="/assets/mminer-runtime-a3465215.js"></script>
+<script src="loader.js"></script>
+<script src="shell.js"></script>
 </body>
 </html>

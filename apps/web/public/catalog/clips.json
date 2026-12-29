@@ -2199,6 +2199,114 @@
       }
     },
     {
+      "id": "tiletrio",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/tiletrio/preview.mp4",
+          "bytes": 427217,
+          "sha256": "0fdcbe4b6787507210753eead4282edd5bbfe9229ecaf33cd1958530d1c95d2d"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/tiletrio/preview.webm",
+          "bytes": 475472,
+          "sha256": "e76b47cf3955e84699e6baa566ed725a15e93931fae2116890d15cd7958d3eb0"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/tiletrio/preview.webp",
+        "bytes": 56402,
+        "sha256": "376b7f6989aedb9c999bdf8b5b9b95e5d297a0629e6178abdd126b9d59d4470d"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 0,
+        "to": 7
+      },
+      "liveliness": 0.391,
+      "recordedAt": "2026-12-29T20:22:55.310Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "cleanshine",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/cleanshine/preview.mp4",
+          "bytes": 472743,
+          "sha256": "bdc6e7d9c38f686664ae86e503886993c245c10ba3fe2325caf3a2b72cda88aa"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/cleanshine/preview.webm",
+          "bytes": 464619,
+          "sha256": "8c64cd3295f0715610309b64d6b6d51be26b15e856215b9fbae1e3385c476582"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/cleanshine/preview.webp",
+        "bytes": 25850,
+        "sha256": "52996555e678d13bfaad55c1da519241c3309e778909d4b64adbf74357e59fc8"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 0.52,
+        "to": 7.52
+      },
+      "liveliness": 0.721,
+      "recordedAt": "2026-12-29T20:23:06.878Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "blockdrop",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/blockdrop/preview.mp4",
+          "bytes": 331966,
+          "sha256": "eb3befd29bcce179b1ea2fcfa5317e2e115a0261138bf618ca2fb7d29bcc27ae"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/blockdrop/preview.webm",
+          "bytes": 340569,
+          "sha256": "a0654fd1d9083dc88f5d19953b6a751799ecf742017410d560820f292d5691dc"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/blockdrop/preview.webp",
+        "bytes": 20022,
+        "sha256": "f989e6f70e23b51d295620c2cda90b36ff46dd21a9aa432a06349ce5b2f38696"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 0.2,
+        "to": 7.2
+      },
+      "liveliness": 0.576,
+      "recordedAt": "2026-12-29T18:56:09.528Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -2299,42 +2407,6 @@
       },
       "liveliness": 0.746,
       "recordedAt": "2026-12-08T03:31:53.948Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "blockdrop",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/blockdrop/preview.mp4",
-          "bytes": 162678,
-          "sha256": "33f869b68f040b32b364faf20daed1079d19448b63423f780c3ef621bfca6b07"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/blockdrop/preview.webm",
-          "bytes": 172614,
-          "sha256": "8cd771900a2ad4d83650772ee31348ba8af10e823889d2d506c0ff58f93a05ce"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/blockdrop/preview.webp",
-        "bytes": 10424,
-        "sha256": "db60e2acdf88bbd29deb68e21111c2ed3ac7304646dba82ad51f987a96b95081"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 6.6,
-        "to": 13.6
-      },
-      "liveliness": 0.418,
-      "recordedAt": "2026-12-08T03:32:01.514Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
@@ -2479,42 +2551,6 @@
       },
       "liveliness": 0.069,
       "recordedAt": "2026-12-08T03:57:07.718Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "cleanshine",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/cleanshine/preview.mp4",
-          "bytes": 271032,
-          "sha256": "73307c62d1542b0299e53e50e8df9a10bcdb6d1ef83289bc261ec081f7772385"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/cleanshine/preview.webm",
-          "bytes": 291715,
-          "sha256": "d2d9f9c34d8117712c8ab76fb3880fb858b29f149491353a319fba3ee8c7d711"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/cleanshine/preview.webp",
-        "bytes": 16372,
-        "sha256": "4e6f9ad3ae12fab61d543169316bfb3d065f14301d2b5be6c5fbec271fc62fe7"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 2.84,
-        "to": 9.84
-      },
-      "liveliness": 0.43,
-      "recordedAt": "2026-12-08T04:00:16.548Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
@@ -3127,42 +3163,6 @@
       },
       "liveliness": 0.912,
       "recordedAt": "2026-12-08T06:02:41.650Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "tiletrio",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/tiletrio/preview.mp4",
-          "bytes": 113172,
-          "sha256": "edb7863f832723f11f9272612f867cbfa680784662ba8323aa29abd9d3dc14f0"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/tiletrio/preview.webm",
-          "bytes": 122599,
-          "sha256": "60bf4f775d76390a2577671dfc1ba9e04bbdea5e2cfa195d64287119ad9ef599"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/tiletrio/preview.webp",
-        "bytes": 19368,
-        "sha256": "7e7ccff7fd75978b3b98cd8c84ff4450aca970f061eb6eb02bbfcb862a1bf712"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 0,
-        "to": 7
-      },
-      "liveliness": 0.183,
-      "recordedAt": "2026-12-08T06:29:07.150Z",
       "from": "real-play",
       "take": {
         "seconds": 20,

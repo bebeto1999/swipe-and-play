@@ -684,6 +684,124 @@ So if you win in two minutes on the second ride, you get 480 points on top: 200,
 - Cards you don't use come back in the same order on the next ride.
 - Stuck? Wait eight seconds, and a card or the pack usually nods to show you a move.
 
+=== tiletrio | puzzle | Tile Trio
+short: Take iced biscuits into a small tray and break them three by three.
+desc: How to play Tile Trio: take free biscuits, break three alike and keep two lamps lit for more points. The three piles, the tray, the helpers and tips.
+alt: Tile Trio: a pile of biscuits with carrots, melons, pears and mushrooms on a blue checked cloth, a tray with three pairs below, three helpers and the score 260
+lead: Three piles of iced biscuits wait on a picnic cloth, one after another. Three alike break into crumbs, but your tray has room for only seven, so look before you take one.
+fact: Controls | Tap a biscuit that nothing covers
+fact: A run ends | After the third pile, or when the tray is full
+fact: Score | 30 a trio, more for quick trios and piles
+more: shelfsort, mahjongmatch, poursort
+## How to play Tile Trio
+Tap a biscuit and it flies into the tray at the bottom. Biscuits with the same picture lie side by side there. The third of a kind makes all three break, and their places are free again.
+You can only take a biscuit when no other one lies on it. Even a covered corner is enough to hold it. Covered biscuits are darker, and tapping one only makes it shake. A hand shows you what to tap until your first trio breaks.
+There is no clock, so take a good look at the pile before you tap.
+## Three piles
+The first pile has 18 biscuits, the second 30 and the third 42. Each one comes in one of three shapes, and the pictures are dealt anew in every run. Three small biscuits at the top left stand for the piles. When you finish one, its biscuit gets a bite taken out.
+The first pile has only four pictures, the second has seven and the third eight. A picture can be on three biscuits or on six. Every new pile can be cleared without ever holding more than four biscuits in the tray, if you find the right order.
+## The tray
+Six biscuits make the rim of the tray blink red. The seventh ends the run, unless it is the third of its kind. Then the trio breaks and you play on. If the run does end here, you still keep your points.
+## Two lamps
+Every trio lights the two small lamps above the tray. Each tap that doesn't finish a trio puts one of them out. So if the next trio comes with your first or second tap, it pays double. The one after that can pay three times as much, then four times, and so on. The sign beside the lamps shows it: x2, x3, x4 and so on.
+When both lamps are out, you start again at 30 points. They also go dark when a new pile is laid. Only biscuits you take count here. Thinking, tapping a covered biscuit or using a helper never puts out a lamp.
+## The three helpers
+The round keys at the bottom have to last for the whole run. The number on each key shows how often you can still use it.
+- **Undo, three times:** of the biscuits in the tray, the one you took last goes back where it came from. If it put out a lamp, the lamp is lit again. A trio that is broken stays broken.
+- **Shuffle, once:** the biscuits still on the pile change their pictures. If you have a pair in the tray, its third biscuit is then free to take. With six different biscuits in the tray it can't help you, and it isn't used up.
+- **Back three, once:** the three biscuits at the left of the tray move to a row above it. You can take them from there at any time, but the pile isn't finished until they are gone too.
+## How the score works
+A trio pays 30 points, times the number on the sign if a lamp is still lit. Four trios on their own bring 120 points. Four in one chain bring 30, 60, 90 and 120, and that is 300.
+Clearing the first pile pays 50 points, the second 100 and the third 200. After the third pile, every helper you haven't used brings 40 more, so up to 200. A run that you finish is always worth at least 1250 points.
+## Tips
+- Collect two or three pairs before you break anything, but only if you can see a free third for each. Then finish them, one tap each. Three pairs bring 30, 60 and 90 points that way.
+- Three pairs fill six places. That is safe only while one of the missing biscuits is free.
+- No pair left, but both lamps are lit? Look for a picture with one biscuit in the tray and two free ones. Two taps are just enough.
+- If you have nothing to finish, take a biscuit from the top. One of them can hold down four others right below it.
+- Don't save your helpers for too long. One brings 40 points at the end, but the third pile alone is worth at least 620.
+
+=== cleanshine | puzzle | Clean & Shine
+short: Rub mud, grease, algae and rust off dirty things and polish them bright.
+desc: How to play Clean & Shine: pick the right tool for each kind of dirt, polish every part and make one bucket of water last. Tools, points and tips.
+alt: Clean & Shine: a red car with a clean cabin and thick cracked mud on the rest, a hose spraying it, a bucket of water and four tools below, and the score 34
+lead: A muddy car stands in front of you, with a hose, a sponge, a brush and a cloth below it. Looking and choosing are free, but every stroke uses up water from your only bucket.
+fact: Controls | Tap a tool, then rub over the dirt
+fact: A run ends | When the bucket is empty
+fact: Score | 100 a thing, plus 10, 20, 30 and so on for finishing it
+more: spicespill, poursort, sunnyfarm
+## How to play Clean & Shine
+Each thing has five or six parts, and each part has one kind of dirt on it. Tap the tool that fits, then rub. The tool sits higher up than your thumb, so the dirt stays in view.
+When nearly all the dirt is off a part, the last bit goes by itself. The part is clean now, but still dull. Take the cloth and rub it once more until it shines. When every part shines, the next thing comes.
+At the very start, a hand rubs over the car until you do it yourself.
+## Which tool for which dirt?
+The small round pictures on the tools show what each one is good for.
+- **Hose:** mud. It is brown with cracks in it.
+- **Sponge:** grease and algae. Grease is yellow-brown and shiny, algae are green.
+- **Brush:** rust. It is orange with round dark holes.
+- **Cloth:** the polish, but only on a part that is already clean.
+If you rub with the wrong tool, nothing comes off. After about half a second, the right one shakes.
+## One bucket for everything
+The water is enough for 75 seconds of quick rubbing, and you never get more. Slower strokes make it last longer, because then you pay for the distance, not for the time. It doesn't go down while you look around, change tools or wait for the next thing. A finger that lies still costs nothing either.
+All rubbing costs water, though. That goes for the cloth and for the wrong tool too, and even for strokes beside the thing or over a part that already shines.
+The small dark line on the bucket marks the half. When less than about an eighth is left, the bucket shakes and gurgles as you rub.
+## What comes next
+The first thing is always the car, with nothing but mud on it. A teapot, a shop window and a sneaker follow, in a new order each run. After that, all four come back in another colour. Now and then one is silver, which is just for show.
+The second, third and fourth thing have two kinds of dirt each. Every later one has three.
+## How the score works
+Every thing is worth 100 points, one for each per cent of the work. Half of them are for the dirt and half for the polish. Big parts bring more than small ones.
+A finished thing pays a bonus on top: 10 points for the first, 20 for the second, 30 for the third, and so on. After the car you have 110 points, after four things 500, and after six 810.
+If the bucket is empty before a thing is finished, you keep the points for what you did, but you don't get its bonus.
+## Tips
+- Rub calmly. If you take a second or more to cross the whole car, one stroke of the hose, the sponge or the cloth cleans the strip right under the tool. Only the brush needs two.
+- Rushing doesn't help. A very quick stroke costs less water, but it leaves dirt behind and you have to go over it again.
+- Work in strips next to each other. Rubbing back and forth over a clean strip is wasted water.
+- For the wheels and other low parts, put your thumb well below them, on the yellow floor.
+- The third thing only ever has grease and algae. You need just the sponge and the cloth for it.
+- Can't find the last spot? Lift your thumb for about four seconds, but don't change the tool. A hand points to the place, and the parts that still need this tool glow white.
+- When the bucket gurgles, try to finish the thing you are on. The bonus for a sixth thing is 60 points, more than you get for all its dirt.
+- Not enough water to finish? Polish the clean, dull parts first. The cloth is the widest tool and brings the most points for the water. Leave rust for last, because the brush brings the fewest.
+
+=== blockdrop | puzzle | Block Drop
+short: Lay 45 pieces from morning to evening and keep your streak of lines alive.
+desc: How to play Block Drop: lay 45 pieces in one day, build a streak up to x8 and save lines for the golden hour. New shapes, the end of a run, points and tips.
+alt: Block Drop: blue, purple and brown cubes on a pale board on a pink wall, three pieces below, the sign x8, the score 565 and fifteen marks for the day
+lead: A run is one day on a sunny terrace, and the day has exactly 45 pieces. Get them all onto the board, and be ready for the evening, when every line pays double.
+fact: Controls | Drag a piece, or tap it and then a square
+fact: A run ends | After piece 45, or when nothing you hold fits
+fact: Score | 1 a cube, 10 or more a line, up to 16 times as much
+more: blockburst, doubleup, shelfsort
+## How to play Block Drop
+Pull a piece from its tray onto the board. It hangs a little above your thumb. A pale copy shows where it will lie, and a light frame marks every line it would complete. If you see no copy when you let go, the piece flies home and nothing is lost. You can also tap a piece and then the board. Pieces can't be turned.
+The board has eight rows of eight squares. When a row or a column is complete, small doors open under it and its cubes sink away. All other cubes stay where they are.
+Pieces come in sets of three, and you choose the order yourself. The next set comes when all three are laid. The day only moves on when you lay a piece, so take your time.
+At the start, the two lowest rows are full except for one gap. The first set always has a square of four cubes that fits right in and clears both rows. The first time, a hand shows you the move.
+## One day, fifteen sets
+The fifteen marks beside the board are the hours of the day, one for each set. The wide mark with the dark frame is the set you are on. After the last one the day is done, and you get 200 points for it.
+That is the big difference from Block Burst, which goes on for as long as you find room. Here you have to make the most of 45 pieces.
+## The shapes grow
+- **Sets 1 to 3:** pieces of one to three cubes, and the square of four.
+- **From set 4:** bars of four, and T and L shapes.
+- **From set 6:** steps of four cubes, and blocks of two by three.
+- **From set 9:** bars of five, and big corners of five.
+- **From set 12:** the biggest block, nine cubes in a square.
+## When there is no room
+Every new set can be laid completely when it comes. But the order and the places matter, and one badly placed piece can spoil it.
+A piece that has no room goes dark. Another piece may complete a line and make room for it. If you can't lay any piece you still have, the day ends early, without the 200 points. Then the board shows you how it looked when the set came, and one way that would have worked.
+## The streak
+Your first line pays the normal points. After it, a dark sign with x2 appears in the top left corner. The next piece that completes a line brings double points for it, and the sign climbs to x3. So it goes on up to x8. Two lines with one piece move the sign up only one step.
+In Block Burst, one piece without a line ends the combo. Here you have more time. Each piece without a line puts out one of the three dots on the sign. A new line lights all three again. When the third goes out, the streak is over. So with only one dot left, the next piece has to complete a line.
+## The golden hour
+For the last three sets the light turns golden, and a big x2 shows on the board for a moment. Now every line pays double, on top of the streak. The sign doesn't count this in. With x8 on it, one line brings 160 points instead of 80.
+## How the score works
+Every cube you lay is worth 1 point. One line pays 10 points. If a single piece completes more, two lines pay 30, three pay 60 and four pay 100. The streak and the golden hour multiply these points.
+If the board is completely empty after a line, you get 300 more. That bonus and the 200 for the day always stay the same.
+## Tips
+- While there is no sign yet, complete two lines with two pieces, not with one. Both ways pay 30 points, but the sign moves up two steps instead of one.
+- At x8 it is the other way round. Both at once pay 240 points, one after the other only 160.
+- In set 12, the last before the golden hour, get some lines nearly ready. If at least two dots are lit, lay the last piece of that set without a line and keep the line for the golden hour.
+- From set 9 on, keep a straight strip of five squares free, and from set 12 also room for the big block.
+- In the last set, find a place for all three before you lay one. The 200 points for the day are more than any single line can bring.
+
 === wordwheel | puzzle | Word Wheel
 short: Draw words from stone to stone and fill three small crosswords.
 desc: How to play Word Wheel: draw words on wheels of 4, 5 and 6 letters and fill three small crosswords. Extra words, help from the garden, points and tips.

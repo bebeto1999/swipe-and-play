@@ -1,0 +1,1 @@
+{ "name": "Sap.BlockDrop", "rootNamespace": "Sap", "references": ["Sap.Core"], "autoReferenced": true }

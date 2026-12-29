@@ -1,0 +1,127 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba60fed5d6a6011468e147f16b27c85f, type: 3}
+  m_Name: art
+  m_EditorClassIdentifier: Sap.Core::Sap.Art
+  items:
+  - name: thing0.0
+    mesh: {fileID: 4300000, guid: e885613bdf8021c4c9d6740ae9fe1bdb, type: 2}
+  - name: thing0.1
+    mesh: {fileID: 4300000, guid: 67b37c117b4a559409a58ffe0f719a04, type: 2}
+  - name: thing0.2
+    mesh: {fileID: 4300000, guid: 62b80cbcef2e83045a06445351b68a30, type: 2}
+  - name: thing0.3
+    mesh: {fileID: 4300000, guid: 2e037c95ae0284a46b9ea6babbff0729, type: 2}
+  - name: thing0.4
+    mesh: {fileID: 4300000, guid: a8b89c1885b30994d8a76c29e880df10, type: 2}
+  - name: thing0.5
+    mesh: {fileID: 4300000, guid: 8b873b2a137e17a4994d0fcd2e0d3b29, type: 2}
+  - name: thing1.0
+    mesh: {fileID: 4300000, guid: 72839a2e6b9e8eb4aa8a3948a7f434c9, type: 2}
+  - name: thing1.1
+    mesh: {fileID: 4300000, guid: 45bbce13d9acaa440ae497ef83a07346, type: 2}
+  - name: thing1.2
+    mesh: {fileID: 4300000, guid: 958bc28d4832d2d4997fa8058647ae22, type: 2}
+  - name: thing1.3
+    mesh: {fileID: 4300000, guid: ff24c735b14ce234f8765957d9d6f950, type: 2}
+  - name: thing1.4
+    mesh: {fileID: 4300000, guid: 2fda66db1d967ee439035e7662cb38f6, type: 2}
+  - name: thing1.5
+    mesh: {fileID: 4300000, guid: 9aa30962b134a4f4f9c94cd2943007be, type: 2}
+  - name: thing2.0
+    mesh: {fileID: 4300000, guid: 33799f8414c88694ab81e3884c40789c, type: 2}
+  - name: thing2.1
+    mesh: {fileID: 4300000, guid: 7eb8e3cac5758324eafbca9608924cae, type: 2}
+  - name: thing2.2
+    mesh: {fileID: 4300000, guid: 18721a7370c15454ca11e0776f10808c, type: 2}
+  - name: thing2.3
+    mesh: {fileID: 4300000, guid: a4307664467d7d24292664002fca3ea7, type: 2}
+  - name: thing2.4
+    mesh: {fileID: 4300000, guid: d9a1410a134617d4f84768a89afba1d3, type: 2}
+  - name: thing3.0
+    mesh: {fileID: 4300000, guid: 0105e2f82b960fe41986ec3c17abdaf4, type: 2}
+  - name: thing3.1
+    mesh: {fileID: 4300000, guid: b3b5666ee344ffc499e8e89e1ae2a8c6, type: 2}
+  - name: thing3.2
+    mesh: {fileID: 4300000, guid: ce5ae2ba4f6aed5479a609b676e16658, type: 2}
+  - name: thing3.3
+    mesh: {fileID: 4300000, guid: 6f88d9d4e914d534baf4c84e2964ab20, type: 2}
+  - name: thing3.4
+    mesh: {fileID: 4300000, guid: cd84cb42ff8c72e44ad3a7194bb1aed6, type: 2}
+  - name: tool0
+    mesh: {fileID: 4300000, guid: af86b4f16c7788548995a451084fc00a, type: 2}
+  - name: tool1
+    mesh: {fileID: 4300000, guid: 48230a8dfbbbbbf4e9ae0ff727b96a45, type: 2}
+  - name: tool2
+    mesh: {fileID: 4300000, guid: 97629122729d7954babcdfbb95af2430, type: 2}
+  - name: tool3
+    mesh: {fileID: 4300000, guid: ea9bcbbe5805b6b41aca2888baf8a13b, type: 2}
+  clay: {fileID: 2100000, guid: 76427c3cb82b6f741b9e78f05ef1ea59, type: 2}
+  glow: {fileID: 2100000, guid: 8f20498b2f5159b40867b7b9513ffb7f, type: 2}
+  text: {fileID: 2100000, guid: 0c45edaa337d2cc48967e9ef5609494c, type: 2}
+  sky: {fileID: 2100000, guid: ed2d7e232d2f9114f9c3752e45963ca7, type: 2}
+  extra: {fileID: 2100000, guid: a058d05f5a94dd14cb72983398509ff8, type: 2}
+  font: {fileID: 2800000, guid: b886fdcae4307134ebb8b7c2fdb0b1a7, type: 2}
+  glyphs:
+  - c: 48
+    uv: {x: 0.001953125, y: 0.001953125, z: 0.07421875, w: 0.099609375}
+    box: {x: -0.12250001, y: -0.77, z: 1.15625, w: 1.5625}
+    adv: 0.8866
+  - c: 49
+    uv: {x: 0.076171875, y: 0.001953125, z: 0.12695312, w: 0.099609375}
+    box: {x: -0.12250001, y: -0.77, z: 0.8125, w: 1.5625}
+    adv: 0.5398
+  - c: 50
+    uv: {x: 0.12890625, y: 0.001953125, z: 0.19726562, w: 0.099609375}
+    box: {x: -0.12250001, y: -0.77, z: 1.09375, w: 1.5625}
+    adv: 0.84580004
+  - c: 51
+    uv: {x: 0.19921875, y: 0.001953125, z: 0.26757812, w: 0.099609375}
+    box: {x: -0.104636855, y: -0.77, z: 1.09375, w: 1.5625}
+    adv: 0.84580004
+  - c: 52
+    uv: {x: 0.26953125, y: 0.001953125, z: 0.34179688, w: 0.099609375}
+    box: {x: -0.12250001, y: -0.77, z: 1.15625, w: 1.5625}
+    adv: 0.8866
+  - c: 53
+    uv: {x: 0.34375, y: 0.001953125, z: 0.41210938, w: 0.099609375}
+    box: {x: -0.11483685, y: -0.76979077, z: 1.09375, w: 1.5625}
+    adv: 0.83559996
+  - c: 54
+    uv: {x: 0.4140625, y: 0.001953125, z: 0.48242188, w: 0.099609375}
+    box: {x: -0.12250001, y: -0.77, z: 1.09375, w: 1.5625}
+    adv: 0.84580004
+  - c: 55
+    uv: {x: 0.484375, y: 0.001953125, z: 0.5527344, w: 0.099609375}
+    box: {x: -0.12250001, y: -0.77, z: 1.09375, w: 1.5625}
+    adv: 0.8254
+  - c: 56
+    uv: {x: 0.5546875, y: 0.001953125, z: 0.6230469, w: 0.099609375}
+    box: {x: -0.12250001, y: -0.77, z: 1.09375, w: 1.5625}
+    adv: 0.84580004
+  - c: 57
+    uv: {x: 0.625, y: 0.001953125, z: 0.6933594, w: 0.099609375}
+    box: {x: -0.12250001, y: -0.77, z: 1.09375, w: 1.5625}
+    adv: 0.84580004
+  - c: 43
+    uv: {x: 0.6953125, y: 0.001953125, z: 0.7578125, w: 0.064453125}
+    box: {x: -0.12250001, y: -0.5, z: 1, w: 1}
+    adv: 0.7438
+  - c: 9757
+    uv: {x: 0.7597656, y: 0.001953125, z: 0.9082031, w: 0.16992188}
+    box: {x: -0.9375, y: -2.5, z: 2.375, w: 2.6875}
+    adv: 0
+  - c: 32
+    uv: {x: 0, y: 0, z: 0, w: 0}
+    box: {x: 0, y: 0, z: 0, w: 0}
+    adv: 0.42839998
+  volume: {fileID: 11400000, guid: 5c4a76463b7f49540a2ab9525eb3656a, type: 2}

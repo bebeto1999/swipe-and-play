@@ -70,7 +70,11 @@ namespace Sap
     /// <summary>Bakes fields into small meshes (surface nets), with the normal, the colour and the shade of the field itself.</summary>
     public sealed class Model
     {
-        public readonly string name; readonly List<(Field f, float cell, float shade)> parts = new(); readonly List<Field> extra = new(); float ao = 1;
+        public readonly string name; readonly List<(Field f, float cell, float shade)> parts = new(); readonly List<Field> extra = new(); float ao = 1, thin;
+        /// <summary>Takes away the points nobody sees (flat panels need few): err = how far the surface may move.</summary>
+        public Model Thin(float err) { thin = err; return this; }
+        /// <summary>Leaves out what looks away from the eye (+Z), for things that never turn round.</summary>
+        public Model Front() { front = true; return this; } bool front;
         public Model(string name) { this.name = name; }
         public Model Add(Field f, float cell, float shade = 1) { parts.Add((f, cell, shade)); return this; }
         public Model Shade(float k) { ao = k; return this; }
@@ -78,7 +82,9 @@ namespace Sap
         public Mesh Bake()
         {
             var V = new List<Vector3>(); var N = new List<Vector3>(); var K = new List<Hit>(); var O = new List<float>(); var T = new List<int>();
-            foreach (var part in parts) Net(part.f, part.cell, part.shade, V, N, K, O, T);
+            foreach (var part in parts) Net(part.f, part.cell, part.shade, V, N, K, O, T); if (front) { var keep = new List<int>(); for (int i = 0; i < T.Count; i += 3) if (N[T[i]].z < .62f || N[T[i + 1]].z < .62f || N[T[i + 2]].z < .62f) { keep.Add(T[i]); keep.Add(T[i + 1]); keep.Add(T[i + 2]); } T.Clear(); T.AddRange(keep); }
+            if (front || thin > 0) Reduce(thin, V, N, K, O, T);
+            if (front) for (int i = 0; i < V.Count; i++) { /* rounder numbers pack better: a quarter of a pixel, one degree */ V[i] = new Vector3(Mathf.Round(V[i].x * 256) / 256, Mathf.Round(V[i].y * 256) / 256, Mathf.Round(V[i].z * 128) / 128); N[i] = new Vector3(Mathf.Round(N[i].x * 48) / 48, Mathf.Round(N[i].y * 48) / 48, Mathf.Round(N[i].z * 48) / 48); O[i] = Mathf.Round(O[i] * 48) / 48; }
             var m = new Mesh { name = name }; int n = V.Count;
             m.SetVertexBufferParams(n, new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float16, 4), new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.SNorm8, 4),
                 new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4), new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.UNorm8, 4));
@@ -91,6 +97,39 @@ namespace Sap
             }
             m.SetVertexBufferData(b, 0, 0, b.Length); m.indexFormat = n > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16; m.SetTriangles(T, 0); var bb = new Bounds(V[0], Vector3.zero); foreach (var q in V) bb.Encapsulate(q); m.bounds = bb;
             return m;
+        }
+        /// <summary>Joins a point with its neighbour where the shape, the colour, the shade and the light stay the same; the cheapest first.</summary>
+        static void Reduce(float err, List<Vector3> V, List<Vector3> N, List<Hit> K, List<float> O, List<int> T)
+        {
+            int n = V.Count, m = T.Count / 3; var tri = T.ToArray(); var dead = new bool[m]; var gone = new bool[n]; var of = new List<int>[n]; var q = new double[n][]; var drift = new float[n]; var stamp = new int[n]; for (int i = 0; i < n; i++) { of[i] = new List<int>(); q[i] = new double[10]; }
+            Vector3 Face(int a, int b, int c) => Vector3.Cross(V[b] - V[a], V[c] - V[a]);
+            for (int t = 0; t < m; t++)
+            {
+                var f = Face(tri[t * 3], tri[t * 3 + 1], tri[t * 3 + 2]); float l = f.magnitude; if (l > 1e-12f) f /= l; else f = Vector3.zero; double x = f.x, y = f.y, z = f.z, d = -Vector3.Dot(f, V[tri[t * 3]]);
+                for (int j = 0; j < 3; j++) { int v = tri[t * 3 + j]; of[v].Add(t); var o = q[v]; o[0] += x * x; o[1] += x * y; o[2] += x * z; o[3] += x * d; o[4] += y * y; o[5] += y * z; o[6] += y * d; o[7] += z * z; o[8] += z * d; o[9] += d * d; }
+            }
+            bool Same(Hit a, Hit b) => Mathf.Abs(a.c.r - b.c.r) + Mathf.Abs(a.c.g - b.c.g) + Mathf.Abs(a.c.b - b.c.b) < .04f && Mathf.Abs(a.g - b.g) < .04f && Mathf.Abs(a.e - b.e) < .04f && Mathf.Abs(a.k - b.k) < .04f;
+            var edge = new bool[n]; for (int t = 0; t < m; t++) for (int j = 0; j < 3; j++) { int a = tri[t * 3 + j], b = tri[t * 3 + (j + 1) % 3]; if (!Same(K[a], K[b])) edge[a] = edge[b] = true; } /* a colour ends here: the point stays on that line */
+            var rim = new bool[n]; { var seen = new Dictionary<(int, int), int>(); for (int t = 0; t < m; t++) for (int j = 0; j < 3; j++) { int a = tri[t * 3 + j], b = tri[t * 3 + (j + 1) % 3]; var key = a < b ? (a, b) : (b, a); seen.TryGetValue(key, out int c); seen[key] = c + 1; } foreach (var e in seen) if (e.Value == 1) rim[e.Key.Item1] = rim[e.Key.Item2] = true; } /* where the back was cut off: only along the cut */
+            float Other(int u, int v) => Mathf.Abs(O[u] - O[v]) + .5f * (N[u] - N[v]).magnitude;
+            double Cost(int u, int v)
+            {
+                if (edge[u] && !edge[v] || !Same(K[u], K[v])) return -1; float w = Other(u, v); if (drift[u] + w > .30f) return -1;
+                double[] p = q[u], r = q[v]; double x = V[v].x, y = V[v].y, z = V[v].z; double S(int i) => p[i] + r[i]; double e = S(0) * x * x + 2 * S(1) * x * y + 2 * S(2) * x * z + 2 * S(3) * x + S(4) * y * y + 2 * S(5) * y * z + 2 * S(6) * y + S(7) * z * z + 2 * S(8) * z + S(9); e = Math.Max(0, e); return e > err * err ? -1 : e + 1e-7 * w + 1e-9 * (V[u] - V[v]).sqrMagnitude;
+            }
+            var heap = new SortedSet<(double c, int u, int v, int su, int sv)>(); void Offer(int u, int v) { double c = Cost(u, v); if (c >= 0) heap.Add((c, u, v, stamp[u], stamp[v])); }
+            var near = new HashSet<int>(); void Near(int u) { near.Clear(); foreach (int t in of[u]) for (int j = 0; j < 3; j++) if (tri[t * 3 + j] != u) near.Add(tri[t * 3 + j]); } for (int u = 0; u < n; u++) { Near(u); foreach (int v in near) Offer(u, v); }
+            while (heap.Count > 0)
+            {
+                var top = heap.Min; heap.Remove(top); int u = top.u, v = top.v; if (gone[u] || gone[v] || stamp[u] != top.su || stamp[v] != top.sv) continue;
+                Near(u); var a = new HashSet<int>(near); Near(v); a.IntersectWith(near); int both = 0; foreach (int t in of[u]) if (tri[t * 3] == v || tri[t * 3 + 1] == v || tri[t * 3 + 2] == v) both++; if (a.Count != both || both < 1 || both == 2 && rim[u]) continue;
+                bool ok = true; foreach (int t in of[u]) { int x = tri[t * 3], y = tri[t * 3 + 1], z = tri[t * 3 + 2]; if (x == v || y == v || z == v) continue; var was = Face(x, y, z); var now = Face(x == u ? v : x, y == u ? v : y, z == u ? v : z); float l0 = was.magnitude, l1 = now.magnitude; if (l1 < 1e-9f || l0 > 1e-12f && Vector3.Dot(was, now) < .8f * l0 * l1) { ok = false; break; } } if (!ok) continue;
+                foreach (int t in of[u]) { if (dead[t]) continue; bool has = false; for (int j = 0; j < 3; j++) has |= tri[t * 3 + j] == v; if (has) { dead[t] = true; for (int j = 0; j < 3; j++) { int w = tri[t * 3 + j]; if (w != u) of[w].Remove(t); } } else { for (int j = 0; j < 3; j++) if (tri[t * 3 + j] == u) tri[t * 3 + j] = v; of[v].Add(t); } }
+                gone[u] = true; of[u].Clear(); for (int i = 0; i < 10; i++) q[v][i] += q[u][i]; drift[v] = Mathf.Max(drift[v], drift[u] + Other(u, v)); stamp[v]++; Near(v); foreach (int w in new List<int>(near)) { Offer(v, w); Offer(w, v); }
+            }
+            var to = new int[n]; for (int i = 0; i < n; i++) to[i] = -1; var V2 = new List<Vector3>(); var N2 = new List<Vector3>(); var K2 = new List<Hit>(); var O2 = new List<float>(); T.Clear();
+            for (int t = 0; t < m; t++) if (!dead[t]) for (int j = 0; j < 3; j++) { int v = tri[t * 3 + j]; if (to[v] < 0) { to[v] = V2.Count; V2.Add(V[v]); N2.Add(N[v]); K2.Add(K[v]); O2.Add(O[v]); } T.Add(to[v]); }
+            V.Clear(); V.AddRange(V2); N.Clear(); N.AddRange(N2); K.Clear(); K.AddRange(K2); O.Clear(); O.AddRange(O2);
         }
         float Occ(Vector3 p) { float d = 99; foreach (var q in parts) d = Mathf.Min(d, q.f(p).d); return d; }
 

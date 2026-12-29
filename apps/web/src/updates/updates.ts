@@ -30,6 +30,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-29-l-biscuits-clean-golden',
+    date: '2026-12-29',
+    title: t('Biscuits, a big clean and a golden hour'),
+    lines: [
+      t('In Tile Trio, you clear three piles of biscuits on a picnic cloth. Matches that follow closely pay more and more.'),
+      t('In Clean & Shine, each kind of dirt needs its own tool. Your bucket only empties while you rub.'),
+      t('In Block Drop, you place 45 pieces in one day. In the golden hour at the end, full lines pay double.'),
+      t('All three have new sounds and music. Points count in a new way, so their best scores start again.'),
+    ],
+  },
+  {
     id: '2026-12-29-k-words-sand-news',
     date: '2026-12-29',
     title: t('Words in the sand, numbers in the news'),

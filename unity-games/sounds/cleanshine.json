@@ -1,0 +1,150 @@
+{
+  "root": 7,
+  "mode": "major",
+  "sources": {
+    "teapot": { "kind": "note", "secs": 3, "body": "glass", "prompt": "One big round empty teapot of thick glazed porcelain tapped once on its belly with a small felt covered stick, one single low warm round clear note, steady pitch, short soft ring, close microphone, dry quiet room" },
+    "suitcase": { "kind": "note", "secs": 5, "body": "piano", "prompt": "One middle key of a big old suitcase electric piano pressed once gently and held, one single low warm round mellow note, steady pitch, no tremolo, fading slowly and evenly, close recording, dry quiet room" },
+    "squeak": { "kind": "hit", "secs": 2, "prompt": "A damp window cloth wrapped round one fingertip rubs once over a spotless clean shop window, one single very short soft round squeak, low and friendly, starts at once, close microphone, dry quiet room" },
+    "pail": { "kind": "hit", "secs": 2, "prompt": "The thick wooden handle of a scrubbing brush taps once against the side of a tin bucket full of water, one single short light dull low tock without any ring, close microphone, dry quiet room" },
+    "gulp": { "kind": "hit", "secs": 2, "prompt": "One single big round bubble of air breaks once at the top of the soapy water in a deep bucket, one short round clear low blub, close and strong, close microphone, dry quiet room" },
+    "hose": { "kind": "texture", "secs": 7, "prompt": "A garden hose pours one thick steady stream of water close onto a car door, continuous strong clear splashing and gurgling water, liquid sound in the middle range, even from start to end, no rumble, no pauses, close microphone, quiet yard" },
+    "sponge": { "kind": "texture", "secs": 7, "prompt": "A big soft sponge dripping with water and thick soap foam is pushed steadily over a smooth car door, continuous strong clear juicy wet squishing, even from start to end, no pauses, close microphone, dry quiet garage" },
+    "bristles": { "kind": "texture", "secs": 7, "prompt": "A wide dry scrubbing brush with stiff natural bristles is drawn steadily over a rough stone step, continuous even clear dry grainy scratching, constant level from start to end, no pauses, close microphone, dry quiet yard" },
+    "polish": { "kind": "texture", "secs": 7, "prompt": "A thick soft dry cotton polishing cloth glides steadily over a smooth painted car bonnet, continuous even close clear soft warm rubbing of cloth, constant level from start to end, no pauses, close microphone, dry quiet garage" }
+  },
+  "pick": { "squeak": { "file": "squeak_1.wav", "at": 0.383 } },
+  "sounds": {
+    "1": { "name": "Hose", "secs": 3, "db": -1.5, "loop": true, "layers": [
+      { "src": "hose", "t": 0, "from": 1.44, "speed": 0.429, "g": 0.4, "len": 3.3, "rel": 0.01, "hp": 350, "lp": 1000 },
+      { "src": "hose", "t": 0, "from": 2.16, "speed": 0.585, "g": 0.5, "len": 3.3, "rel": 0.01, "hp": 350, "lp": 1000 },
+      { "src": "hose", "t": 0, "from": 2.45, "speed": 0.578, "g": 0.49, "len": 3.3, "rel": 0.01, "hp": 350, "lp": 1000 },
+      { "src": "hose", "t": 0, "from": 3.36, "speed": 0.524, "g": 0.45, "len": 3.3, "rel": 0.01, "hp": 350, "lp": 1000 },
+      { "src": "hose", "t": 0, "from": 3.62, "speed": 0.496, "g": 0.44, "len": 3.3, "rel": 0.01, "hp": 350, "lp": 1000 },
+      { "src": "hose", "t": 0, "from": 4.4, "speed": 0.572, "g": 0.48, "len": 3.3, "rel": 0.01, "hp": 350, "lp": 1000 },
+      { "src": "hose", "t": 0, "from": 4.72, "speed": 0.513, "g": 0.44, "len": 3.3, "rel": 0.01, "hp": 350, "lp": 1000 }
+    ] },
+    "2": { "name": "Sponge", "secs": 2.8, "db": -5.5, "loop": true, "layers": [
+      { "src": "sponge", "t": 0, "from": 0.43, "speed": 0.373, "g": 0.46, "len": 3.1, "rel": 0.01, "hp": 800, "lp": 560 },
+      { "src": "sponge", "t": 0, "from": 2.19, "speed": 0.653, "g": 0.43, "len": 3.1, "rel": 0.01, "hp": 800, "lp": 560 },
+      { "src": "sponge", "t": 0, "from": 3.01, "speed": 0.643, "g": 0.46, "len": 3.1, "rel": 0.01, "hp": 800, "lp": 560 },
+      { "src": "sponge", "t": 0, "from": 3.78, "speed": 0.629, "g": 0.5, "len": 3.1, "rel": 0.01, "hp": 800, "lp": 560 },
+      { "src": "sponge", "t": 0, "from": 4.04, "speed": 0.537, "g": 0.47, "len": 3.1, "rel": 0.01, "hp": 800, "lp": 560 },
+      { "src": "sponge", "t": 0, "from": 4.21, "speed": 0.374, "g": 0.41, "len": 3.1, "rel": 0.01, "hp": 800, "lp": 560 },
+      { "src": "sponge", "t": 0, "from": 4.32, "speed": 0.58, "g": 0.5, "len": 3.1, "rel": 0.01, "hp": 800, "lp": 560 },
+      { "src": "sponge", "t": 0, "from": 4.36, "speed": 0.397, "g": 0.42, "len": 3.1, "rel": 0.01, "hp": 800, "lp": 560 },
+      { "src": "sponge", "t": 0, "from": 4.44, "speed": 0.559, "g": 0.49, "len": 3.1, "rel": 0.01, "hp": 800, "lp": 560 },
+      { "src": "sponge", "t": 0, "from": 4.46, "speed": 0.468, "g": 0.45, "len": 3.1, "rel": 0.01, "hp": 800, "lp": 560 },
+      { "src": "sponge", "t": 0, "from": 4.58, "speed": 0.427, "g": 0.43, "len": 3.1, "rel": 0.01, "hp": 800, "lp": 560 },
+      { "src": "sponge", "t": 0, "from": 4.62, "speed": 0.513, "g": 0.47, "len": 3.1, "rel": 0.01, "hp": 800, "lp": 560 },
+      { "src": "sponge", "t": 0, "from": 4.84, "speed": 0.516, "g": 0.47, "len": 3.1, "rel": 0.01, "hp": 800, "lp": 560 },
+      { "src": "sponge", "t": 0, "from": 5.08, "speed": 0.415, "g": 0.41, "len": 3.1, "rel": 0.01, "hp": 800, "lp": 560 }
+    ] },
+    "3": { "name": "Brush", "secs": 2.6, "db": -6, "loop": true, "layers": [
+      { "src": "bristles", "t": 0, "from": 1.27, "speed": 0.371, "g": 0.43, "len": 2.9, "rel": 0.01, "hp": 1000, "lp": 1150 },
+      { "src": "bristles", "t": 0, "from": 1.45, "speed": 0.515, "g": 0.48, "len": 2.9, "rel": 0.01, "hp": 1000, "lp": 1150 },
+      { "src": "bristles", "t": 0, "from": 1.67, "speed": 0.397, "g": 0.44, "len": 2.9, "rel": 0.01, "hp": 1000, "lp": 1150 },
+      { "src": "bristles", "t": 0, "from": 1.92, "speed": 0.516, "g": 0.46, "len": 2.9, "rel": 0.01, "hp": 1000, "lp": 1150 },
+      { "src": "bristles", "t": 0, "from": 2.4, "speed": 0.439, "g": 0.41, "len": 2.9, "rel": 0.01, "hp": 1000, "lp": 1150 },
+      { "src": "bristles", "t": 0, "from": 2.66, "speed": 0.411, "g": 0.37, "len": 2.9, "rel": 0.01, "hp": 1000, "lp": 1150 },
+      { "src": "bristles", "t": 0, "from": 3.59, "speed": 0.553, "g": 0.5, "len": 2.9, "rel": 0.01, "hp": 1000, "lp": 1150 },
+      { "src": "bristles", "t": 0, "from": 3.73, "speed": 0.384, "g": 0.4, "len": 2.9, "rel": 0.01, "hp": 1000, "lp": 1150 },
+      { "src": "bristles", "t": 0, "from": 4, "speed": 0.414, "g": 0.44, "len": 2.9, "rel": 0.01, "hp": 1000, "lp": 1150 },
+      { "src": "bristles", "t": 0, "from": 4.16, "speed": 0.528, "g": 0.48, "len": 2.9, "rel": 0.01, "hp": 1000, "lp": 1150 },
+      { "src": "bristles", "t": 0, "from": 4.53, "speed": 0.382, "g": 0.42, "len": 2.9, "rel": 0.01, "hp": 1000, "lp": 1150 },
+      { "src": "bristles", "t": 0, "from": 5.24, "speed": 0.502, "g": 0.47, "len": 2.9, "rel": 0.01, "hp": 1000, "lp": 1150 },
+      { "src": "bristles", "t": 0, "from": 5.36, "speed": 0.472, "g": 0.44, "len": 2.9, "rel": 0.01, "hp": 1000, "lp": 1150 },
+      { "src": "bristles", "t": 0, "from": 5.41, "speed": 0.387, "g": 0.37, "len": 2.9, "rel": 0.01, "hp": 1000, "lp": 1150 }
+    ] },
+    "4": { "name": "Cloth", "secs": 3.2, "db": -1.5, "loop": true, "layers": [
+      { "src": "polish", "t": 0, "from": 0.91, "speed": 0.404, "g": 0.41, "len": 3.5, "rel": 0.01, "hp": 450, "lp": 650 },
+      { "src": "polish", "t": 0, "from": 1.13, "speed": 0.346, "g": 0.36, "len": 3.5, "rel": 0.01, "hp": 450, "lp": 650 },
+      { "src": "polish", "t": 0, "from": 1.29, "speed": 0.424, "g": 0.44, "len": 3.5, "rel": 0.01, "hp": 450, "lp": 650 },
+      { "src": "polish", "t": 0, "from": 1.91, "speed": 0.298, "g": 0.33, "len": 3.5, "rel": 0.01, "hp": 450, "lp": 650 },
+      { "src": "polish", "t": 0, "from": 2.35, "speed": 0.299, "g": 0.36, "len": 3.5, "rel": 0.01, "hp": 450, "lp": 650 },
+      { "src": "polish", "t": 0, "from": 2.58, "speed": 0.299, "g": 0.36, "len": 3.5, "rel": 0.01, "hp": 450, "lp": 650 },
+      { "src": "polish", "t": 0, "from": 2.93, "speed": 0.317, "g": 0.38, "len": 3.5, "rel": 0.01, "hp": 450, "lp": 650 },
+      { "src": "polish", "t": 0, "from": 3.44, "speed": 0.425, "g": 0.49, "len": 3.5, "rel": 0.01, "hp": 450, "lp": 650 },
+      { "src": "polish", "t": 0, "from": 4.24, "speed": 0.339, "g": 0.42, "len": 3.5, "rel": 0.01, "hp": 450, "lp": 650 },
+      { "src": "polish", "t": 0, "from": 4.38, "speed": 0.332, "g": 0.4, "len": 3.5, "rel": 0.01, "hp": 450, "lp": 650 },
+      { "src": "polish", "t": 0, "from": 4.58, "speed": 0.446, "g": 0.5, "len": 3.5, "rel": 0.01, "hp": 450, "lp": 650 },
+      { "src": "polish", "t": 0, "from": 4.7, "speed": 0.336, "g": 0.4, "len": 3.5, "rel": 0.01, "hp": 450, "lp": 650 },
+      { "src": "polish", "t": 0, "from": 5.35, "speed": 0.335, "g": 0.43, "len": 3.5, "rel": 0.01, "hp": 450, "lp": 650 },
+      { "src": "polish", "t": 0, "from": 5.35, "speed": 0.381, "g": 0.48, "len": 3.5, "rel": 0.01, "hp": 450, "lp": 650 }
+    ] },
+    "5": { "name": "Dirt off", "secs": 0.45, "db": -0.5, "layers": [
+      { "src": "gulp", "t": 0, "speed": 1, "to": 1.6, "glide": 0.1, "g": 0.34, "len": 0.11, "rel": 0.08, "hp": 180, "lp": 3200 },
+      { "src": "marimba", "t": 0, "midi": 67, "to": 1.5, "glide": 0.12, "g": 0.42, "len": 0.26, "rel": 0.22, "lp": 2600 },
+      { "src": "sponge", "t": 0, "from": 1.5, "speed": 0.6, "to": 1.3, "glide": 0.15, "g": 0.35, "len": 0.2, "rel": 0.18, "att": 0.003, "hp": 700, "lp": 2000 },
+      { "src": "bubble", "t": 0.09, "speed": 1.15, "to": 1.6, "glide": 0.07, "g": 0.2, "len": 0.07, "rel": 0.05, "lp": 3200 },
+      { "src": "hose", "t": 0.05, "from": 2.6, "speed": 0.5, "to": 0.8, "glide": 0.35, "g": 0.16, "len": 0.39, "rel": 0.36, "att": 0.03, "hp": 400, "lp": 1500 }
+    ] },
+    "6": { "name": "Shines", "secs": 1.3, "db": -0.5, "room": 0.12, "layers": [
+      { "src": "teapot", "t": 0, "midi": 79, "g": 0.2, "len": 0.07, "rel": 0.06, "lp": 2400 },
+      { "src": "glass", "t": 0, "midi": 79, "g": 0.5, "len": 1.28, "rel": 0.95, "lp": 1100 },
+      { "src": "musicbox", "t": 0, "midi": 91, "g": 0.07, "len": 0.9, "rel": 0.75, "lp": 3000 },
+      { "src": "piano", "t": 0, "midi": 67, "g": 0.05, "len": 0.7, "rel": 0.6, "lp": 1500 },
+      { "src": "marimba", "t": 0, "midi": 67, "g": 0.07, "len": 0.14, "rel": 0.11, "lp": 1500 }
+    ] },
+    "7": { "name": "Thing done", "secs": 2.4, "db": 0, "room": 0.25, "layers": [
+      { "src": "squeak", "t": 0, "speed": 1, "g": 0.24, "len": 0.1, "rel": 0.07, "hp": 300, "lp": 2600 },
+      { "src": "suitcase", "t": 0, "midi": 55, "g": 0.18, "len": 2.3, "rel": 1.7, "hp": 140, "lp": 1500 },
+      { "src": "piano", "t": 0.035, "midi": 71, "g": 0.14, "len": 2.2, "rel": 1.6, "lp": 1300 },
+      { "src": "marimba", "t": 0, "midi": 67, "g": 0.18, "len": 0.4, "rel": 0.32, "lp": 2400 },
+      { "src": "marimba", "t": 0.07, "midi": 74, "g": 0.18, "len": 0.4, "rel": 0.32, "lp": 2400 },
+      { "src": "teapot", "t": 0.105, "midi": 79, "g": 0.16, "len": 0.07, "rel": 0.06, "lp": 2400 },
+      { "src": "teapot", "t": 0.175, "midi": 86, "g": 0.14, "len": 0.07, "rel": 0.06, "lp": 2400 },
+      { "src": "glass", "t": 0.105, "midi": 79, "g": 0.46, "len": 1.9, "rel": 1.4, "lp": 2400 },
+      { "src": "glass", "t": 0.175, "midi": 86, "g": 0.54, "len": 2, "rel": 1.5, "lp": 2200 },
+      { "src": "musicbox", "t": 0.14, "midi": 83, "g": 0.46, "len": 2.1, "rel": 1.5, "lp": 2800 },
+      { "src": "musicbox", "t": 0.175, "midi": 91, "g": 0.08, "len": 1.6, "rel": 1.3, "lp": 3000 }
+    ] },
+    "8": { "name": "Other tool", "secs": 0.16, "db": -2, "layers": [
+      { "src": "pail", "t": 0, "speed": 1.5, "g": 0.3, "len": 0.04, "rel": 0.03, "hp": 250, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 70, "to": 1.3, "glide": 0.06, "g": 0.36, "len": 0.14, "rel": 0.12, "lp": 2400 }
+    ] },
+    "9": { "name": "Wrong tool", "secs": 0.2, "db": -2.5, "layers": [
+      { "src": "marimba", "t": 0, "midi": 64, "to": 0.8, "glide": 0.1, "g": 0.5, "len": 0.19, "rel": 0.17, "lp": 1200 },
+      { "src": "cork", "t": 0, "from": 1.315, "speed": 0.7, "g": 0.12, "len": 0.04, "rel": 0.03, "hp": 180, "lp": 1000 },
+      { "src": "bristles", "t": 0, "from": 1.6, "speed": 0.36, "to": 0.7, "glide": 0.12, "g": 0.2, "len": 0.13, "rel": 0.12, "att": 0.004, "hp": 300, "lp": 700 }
+    ] },
+    "10": { "name": "Gurgle", "secs": 0.5, "db": -1, "layers": [
+      { "src": "gulp", "t": 0, "speed": 1.35, "to": 1.6, "glide": 0.08, "g": 0.42, "len": 0.1, "rel": 0.075, "hp": 180, "lp": 2400 },
+      { "src": "bubble", "t": 0, "speed": 0.72, "to": 1.5, "glide": 0.08, "g": 0.14, "len": 0.08, "rel": 0.06, "lp": 2000 },
+      { "src": "gulp", "t": 0.125, "speed": 1.7, "to": 1.6, "glide": 0.07, "g": 0.34, "len": 0.09, "rel": 0.07, "hp": 180, "lp": 2400 },
+      { "src": "gulp", "t": 0.225, "speed": 1.2, "to": 1.6, "glide": 0.08, "g": 0.42, "len": 0.1, "rel": 0.075, "hp": 180, "lp": 2400 },
+      { "src": "bubble", "t": 0.225, "speed": 0.64, "to": 1.5, "glide": 0.08, "g": 0.12, "len": 0.08, "rel": 0.06, "lp": 2000 },
+      { "src": "gulp", "t": 0.37, "speed": 1.9, "to": 1.6, "glide": 0.08, "g": 0.4, "len": 0.12, "rel": 0.095, "hp": 180, "lp": 2600 }
+    ] },
+    "11": { "name": "Bucket empty", "secs": 1.4, "db": -1.5, "layers": [
+      { "src": "hose", "t": 0, "from": 1, "speed": 0.62, "to": 0.5, "glide": 0.8, "g": 1.1, "len": 1.15, "rel": 1.1, "att": 0.004, "hp": 350, "lp": 1200 },
+      { "src": "hose", "t": 0, "from": 4, "speed": 0.52, "to": 0.5, "glide": 0.8, "g": 1.1, "len": 1.3, "rel": 1.25, "att": 0.004, "hp": 350, "lp": 1100 },
+      { "src": "gulp", "t": 0, "speed": 2.1, "to": 0.7, "glide": 0.09, "g": 0.18, "len": 0.11, "rel": 0.085, "hp": 180, "lp": 2200 },
+      { "src": "gulp", "t": 0.2, "speed": 1.85, "to": 0.7, "glide": 0.1, "g": 0.27, "len": 0.12, "rel": 0.095, "hp": 180, "lp": 2000 },
+      { "src": "gulp", "t": 0.45, "speed": 1.65, "to": 0.7, "glide": 0.1, "g": 0.21, "len": 0.13, "rel": 0.105, "hp": 180, "lp": 1900 },
+      { "src": "gulp", "t": 0.82, "speed": 1.5, "to": 0.7, "glide": 0.11, "g": 0.09, "len": 0.14, "rel": 0.115, "hp": 180, "lp": 1800 }
+    ] },
+    "12": { "name": "Next thing", "secs": 0.5, "db": -0.5, "layers": [
+      { "src": "polish", "t": 0, "from": 1.2, "speed": 0.6, "to": 0.7, "glide": 0.36, "g": 0.9, "len": 0.4, "rel": 0.2, "att": 0.006, "hp": 350, "lp": 1100 },
+      { "src": "polish", "t": 0, "from": 3.8, "speed": 0.5, "to": 0.7, "glide": 0.36, "g": 0.9, "len": 0.4, "rel": 0.2, "att": 0.006, "hp": 350, "lp": 1000 },
+      { "src": "wood", "t": 0.36, "speed": 1.7, "g": 0.12, "len": 0.08, "rel": 0.065, "hp": 150, "lp": 1500 },
+      { "src": "marimba", "t": 0.36, "midi": 67, "to": 0.75, "glide": 0.07, "g": 0.14, "len": 0.14, "rel": 0.12, "lp": 1400 }
+    ] },
+    "13": { "name": "End", "secs": 3, "db": 0, "room": 0.3, "layers": [
+      { "src": "suitcase", "t": 0, "midi": 55, "g": 0.1, "len": 2.8, "rel": 2.1, "hp": 140, "lp": 1800 },
+      { "src": "bass", "t": 0, "from": 0.04, "att": 0.006, "midi": 55, "g": 0.06, "len": 1.8, "rel": 1.4, "hp": 140, "lp": 1800 },
+      { "src": "piano", "t": 0, "midi": 67, "g": 0.15, "len": 2.6, "rel": 1.9, "lp": 1300 },
+      { "src": "piano", "t": 0.13, "midi": 74, "g": 0.18, "len": 2.5, "rel": 1.9, "lp": 1300 },
+      { "src": "piano", "t": 0.39, "midi": 71, "g": 0.11, "len": 2.5, "rel": 1.9, "lp": 1300 },
+      { "src": "marimba", "t": 0, "midi": 67, "g": 0.14, "len": 0.5, "rel": 0.4, "lp": 2400 },
+      { "src": "marimba", "t": 0.13, "midi": 74, "g": 0.15, "len": 0.5, "rel": 0.4, "lp": 2400 },
+      { "src": "teapot", "t": 0.26, "midi": 79, "g": 0.16, "len": 0.07, "rel": 0.06, "lp": 2400 },
+      { "src": "teapot", "t": 0.52, "midi": 86, "g": 0.14, "len": 0.07, "rel": 0.06, "lp": 2400 },
+      { "src": "glass", "t": 0.26, "midi": 79, "g": 0.4, "len": 1.8, "rel": 1.4, "lp": 2400 },
+      { "src": "glass", "t": 0.52, "midi": 86, "g": 0.5, "len": 1.8, "rel": 1.4, "lp": 2200 },
+      { "src": "musicbox", "t": 0.39, "midi": 83, "g": 0.42, "len": 2.3, "rel": 1.8, "lp": 2800 },
+      { "src": "musicbox", "t": 0.65, "midi": 91, "g": 0.52, "len": 2.3, "rel": 1.8, "lp": 3000 }
+    ] }
+  },
+  "music": { "bpm": 84, "key": "G major", "prompt": "Instrumental, a bright clean photo studio with warm yellow walls on an easy morning: a soft mellow electric piano plays round jazzy chords, on one and just after two, a warm quiet pad holds the same chords underneath from the first second to the last without a gap, a smooth round electric bass, light brushes on a snare drum with a steady soft swish and a gentle finger snap on two and four, one short relaxed electric piano phrase that comes back every four bars, fresh, polished and unhurried, smooth, full and even sound, no busy lead melody, no voice, no fade, no ending, 84 BPM, 4/4, G major" },
+  "why": "Mended after the takes were made, by measurement and pictures; nobody has heard it. Everything is what stands round the dirty thing: a garden hose on a car door, a sponge full of foam, a dry scrubbing brush, a polishing cloth, a tin bucket of soapy water, a clean window that squeaks, the porcelain teapot itself; and the electric piano of the game's own tune, a mellow suitcase one (Neon Wave has the bright tine). The four tools are loops and are heard nearly all the time, so they are the softest and must be even. The takes of sponge, brush and cloth came in strokes (5 to 7 dB up and down), so 7 to 14 places of each long take lie over each other, each at another slowed speed; the places, speeds and strengths were searched by a program until the strokes fill each other's gaps (what is left is under 1 dB from one 50 ms to the next). Change one of them and the loop swells again. They are told apart by colour: water broad and clear, sponge darkest and wet, brush dry and highest, cloth the warmest and quietest. They have no pulse and no note, because the game bends them by the speed of the hand (0.92 to 1.08), and four different lengths. None is louder than today's on the whole; an even loop measured at its loudest moment stands under one that swells, hence -5.5 and -6 dB. The cloth's squeak is not in its loop, where it would come back every three seconds: it is one short squeak at the start of a thing that is done (its take begins with a weak rub, the real stroke is at 0.383 s). Dirt off is bent by 1, 1.03, 1.06 and 1.09 and another tool by 1 to 1.3, which are no half steps: both hold only knocks, bubbles and tones that slide. The teapot's take has a second loud tone nearly a tritone over its G, so it is only a 70 ms knock of porcelain and the shared glass carries the note. A part that shines is one single G5 with a short thin octave below and above, because the game climbs from it over G, A, B, D, E, G; no two sources hold the same long note there, they would beat. The suitcase's take is loudest in its second and third tone, an octave and a fifth over that: it stands only on the low G, where it gives G and D by itself, and the shared piano plays the B and D. The last part of a thing sounds together with the thing that is done, so that one is a plain G chord, G, B, D, which stands a whole step or more from all of these. The empty bucket sounds in the same instant as the end, and may fall on both others: it is only water that dies away and four sinking gulps, without a note, while the end climbs G, D, G, B, D, G in today's rhythm. The gulps and knocks of the takes lie at 200 Hz, where a phone plays little, so they run faster than recorded. The wrong tool comes back every half second while one rubs on, so it is one short dull tone that sinks a little, dark but not under what a phone can play. Nothing in the code follows the beat."
+}
