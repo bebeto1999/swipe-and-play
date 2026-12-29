@@ -1,0 +1,26 @@
+{
+  "background": "#c9bde6",
+  "volume": 0.6,
+  "accent": "#ffc53a",
+  "manifest": {
+    "id": "doubleup",
+    "title": "Double Up",
+    "length": "medium",
+    "moods": [
+      "brainy",
+      "chill"
+    ],
+    "category": "quiz",
+    "palette": [
+      "#c9bde6",
+      "#4a2f56",
+      "#fff3df",
+      "#e8702f",
+      "#2fae9b",
+      "#ffc53a"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

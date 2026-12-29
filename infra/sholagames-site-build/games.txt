@@ -441,6 +441,107 @@ A sign over the road marks every kilometre. Your car gets faster until a little 
 - Your row can't run out during the turbo. When it is over, you have three seconds for the next close pass.
 - With three gold fields, wait for an easy car. A bump now would empty the bar.
 
+=== doubleup | puzzle | Double Up
+short: Slide number tiles, join two alike and turn the small ones into bigger ones.
+desc: How to play Double Up: slide number tiles, join two alike and reach 256 to turn the small ones over. Lamps, extra tiles, the undo, points and tips.
+alt: Double Up: a mint green 128 tile and a cream 2 tile on a dark purple board of 16 squares, with the goals 128 to 2048 beside it and the undo key below
+lead: One swipe moves every tile on the board, and two alike become one of twice the number. No clock is running, but later in the run extra tiles start to fall.
+fact: Controls | Swipe left, right, up or down
+fact: A run ends | When nothing can move any more
+fact: Score | Each tile you make pays its number
+more: fruitdrop, mergecafe, blockburst
+## How to play Double Up
+The board has four rows of four squares. Swipe, and all tiles slide that way as far as they can. When two with the same number meet, they become one: two 2s make a 4, two 4s make an 8. A tile joins only once in a swipe, so four 2s in a row make two 4s, not an 8.
+After every move a new tile falls on an empty square. At first it is usually a 2, and one time in ten a 4. If nothing can go your way, the tiles only lean a little and it costs you nothing.
+The first two tiles always lie in the same row. Swipe left or right, and you have your first 4.
+You have plenty of time for each move. The run only closes by itself if you don't swipe for four minutes, or for a minute and a half when you haven't made a move yet. A small bar under the board shows the last ten seconds.
+## When the small tiles turn over
+The first 256 of a run turns every 2 on the board into a 4. The first 512 turns all 4s into 8s, and the first 1024 turns all 8s into 16s. The new tiles grow too: after the 256 you get 4s and sometimes an 8.
+Five small plates show the goals, from 128 to 2048. Each one lights up when you get there.
+## The eight lamps
+A row of eight small lamps sits just under the board. They stay dark until your 60th move. From then on every move lights some of them, one after another. When all eight are lit, the row flashes, an extra tile falls and the lamps go dark again.
+- **You join something:** this lights one lamp at first, two from move 100, four from move 140 and eight or more from move 180.
+- **You join nothing:** this lights at least eight lamps, so an extra tile falls every time. From move 100 on, two or three fall, if there is room for them.
+## One undo
+The key with the bent arrow undoes your last move. You can use it once in a run. Your points stay, but you aren't paid twice for the same ones.
+If the board is full and nothing can join, the key glows and you have ten seconds to use it. If the undo is already gone, the run is over at once.
+## How the score works
+Every tile you make pays its own number: 8 points for an 8, 256 for a 256. All joins in one swipe count. Tiles that fall pay nothing, and neither do small ones that turn over.
+A big tile has already paid on the way up. If you build a 256 from nothing but 2s, all the joins together bring 1792 points.
+## Tips
+- Keep your biggest number in a corner. Swipe mostly in the two directions that push it there.
+- Put the next biggest tiles beside it in order, such as 128, 64, 32. Then one small join can lead to the next.
+- Your moves aren't counted on the screen. The first gold lamp tells you that the easy part is over.
+- Once the lamps are on, look for a join before every swipe. A move without one costs you extra squares.
+- Close to your first 256, don't worry about single 2s. They all become 4s when it comes, and some may then match a tile next to them.
+- Save the undo for a full board. Even the same swipe can end better the second time, because the new tile may fall on another square.
+
+=== brainbits | puzzle | Brain Bits
+short: Five short brain tests in one run, with one multiplier for all.
+desc: How to play Brain Bits: colours, sorting, sums, memory and melody in about two minutes. The rules of all five tests, points, the multiplier and tips.
+alt: Brain Bits: a smiling pink brain lifts a barbell above the word BLUE and a red patch, with the question Same colour? and the keys NO and YES
+lead: A small pink brain goes to the gym, and you do the thinking for it. Five tests follow each other, and what you build up in one helps you in the next.
+fact: Controls | Tap the right key, tile or pad
+fact: A run | Five tests of 18 seconds, about two minutes
+fact: Score | 5 to 36 a right answer, up to 4 times
+more: numberplace, fiveletters, quartetto
+## How to play Brain Bits
+The five tests always come in the same order. The clock of each one starts with your first tap. If you don't tap for four seconds, it starts without you. The long bar under your score shows the time that is left. A mistake never ends the run.
+## The five tests
+- **Colours:** does the word at the top fit the colour below it? Tap YES or NO. The first two cards show a patch of colour. After that you see a second word, and only the colour it is painted in counts, not what it says.
+- **Sorting:** is the shape ROUND or SQUARE? After eight cards the keys turn over and ask for WARM or COOL colours instead. From then on the question changes every six cards.
+- **Sums:** pick the right answer out of four. Every two right answers make the sums harder: first plus, then minus, then times, then all of them mixed with dividing. A mistake makes them a step easier.
+- **Memory:** some tiles light up for a second or two. When they are hidden, tap them in any order. You start with three. A round without a mistake adds one, up to nine. A mistake ends the round and takes one away, but never below three.
+- **Melody:** four pads play a tune, and you play it again in the same order. It starts with three notes. Get it right, and the same tune comes back with one more note at the end. A mistake takes the last note off again, but three always stay.
+## How the score works
+A right colour card is worth 22 points and a sorting card 12. A sum pays 26 at first and up to 36 when it is hard. In the last two tests every right tap is worth 5, and a full round without a mistake adds 2 more for each tile or note. The number at the top right then multiplies everything you earn.
+## The multiplier
+It goes from x1 up to x4, and the small bar under it shows how close the next step is. Seven right colour cards fill it, or ten sorting cards, four sums or seven taps in memory and melody. It is not reset between tests, so a good start pays off until the end.
+A mistake costs three things. No answer counts for a little over a second while the clock runs on, the multiplier drops one step, and your next right answer pays only half. That is why quick guessing brings very little.
+## The five bars
+At the end each test gets a bar with its points, and the highest one wears a crown. The tests don't all pay the same, so compare a bar with your own earlier runs.
+## Tips
+- In the colour test, read only the word at the top. Below it, look at the colour and don't read at all.
+- When the keys turn over in the sorting test, read them before you tap.
+- One of the wrong answers to a sum is always just one away from the right one, so a rough guess is not enough.
+- Remember the lit tiles as one picture, such as a letter.
+- In the melody test, say the signs on the pads in your head: circle, triangle, square, star.
+- If time runs out in the middle of a memory or melody round, you get up to ten more seconds to finish it. Keep tapping, because it closes sooner if you stop.
+
+=== quizduel | puzzle | Quiz Duel
+short: Answer four quick questions against each of eight animal rivals.
+desc: How to play Quiz Duel: beat eight animal rivals with four questions each. Subjects, points for speed, what a mistake costs, the double question and tips.
+alt: Quiz Duel: a yellow face against a tortoise, 17 to 33, and the Nature question Which animal sleeps hanging upside down?
+lead: Eight animals wait for you, one after the other, and each one knows more than the last. You need the right answer, and you need it before the seconds eat up your points.
+fact: Controls | Tap a subject, then tap an answer
+fact: A run ends | When a rival beats you, or all eight are beaten
+fact: Score | 11 to 19 a right answer, double on the fourth
+more: fiveletters, chessclub, numberplace
+## How to play Quiz Duel
+A duel has four questions, all from one subject. First you see only the question. After one to three seconds four answers appear, and a clock of ten seconds starts. Tap the answer you think is right. The right one then turns green, and the small head of your rival shows what it picked.
+You and your rival both collect points. If you have more after the fourth question, you win and the next rival comes. A draw counts as a win for you too, but 0 to 0 does not. If you lose a duel, the run is over.
+## Choosing a subject
+There are six subjects: Science, Places, History, Nature, Sport and Arts. Sport also asks about chess, cards and other games, and Arts about words, books and music.
+In the first duel you choose one of three subjects. In the second your rival chooses, then it is your turn again, and so on. If you don't choose within twelve seconds, the game takes the middle one.
+The game has 418 questions, and none comes twice in a run.
+## How the score works
+- **Speed:** a right answer in the first two seconds pays 19 points. After that it is one point less every second, down to 11. Your rival is paid for speed in the same way.
+- **Mistakes:** a wrong answer gives your rival 8 points, on top of what it earns itself.
+- **No answer:** if the ten seconds pass without a tap, you get nothing, but your rival gets no extra points.
+- **The fourth question:** everything counts double. You can win 22 to 38 points, and a mistake gives away 16.
+- **A win:** the first rival brings 20 points, and each one after that 20 more than the one before. The eighth is worth 160.
+Your points from every question stay in your score, even if you lose the duel. A perfect run would bring 1480.
+## The eight rivals
+The order never changes: Pip the bird, Tilly the rabbit, Moss the tortoise, Juno the fox, Atlas the lion, Nova the cat, Quill the porcupine and Sage the owl.
+Pip knows only about one answer in four and takes four to nine seconds. Sage knows more than eight in ten and often needs less than three seconds. The questions get harder as well. Against Pip and Tilly the first three are easy ones. From Atlas on, the last one is hard, and against Quill and Sage the last two are.
+## Tips
+- Use the time before the answers appear. Try to have your own answer ready. A tap on the question brings the answers sooner, but it earns nothing extra.
+- Not certain? Read all four answers before you tap. One more second costs one point, and a mistake costs much more.
+- No idea at all? Let the clock run out. If you can rule out two of the answers, a guess is worth it.
+- If you are behind at the fourth question, always tap something. Without points there, the duel is lost anyway.
+- If you are ahead and don't know the fourth answer, think twice before you guess. The 16 points for a mistake can turn the duel.
+- When it is your turn to choose, take the subject you know best. The later duels bring the most points.
+
 === stacktower | reflex | Stack Tower
 short: Tap to set sliding stones on a tower, and turn the joints to gold.
 desc: How to play Stack Tower: time your taps, lay the stones exactly and make a thin tower wide again. Gold joints, keystones, the spare, scoring and tips.

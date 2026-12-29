@@ -1538,6 +1538,94 @@
       "clipSound": true
     },
     {
+      "id": "doubleup",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Double Up",
+      "description": "Swipe to join equal tiles. Make 256, 512 or 1024 and the smallest tiles all move up one step.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "chill"
+      ],
+      "length": "medium",
+      "url": "/catalog/doubleup.json",
+      "build": "/builds/doubleup/",
+      "preview": {
+        "poster": "/catalog/assets/doubleup/poster.svg",
+        "clip": "/catalog/assets/doubleup/preview.webm",
+        "clips": [
+          "/catalog/assets/doubleup/preview.mp4",
+          "/catalog/assets/doubleup/preview.webm"
+        ],
+        "still": "/catalog/assets/doubleup/preview.webp",
+        "seconds": 7
+      },
+      "handleMode": true,
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
+      "id": "brainbits",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Brain Bits",
+      "description": "Five tiny tests in two minutes: colours, sorting, sums, memory and melody.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/brainbits.json",
+      "build": "/builds/brainbits/",
+      "preview": {
+        "poster": "/catalog/assets/brainbits/poster.svg",
+        "clip": "/catalog/assets/brainbits/preview.webm",
+        "clips": [
+          "/catalog/assets/brainbits/preview.mp4",
+          "/catalog/assets/brainbits/preview.webm"
+        ],
+        "still": "/catalog/assets/brainbits/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
+      "id": "quizduel",
+      "source": "submitted",
+      "template": "html5",
+      "category": "quiz",
+      "title": "Quiz Duel",
+      "description": "Four questions against each of eight rivals. Answer quickly: the last one counts double.",
+      "creator": "Swipe And Play",
+      "creatorHandle": "swipeandplay",
+      "tags": [
+        "brainy",
+        "quick-reflex"
+      ],
+      "length": "medium",
+      "url": "/catalog/quizduel.json",
+      "build": "/builds/quizduel/",
+      "preview": {
+        "poster": "/catalog/assets/quizduel/poster.svg",
+        "clip": "/catalog/assets/quizduel/preview.webm",
+        "clips": [
+          "/catalog/assets/quizduel/preview.mp4",
+          "/catalog/assets/quizduel/preview.webm"
+        ],
+        "still": "/catalog/assets/quizduel/preview.webp",
+        "seconds": 7
+      },
+      "added": "2026-12-29",
+      "clipSound": true
+    },
+    {
       "id": "driftline",
       "source": "submitted",
       "template": "html5",
@@ -1647,33 +1735,6 @@
         "seconds": 7
       },
       "handleMode": true
-    },
-    {
-      "id": "brainbits",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Brain Bits",
-      "description": "Five quick brain games for focus, maths, memory and speed. Watch your score grow.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "quick-reflex"
-      ],
-      "length": "short",
-      "url": "/catalog/brainbits.json",
-      "build": "/builds/brainbits/",
-      "preview": {
-        "poster": "/catalog/assets/brainbits/poster.svg",
-        "clip": "/catalog/assets/brainbits/preview.webm",
-        "clips": [
-          "/catalog/assets/brainbits/preview.mp4",
-          "/catalog/assets/brainbits/preview.webm"
-        ],
-        "still": "/catalog/assets/brainbits/preview.webp",
-        "seconds": 7
-      }
     },
     {
       "id": "bullrun",
@@ -1833,34 +1894,6 @@
           "/catalog/assets/cliffdash/preview.webm"
         ],
         "still": "/catalog/assets/cliffdash/preview.webp",
-        "seconds": 7
-      },
-      "handleMode": true
-    },
-    {
-      "id": "doubleup",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Double Up",
-      "description": "Swipe the board to merge equal tiles and keep doubling up to the biggest number.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "chill"
-      ],
-      "length": "medium",
-      "url": "/catalog/doubleup.json",
-      "build": "/builds/doubleup/",
-      "preview": {
-        "poster": "/catalog/assets/doubleup/poster.svg",
-        "clip": "/catalog/assets/doubleup/preview.webm",
-        "clips": [
-          "/catalog/assets/doubleup/preview.mp4",
-          "/catalog/assets/doubleup/preview.webm"
-        ],
-        "still": "/catalog/assets/doubleup/preview.webp",
         "seconds": 7
       },
       "handleMode": true
@@ -2357,33 +2390,6 @@
           "/catalog/assets/poursort/preview.webm"
         ],
         "still": "/catalog/assets/poursort/preview.webp",
-        "seconds": 7
-      }
-    },
-    {
-      "id": "quizduel",
-      "source": "submitted",
-      "template": "html5",
-      "category": "quiz",
-      "title": "Quiz Duel",
-      "description": "Pick a category, beat the ten-second clock and out-score your rivals.",
-      "creator": "Swipe And Play",
-      "creatorHandle": "swipeandplay",
-      "tags": [
-        "brainy",
-        "quick-reflex"
-      ],
-      "length": "medium",
-      "url": "/catalog/quizduel.json",
-      "build": "/builds/quizduel/",
-      "preview": {
-        "poster": "/catalog/assets/quizduel/poster.svg",
-        "clip": "/catalog/assets/quizduel/preview.webm",
-        "clips": [
-          "/catalog/assets/quizduel/preview.mp4",
-          "/catalog/assets/quizduel/preview.webm"
-        ],
-        "still": "/catalog/assets/quizduel/preview.webp",
         "seconds": 7
       }
     },

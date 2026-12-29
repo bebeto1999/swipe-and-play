@@ -1,0 +1,167 @@
+{
+  "root": 0,
+  "mode": "major",
+  "sources": {
+    "toykey": { "kind": "note", "secs": 3, "body": "marimba", "prompt": "One single steel bar of a toy glockenspiel struck once with a small hard wooden hammer, one clear round middle note, one pure steady pitch without any wobble or second tone, starts at once, short ring, close microphone, dry quiet room" },
+    "chimebar": { "kind": "note", "secs": 3, "body": "musicbox", "prompt": "One big school chime bar, a thick steel bar on a hollow wooden box, struck once with a soft felt mallet, one single low warm round pure note, steady pitch, ringing out gently, close microphone, dry quiet room" },
+    "tuba": { "kind": "note", "secs": 2, "body": "bass", "prompt": "A big old brass tuba plays one short low note once, one single soft warm round note with a clear quick start, steady pitch, close microphone, dry quiet room" },
+    "plate": { "kind": "hit", "secs": 2, "prompt": "A thick cast iron weight plate is pushed once against another plate on a barbell, one single short low warm round clank, dull and soft, close microphone, dry quiet gym" },
+    "rubber": { "kind": "hit", "secs": 2, "prompt": "A thick heavy block of soft solid rubber drops once flat onto a wooden gym floor, one single short low round dull thump, close microphone, dry quiet room" },
+    "mat": { "kind": "hit", "secs": 2, "prompt": "A thick soft foam gym mat flops down flat once onto a wooden floor, one single short soft low airy flap that starts at once, close microphone, dry quiet gym" },
+    "bigkey": { "kind": "hit", "secs": 2, "prompt": "One big thick wooden button with felt under it is pushed down once until it stops, one single short soft round low woody clack, close microphone, dry quiet room" },
+    "pulley": { "kind": "texture", "secs": 5, "prompt": "The cable of a weight machine runs slowly and steadily over a well oiled nylon wheel, continuous even soft low smooth whirr without a stop, close microphone, dry quiet gym" },
+    "chalkclap": { "kind": "hit", "secs": 2, "prompt": "A gymnast claps two cupped hands full of chalk powder together once, one single short soft round low clap, close microphone, dry quiet gym" }
+  },
+  "sounds": {
+    "1": {
+      "name": "Right", "secs": 0.36, "db": -3, "layers": [
+        { "src": "toykey", "t": 0, "from": 0.0999, "midi": 72, "g": 1.4, "len": 0.35, "rel": 0.28, "lp": 800, "att": 0.002 },
+        { "src": "marimba", "t": 0, "midi": 72, "g": 0.24, "len": 0.35, "rel": 0.28, "lp": 2200 },
+        { "src": "bigkey", "t": 0, "speed": 0.8, "g": 0.12, "len": 0.04, "rel": 0.03, "hp": 200, "lp": 2000 }
+      ]
+    },
+    "2": {
+      "name": "Heavier", "secs": 0.5, "db": 0, "room": 0.1, "layers": [
+        { "src": "plate", "t": 0, "speed": 0.8, "g": 0.95, "len": 0.34, "rel": 0.28, "att": 0.002, "hp": 260, "lp": 4500 },
+        { "src": "marimba", "t": 0, "midi": 67, "to": 1.5, "glide": 0.32, "g": 0.5, "len": 0.34, "rel": 0.28, "lp": 3000 },
+        { "src": "marimba", "t": 0, "midi": 79, "to": 1.5, "glide": 0.32, "g": 0.16, "len": 0.26, "rel": 0.21, "lp": 3500 },
+        { "src": "chalkclap", "t": 0, "speed": 0.9, "g": 0.14, "len": 0.08, "rel": 0.06, "hp": 250, "lp": 3000 }
+      ]
+    },
+    "3": {
+      "name": "Wrong", "secs": 0.44, "db": -3, "layers": [
+        { "src": "rubber", "t": 0, "speed": 1.3, "g": 0.42, "len": 0.12, "rel": 0.1, "hp": 180, "lp": 1200 },
+        { "src": "marimba", "t": 0, "midi": 64, "to": 0.75, "glide": 0.09, "g": 0.36, "len": 0.14, "rel": 0.11, "lp": 1600 },
+        { "src": "rubber", "t": 0.14, "speed": 1.1, "g": 0.32, "len": 0.16, "rel": 0.13, "hp": 160, "lp": 1200 },
+        { "src": "marimba", "t": 0.14, "midi": 60, "to": 0.75, "glide": 0.12, "g": 0.32, "len": 0.28, "rel": 0.23, "lp": 1400 }
+      ]
+    },
+    "4": {
+      "name": "New test", "secs": 0.85, "db": 0, "room": 0.12, "layers": [
+        { "src": "mat", "t": 0, "speed": 0.9, "g": 0.34, "len": 0.2, "rel": 0.16, "hp": 150, "lp": 2600 },
+        { "src": "pulley", "t": 0, "from": 1.8, "speed": 0.7, "to": 1.6, "glide": 0.25, "g": 0.17, "len": 0.3, "rel": 0.2, "att": 0.02, "hp": 700, "lp": 3000 },
+        { "src": "toykey", "t": 0, "from": 0.0598, "midi": 72, "g": 0.2, "len": 0.1, "rel": 0.085, "lp": 3500, "att": 0.002 },
+        { "src": "marimba", "t": 0, "midi": 72, "g": 0.32, "len": 0.32, "rel": 0.25, "lp": 2800 },
+        { "src": "toykey", "t": 0.09, "from": 0.0598, "midi": 79, "g": 0.2, "len": 0.1, "rel": 0.085, "lp": 3500, "att": 0.002 },
+        { "src": "marimba", "t": 0.09, "midi": 79, "g": 0.32, "len": 0.34, "rel": 0.27, "lp": 2800 },
+        { "src": "toykey", "t": 0.18, "from": 0.0598, "midi": 84, "g": 0.2, "len": 0.1, "rel": 0.085, "lp": 3500, "att": 0.002 },
+        { "src": "marimba", "t": 0.18, "midi": 84, "g": 0.32, "len": 0.5, "rel": 0.4, "lp": 3000 },
+        { "src": "musicbox", "t": 0.18, "midi": 72, "g": 0.2, "len": 0.62, "rel": 0.5, "lp": 2200 },
+        { "src": "chimebar", "t": 0, "from": 0.01, "midi": 72, "g": 0.12, "len": 0.32, "rel": 0.256, "att": 0.002, "lp": 3000 },
+        { "src": "chimebar", "t": 0.09, "from": 0.01, "midi": 79, "g": 0.12, "len": 0.34, "rel": 0.272, "att": 0.002, "lp": 3000 },
+        { "src": "chimebar", "t": 0.18, "from": 0.01, "midi": 84, "g": 0.14, "len": 0.5, "rel": 0.4, "att": 0.002, "lp": 3000 }
+      ]
+    },
+    "5": {
+      "name": "Keys turn", "secs": 0.46, "db": 0, "layers": [
+        { "src": "bigkey", "t": 0, "speed": 0.8, "g": 0.5, "len": 0.07, "rel": 0.05, "hp": 160, "lp": 3000 },
+        { "src": "marimba", "t": 0, "midi": 67, "g": 0.36, "len": 0.13, "rel": 0.09, "lp": 2400 },
+        { "src": "bigkey", "t": 0.1, "speed": 1.1, "g": 0.5, "len": 0.07, "rel": 0.05, "hp": 160, "lp": 3500 },
+        { "src": "marimba", "t": 0.1, "midi": 79, "g": 0.22, "len": 0.34, "rel": 0.27, "lp": 3000 },
+        { "src": "toykey", "t": 0.1, "from": 0.0598, "midi": 79, "g": 1.2, "len": 0.35, "rel": 0.28, "lp": 1400, "att": 0.002 }
+      ]
+    },
+    "6": {
+      "name": "Tiles show", "secs": 0.26, "db": -1.5, "layers": [
+        { "src": "chimebar", "t": 0, "midi": 84, "g": 0.28, "len": 0.24, "rel": 0.19, "att": 0.002, "lp": 2600 },
+        { "src": "marimba", "t": 0, "midi": 84, "g": 0.32, "len": 0.2, "rel": 0.16, "lp": 2600 },
+        { "src": "marimba", "t": 0, "midi": 72, "g": 0.22, "len": 0.2, "rel": 0.16, "lp": 2000 },
+        { "src": "bigkey", "t": 0, "speed": 1, "g": 0.12, "len": 0.04, "rel": 0.03, "hp": 250, "lp": 2400 }
+      ]
+    },
+    "7": {
+      "name": "Tiles hide", "secs": 0.24, "db": -1, "layers": [
+        { "src": "rubber", "t": 0, "speed": 1.5, "g": 0.4, "len": 0.08, "rel": 0.06, "hp": 160, "lp": 2000 },
+        { "src": "mat", "t": 0, "speed": 1.4, "g": 0.22, "len": 0.12, "rel": 0.1, "hp": 200, "lp": 2000 },
+        { "src": "marimba", "t": 0, "midi": 67, "to": 0.7, "glide": 0.09, "g": 0.36, "len": 0.2, "rel": 0.16, "lp": 1600 },
+        { "src": "marimba", "t": 0, "midi": 79, "to": 0.7, "glide": 0.09, "g": 0.1, "len": 0.14, "rel": 0.12, "lp": 2200 }
+      ]
+    },
+    "8": {
+      "name": "Tune note", "secs": 0.7, "db": -1, "layers": [
+        { "src": "toykey", "t": 0, "from": 0.1198, "midi": 72, "g": 1.6, "len": 0.69, "rel": 0.55, "att": 0.003, "lp": 800 },
+        { "src": "chimebar", "t": 0, "midi": 72, "g": 0.12, "len": 0.69, "rel": 0.55, "att": 0.002, "lp": 2600, "from": 0.012 },
+        { "src": "marimba", "t": 0, "midi": 72, "g": 0.2, "len": 0.6, "rel": 0.48, "lp": 1800 },
+        { "src": "musicbox", "t": 0, "from": 0.12, "midi": 72, "g": 0.3, "len": 0.69, "rel": 0.55, "att": 0.004, "lp": 2000 }
+      ]
+    },
+    "9": {
+      "name": "Clean round", "secs": 0.95, "db": 0, "room": 0.15, "layers": [
+        { "src": "toykey", "t": 0, "from": 0.0598, "midi": 72, "g": 0.85, "len": 0.3, "rel": 0.24, "lp": 1300, "att": 0.002 },
+        { "src": "toykey", "t": 0.055, "from": 0.0598, "midi": 76, "g": 0.85, "len": 0.3, "rel": 0.24, "lp": 1300, "att": 0.002 },
+        { "src": "toykey", "t": 0.11, "from": 0.0598, "midi": 79, "g": 0.85, "len": 0.32, "rel": 0.26, "lp": 1300, "att": 0.002 },
+        { "src": "toykey", "t": 0.165, "from": 0.0598, "midi": 84, "g": 0.85, "len": 0.42, "rel": 0.34, "lp": 1300, "att": 0.002 },
+        { "src": "marimba", "t": 0, "midi": 72, "g": 0.17, "len": 0.3, "rel": 0.24, "lp": 2800 },
+        { "src": "marimba", "t": 0.055, "midi": 76, "g": 0.17, "len": 0.3, "rel": 0.24, "lp": 2800 },
+        { "src": "marimba", "t": 0.11, "midi": 79, "g": 0.17, "len": 0.32, "rel": 0.25, "lp": 2800 },
+        { "src": "marimba", "t": 0.165, "midi": 84, "g": 0.17, "len": 0.4, "rel": 0.32, "lp": 3000 },
+        { "src": "marimba", "t": 0.22, "midi": 88, "g": 0.34, "len": 0.5, "rel": 0.4, "lp": 3000 },
+        { "src": "toykey", "t": 0.22, "from": 0.0598, "midi": 88, "g": 0.6, "len": 0.55, "rel": 0.44, "att": 0.002, "lp": 1300 },
+        { "src": "chimebar", "t": 0.22, "midi": 88, "g": 0.26, "len": 0.7, "rel": 0.56, "att": 0.002, "lp": 3500 },
+        { "src": "musicbox", "t": 0.22, "midi": 76, "g": 0.2, "len": 0.7, "rel": 0.56, "lp": 2500 },
+        { "src": "chalkclap", "t": 0.22, "speed": 1, "g": 0.16, "len": 0.08, "rel": 0.06, "hp": 250, "lp": 3500 }
+      ]
+    },
+    "10": {
+      "name": "Last seconds", "secs": 0.12, "db": -1.5, "layers": [
+        { "src": "bigkey", "t": 0, "speed": 1.4, "g": 0.4, "len": 0.045, "rel": 0.035, "hp": 250, "lp": 3500 },
+        { "src": "marimba", "t": 0, "midi": 79, "g": 0.34, "len": 0.11, "rel": 0.09, "lp": 2600 }
+      ]
+    },
+    "11": {
+      "name": "Weights down", "secs": 0.7, "db": 0, "room": 0.12, "layers": [
+        { "src": "plate", "t": 0, "speed": 0.7, "g": 0.42, "len": 0.12, "rel": 0.08, "att": 0.002, "hp": 180, "lp": 4000 },
+        { "src": "musicbox", "t": 0, "midi": 72, "g": 0.26, "len": 0.13, "rel": 0.05, "lp": 2800 },
+        { "src": "marimba", "t": 0, "midi": 60, "g": 0.26, "len": 0.13, "rel": 0.06, "lp": 2200 },
+        { "src": "plate", "t": 0.13, "speed": 0.7, "g": 0.46, "len": 0.2, "rel": 0.16, "att": 0.002, "hp": 180, "lp": 4000 },
+        { "src": "musicbox", "t": 0.13, "midi": 72, "g": 0.32, "len": 0.55, "rel": 0.44, "lp": 2800 },
+        { "src": "marimba", "t": 0.13, "midi": 60, "g": 0.32, "len": 0.45, "rel": 0.36, "lp": 2200 },
+        { "src": "rubber", "t": 0.13, "speed": 1, "g": 0.18, "len": 0.09, "rel": 0.07, "hp": 130, "lp": 1600 },
+        { "src": "marimba", "t": 0, "midi": 72, "g": 0.16, "len": 0.13, "rel": 0.06, "lp": 2600 },
+        { "src": "marimba", "t": 0.13, "midi": 72, "g": 0.2, "len": 0.45, "rel": 0.36, "lp": 2600 }
+      ]
+    },
+    "12": {
+      "name": "Bar rises", "secs": 0.42, "db": -2, "layers": [
+        { "src": "marimba", "t": 0, "midi": 64, "to": 2, "glide": 0.15, "g": 0.5, "len": 0.36, "rel": 0.24, "lp": 2600 },
+        { "src": "pulley", "t": 0, "from": 1.2, "speed": 0.7, "to": 1.6, "glide": 0.15, "g": 0.29, "len": 0.2, "rel": 0.08, "att": 0.006, "hp": 700, "lp": 3000 },
+        { "src": "plate", "t": 0.16, "speed": 0.85, "g": 0.3, "len": 0.09, "rel": 0.07, "hp": 250, "lp": 3500 },
+        { "src": "bigkey", "t": 0.16, "speed": 0.9, "g": 0.2, "len": 0.06, "rel": 0.045, "hp": 180, "lp": 2800 }
+      ]
+    },
+    "13": {
+      "name": "The end", "secs": 1.9, "db": 0, "room": 0.22, "layers": [
+        { "src": "toykey", "t": 0, "from": 0.0598, "midi": 67, "g": 0.85, "len": 0.4, "rel": 0.32, "lp": 1300, "att": 0.002 },
+        { "src": "toykey", "t": 0.11, "from": 0.0598, "midi": 72, "g": 0.85, "len": 0.4, "rel": 0.32, "lp": 1300, "att": 0.002 },
+        { "src": "toykey", "t": 0.22, "from": 0.0598, "midi": 76, "g": 0.85, "len": 0.45, "rel": 0.36, "lp": 1300, "att": 0.002 },
+        { "src": "toykey", "t": 0.33, "from": 0.0598, "midi": 79, "g": 0.85, "len": 0.5, "rel": 0.4, "lp": 1300, "att": 0.002 },
+        { "src": "toykey", "t": 0.44, "from": 0.0598, "midi": 84, "g": 0.85, "len": 1, "rel": 0.8, "lp": 1300, "att": 0.002 },
+        { "src": "marimba", "t": 0, "midi": 67, "g": 0.18, "len": 0.4, "rel": 0.32, "lp": 2800 },
+        { "src": "marimba", "t": 0.11, "midi": 72, "g": 0.18, "len": 0.4, "rel": 0.32, "lp": 2800 },
+        { "src": "marimba", "t": 0.22, "midi": 76, "g": 0.18, "len": 0.45, "rel": 0.36, "lp": 2800 },
+        { "src": "marimba", "t": 0.33, "midi": 79, "g": 0.18, "len": 0.5, "rel": 0.4, "lp": 2800 },
+        { "src": "marimba", "t": 0.44, "midi": 84, "g": 0.22, "len": 0.9, "rel": 0.72, "lp": 3000 },
+        { "src": "chimebar", "t": 0.44, "midi": 84, "g": 0.26, "len": 1.42, "rel": 1.14, "att": 0.002, "lp": 3500 },
+        { "src": "musicbox", "t": 0.44, "midi": 72, "g": 0.28, "len": 1.42, "rel": 1.14, "lp": 2800 },
+        { "src": "musicbox", "t": 0.44, "midi": 76, "g": 0.2, "len": 1.42, "rel": 1.14, "lp": 2800 },
+        { "src": "tuba", "t": 0, "midi": 48, "g": 0.15, "len": 0.34, "rel": 0.14, "att": 0.006, "lp": 700 },
+        { "src": "tuba", "t": 0.44, "midi": 48, "g": 0.17, "len": 0.8, "rel": 0.6, "att": 0.006, "lp": 700 },
+        { "src": "clarinet", "t": 0.44, "midi": 60, "g": 0.06, "len": 1.42, "rel": 1.05, "att": 0.06, "lp": 1800 },
+        { "src": "clarinet", "t": 0.44, "midi": 67, "g": 0.05, "len": 1.42, "rel": 1.05, "att": 0.06, "lp": 1800 },
+        { "src": "plate", "t": 0.44, "speed": 0.7, "g": 0.2, "len": 0.14, "rel": 0.11, "hp": 200, "lp": 3500 },
+        { "src": "chalkclap", "t": 0.44, "speed": 0.95, "g": 0.24, "len": 0.09, "rel": 0.07, "hp": 220, "lp": 3500 },
+        { "src": "chimebar", "t": 0, "from": 0.01, "midi": 67, "g": 0.06, "len": 0.4, "rel": 0.32, "att": 0.002, "lp": 3000 },
+        { "src": "chimebar", "t": 0.11, "from": 0.01, "midi": 72, "g": 0.06, "len": 0.4, "rel": 0.32, "att": 0.002, "lp": 3000 },
+        { "src": "chimebar", "t": 0.22, "from": 0.01, "midi": 76, "g": 0.06, "len": 0.45, "rel": 0.36, "att": 0.002, "lp": 3000 },
+        { "src": "chimebar", "t": 0.33, "from": 0.01, "midi": 79, "g": 0.06, "len": 0.5, "rel": 0.4, "att": 0.002, "lp": 3000 }
+      ]
+    }
+  },
+  "music": {
+    "bpm": 112,
+    "key": "C major",
+    "prompt": "Instrumental, a cheerful training hour in a small toy gym painted in plain bright colours: a warm soft reed organ chord held underneath from the first second to the last, a round friendly tuba on one and three, a little toy piano in an easy bouncing eighth note figure that never stops, soft hand claps on two and four, a light shaker off the beat, one simple good-humoured clarinet phrase that comes back every four bars, clear, bouncy and relaxed, smooth, full and even sound, no drum kit, no busy lead melody, no voice, no fade, no ending, 112 BPM, 4/4, C major"
+  },
+  "why": "A toy gym with a pink rubber brain that lifts weights, so everything is what stands in it: the steel bar of a toy glockenspiel (the toy key), a school chime bar, a tuba, a cast iron plate on a barbell, a block of solid rubber, a foam mat, a thick wooden key, the cable of a weight machine over its wheel, two chalked hands clapped once. Right comes up to twice a second and faster on the tiles, so it is the softest reward, 3 dB under today: one single C5 of the toy key with a softer marimba under it, taken late in its ring and dark at the bottom because the game plays it up to two octaves higher. The first take of the toy key held two tones most of a half step apart (463 and 486 Hz) that beat against each other; takes 2 and 3 hold two or three tones as well. Take 4 is one steady tone (1398.6 Hz) with a stroke at 8.6 kHz, 6.15 times as high, that is gone after a tenth of a second: it carries Right, the turning keys, the melody note, the clean round and the end, marimba half as strong under it as before. Every layer begins 0.06 to 0.12 s into the ring, past most of that stroke; the last digits set the wave of the toy key in step with marimba and chime bar, so that they add and do not cancel. The middle of all its written notes must stay at 79 (G5): from 77 down the builder would take the bar for an octave too high and put a body under it. New test keeps it as a strike of a tenth of a second. The note of the melody test is a single clean C5 with nothing else in it: the toy key, and quietly under it chime bar, marimba, and a music box without its bright strike, since a long tune is played once more an octave higher, up to C7, ten notes a second. The climbing multiplier sounds in the same instant as a right answer and is bent by 1, 1.1 and 1.2, which are no steps of a scale: so it holds no steady note, only the clank and a marimba that slides up a fifth. The turning keys also fall on a right answer: G and its octave. A new test opens on C, G and C without a third, because the game lifts it by about a half step each time. A bar of the end slides up from E to E; the game raises each bar by a whole tone, so the fifth lands on C, just when the closing C major chord begins. Wrong is two dull rubber bounces with a low marimba that sinks a little, quiet, no steady note and no tuba: a sinking tuba laughs at the player. Tiles hide with a rubber pat, the last seconds tick with the wooden key. Where iron must ring in tune (all tests done, the end) the plate is cut short and music box and marimba carry the note. The tuba sounds B flat 2 (116.3 Hz; its third and sixth overtones are far stronger than the note itself, so on a phone one hears the G of a C): only C, only in the end, low in the mix. Starts set by hand: plate at its real clank, tuba once it has spoken. Judged by measurement and pictures, heard by nobody.",
+  "pick": { "toykey": { "file": "toykey_4.wav", "at": 0.003, "hz": 1398.6 }, "plate": { "at": 0.061 }, "tuba": { "at": 0.125, "hz": 116.3 } }
+}

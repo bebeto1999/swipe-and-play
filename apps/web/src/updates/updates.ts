@@ -30,6 +30,17 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-29-i-numbers-brain-quiz',
+    date: '2026-12-29',
+    title: t('Numbers, brain tests and a quiz show'),
+    lines: [
+      t('Double Up has no clock any more. Make 256, 512 or 1024 and your smallest tiles all move up one step.'),
+      t('In Brain Bits, one run now holds all five tests, from colours to melody, with one score for all of them.'),
+      t('In Quiz Duel, you face eight animals, one after another. The last question of each duel counts double.'),
+      t('All three have new sounds and music. Points count in a new way, so their best scores start again.'),
+    ],
+  },
+  {
     id: '2026-12-29-h-songs-for-your-games',
     date: '2026-12-29',
     title: t('Songs for the games you make'),

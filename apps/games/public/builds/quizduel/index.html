@@ -3,16 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<meta name="generator" content="mMiner 0.1.0">
+<meta name="generator" content="Unity 6000.7.1f1">
 <title>Quiz Duel</title>
+<link rel="preload" href="/assets/unity-code-3cfed658.bin" as="fetch" crossorigin>
+<link rel="preload" href="data.bin" as="fetch" crossorigin>
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
 <noscript>This game needs JavaScript.</noscript>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="touch"></div>
+<div id="load" data-kit="/assets/kit-quizduel-a1e0784c.mp3" data-kit-at="1:0.24000:0.30000,2:0.66000:0.42000,3:1.20000:0.35000,4:1.67000:0.35000,5:2.14000:0.12000,12:2.38000:1.52000,13:4.02000:1.20000,16:5.34000:0.60000,21:6.06000:0.30000,22:6.48000:0.32000,23:6.92000:0.42000,24:7.46000:0.30000,27:7.88000:0.42000,6:8.42000:0.92000,8:9.46000:0.60000,9:10.18000:0.22000,10:10.52000:0.87000,11:11.51000:1.20000,14:12.83000:1.42000,15:14.37000:2.72000,25:17.21000:0.75000,7:18.08000:0.55000,28:18.75000:0.90000,26:19.77000:0.40000" data-music="/assets/music-quizduel-eda6c8b1.mp3" data-loop="12.164,12.2205,37.2805" data-framework="/assets/unity-framework-ae2a7a00.js" data-code="/assets/unity-code-3cfed658.bin" data-bytes="6489575" data-volume="0.6"><b>Quiz Duel</b><span><i id="bar"></i></span></div>
 <script src="sap-sdk.js"></script>
-<script src="/assets/sap-effects-8e3d988a.js" data-src="/assets/effects-bright-04b52ddb.mp3" data-at="point:0.15:0.55,hit:0.85:0.24,whoosh:1.24:0.45,cheer:1.84:2,click:3.99:0.22,fail:4.36:0.6,jump:5.11:0.32,coin:5.58:0.7,pop:6.43:0.3,smash:6.88:0.6,place:7.63:0.3,clear:8.08:1,combo:9.23:1.1,over:10.48:1.5,select:12.13:0.24,whistle:12.52:0.75"></script>
-<script src="/assets/sap-music-fbce5100.js" data-src="/assets/music-quizduel-9c1fc587.mp3" data-start="0" data-from="10.85533" data-to="35.90807" data-volume="0.35"></script>
-<script src="game.js"></script>
-<script src="/assets/mminer-runtime-a3465215.js"></script>
+<script src="loader.js"></script>
+<script src="shell.js"></script>
 </body>
 </html>

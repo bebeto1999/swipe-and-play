@@ -4,15 +4,11 @@ blockburst | 40 | Light house groove with bright glassy mallets, soft kick, warm
 cardclash | 40 | Epic but playful fantasy battle music, war drums, low brass, plucked strings, bagpipe drone, 120 BPM, 4/4, minor key
 carjam | 40 | Cheeky light swing, muted trumpet, walking upright bass, brushes, clarinet, city parking lot comedy, 112 BPM, 4/4, major key
 cleanshine | 40 | Relaxed lo-fi hip hop, dusty soft drums, mellow electric piano, vinyl warmth, satisfying and calm, 84 BPM, 4/4, major key
-doubleup | 40 | Minimal electronic pulse, soft sine bass, tiny clicks, airy bell pattern, focused and light, 108 BPM, 4/4, major key
 followme | 40 | Tiny marching tune with toy piano, pizzicato strings, soft snare, recorder, cute and curious, 104 BPM, 4/4, major key
 heartmaze | 40 | Dreamy synth pop, glowing arpeggio, soft electronic drums, warm bass, romantic and gentle tension, 110 BPM, 4/4, major key
 ludorace | 40 | West African highlife guitar, light congas, shekere, warm bass guitar, friendly and sunny, 110 BPM, 4/4, major key
-mahjongmatch | 40 | Calm Chinese guzheng and bamboo flute, soft wood percussion, gentle low strings, peaceful tea house, 80 BPM, 4/4, pentatonic major key
 mergekeep | 40 | Mystic elemental fantasy music, hammered dulcimer, frame drum, low choir pad, steady and determined, 106 BPM, 4/4, minor key
 minigolf | 40 | Breezy bossa nova, nylon guitar, soft rim clicks, vibraphone, warm bass, summer afternoon, 100 BPM, 4/4, major key
 poolbreak | 40 | Smoky blues lounge shuffle, hammond organ, brushed drums, upright bass, cool guitar licks, 96 BPM, 4/4
-poursort | 40 | Soft ambient groove, water like marimba, gentle sub bass, light shaker, soothing and flowing, 88 BPM, 4/4, major key
-quizduel | 40 | Bright game show funk, clavinet, slap bass, tight drums, short horn stabs, excited, 114 BPM, 4/4, major key
 tiletrio | 40 | Happy picnic folk, acoustic guitar, hand claps, glockenspiel, light bass, 98 BPM, 4/4, major key
 unscrew | 40 | Quirky workshop groove, wood blocks, plucked bass, muted guitar, small metal percussion, clever and relaxed, 100 BPM, 4/4, minor key

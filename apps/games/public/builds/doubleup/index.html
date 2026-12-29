@@ -3,16 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<meta name="generator" content="mMiner 0.1.0">
+<meta name="generator" content="Unity 6000.7.1f1">
 <title>Double Up</title>
+<link rel="preload" href="/assets/unity-code-3cfed658.bin" as="fetch" crossorigin>
+<link rel="preload" href="data.bin" as="fetch" crossorigin>
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
 <noscript>This game needs JavaScript.</noscript>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="touch"></div>
+<div id="load" data-kit="/assets/kit-doubleup-81fea32f.mp3" data-kit-at="1:0.24000:0.16000,2:0.52000:0.30000,4:0.94000:0.16000,5:1.22000:0.09000,6:1.43000:0.30000,7:1.85000:1.22000,8:3.19000:1.62000,9:4.93000:0.72000,10:5.77000:0.50000,11:6.39000:0.14000,3:6.65000:0.74000,12:7.51000:2.42000" data-music="/assets/music-doubleup-45b123f7.mp3" data-loop="0,8.96955,32.51755" data-framework="/assets/unity-framework-ae2a7a00.js" data-code="/assets/unity-code-3cfed658.bin" data-bytes="6451748" data-volume="0.6"><b>Double Up</b><span><i id="bar"></i></span></div>
 <script src="sap-sdk.js"></script>
-<script src="/assets/sap-effects-8e3d988a.js" data-src="/assets/effects-bright-04b52ddb.mp3" data-at="point:0.15:0.55,hit:0.85:0.24,whoosh:1.24:0.45,cheer:1.84:2,click:3.99:0.22,fail:4.36:0.6,jump:5.11:0.32,coin:5.58:0.7,pop:6.43:0.3,smash:6.88:0.6,place:7.63:0.3,clear:8.08:1,combo:9.23:1.1,over:10.48:1.5,select:12.13:0.24,whistle:12.52:0.75"></script>
-<script src="/assets/sap-music-fbce5100.js" data-src="/assets/music-doubleup-8c7317f4.mp3" data-start="6.7846" data-from="6.78458" data-to="33.52061" data-volume="0.35"></script>
-<script src="game.js"></script>
-<script src="/assets/mminer-runtime-a3465215.js"></script>
+<script src="loader.js"></script>
+<script src="shell.js"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
   "id": "quizduel",
   "source": "submitted",
   "title": "Quiz Duel",
-  "description": "Pick a category, beat the ten-second clock and out-score your rivals.",
+  "description": "Four questions against each of eight rivals. Answer quickly: the last one counts double.",
   "creator": "Swipe And Play",
   "category": "quiz",
   "tags": [
@@ -20,5 +20,7 @@
     ],
     "still": "/catalog/assets/quizduel/preview.webp",
     "seconds": 7
-  }
+  },
+  "added": "2026-12-29",
+  "clipSound": true
 }

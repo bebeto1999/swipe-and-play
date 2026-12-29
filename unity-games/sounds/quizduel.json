@@ -1,0 +1,265 @@
+{
+  "root": 0,
+  "mode": "major",
+  "sources": {
+    "cupmute": { "kind": "note", "secs": 4, "body": "clarinet", "prompt": "A jazz trumpet with a soft cup mute in its bell holds one single long steady note in its middle register, clear quick start, warm, round and a little nasal, no vibrato, steady pitch, close microphone, dry quiet room" },
+    "vibes": { "kind": "note", "secs": 4, "body": "musicbox", "prompt": "One middle bar of a big old concert vibraphone struck once with a round rubber mallet, one single clear low warm round note, steady pitch, ringing out gently, close microphone, dry quiet room" },
+    "card": { "kind": "hit", "secs": 2, "prompt": "One stiff square of thick cardboard is laid down flat once on a wooden table, one single short soft dry papery pat, round and light, close microphone, dry quiet room" },
+    "sheet": { "kind": "texture", "secs": 5, "prompt": "A big sheet of smooth drawing paper is pulled slowly and steadily over a sheet of cardboard, continuous even soft dry papery glide without a stop, close microphone, dry quiet room" },
+    "guiro": { "kind": "phrase", "secs": 2, "prompt": "A thin wooden stick is drawn once at an even speed along the notches of a hollow wooden guiro, one single short dry low woody rasp that starts at once, close microphone, dry quiet room" },
+    "tit": { "kind": "hit", "secs": 2, "prompt": "One small blue tit chirps once, one single very short clear round sweet chirp that rises a little, close microphone, quiet garden" },
+    "vixen": { "kind": "hit", "secs": 2, "prompt": "One young tame fox yips once, one single very short soft bright friendly yip that rises quickly, close microphone, dry quiet room" },
+    "cat": { "kind": "hit", "secs": 2, "prompt": "A small kitten says one short clear meow, a single high sweet voiced cry that rises and then falls, mouth opening and closing, no purring, no rumble, close microphone, dry quiet room" },
+    "lion": { "kind": "phrase", "secs": 3, "prompt": "One sleepy old lion growls once with a closed mouth, one single short low soft warm good-natured growl that starts at once, close microphone, dry quiet room" }
+  },
+  "pick": {
+    "card": { "at": 0.0725 },
+    "vibes": { "at": 0.015, "hz": 392 },
+    "guiro": { "at": 0.7315 },
+    "tit": { "at": 1.444 },
+    "vixen": { "at": 0.062 },
+    "cat": { "file": "cat_3.wav", "at": 0.003 },
+    "lion": { "at": 0.127 }
+  },
+  "sounds": {
+    "1": { "name": "Three cards", "secs": 0.3, "db": 0, "layers": [
+      { "src": "card", "t": 0, "speed": 1.25, "g": 0.6, "len": 0.055, "rel": 0.04, "hp": 220, "lp": 5000 },
+      { "src": "sheet", "t": 0, "from": 1, "speed": 0.5, "g": 0.3, "len": 0.055, "rel": 0.045, "att": 0.003, "hp": 600, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 62, "to": 0.75, "glide": 0.05, "g": 0.14, "len": 0.055, "rel": 0.045, "lp": 1800 },
+      { "src": "card", "t": 0.06, "speed": 1.4, "g": 0.55, "len": 0.055, "rel": 0.04, "hp": 220, "lp": 5000 },
+      { "src": "sheet", "t": 0.06, "from": 2, "speed": 0.55, "g": 0.27, "len": 0.055, "rel": 0.045, "att": 0.003, "hp": 600, "lp": 4000 },
+      { "src": "marimba", "t": 0.06, "midi": 65, "to": 0.75, "glide": 0.05, "g": 0.13, "len": 0.055, "rel": 0.045, "lp": 1800 },
+      { "src": "card", "t": 0.12, "speed": 1.1, "g": 0.6, "len": 0.09, "rel": 0.07, "hp": 200, "lp": 4500 },
+      { "src": "sheet", "t": 0.12, "from": 3, "speed": 0.45, "g": 0.25, "len": 0.14, "rel": 0.13, "att": 0.003, "hp": 600, "lp": 3500 },
+      { "src": "marimba", "t": 0.12, "midi": 60, "to": 0.75, "glide": 0.06, "g": 0.15, "len": 0.09, "rel": 0.075, "lp": 1800 }
+    ] },
+    "2": { "name": "Chosen", "secs": 0.42, "db": -1.5, "layers": [
+      { "src": "card", "t": 0, "speed": 0.95, "g": 0.3, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 4000 },
+      { "src": "wood", "t": 0, "speed": 0.95, "g": 0.2, "len": 0.05, "rel": 0.04, "lp": 2500 },
+      { "src": "vibes", "t": 0, "midi": 76, "g": 0.42, "len": 0.4, "rel": 0.32, "hp": 600, "lp": 5000 },
+      { "src": "marimba", "t": 0, "midi": 64, "g": 0.13, "len": 0.24, "rel": 0.2, "lp": 2200 }
+    ] },
+    "3": { "name": "Question", "secs": 0.35, "db": -2, "layers": [
+      { "src": "sheet", "t": 0, "from": 3.06, "speed": 0.45, "to": 0.8, "glide": 0.12, "g": 0.75, "len": 0.16, "rel": 0.13, "att": 0.002, "hp": 500, "lp": 3500 },
+      { "src": "card", "t": 0, "speed": 1.2, "g": 0.4, "len": 0.04, "rel": 0.03, "hp": 250, "lp": 3500 },
+      { "src": "card", "t": 0.05, "speed": 0.8, "g": 0.45, "len": 0.09, "rel": 0.075, "hp": 160, "lp": 3200 },
+      { "src": "card", "t": 0.05, "from": 0.5555, "speed": 1.3, "g": 0.25, "len": 0.1, "rel": 0.085, "hp": 200, "lp": 2500 },
+      { "src": "marimba", "t": 0.05, "midi": 57, "to": 0.75, "glide": 0.08, "g": 0.26, "len": 0.15, "rel": 0.13, "lp": 1600 }
+    ] },
+    "4": { "name": "Four answers", "secs": 0.35, "db": -2.5, "layers": [
+      { "src": "card", "t": 0, "speed": 1.2, "g": 0.36, "len": 0.045, "rel": 0.035, "hp": 220, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 69, "g": 0.27, "len": 0.075, "rel": 0.06, "lp": 2600 },
+      { "src": "card", "t": 0.05, "speed": 1.32, "g": 0.36, "len": 0.045, "rel": 0.035, "hp": 220, "lp": 4000 },
+      { "src": "marimba", "t": 0.05, "midi": 72, "g": 0.28, "len": 0.075, "rel": 0.06, "lp": 2700 },
+      { "src": "card", "t": 0.1, "speed": 1.45, "g": 0.36, "len": 0.045, "rel": 0.035, "hp": 220, "lp": 4000 },
+      { "src": "marimba", "t": 0.1, "midi": 74, "g": 0.29, "len": 0.075, "rel": 0.06, "lp": 2800 },
+      { "src": "card", "t": 0.15, "speed": 1.6, "g": 0.38, "len": 0.05, "rel": 0.04, "hp": 220, "lp": 4000 },
+      { "src": "marimba", "t": 0.15, "midi": 79, "g": 0.31, "len": 0.18, "rel": 0.15, "lp": 2900 }
+    ] },
+    "5": { "name": "Tick", "secs": 0.12, "db": -0.5, "layers": [
+      { "src": "wood", "t": 0, "speed": 1.4, "g": 0.42, "len": 0.05, "rel": 0.04, "lp": 3500 },
+      { "src": "marimba", "t": 0, "midi": 72, "g": 0.34, "len": 0.1, "rel": 0.085, "lp": 2600 }
+    ] },
+    "6": { "name": "Right", "secs": 0.8, "db": -1, "room": 0.12, "layers": [
+      { "src": "vibes", "t": 0, "midi": 79, "g": 0.4, "len": 0.5, "rel": 0.4, "hp": 900, "lp": 6000 },
+      { "src": "vibes", "t": 0.08, "midi": 84, "g": 0.42, "len": 0.7, "rel": 0.56, "hp": 900, "lp": 6000 },
+      { "src": "vibes", "t": 0.16, "midi": 88, "g": 0.36, "len": 0.64, "rel": 0.52, "hp": 900, "lp": 6000 },
+      { "src": "marimba", "t": 0, "midi": 67, "g": 0.2, "len": 0.24, "rel": 0.2, "lp": 2500 },
+      { "src": "marimba", "t": 0.08, "midi": 72, "g": 0.24, "len": 0.5, "rel": 0.4, "lp": 2800 }
+    ] },
+    "7": { "name": "Wrong", "secs": 0.55, "db": -1.5, "layers": [
+      { "src": "clarinet", "t": 0, "midi": 55, "to": 0.749, "glide": 0.28, "g": 0.34, "len": 0.54, "rel": 0.4, "att": 0.004, "lp": 1600 },
+      { "src": "clarinet", "t": 0, "midi": 67, "to": 0.749, "glide": 0.28, "g": 0.26, "len": 0.5, "rel": 0.38, "att": 0.004, "lp": 2000 },
+      { "src": "marimba", "t": 0, "midi": 55, "to": 0.749, "glide": 0.28, "g": 0.24, "len": 0.4, "rel": 0.32, "lp": 1500 },
+      { "src": "card", "t": 0, "speed": 0.8, "g": 0.26, "len": 0.08, "rel": 0.065, "hp": 200, "lp": 2200 }
+    ] },
+    "8": { "name": "Too late", "secs": 0.6, "db": -0.5, "layers": [
+      { "src": "wood", "t": 0, "speed": 0.62, "g": 0.42, "len": 0.09, "rel": 0.07, "lp": 1800 },
+      { "src": "marimba", "t": 0, "midi": 60, "g": 0.34, "len": 0.13, "rel": 0.1, "lp": 1800 },
+      { "src": "wood", "t": 0.15, "speed": 0.55, "g": 0.42, "len": 0.09, "rel": 0.07, "lp": 1700 },
+      { "src": "marimba", "t": 0.15, "midi": 57, "g": 0.34, "len": 0.13, "rel": 0.1, "lp": 1700 },
+      { "src": "wood", "t": 0.3, "speed": 0.46, "g": 0.42, "len": 0.11, "rel": 0.09, "lp": 1500 },
+      { "src": "marimba", "t": 0.3, "midi": 55, "g": 0.42, "len": 0.29, "rel": 0.24, "lp": 1500 },
+      { "src": "bass", "t": 0.3, "from": 0.04, "att": 0.006, "midi": 55, "g": 0.12, "len": 0.29, "rel": 0.24, "hp": 200 }
+    ] },
+    "9": { "name": "Rival knows", "secs": 0.22, "db": -1.5, "layers": [
+      { "src": "wood", "t": 0, "speed": 0.75, "g": 0.4, "len": 0.05, "rel": 0.04, "lp": 2200 },
+      { "src": "card", "t": 0, "speed": 0.9, "g": 0.3, "len": 0.05, "rel": 0.04, "hp": 180, "lp": 2800 },
+      { "src": "marimba", "t": 0, "midi": 65, "to": 0.85, "glide": 0.05, "g": 0.2, "len": 0.055, "rel": 0.045, "lp": 1800 },
+      { "src": "wood", "t": 0.07, "speed": 0.75, "g": 0.32, "len": 0.05, "rel": 0.04, "lp": 2200 },
+      { "src": "card", "t": 0.07, "speed": 0.95, "g": 0.25, "len": 0.05, "rel": 0.04, "hp": 180, "lp": 2800 },
+      { "src": "marimba", "t": 0.07, "midi": 65, "to": 0.85, "glide": 0.05, "g": 0.17, "len": 0.09, "rel": 0.075, "lp": 1800 }
+    ] },
+    "10": { "name": "Double", "secs": 0.75, "db": 2.5, "room": 0.12, "layers": [
+      { "src": "cupmute", "t": 0, "midi": 74, "g": 0.42, "len": 0.14, "rel": 0.04, "att": 0.004, "lp": 4500 },
+      { "src": "cupmute", "t": 0, "midi": 86, "g": 0.25, "len": 0.14, "rel": 0.04, "att": 0.012, "lp": 8000 },
+      { "src": "cupmute", "t": 0, "midi": 93, "g": 0.2, "len": 0.14, "rel": 0.04, "att": 0.018, "lp": 8000 },
+      { "src": "cupmute", "t": 0, "midi": 98, "g": 0.09, "len": 0.14, "rel": 0.04, "att": 0.024, "lp": 8000 },
+      { "src": "clarinet", "t": 0, "midi": 74, "g": 0.12, "len": 0.14, "rel": 0.04, "att": 0.004, "lp": 4000 },
+      { "src": "vibes", "t": 0, "midi": 74, "g": 0.17, "len": 0.2, "rel": 0.15, "lp": 3500, "hp": 400 },
+      { "src": "cupmute", "t": 0.15, "midi": 81, "g": 0.46, "len": 0.5, "rel": 0.28, "att": 0.004, "lp": 4500 },
+      { "src": "cupmute", "t": 0.15, "midi": 93, "g": 0.28, "len": 0.5, "rel": 0.28, "att": 0.012, "lp": 8000 },
+      { "src": "cupmute", "t": 0.15, "midi": 100, "g": 0.22, "len": 0.5, "rel": 0.28, "att": 0.018, "lp": 8000 },
+      { "src": "cupmute", "t": 0.15, "midi": 105, "g": 0.1, "len": 0.5, "rel": 0.28, "att": 0.024, "lp": 8000 },
+      { "src": "clarinet", "t": 0.15, "midi": 81, "g": 0.12, "len": 0.5, "rel": 0.28, "att": 0.004, "lp": 4000 },
+      { "src": "vibes", "t": 0.15, "midi": 81, "g": 0.19, "len": 0.58, "rel": 0.46, "lp": 3500, "hp": 400 }
+    ] },
+    "11": { "name": "Won, trumpet", "secs": 1.2, "db": 3, "layers": [
+      { "src": "cupmute", "t": 0, "midi": 72, "g": 0.46, "len": 0.135, "rel": 0.035, "att": 0.004, "lp": 4500 },
+      { "src": "cupmute", "t": 0, "midi": 84, "g": 0.28, "len": 0.135, "rel": 0.035, "att": 0.012, "lp": 8000 },
+      { "src": "cupmute", "t": 0, "midi": 91, "g": 0.22, "len": 0.135, "rel": 0.035, "att": 0.018, "lp": 8000 },
+      { "src": "cupmute", "t": 0, "midi": 96, "g": 0.1, "len": 0.135, "rel": 0.035, "att": 0.024, "lp": 8000 },
+      { "src": "clarinet", "t": 0, "midi": 72, "g": 0.15, "len": 0.135, "rel": 0.035, "att": 0.004, "lp": 4000 },
+      { "src": "cupmute", "t": 0.16, "midi": 72, "g": 0.42, "len": 0.115, "rel": 0.035, "att": 0.004, "lp": 4500 },
+      { "src": "cupmute", "t": 0.16, "midi": 84, "g": 0.25, "len": 0.115, "rel": 0.035, "att": 0.012, "lp": 8000 },
+      { "src": "cupmute", "t": 0.16, "midi": 91, "g": 0.2, "len": 0.115, "rel": 0.035, "att": 0.018, "lp": 8000 },
+      { "src": "cupmute", "t": 0.16, "midi": 96, "g": 0.09, "len": 0.115, "rel": 0.035, "att": 0.024, "lp": 8000 },
+      { "src": "clarinet", "t": 0.16, "midi": 72, "g": 0.14, "len": 0.115, "rel": 0.035, "att": 0.004, "lp": 4000 },
+      { "src": "cupmute", "t": 0.3, "midi": 76, "g": 0.45, "len": 0.15, "rel": 0.035, "att": 0.004, "lp": 4500 },
+      { "src": "cupmute", "t": 0.3, "midi": 88, "g": 0.27, "len": 0.15, "rel": 0.035, "att": 0.012, "lp": 8000 },
+      { "src": "cupmute", "t": 0.3, "midi": 95, "g": 0.22, "len": 0.15, "rel": 0.035, "att": 0.018, "lp": 8000 },
+      { "src": "cupmute", "t": 0.3, "midi": 100, "g": 0.1, "len": 0.15, "rel": 0.035, "att": 0.024, "lp": 8000 },
+      { "src": "clarinet", "t": 0.3, "midi": 76, "g": 0.15, "len": 0.15, "rel": 0.035, "att": 0.004, "lp": 4000 },
+      { "src": "cupmute", "t": 0.46, "midi": 79, "g": 0.5, "len": 0.68, "rel": 0.34, "att": 0.004, "lp": 4500 },
+      { "src": "cupmute", "t": 0.46, "midi": 91, "g": 0.3, "len": 0.68, "rel": 0.34, "att": 0.012, "lp": 8000 },
+      { "src": "cupmute", "t": 0.46, "midi": 98, "g": 0.24, "len": 0.68, "rel": 0.34, "att": 0.018, "lp": 8000 },
+      { "src": "cupmute", "t": 0.46, "midi": 103, "g": 0.11, "len": 0.68, "rel": 0.34, "att": 0.024, "lp": 8000 },
+      { "src": "clarinet", "t": 0.46, "midi": 79, "g": 0.16, "len": 0.68, "rel": 0.34, "att": 0.004, "lp": 4000 }
+    ] },
+    "12": { "name": "Won, vibes", "secs": 1.4, "db": -2.5, "room": 0.12, "layers": [
+      { "src": "vibes", "t": 0, "midi": 84, "g": 0.36, "len": 0.4, "rel": 0.33, "hp": 900, "lp": 6000 },
+      { "src": "vibes", "t": 0.16, "midi": 84, "g": 0.31, "len": 0.4, "rel": 0.33, "hp": 900, "lp": 6000 },
+      { "src": "vibes", "t": 0.3, "midi": 88, "g": 0.36, "len": 0.5, "rel": 0.41, "hp": 900, "lp": 6000 },
+      { "src": "vibes", "t": 0.46, "midi": 91, "g": 0.44, "len": 0.92, "rel": 0.75, "hp": 900, "lp": 6000 }
+    ] },
+    "13": { "name": "Won, bass and drum", "secs": 1.2, "db": -1, "layers": [
+      { "src": "kick", "t": 0, "speed": 1.4, "g": 0.3, "len": 0.14, "rel": 0.11, "hp": 60 },
+      { "src": "card", "t": 0, "speed": 1.4, "g": 0.26, "len": 0.08, "rel": 0.065, "hp": 220, "lp": 4500, "from": 0.5555 },
+      { "src": "sheet", "t": 0, "from": 1, "speed": 0.6, "g": 0.26, "len": 0.11, "rel": 0.1, "att": 0.002, "hp": 800, "lp": 4500 },
+      { "src": "bass", "t": 0, "from": 0.03, "att": 0.004, "midi": 48, "g": 0.42, "len": 0.15, "rel": 0.05, "hp": 90 },
+      { "src": "kick", "t": 0.16, "speed": 1.4, "g": 0.24, "len": 0.12, "rel": 0.1, "hp": 60 },
+      { "src": "card", "t": 0.16, "speed": 1.4, "g": 0.22, "len": 0.08, "rel": 0.065, "hp": 220, "lp": 4500, "from": 0.5555 },
+      { "src": "sheet", "t": 0.16, "from": 1.8, "speed": 0.6, "g": 0.22, "len": 0.11, "rel": 0.1, "att": 0.002, "hp": 800, "lp": 4500 },
+      { "src": "bass", "t": 0.16, "from": 0.03, "att": 0.004, "midi": 48, "g": 0.37, "len": 0.13, "rel": 0.05, "hp": 90 },
+      { "src": "kick", "t": 0.3, "speed": 1.4, "g": 0.27, "len": 0.14, "rel": 0.11, "hp": 60 },
+      { "src": "card", "t": 0.3, "speed": 1.4, "g": 0.24, "len": 0.08, "rel": 0.065, "hp": 220, "lp": 4500, "from": 0.5555 },
+      { "src": "sheet", "t": 0.3, "from": 2.6, "speed": 0.6, "g": 0.24, "len": 0.11, "rel": 0.1, "att": 0.002, "hp": 800, "lp": 4500 },
+      { "src": "bass", "t": 0.3, "from": 0.03, "att": 0.004, "midi": 52, "g": 0.4, "len": 0.15, "rel": 0.05, "hp": 90 },
+      { "src": "kick", "t": 0.46, "speed": 1.25, "g": 0.36, "len": 0.24, "rel": 0.2, "hp": 60 },
+      { "src": "card", "t": 0.46, "speed": 1.4, "g": 0.3, "len": 0.1, "rel": 0.085, "hp": 200, "lp": 4500, "from": 0.5555 },
+      { "src": "sheet", "t": 0.46, "from": 3.4, "speed": 0.6, "g": 0.3, "len": 0.24, "rel": 0.22, "att": 0.002, "hp": 800, "lp": 4500 },
+      { "src": "bass", "t": 0.46, "from": 0.03, "att": 0.004, "midi": 55, "g": 0.46, "len": 0.72, "rel": 0.55, "hp": 90 }
+    ] },
+    "14": { "name": "Lost", "secs": 1.3, "db": 2.5, "room": 0.12, "layers": [
+      { "src": "cupmute", "t": 0, "midi": 67, "g": 0.42, "len": 0.24, "rel": 0.07, "att": 0.005, "lp": 5000 },
+      { "src": "cupmute", "t": 0, "midi": 79, "g": 0.25, "len": 0.24, "rel": 0.07, "att": 0.012, "lp": 8000 },
+      { "src": "cupmute", "t": 0, "midi": 86, "g": 0.2, "len": 0.24, "rel": 0.07, "att": 0.018, "lp": 8000 },
+      { "src": "cupmute", "t": 0, "midi": 91, "g": 0.09, "len": 0.24, "rel": 0.07, "att": 0.024, "lp": 8000 },
+      { "src": "clarinet", "t": 0, "midi": 67, "g": 0.22, "len": 0.24, "rel": 0.07, "att": 0.008, "lp": 3000 },
+      { "src": "bass", "t": 0, "from": 0.04, "att": 0.006, "midi": 55, "g": 0.12, "len": 0.25, "rel": 0.12, "hp": 150 },
+      { "src": "cupmute", "t": 0.27, "midi": 66, "g": 0.4, "len": 0.24, "rel": 0.07, "att": 0.005, "lp": 5000 },
+      { "src": "cupmute", "t": 0.27, "midi": 78, "g": 0.24, "len": 0.24, "rel": 0.07, "att": 0.012, "lp": 8000 },
+      { "src": "cupmute", "t": 0.27, "midi": 85, "g": 0.19, "len": 0.24, "rel": 0.07, "att": 0.018, "lp": 8000 },
+      { "src": "cupmute", "t": 0.27, "midi": 90, "g": 0.09, "len": 0.24, "rel": 0.07, "att": 0.024, "lp": 8000 },
+      { "src": "clarinet", "t": 0.27, "midi": 66, "g": 0.22, "len": 0.24, "rel": 0.07, "att": 0.008, "lp": 3000 },
+      { "src": "bass", "t": 0.27, "from": 0.04, "att": 0.006, "midi": 54, "g": 0.12, "len": 0.25, "rel": 0.12, "hp": 150 },
+      { "src": "cupmute", "t": 0.54, "midi": 65, "g": 0.4, "len": 0.7, "rel": 0.42, "att": 0.005, "lp": 5000 },
+      { "src": "cupmute", "t": 0.54, "midi": 77, "g": 0.24, "len": 0.7, "rel": 0.42, "att": 0.012, "lp": 8000 },
+      { "src": "cupmute", "t": 0.54, "midi": 84, "g": 0.19, "len": 0.7, "rel": 0.42, "att": 0.018, "lp": 8000 },
+      { "src": "cupmute", "t": 0.54, "midi": 89, "g": 0.09, "len": 0.7, "rel": 0.42, "att": 0.024, "lp": 8000 },
+      { "src": "clarinet", "t": 0.54, "midi": 65, "g": 0.22, "len": 0.7, "rel": 0.42, "att": 0.008, "lp": 3000 },
+      { "src": "bass", "t": 0.54, "from": 0.04, "att": 0.006, "midi": 50, "g": 0.16, "len": 0.74, "rel": 0.58, "hp": 150 },
+      { "src": "marimba", "t": 0.54, "midi": 62, "g": 0.12, "len": 0.5, "rel": 0.4, "lp": 1800 }
+    ] },
+    "15": { "name": "Champion", "secs": 2.6, "db": 0, "room": 0.25, "layers": [
+      { "src": "piano", "t": 0, "midi": 60, "g": 0.52, "len": 0.17, "rel": 0.07, "lp": 4000 },
+      { "src": "bass", "t": 0, "from": 0.03, "att": 0.004, "midi": 48, "g": 0.3, "len": 0.2, "rel": 0.08, "hp": 90 },
+      { "src": "vibes", "t": 0, "midi": 79, "g": 0.26, "len": 0.3, "rel": 0.24, "lp": 6000, "hp": 900 },
+      { "src": "piano", "t": 0, "midi": 67, "g": 0.46, "len": 0.17, "rel": 0.07, "lp": 4000 },
+      { "src": "piano", "t": 0.3, "midi": 64, "g": 0.32, "len": 0.17, "rel": 0.07, "lp": 4000 },
+      { "src": "piano", "t": 0.46, "midi": 55, "g": 0.34, "len": 0.55, "rel": 0.3, "lp": 4000 },
+      { "src": "piano", "t": 0.46, "midi": 62, "g": 0.3, "len": 0.55, "rel": 0.3, "lp": 4000 },
+      { "src": "vibes", "t": 0.62, "midi": 79, "g": 0.24, "len": 0.36, "rel": 0.28, "lp": 6000, "hp": 900 },
+      { "src": "vibes", "t": 0.75, "midi": 83, "g": 0.27, "len": 0.3, "rel": 0.22, "lp": 6000, "hp": 900 },
+      { "src": "vibes", "t": 0.88, "midi": 86, "g": 0.3, "len": 0.2, "rel": 0.14, "lp": 6000, "hp": 900 },
+      { "src": "cupmute", "t": 1.02, "midi": 72, "g": 0.34, "len": 1.4, "rel": 0.75, "att": 0.005, "lp": 4200 },
+      { "src": "cupmute", "t": 1.02, "midi": 76, "g": 0.32, "len": 1.4, "rel": 0.75, "att": 0.006, "lp": 4200 },
+      { "src": "cupmute", "t": 1.02, "midi": 79, "g": 0.32, "len": 1.4, "rel": 0.75, "att": 0.005, "lp": 4200 },
+      { "src": "clarinet", "t": 1.02, "midi": 67, "g": 0.14, "len": 1.45, "rel": 0.8, "att": 0.01, "lp": 2200 },
+      { "src": "cupmute", "t": 1.02, "midi": 91, "g": 0.13, "len": 1.4, "rel": 0.85, "att": 0.024, "lp": 6000 },
+      { "src": "vibes", "t": 1.02, "midi": 84, "g": 0.32, "len": 1.5, "rel": 1.2, "lp": 6000, "hp": 900 },
+      { "src": "vibes", "t": 1.15, "midi": 88, "g": 0.2, "len": 1.4, "rel": 1.1, "lp": 6000, "hp": 900 },
+      { "src": "vibes", "t": 1.28, "midi": 91, "g": 0.18, "len": 1.3, "rel": 1.05, "lp": 6000, "hp": 900 },
+      { "src": "piano", "t": 1.02, "midi": 60, "g": 0.3, "len": 1.45, "rel": 1, "lp": 4000 },
+      { "src": "cupmute", "t": 1.02, "midi": 84, "g": 0.2, "len": 1.4, "rel": 0.8, "att": 0.018, "lp": 6000 },
+      { "src": "bass", "t": 1.02, "from": 0.03, "att": 0.004, "midi": 48, "g": 0.32, "len": 1.5, "rel": 1.1, "hp": 90 },
+      { "src": "kick", "t": 1.02, "speed": 1.2, "g": 0.3, "len": 0.3, "rel": 0.25, "hp": 60 },
+      { "src": "card", "t": 1.02, "speed": 1.3, "g": 0.32, "len": 0.1, "rel": 0.085, "hp": 200, "lp": 4500, "from": 0.5555 },
+      { "src": "sheet", "t": 1.02, "from": 1, "speed": 0.55, "g": 0.26, "len": 0.5, "rel": 0.48, "att": 0.003, "hp": 800, "lp": 4000 }
+    ] },
+    "16": { "name": "Push", "secs": 0.6, "db": -1, "layers": [
+      { "src": "sheet", "t": 0, "from": 1, "speed": 0.42, "to": 1.35, "glide": 0.4, "g": 0.8, "len": 0.5, "rel": 0.38, "att": 0.008, "hp": 600, "lp": 3500 },
+      { "src": "sheet", "t": 0, "from": 2.8, "speed": 0.34, "to": 1.35, "glide": 0.4, "g": 0.6, "len": 0.5, "rel": 0.38, "att": 0.008, "hp": 500, "lp": 2800 },
+      { "src": "bass", "t": 0, "from": 0.04, "midi": 48, "to": 1.498, "glide": 0.32, "g": 0.16, "len": 0.48, "rel": 0.36, "att": 0.008, "hp": 120 }
+    ] },
+    "21": { "name": "Pip chirps", "secs": 0.3, "db": -1, "layers": [
+      { "src": "tit", "t": 0, "from": 0.012, "speed": 0.36, "to": 1.28, "glide": 0.06, "g": 0.6, "len": 0.085, "rel": 0.045, "att": 0.004, "lp": 5000 },
+      { "src": "tit", "t": 0.115, "from": 0.012, "speed": 0.4, "to": 1.28, "glide": 0.06, "g": 0.65, "len": 0.13, "rel": 0.1, "att": 0.004, "lp": 5000 }
+    ] },
+    "22": { "name": "Tilly sniffs", "secs": 0.32, "db": 0, "layers": [
+      { "src": "sheet", "t": 0, "from": 2.74, "speed": 0.48, "to": 1.4, "glide": 0.07, "g": 0.8, "len": 0.075, "rel": 0.045, "att": 0.004, "hp": 900, "lp": 4500 },
+      { "src": "sheet", "t": 0.1, "from": 3.02, "speed": 0.52, "to": 1.4, "glide": 0.07, "g": 0.75, "len": 0.075, "rel": 0.045, "att": 0.006, "hp": 900, "lp": 4500 },
+      { "src": "sheet", "t": 0.195, "from": 3.2, "speed": 0.56, "to": 1.5, "glide": 0.09, "g": 0.65, "len": 0.11, "rel": 0.08, "att": 0.006, "hp": 900, "lp": 4500 }
+    ] },
+    "23": { "name": "Moss clears his throat", "secs": 0.42, "db": -0.5, "layers": [
+      { "src": "guiro", "t": 0, "from": 0, "speed": 0.6, "g": 0.5, "len": 0.055, "rel": 0.035, "hp": 220, "lp": 2600 },
+      { "src": "guiro", "t": 0.055, "from": 0.3215, "speed": 0.64, "g": 0.67, "len": 0.055, "rel": 0.035, "hp": 220, "lp": 2600 },
+      { "src": "guiro", "t": 0.11, "from": 0.8405, "speed": 0.6, "g": 0.57, "len": 0.055, "rel": 0.035, "hp": 220, "lp": 2600 },
+      { "src": "guiro", "t": 0.165, "from": 0.5745, "speed": 0.68, "g": 0.63, "len": 0.055, "rel": 0.035, "hp": 220, "lp": 2600 },
+      { "src": "guiro", "t": 0.22, "from": 1.0625, "speed": 0.72, "g": 0.49, "len": 0.055, "rel": 0.035, "hp": 220, "lp": 2600 },
+      { "src": "guiro", "t": 0.275, "from": 0, "speed": 0.66, "g": 0.28, "len": 0.09, "rel": 0.07, "hp": 220, "lp": 2600 },
+      { "src": "clarinet", "t": 0, "midi": 53, "to": 0.85, "glide": 0.35, "g": 0.26, "len": 0.36, "rel": 0.2, "att": 0.008, "hp": 300, "lp": 1500 },
+      { "src": "wood", "t": 0, "speed": 0.6, "g": 0.2, "len": 0.05, "rel": 0.035, "hp": 200, "lp": 1600 },
+      { "src": "wood", "t": 0.11, "speed": 0.62, "g": 0.18, "len": 0.05, "rel": 0.035, "hp": 200, "lp": 1600 },
+      { "src": "wood", "t": 0.22, "speed": 0.7, "g": 0.14, "len": 0.05, "rel": 0.035, "hp": 200, "lp": 1600 }
+    ] },
+    "24": { "name": "Juno yips", "secs": 0.3, "db": -1.5, "layers": [
+      { "src": "vixen", "t": 0, "speed": 0.76, "to": 1.5, "glide": 0.07, "g": 0.7, "len": 0.25, "rel": 0.2, "att": 0.003, "hp": 250, "lp": 4500 }
+    ] },
+    "25": { "name": "Atlas growls", "secs": 0.75, "db": 0, "layers": [
+      { "src": "lion", "t": 0, "speed": 1.15, "g": 0.45, "len": 0.72, "rel": 0.35, "att": 0.012, "hp": 120, "lp": 2500 },
+      { "src": "lion", "t": 0, "speed": 2.1, "g": 0.9, "len": 0.72, "rel": 0.4, "att": 0.008, "hp": 260, "lp": 3000 }
+    ] },
+    "26": { "name": "Nova mews", "secs": 0.4, "db": -1.5, "layers": [
+      { "src": "cat", "t": 0, "from": 0.012, "speed": 1.2, "to": 0.66, "glide": 0.36, "g": 0.6, "len": 0.4, "rel": 0.14, "att": 0.005, "hp": 250, "lp": 4000 }
+    ] },
+    "27": { "name": "Quill rattles", "secs": 0.42, "db": 3, "layers": [
+      { "src": "guiro", "t": 0, "from": 0, "speed": 1.9, "g": 0.5, "len": 0.034, "rel": 0.024, "hp": 500, "lp": 5500 },
+      { "src": "card", "t": 0, "speed": 2.4, "g": 0.34, "len": 0.03, "rel": 0.022, "hp": 500, "lp": 5000 },
+      { "src": "guiro", "t": 0.038, "from": 0.8405, "speed": 2.2, "g": 0.49, "len": 0.034, "rel": 0.024, "hp": 500, "lp": 5500 },
+      { "src": "card", "t": 0.038, "speed": 2.7, "g": 0.29, "len": 0.03, "rel": 0.022, "hp": 500, "lp": 5000 },
+      { "src": "guiro", "t": 0.074, "from": 0.3215, "speed": 1.8, "g": 0.8, "len": 0.034, "rel": 0.024, "hp": 500, "lp": 5500 },
+      { "src": "card", "t": 0.074, "speed": 2.3, "g": 0.34, "len": 0.03, "rel": 0.022, "hp": 500, "lp": 5000 },
+      { "src": "guiro", "t": 0.114, "from": 1.0625, "speed": 2.3, "g": 0.61, "len": 0.034, "rel": 0.024, "hp": 500, "lp": 5500 },
+      { "src": "card", "t": 0.114, "speed": 2.8, "g": 0.31, "len": 0.03, "rel": 0.022, "hp": 500, "lp": 5000 },
+      { "src": "guiro", "t": 0.15, "from": 0.5745, "speed": 2, "g": 0.71, "len": 0.034, "rel": 0.024, "hp": 500, "lp": 5500 },
+      { "src": "card", "t": 0.15, "speed": 2.5, "g": 0.32, "len": 0.03, "rel": 0.022, "hp": 500, "lp": 5000 },
+      { "src": "guiro", "t": 0.19, "from": 0, "speed": 2.4, "g": 0.4, "len": 0.034, "rel": 0.024, "hp": 500, "lp": 5500 },
+      { "src": "card", "t": 0.19, "speed": 2.9, "g": 0.27, "len": 0.03, "rel": 0.022, "hp": 500, "lp": 5000 },
+      { "src": "guiro", "t": 0.228, "from": 0.8405, "speed": 1.9, "g": 0.43, "len": 0.034, "rel": 0.024, "hp": 500, "lp": 5500 },
+      { "src": "card", "t": 0.228, "speed": 2.4, "g": 0.26, "len": 0.03, "rel": 0.022, "hp": 500, "lp": 5000 },
+      { "src": "guiro", "t": 0.27, "from": 0.3215, "speed": 2.2, "g": 0.48, "len": 0.034, "rel": 0.024, "hp": 500, "lp": 5500 },
+      { "src": "card", "t": 0.27, "speed": 2.7, "g": 0.2, "len": 0.03, "rel": 0.022, "hp": 500, "lp": 5000 },
+      { "src": "guiro", "t": 0.315, "from": 1.0625, "speed": 2.5, "g": 0.3, "len": 0.034, "rel": 0.024, "hp": 500, "lp": 5500 },
+      { "src": "card", "t": 0.315, "speed": 2.5, "g": 0.15, "len": 0.03, "rel": 0.022, "hp": 500, "lp": 5000 }
+    ] },
+    "28": { "name": "Sage hoots", "secs": 0.78, "db": -2.5, "room": 0.15, "layers": [
+      { "src": "flute", "t": 0, "from": 0.1, "midi": 67, "g": 0.42, "len": 0.21, "rel": 0.1, "att": 0.025, "lp": 1400 },
+      { "src": "clarinet", "t": 0, "midi": 67, "g": 0.1, "len": 0.21, "rel": 0.1, "att": 0.03, "lp": 700 },
+      { "src": "flute", "t": 0.28, "from": 0.1, "midi": 65, "to": 0.97, "glide": 0.42, "g": 0.46, "len": 0.48, "rel": 0.28, "att": 0.05, "lp": 1300 },
+      { "src": "clarinet", "t": 0.28, "midi": 65, "to": 0.97, "glide": 0.42, "g": 0.11, "len": 0.48, "rel": 0.28, "att": 0.05, "lp": 650 }
+    ] }
+  },
+  "music": { "bpm": 116, "key": "D minor", "prompt": "Instrumental, the small house band of a cosy little quiz show made of paper and card, light swinging lounge jazz: a round walking upright bass plays every beat from the first second to the last and never stops, soft wire brushes swish on a snare drum, two low clarinets hold a warm quiet chord underneath all the time, a mellow vibraphone taps soft chords off the beat, a cup-muted trumpet answers with one short sly friendly phrase every four bars, curious, playful and a little tense, smooth, full and even sound, no busy lead melody, no voice, no fade, no ending, 116 BPM, 4/4, D minor" },
+  "why": "A show cut out of paper with a small band beside the stage, so there are three families: thick card and drawing paper for everything that moves (cards dealt, the question laid down, the two fields that push each other, even the rabbit's sniffing and the porcupine's quills), wood for the clock and the rival's knuckles, and the band of the game's own tune for everything that counts: a cup-muted trumpet, a vibraphone struck with rubber, the shared upright bass, clarinet and piano. The eight animals: four real voices (one low, slowed whistle of the blue tit played twice and bent upwards, the fox, the kitten, and the lion twice, once an octave up so that a phone can play it); the kitten's third take is one clean mew, played a little higher and bent down at its end (the first was only rumble, the second cries in two parts, the fourth begins with a hiss); the guiro's take came out as seven single dry clicks, so the tortoise is six of them slowly over a deep clarinet and the porcupine nine of them fast, each with a flick of card, the rabbit three short pulls at paper, the owl two soft low notes of the shared flute, G and F as today, because the shared set has them. What comes with every question is the softest: question, answers and the rival's two knocks are card and wood with tones that slide or end within 80 ms (only the last answer rings a little), 1.5 to 2.5 dB under today. The answers climb A, C, D, G. The tick stands on C, so its three pitches are C, D and nearly E, all in the scale. The recorded track was asked for in D minor and came out in C major (its bass goes C, A, D, G), so root and mode here are C major and the notes stand as written. Right is G, C and a high E on the vibraphone; the push of the fields falls in the same instant, so it is paper with a very quiet bass string that slides from C to G. Wrong is a clarinet and a marimba that sink from G to D as today, low and round; too late is three dull knocks that walk down C, A, G. The trumpet alone was 6 to 9 dB weaker than the rest of the show today, so the calls (10, 11, 14) come up 2.5 to 3 dB and the vibraphone of the win goes down 3.5, so that the trumpet leads. The three sounds of a won duel keep exactly the rhythm 0, 0.16, 0.30, 0.46 s and the notes C, C, E, G; the trumpet's is one line with a clarinet in unison under it, and because the take is nearly all ground tone the same take sounds softly an octave, a twelfth and two octaves above, a little later, as the overtones a brass has, because the game plays it at 0.5, 1.26 and 1.5 too: its last notes then stand as G, B and D together. The champion is only ever played in the same instant as all of these, which today's own run in steps of 0.13 s did not follow; here it plays the first strokes with them, stands on G while they do, climbs G, B, D on the vibraphone and comes home at 1.02 s on a full C chord of three trumpets, piano, vibraphone and bass, just as the trumpets of the win end. Lost sinks G, F sharp, F on the trumpet as today, over a bass that ends on D. The vibraphone's take rings two octaves apart, as a real one does (98 and 392 Hz): its note is the upper one (pick), and the lower is thinned. No sound is a loop and nothing in the code follows the beat. The card's take has a light papery tap at 0.07 s (the start, by pick) and a heavy thud at 0.63 s (from 0.5555), used only under the question, the drum and the champion."
+}

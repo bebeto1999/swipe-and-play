@@ -1875,6 +1875,114 @@
       }
     },
     {
+      "id": "doubleup",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/doubleup/preview.mp4",
+          "bytes": 340575,
+          "sha256": "436ddf42ac09aae8def5ac4805d49a6e14d69624acf008165be306f993aff4d9"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/doubleup/preview.webm",
+          "bytes": 355485,
+          "sha256": "f5e1095566764e1eb174ee43c9af0d78fbea251ccf949e800728ef0ac2801d96"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/doubleup/preview.webp",
+        "bytes": 28222,
+        "sha256": "3f89e12137c6020436baf82ed8c80f95d0aac77c81ce2da78c3c5a4937483a6e"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 0,
+        "to": 7
+      },
+      "liveliness": 0.535,
+      "recordedAt": "2026-12-29T10:47:22.696Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "brainbits",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/brainbits/preview.mp4",
+          "bytes": 434173,
+          "sha256": "34b2b7dfd1358f19b72bba3b7ddf05076b22b8709718dddaebade2020b495b99"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/brainbits/preview.webm",
+          "bytes": 515034,
+          "sha256": "70223e3ed1ce6bd14bd21d72d1b7884b1b0581d836be2b32fddaa7481a513eed"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/brainbits/preview.webp",
+        "bytes": 19994,
+        "sha256": "9ab3a4fa8e311b8c7a487c313d2f748b3a6b4569f669f6ff792be6afedad083e"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 0.92,
+        "to": 7.92
+      },
+      "liveliness": 0.43,
+      "recordedAt": "2026-12-29T10:47:41.740Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 32.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "quizduel",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/quizduel/preview.mp4",
+          "bytes": 407658,
+          "sha256": "5a88c05b07ca604db24a3e815212776f7ffa8f67fff763f7130d2e61adf7febf"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/quizduel/preview.webm",
+          "bytes": 396901,
+          "sha256": "5fb23361540fd7ce9a014ce1e72b9327a83508a73a299477476d413cc64532ad"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/quizduel/preview.webp",
+        "bytes": 25122,
+        "sha256": "abbc71097bea5437a32e1578dceaed5e53aaf423767afd084749f48ec0527ace"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 2,
+        "to": 9
+      },
+      "liveliness": 0.36,
+      "recordedAt": "2026-12-29T10:47:55.033Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -2011,42 +2119,6 @@
       },
       "liveliness": 0.418,
       "recordedAt": "2026-12-08T03:32:01.514Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "brainbits",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/brainbits/preview.mp4",
-          "bytes": 79201,
-          "sha256": "f63a5e6e0482387d8708edd3c57136e051eea1e5059c52bf038e88146aaac56b"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/brainbits/preview.webm",
-          "bytes": 83546,
-          "sha256": "d1b1f06b14af9bc46afb3ce7ce0dc3eb828de0b4f5a3102f9fbcdd186f7cb3d8"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/brainbits/preview.webp",
-        "bytes": 12472,
-        "sha256": "92279485f614b257de03be1435455112e4d7673d113ece70fb8334b778acb54a"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 8,
-        "to": 15
-      },
-      "liveliness": 0.173,
-      "recordedAt": "2026-12-08T03:33:28.779Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
@@ -2263,42 +2335,6 @@
       },
       "liveliness": 1,
       "recordedAt": "2026-12-08T04:07:19.781Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "doubleup",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/doubleup/preview.mp4",
-          "bytes": 176434,
-          "sha256": "1e205faf51d074de7f9e2d2dc919a7724e83e14ccd78cd6345d68ece55dbd852"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/doubleup/preview.webm",
-          "bytes": 198279,
-          "sha256": "cbdc011d0cb2e8e83f73d6e7e13e45348b2e51a459fc4a04cc907519c407eb96"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/doubleup/preview.webp",
-        "bytes": 12764,
-        "sha256": "5fca2310d0e602b28bebbae8e5babed23dc4c8efdc11e03c9a25cec8761859c7"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 11.76,
-        "to": 18.76
-      },
-      "liveliness": 0.421,
-      "recordedAt": "2026-12-08T04:12:46.573Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
@@ -2947,42 +2983,6 @@
       },
       "liveliness": 0.26,
       "recordedAt": "2026-12-08T05:46:06.867Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "quizduel",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/quizduel/preview.mp4",
-          "bytes": 81178,
-          "sha256": "c48f3d82ce28e822ce3f04c811853b2835d0c3af54c738e2663ffc54d71f0573"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/quizduel/preview.webm",
-          "bytes": 93331,
-          "sha256": "1dfaa4b8d73de1d78b617d5b16bb564551f6387302dc121b129cbb3875cbfbe7"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/quizduel/preview.webp",
-        "bytes": 12884,
-        "sha256": "78c8a340a4a2b769ee70f86ae0290ef24618562b607cf46cf87dd8f20ed06578"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 0.88,
-        "to": 7.88
-      },
-      "liveliness": 0.079,
-      "recordedAt": "2026-12-08T05:52:16.043Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
