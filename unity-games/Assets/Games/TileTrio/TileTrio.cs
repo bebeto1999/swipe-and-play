@@ -22,7 +22,7 @@ namespace Sap
         }
         void Touch(Vector2 p)
         {
-            if (R.over || laid > .15f) return; quiet = 0; int h = Helper(p); if (h >= 0) { if (did == h && sceneT - didT < .35f) return; /* a double tap is one */ did = h; didT = sceneT; push[h] = 1; if (R.Can(h) && h == 2 && !Bot) backed = true; R.Help(h); Heard(); return; } int i = Under(p); if (i < 0 || did == 9 && sceneT - didT < .26f && (p - didAt).magnitude < 22) return; /* nor does it take the biscuit below */ int n = R.tray.Count + R.trios; R.Tap(i); if (n != R.tray.Count + R.trios) { did = 9; didT = sceneT; didAt = p; } Heard();
+            if (R.over || laid > .15f) return; quiet = 0; int h = Helper(p); if (h >= 0) { if (did == h && sceneT - didT < .35f) return; /* a double tap is one */ did = h; didT = sceneT; push[h] = 1; if (R.Can(h) && h == 2 && !Bot) backed = true; R.Help(h); Heard(); return; } int i = Under(p); if (i < 0 || did == 9 && sceneT - didT < .26f && (p - didAt).magnitude < 22) return; /* nor does it take the biscuit below */ if (R.tiles[i].at == TrioRules.At.Pile && show[i].flip > -1 && show[i].flip <= .5f) return; /* its picture is still turning */ int n = R.tray.Count + R.trios; R.Tap(i); if (n != R.tray.Count + R.trios) { did = 9; didT = sceneT; didAt = p; } Heard();
         }
         /// <summary>A free biscuit that brings a trio nearer: the pairs in the tray first; -1 if none can be finished.</summary>
         int Good(out int have)

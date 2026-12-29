@@ -2204,29 +2204,29 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/tiletrio/preview.mp4",
-          "bytes": 420929,
-          "sha256": "3860e5b01f37189bde37b80f884efef2a1e546edc39d475023a21a977651ec8c"
+          "bytes": 427217,
+          "sha256": "0fdcbe4b6787507210753eead4282edd5bbfe9229ecaf33cd1958530d1c95d2d"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/tiletrio/preview.webm",
-          "bytes": 467502,
-          "sha256": "2f3c35724528310e3937ed2355001766d0cfe80a3ded0ee1293b0215d9391180"
+          "bytes": 475472,
+          "sha256": "e76b47cf3955e84699e6baa566ed725a15e93931fae2116890d15cd7958d3eb0"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/tiletrio/preview.webp",
-        "bytes": 57698,
-        "sha256": "1cbea4902913cf136b5410aa81dcf4567c1b8173a60d0a481046281196c22793"
+        "bytes": 56402,
+        "sha256": "376b7f6989aedb9c999bdf8b5b9b95e5d297a0629e6178abdd126b9d59d4470d"
       },
       "seconds": 7,
       "window": {
         "from": 0,
         "to": 7
       },
-      "liveliness": 0.383,
-      "recordedAt": "2026-12-29T18:55:50.611Z",
+      "liveliness": 0.391,
+      "recordedAt": "2026-12-29T20:22:55.310Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,
@@ -2240,29 +2240,29 @@
         {
           "type": "video/mp4; codecs=\"avc1.4D401F\"",
           "url": "/catalog/assets/cleanshine/preview.mp4",
-          "bytes": 466511,
-          "sha256": "d9de5aae17dbe4be9fde1036a5aba5a9f12096aa82a4b9cb287f2ca570e41705"
+          "bytes": 472743,
+          "sha256": "bdc6e7d9c38f686664ae86e503886993c245c10ba3fe2325caf3a2b72cda88aa"
         },
         {
           "type": "video/webm; codecs=\"vp9\"",
           "url": "/catalog/assets/cleanshine/preview.webm",
-          "bytes": 455746,
-          "sha256": "5d09e8728d20404169b6495f1827ed3f2f7a7fa49a2e15a060e35833d1215617"
+          "bytes": 464619,
+          "sha256": "8c64cd3295f0715610309b64d6b6d51be26b15e856215b9fbae1e3385c476582"
         }
       ],
       "still": {
         "type": "image/webp",
         "url": "/catalog/assets/cleanshine/preview.webp",
-        "bytes": 24770,
-        "sha256": "ceacf8ac6347c0f6b2fb9f846502c021f674419c3866d94fe7eed15e37b2a48e"
+        "bytes": 25850,
+        "sha256": "52996555e678d13bfaad55c1da519241c3309e778909d4b64adbf74357e59fc8"
       },
       "seconds": 7,
       "window": {
         "from": 0.52,
         "to": 7.52
       },
-      "liveliness": 0.719,
-      "recordedAt": "2026-12-29T18:56:21.781Z",
+      "liveliness": 0.721,
+      "recordedAt": "2026-12-29T20:23:06.878Z",
       "from": "real-play",
       "take": {
         "seconds": 20.04,

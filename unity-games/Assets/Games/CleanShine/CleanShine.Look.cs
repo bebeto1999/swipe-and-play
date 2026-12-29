@@ -54,7 +54,7 @@ namespace Sap
         }
 
         // ------------------------------------------------------------------ what moves
-        Texture2D mask, noise; readonly byte[] bytes = new byte[ShineRules.CW * ShineRules.CH]; readonly float[] taughtOff = new float[ShineRules.CW * ShineRules.CH]; Material ground, body, low, mid, top, held; float sceneT, comeT, turnT, doneT, shown, toolT, wrongT, bobT, endT, idle, gurgle, loud, wet; readonly float[] flash = new float[8]; readonly Vector3[] pop = new Vector3[8]; bool loops; float need; int needs = -1; Vector2 tipAt;
+        Texture2D mask, noise; readonly byte[] bytes = new byte[ShineRules.CW * ShineRules.CH]; readonly float[] taughtOff = new float[ShineRules.CW * ShineRules.CH]; Material ground, body, low, mid, top, held; float sceneT, comeT, turnT, doneT, shown, toolT, wrongT, bobT, endT, idle, gurgle, loud, wet; readonly float[] flash = new float[8]; readonly Vector3[] pop = new Vector3[8]; bool loops; float need; int needs = -1; Vector2 tipAt, restAt; float hint;
         struct Bit { public Vector2 p, v; public float t, life, r, spin; public int kind; public Color c; } readonly List<Bit> bits = new();
         protected override void Build()
         {
@@ -72,13 +72,13 @@ namespace Sap
         }
         void LookBegin()
         {
-            sceneT = endT = turnT = wrongT = bobT = idle = gurgle = loud = need = wet = 0; toolT = doneT = 9; comeT = preview ? 9 : 0; needs = -1; shown = R.score; level = 1; seen = 0; loops = false; System.Array.Clear(bytes, 0, bytes.Length); tipAt = Tip(at); bits.Clear(); System.Array.Clear(flash, 0, 8); System.Array.Clear(taughtOff, 0, taughtOff.Length); R.events.Clear(); Page.Eye();
+            sceneT = endT = turnT = wrongT = bobT = idle = gurgle = loud = need = wet = hint = 0; lesson = 0; lastGone = 0; restAt = Vector2.zero; toolT = doneT = 9; comeT = preview ? 9 : 0; needs = -1; shown = R.score; level = 1; seen = 0; loops = false; System.Array.Clear(bytes, 0, bytes.Length); tipAt = Tip(at); bits.Clear(); System.Array.Clear(flash, 0, 8); System.Array.Clear(taughtOff, 0, taughtOff.Length); R.events.Clear(); Page.Eye();
         }
         void Heard()
         {
             foreach (var e in R.events) switch (e.e)
             {
-                case ShineRules.Ev.Part: { flash[e.a] = 1; var at = Heart(e.a); if (!Bot && e.b == 2) knows[3] = true; if (!Bot) rubbed = true; if (e.b == 1) { Snd.Play((int)Sfx.Off, .5f, 1 + .03f * (R.bells % 4)); for (int i = 0; i < 7; i++) Spark(at + Any(46), 9 + 9 * rng.F()); } else { Snd.Play((int)Sfx.Bell, .55f, Snd.Step5(e.a)); for (int i = 0; i < 12; i++) Spark(at + Any(56), 12 + 16 * rng.F()); } break; }
+                case ShineRules.Ev.Part: { flash[e.a] = 1; var at = Heart(e.a); if (!Bot && e.b == 2) knows[3] = true; if (e.b == 1) { Snd.Play((int)Sfx.Off, .5f, 1 + .03f * (R.bells % 4)); for (int i = 0; i < 7; i++) Spark(at + Any(46), 9 + 9 * rng.F()); } else { Snd.Play((int)Sfx.Bell, .55f, Snd.Step5(e.a)); for (int i = 0; i < 12; i++) Spark(at + Any(56), 12 + 16 * rng.F()); } break; }
                 case ShineRules.Ev.Done: doneT = 0; Snd.Play((int)Sfx.Done, .7f); Hud.PopHud("+" + e.n, 206, Mid.y - 100 * K - 6, 40, Ink, Paper, 1.4f, 10); for (int i = 0; i < 18; i++) Spark(Mid + Any(150 * K), 14 + 20 * rng.F()); break;
                 case ShineRules.Ev.Thing: comeT = 0; if (e.b > 1) Snd.Play((int)Sfx.Come, .5f); break; case ShineRules.Ev.Tool: toolT = 0; wrongT = need = 0; Snd.Play((int)Sfx.Tool, .5f, 1 + .1f * e.a); break; case ShineRules.Ev.Dry: Snd.Play((int)Sfx.Dry, .7f); break;
             }
@@ -90,7 +90,7 @@ namespace Sap
         void Lively(float dt)
         {
             sceneT += dt; comeT += dt; doneT += dt; toolT += dt; if (Over) endT += dt; shown = Mathf.MoveTowards(shown, R.score, Mathf.Max(40, (R.score - shown) * 9) * dt); for (int i = 0; i < 8; i++) flash[i] = Mathf.MoveTowards(flash[i], 0, dt / .42f); wrongT = Mathf.MoveTowards(wrongT, 0, dt * 2.5f);
-            bool rub = R.rubbing && R.wait <= 0 && !Over; tipAt = Tip(at); wet = Mathf.MoveTowards(wet, rub ? 1 : 0, dt * 9); idle = rub || Over || R.wait > 0 || comeT < .6f ? 0 : idle + dt; loud = Mathf.Lerp(loud, rub ? R.took > 0 ? 1 : .3f : 0, Ease.K(14, dt));
+            hint = Mathf.MoveTowards(hint, lesson == 3 ? 1 : 0, dt * 3); bool rub = R.rubbing && R.wait <= 0 && !Over; tipAt = Tip(at); wet = Mathf.MoveTowards(wet, rub ? 1 : 0, dt * 9); idle = rub || Over || R.wait > 0 || comeT < .6f ? 0 : idle + dt; loud = Mathf.Lerp(loud, rub ? R.took > 0 ? 1 : .3f : 0, Ease.K(14, dt));
             if (!loops && Snd.ready && !Snd.muted) { loops = true; for (int k = 1; k < 5; k++) Snd.StartLoop(k); } if (loops) for (int k = 0; k < 4; k++) Snd.Loop(k + 1, k == R.tool ? loud * .34f : 0, .92f + .16f * loud);
             if (rub && dt > 0)
             {
@@ -115,13 +115,13 @@ namespace Sap
         }
         protected override void Draw()
         {
-            Page.Eye(); float k = K, fl = Mid.y + (R.thing is 1 or 2 ? 88 : 83) * k; float going = R.wait > 0 ? Mathf.Clamp01((float)(.42f - R.wait) / .42f) : 0, x = Mathf.Lerp(0, -430, going * going) + (comeT < .5f ? 430 * (1 - Ease.Out(comeT / .5f)) : 0); Shader.SetGlobalVector("_CsView", new Vector4(Hud.H, sceneT, Over ? Mathf.Lerp(fl, Hud.H * .60f, Ease.S(endT / .5f)) : fl, 1)); Shader.SetGlobalVector("_CsThing", new Vector4(206 + x, 0, 128 * k, Over ? 1 - Ease.S(endT / .3f) : 1)); Page.Ground(ground, Color.white);
+            Page.Eye(); float k = K, fl = Mid.y + (R.thing is 1 or 2 ? 88 : 83) * k; float going = R.wait > 0 ? Mathf.Clamp01((float)(.42f - R.wait) / .42f) : 0, x = Mathf.Lerp(0, -430, going * going) + (comeT < .5f ? 430 * (1 - Ease.Out(comeT / .5f)) : 0); Shader.SetGlobalVector("_CsView", new Vector4(Hud.H, sceneT, Over ? Mathf.Lerp(fl, Hud.H * .60f, Ease.S(endT / .5f)) : fl, 1)); Shader.SetGlobalVector("_CsThing", new Vector4(206 + x, hint * (.55f + .45f * Mathf.Sin(sceneT * 5)), 128 * k, Over ? 1 - Ease.S(endT / .3f) : 1)); Page.Ground(ground, Color.white);
             if (Over) { Row(); return; } Teaching(); Paint(); float turn = R.wait > 0 && doneT < 1.25f ? 27 * Mathf.Sin(doneT / 1.25f * Mathf.PI * 2) : 0; Thing(R.thing, R.finish, Mid + new Vector2(x, 0), k, turn + 1.5f * Mathf.Sin(sceneT * .5f), true, body);
             /* the bucket and the tools */
             { float s = PailSize, wob = R.water < 10 && R.rubbing ? Mathf.Sin(sceneT * 30) * 2 : 0; Page.Put(low, Pail.x + 2, Pail.y + 40 * s, 92 * s, 26 * s, Color.white, 9); Page.Put(mid, Pail.x, Pail.y, 80 * s, 104 * s, Color.white, 2, (float)(R.water / ShineRules.BUCKET), wob); }
-            int hint = wrongT > 0 ? needs : -1; for (int i = 0; i < 4; i++)
+            int shake = wrongT > 0 ? needs : -1; for (int i = 0; i < 4; i++)
             {
-                bool on = R.tool == i; var p = Slot(i); float up = on ? 11 * Ease.Back(toolT / .18f) : 0; if (i == hint) p.x += 5 * Mathf.Sin(wrongT * 40); p.y -= up; Page.Put(mid, p.x, p.y, TW + 18, TH + 18, Color.white, 1, on ? 1 : i == hint ? wrongT : 0); Page.Put(mid, p.x + 27, p.y + 33, 27, 27, Color.white, 8, i == 0 ? 0 : i == 1 ? 1 : i == 2 ? 3 : 4); if (i == 1) Page.Put(mid, p.x + 5, p.y + 36, 24, 24, Color.white, 8, 2);
+                bool on = R.tool == i; var p = Slot(i); float up = on ? 11 * Ease.Back(toolT / .18f) : 0; if (i == shake) p.x += 5 * Mathf.Sin(wrongT * 40); p.y -= up; Page.Put(mid, p.x, p.y, TW + 18, TH + 18, Color.white, 1, on ? 1 : i == shake ? wrongT : 0); /* what it is good for, in front of the tool */ Page.Put(top, p.x + 25, p.y + 31, 34, 34, Color.white, 8, i == 0 ? 0 : i == 1 ? 1 : i == 2 ? 3 : 4); if (i == 1) Page.Put(top, p.x - 6, p.y + 33, 31, 31, Color.white, 8, 2);
                 var off = i switch { 0 => new Vector2(-10, -36), 1 => new Vector2(0, -32), 2 => new Vector2(-10, -22), _ => new Vector2(0, -32) }; Tool(i, p + off, i == 0 ? .92f : i == 2 ? .88f : 1, i == 1 ? -8 : 0, held, 0);
             }
             /* the tool in the hand: a ghost of itself waits in the middle until a thumb takes it */
@@ -138,14 +138,19 @@ namespace Sap
         }
 
         // ------------------------------------------------------------------ the hand
-        /// <summary>1 the hand rubs, 2 it taps a tool.</summary>
+        /// <summary>Where most is left for the tool in the hand, in the rules' picture.</summary>
+        Vector2 Rest()
+        {
+            const int W = ShineRules.CW, H = ShineRules.CH, S = 3; float best = 0; var at_ = new Vector2(150, 100); bool Mine(int i) => R.part[i] >= 0 && R.state[R.part[i]] < 2 && R.Need(R.part[i]) == R.tool; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { if (!Mine(y * W + x)) continue; float sum = 0; for (int b = Mathf.Max(0, y - S); b <= Mathf.Min(H - 1, y + S); b++) for (int a = Mathf.Max(0, x - S); a <= Mathf.Min(W - 1, x + S); a++) if (Mine(b * W + a)) sum += R.coat[b * W + a]; if (sum > best) { best = sum; at_ = new Vector2(x * 4 + 2, y * 4 + 2); } } return at_;
+        }
+        /// <summary>1 the hand rubs, 2 it taps a tool, 3 it shows where something is left, and the rest itself glows.</summary>
         int lesson; float lastGone;
         void Teaching()
         {
             int was = lesson; lesson = 0; if (Bot || Over || Hud.quiet || R.wait > 0 || comeT < .6f) { if (was == 1) System.Array.Clear(taughtOff, 0, taughtOff.Length); return; }
             int want = -1, spot = -1; for (int p = 0; p < R.parts; p++) if (R.state[p] < 2) { if (R.Need(p) == R.tool) spot = p; else if (want < 0) want = R.Need(p); }
             if (!rubbed && owner == 0) { lesson = 1; Vector2 A = FromThing(new Vector2(40, 100)) + new Vector2(0, ABOVE), B = FromThing(new Vector2(250, 100)) + new Vector2(0, ABOVE), D = FromThing(new Vector2(250, 124)) + new Vector2(0, ABOVE), E = FromThing(new Vector2(120, 124)) + new Vector2(0, ABOVE); Teach.Drag(1.5f, 1, A, B, D, E); if (Teach.Gone < lastGone) System.Array.Clear(taughtOff, 0, taughtOff.Length); lastGone = Teach.Gone; if (Teach.Down) { var f = ToThing(Tip(Teach.At)); for (int i = 0; i < taughtOff.Length; i++) { float dx = i % ShineRules.CW * 4 + 2 - f.x, dy = i / ShineRules.CW * 4 + 2 - f.y, d = Mathf.Sqrt(dx * dx + dy * dy); taughtOff[i] = Mathf.Max(taughtOff[i], Mathf.Clamp01((24 - d) / 9)); } } return; }
-            if (was == 1) System.Array.Clear(taughtOff, 0, taughtOff.Length); if (spot >= 0 && idle < 6 || want < 0) return; if (spot < 0 && !knows[want] && (idle > .7f || need > .3f || wrongT > 0) || spot < 0 && idle > 2.5f) { lesson = 2; Teach.Tap(Slot(want) + new Vector2(4, 8)); } else if (spot >= 0) { lesson = 3; var h = Heart(spot) + new Vector2(0, ABOVE); Teach.Drag(.9f, 1, h - new Vector2(50, 0), h + new Vector2(50, 0)); }
+            if (was == 1) System.Array.Clear(taughtOff, 0, taughtOff.Length); if (spot >= 0 ? idle < 3.5f : want < 0) return; if (spot < 0 && !knows[want] && (idle > .7f || need > .3f || wrongT > 0) || spot < 0 && idle > 2.5f) { lesson = 2; Teach.Tap(Slot(want) + new Vector2(4, 8)); } else if (spot >= 0) { lesson = 3; if (was != 3) restAt = Rest(); var h = FromThing(restAt) + new Vector2(0, ABOVE); h.x = Mathf.Clamp(h.x, 50, 340); Teach.Drag(.9f, 1, h - new Vector2(36, 0), h + new Vector2(36, 0), h - new Vector2(36, 0)); }
         }
     }
 }

@@ -11,23 +11,33 @@ namespace Sap
         public override string Hand => "drag"; protected override bool WaitsBack => false; protected override float OverDelay => R.whole ? 2.6f : 3.4f; protected override void Halted() => Drop();
         protected override void Begin()
         {
-            int seed = seedOverride != 0 ? seedOverride : preview ? 3 : 1 + rng.I(1 << 30); R = new DropRules((uint)seed); dice = new System.Random(seed); owner = 0; slot = chosen = aimAt = tapped = -1; tapT = 0; moved = false; think = preview ? .4f : 1; if (preview) Ahead(33); LookBegin();
+            int seed = seedOverride != 0 ? seedOverride : preview ? 3 : 1 + rng.I(1 << 30); R = new DropRules((uint)seed); dice = new System.Random(seed); owner = 0; System.Array.Clear(on, 0, on.Length); System.Array.Clear(landed, 0, landed.Length); System.Array.Clear(now, 0, now.Length); slot = chosen = aimAt = tapped = -1; tapT = 0; moved = false; think = preview ? .4f : 1; if (preview) Ahead(33); LookBegin();
         }
         /// <summary>Plays on by itself until so many pieces lie: the preview shows the golden hour.</summary>
         void Ahead(int n) { for (int guard = 0; guard < 4000 && R.placed < n && !R.over; guard++) { if (R.wait > 0) { R.Step(.1); continue; } Best(out int s, out int c, 0); if (s < 0) break; R.Place(s, c); } for (int i = 0; i < 20 && R.wait > 0; i++) R.Step(.1); if (R.over) { R = new DropRules(3); for (int i = 0; i < 20; i++) R.Step(.1); } }
-        void Drop() { if (slot >= 0) Return(slot); owner = 0; slot = aimAt = -1; moved = false; }
+        void Drop() { if (slot >= 0) Return(slot, moved); owner = 0; slot = aimAt = -1; moved = false; System.Array.Clear(on, 0, on.Length); }
+        /// <summary>A second thumb that landed on a piece while the first was busy: it waits, and takes its piece when the first lifts, or at once if the first only lies there and this one begins to pull.</summary>
+        readonly bool[] on = new bool[10]; readonly Vector2[] landed = new Vector2[10], now = new Vector2[10];
+        void Take(int id, Vector2 p) { on[id] = false; int s = Pad(p); if (s < 0 || R.piece[s] < 0) return; owner = id; slot = s; at = began = p; moved = false; held = 0; if (!R.Open(s)) { Shake(s); owner = 0; slot = -1; } else Snd.Play((int)Sfx.Lift, .45f); }
         /// <summary>Upper left cell of the piece in the hand, in cells, not rounded.</summary>
         Vector2 Corner(int s, Vector2 p) { int k = R.piece[s]; var m = Hang(k, p); return new Vector2((m.x - BoardX) / Cell - DropRules.Wide(k) / 2f, (m.y - BoardY) / Cell - DropRules.High(k) / 2f); }
         void Aim() { if (slot < 0 || !moved) { aimAt = -1; return; } var c = Corner(slot, at); aimAt = R.wait > 0 || R.over ? -1 : R.Near(R.piece[slot], c.x, c.y); }
         void Down(int id, Vector2 p)
         {
-            if (R.over || owner != 0 && (moved || held < .4f)) return; if (owner != 0) Drop(); /* a thumb that only lies on a piece gives way */ int s = Pad(p); if (s >= 0 && R.piece[s] >= 0) { owner = id; slot = s; at = began = p; moved = false; held = 0; if (!R.Open(s)) { Shake(s); owner = 0; slot = -1; } else Snd.Play((int)Sfx.Lift, .45f); return; }
+            if (R.over) return; int s = Pad(p); if (owner != 0 && (moved || held < .4f)) { on[id] = s >= 0; landed[id] = now[id] = p; return; } if (owner != 0) Drop(); /* a thumb that only lies on a piece gives way */ if (s >= 0 && R.piece[s] >= 0) { Take(id, p); return; }
             if (chosen < 0 || R.piece[chosen] < 0 || !OnBoard(p)) return; int k = R.piece[chosen]; int c = R.wait > 0 ? -1 : R.Near(k, (p.x - BoardX) / Cell - DropRules.Wide(k) / 2f, (p.y - BoardY) / Cell - DropRules.High(k) / 2f, 1.1); if (c < 0) { Shake(chosen); return; } int was = chosen; chosen = -1; Lay(was, c);
         }
-        void Move(int id, Vector2 p) { if (owner != id || slot < 0) return; at = p; if (!moved && (p - began).magnitude > 9) { moved = true; chosen = -1; } Aim(); }
+        void Move(int id, Vector2 p)
+        {
+            if (on[id] && owner != id) { now[id] = p; if (owner == 0 || moved || (p - landed[id]).magnitude <= 9) return; var a = landed[id]; Drop(); Take(id, a); } if (owner != id || slot < 0) return; at = p; if (!moved && (p - began).magnitude > 9) { moved = true; chosen = -1; } Aim();
+        }
         void Up(int id, bool lost)
         {
-            if (owner != id) return; int s = slot; Aim(); int c = aimAt; bool went = moved; owner = 0; slot = aimAt = -1; moved = false; if (s < 0) return; if (lost) { Return(s); return; } if (!went) { bool twice = tapped == s && sceneT - tapT < .32f; if (!twice && held < .6f) { chosen = chosen == s ? -1 : s; tapped = s; tapT = sceneT; } /* a double tap is one tap, a long press none */ Return(s); return; } if (c < 0) { Return(s); Snd.Play((int)Sfx.Back, .4f); return; } Lay(s, c);
+            on[id] = false; if (owner != id) return; int s = slot; Aim(); int c = aimAt; bool went = moved; owner = 0; slot = aimAt = -1; moved = false; if (s >= 0) Let(s, c, went, lost); int o = 3 - id; if (o is 1 or 2 && on[o] && owner == 0 && !R.over) { var a = landed[o]; Take(o, a); if (owner == o) Move(o, now[o]); }
+        }
+        void Let(int s, int c, bool went, bool lost)
+        {
+            if (lost) { Return(s, went); return; } if (!went) { bool twice = tapped == s && sceneT - tapT < .32f; if (!twice && held < .6f) { chosen = chosen == s ? -1 : s; tapped = s; tapT = sceneT; } /* a double tap is one tap, a long press none */ Return(s, false); return; } if (c < 0) { Return(s, true); Snd.Play((int)Sfx.Back, .4f); return; } Lay(s, c);
         }
         void Lay(int s, int c) { if (R.Place(s, c)) { if (!Bot) laidOne = true; chosen = tapped = -1; } Heard(); }
         /// <summary>A sensible place: many lines, few holes and edges, room for the 3 by 3. care: how much luck is in it.</summary>

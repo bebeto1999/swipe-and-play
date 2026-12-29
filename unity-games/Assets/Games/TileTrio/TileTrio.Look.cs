@@ -31,8 +31,8 @@ namespace Sap
         /// <summary>The biscuit that is seen under the finger; beside all of them the nearest free one.</summary>
         int Under(Vector2 p)
         {
-            int best = -1, layer = -1; foreach (var q in R.tiles) { if (q.at is TrioRules.At.Tray or TrioRules.At.Gone) continue; bool row = q.at == TrioRules.At.Row; var c = row ? Wait_(R.row.IndexOf(q.id)) : Home(q); float s = row ? RowS : 1; if (Mathf.Abs(p.x - c.x) > BW * s / 2 || Mathf.Abs(p.y - c.y) > BH * s / 2) continue; int l = row ? 99 : q.l; if (l > layer) { layer = l; best = q.id; } } if (best >= 0) return best;
-            float near = 8; foreach (var q in R.tiles) { if (q.at is TrioRules.At.Tray or TrioRules.At.Gone || !R.IsFree(q.id)) continue; bool row = q.at == TrioRules.At.Row; var c = row ? Wait_(R.row.IndexOf(q.id)) : Home(q); float s = row ? RowS : 1, dx = Mathf.Max(0, Mathf.Abs(p.x - c.x) - BW * s / 2), dy = Mathf.Max(0, Mathf.Abs(p.y - c.y) - BH * s / 2), d = Mathf.Sqrt(dx * dx + dy * dy); if (d < near) { near = d; best = q.id; } } return best;
+            int best = -1, layer = -1; foreach (var q in R.tiles) { if (q.at is TrioRules.At.Tray or TrioRules.At.Gone) continue; bool row = q.at == TrioRules.At.Row; var c = row ? Wait_(q.place) : Home(q); float s = row ? RowS : 1; if (Mathf.Abs(p.x - c.x) > BW * s / 2 || Mathf.Abs(p.y - c.y) > BH * s / 2) continue; int l = row ? 99 : q.l; if (l > layer) { layer = l; best = q.id; } } if (best >= 0) return best;
+            float near = 8; foreach (var q in R.tiles) { if (q.at is TrioRules.At.Tray or TrioRules.At.Gone || !R.IsFree(q.id)) continue; bool row = q.at == TrioRules.At.Row; var c = row ? Wait_(q.place) : Home(q); float s = row ? RowS : 1, dx = Mathf.Max(0, Mathf.Abs(p.x - c.x) - BW * s / 2), dy = Mathf.Max(0, Mathf.Abs(p.y - c.y) - BH * s / 2), d = Mathf.Sqrt(dx * dx + dy * dy); if (d < near) { near = d; best = q.id; } } return best;
         }
 
         // ------------------------------------------------------------------ what moves: each biscuit follows the rules a little later
@@ -42,7 +42,7 @@ namespace Sap
         protected override void Build() { ground = Page.Mat(2900, "GROUND"); low = Page.Mat(2910); tile = Page.Mat(2920); high = Page.Mat(2930); }
         void LookBegin()
         {
-            sceneT = endT = 0; pileT = -1; pilePay = 0; waveAt = Vector2.zero; waveT = 9; chainT = 9; savedT = 9; laid = 0; keep = 0; level = 0; shown = R.score; snaps.Clear(); bits.Clear(); System.Array.Clear(push, 0, 3); System.Array.Clear(no, 0, 3); System.Array.Clear(gone, 0, 3); R.events.Clear(); Lay(!preview); Page.Eye();
+            sceneT = endT = signK = 0; signT = 9; signN = 1; lampsWas = R.lamps; triosWas = R.trios; System.Array.Clear(lit, 0, 2); System.Array.Clear(puff, 0, 2); pileT = -1; pilePay = 0; waveAt = Vector2.zero; waveT = 9; chainT = 9; savedT = 9; laid = 0; keep = 0; level = 0; shown = R.score; snaps.Clear(); bits.Clear(); System.Array.Clear(push, 0, 3); System.Array.Clear(no, 0, 3); System.Array.Clear(gone, 0, 3); R.events.Clear(); Lay(!preview); Page.Eye();
         }
         /// <summary>A new pile: biscuit after biscuit lands on the cloth, the lowest first.</summary>
         void Lay(bool fall)
@@ -56,7 +56,7 @@ namespace Sap
             foreach (var e in R.events) switch (e.e)
             {
                 case TrioRules.Ev.Deal: Lay(true); break;
-                case TrioRules.Ev.Take: { int at = -1; for (int i = 0; i < vis.Count; i++) if (!show[vis[i]].dead && show[vis[i]].k == show[e.a].k) at = i; vis.Insert(at < 0 ? vis.Count : at + 1, e.a); Fly(e.a); Snd.Play((int)Sfx.Take, .5f, 1 + .02f * vis.Count); break; }
+                case TrioRules.Ev.Take: { int at = -1; for (int i = 0; i < vis.Count; i++) if (!show[vis[i]].dead && R.tiles[vis[i]].k == R.tiles[e.a].k) at = i; vis.Insert(at < 0 ? vis.Count : at + 1, e.a); Fly(e.a); Snd.Play((int)Sfx.Take, .5f, 1 + .02f * vis.Count); break; }
                 case TrioRules.Ev.Trio: { foreach (int i in e.ids) show[i].dead = true; snaps.Add((e.ids, .19f, e.a, e.n)); if (!Bot) broke = true; break; }
                 case TrioRules.Ev.Covered: show[e.a].shake = 1; if (e.b >= 0) show[e.b].shake = .7f; Snd.Play((int)Sfx.Covered, .45f); break;
                 case TrioRules.Ev.Undo: vis.Remove(e.a); Fly(e.a); gone[0] = 1; Snd.Play((int)Sfx.Undo, .5f); break;
@@ -68,13 +68,20 @@ namespace Sap
             R.events.Clear();
         }
         float pileT = -1; int pilePay;
+        /// <summary>The two lamps count down: each goes out with a puff when a tap was no trio, and what the next trio pays flies from them, shrinks with them and goes with the last.</summary>
+        readonly float[] lit = new float[2], puff = new float[2]; float signT, signK; int signN, lampsWas, triosWas; Vector2 LampAt(int i) => new(352 - 24 * i, TrayY - TrayH / 2 - 13);
+        void Lamps(float dt)
+        {
+            int lamps = R.over ? 0 : R.lamps; for (int i = 0; i < 2; i++) { if (i >= lamps && i < lampsWas && !R.over) { puff[i] = 1; for (int b = 0; b < 6; b++) bits.Add(new Bit { p = LampAt(i) + rng.Disc() * 5, v = rng.Disc() * 70 + new Vector2(0, -60), r = 1.6f + 1.6f * rng.F(), life = .4f + .2f * rng.F(), a = 6 * rng.F(), c = Gold }); } puff[i] = Mathf.MoveTowards(puff[i], 0, dt * 3); lit[i] = Mathf.MoveTowards(lit[i], i < lamps ? 1 : 0, dt * 7); }
+            signT += dt; if (R.trios != triosWas) { if (R.trios > triosWas) signT = 0; triosWas = R.trios; } if (lamps > 0) signN = R.chain + 1; signK = Mathf.MoveTowards(signK, lamps == 0 ? 0 : lamps == 1 ? .84f : 1, dt * 5); lampsWas = lamps;
+        }
         void Lively(float dt)
         {
-            sceneT += dt; waveT += dt; chainT += dt; if (laid > 0) laid -= dt; for (int h = 0; h < 3; h++) { push[h] = Mathf.MoveTowards(push[h], 0, dt * 6); no[h] = Mathf.MoveTowards(no[h], 0, dt * 3); gone[h] = Mathf.MoveTowards(gone[h], 0, dt * 2.5f); } shown = Mathf.MoveTowards(shown, R.score, Mathf.Max(90, (R.score - shown) * 8) * dt);
+            Lamps(dt); sceneT += dt; waveT += dt; chainT += dt; if (laid > 0) laid -= dt; for (int h = 0; h < 3; h++) { push[h] = Mathf.MoveTowards(push[h], 0, dt * 6); no[h] = Mathf.MoveTowards(no[h], 0, dt * 3); gone[h] = Mathf.MoveTowards(gone[h], 0, dt * 2.5f); } shown = Mathf.MoveTowards(shown, R.score, Mathf.Max(90, (R.score - shown) * 8) * dt);
             for (int i = 0; i < show.Count; i++)
             {
                 var v = show[i]; var q = R.tiles[i]; v.shake = Mathf.MoveTowards(v.shake, 0, dt * 3.4f); v.cover = Mathf.MoveTowards(v.cover, q.at == TrioRules.At.Pile && !R.IsFree(i) ? 1 : 0, dt * 6); if (v.flip >= -9 && v.flip != -1) { } if (v.flip > -1) { v.flip += dt * 3.2f; if (v.flip > .5f) v.k = q.k; if (v.flip >= 1) v.flip = -1; }
-                if (v.crack >= 0) v.crack += dt * 2.9f; int at = vis.IndexOf(i); Vector2 to; float s; if (at >= 0) { to = Slot(at, vis.Count); s = SlotS; } else if (q.at == TrioRules.At.Row) { to = Wait_(R.row.IndexOf(i)); s = RowS; } else { to = Home(q); s = 1; }
+                if (v.crack >= 0) v.crack += dt * 2.9f; int at = vis.IndexOf(i); Vector2 to; float s; if (at >= 0) { to = Slot(at, vis.Count); s = SlotS; } else if (q.at == TrioRules.At.Row) { to = Wait_(q.place); s = RowS; } else { to = Home(q); s = 1; }
                 if (v.wait > 0) { v.wait -= dt; continue; } if (v.go < 1) { v.go = Mathf.Min(1, v.go + dt / .17f); float e = Ease.Out(v.go); v.p = Vector2.Lerp(v.from, to, e) - new Vector2(0, 22 * Mathf.Sin(v.go * Mathf.PI) * (at >= 0 ? 1 : .3f)); v.s = Mathf.Lerp(v.fromS, s, e); if (v.go >= 1 && at >= 0 && dt > 0) Snd.Play((int)Sfx.Lie, .45f, 1 + .03f * at); } else { v.p = Vector2.Lerp(v.p, to, Ease.K(20, dt)); v.s = Mathf.Lerp(v.s, s, Ease.K(20, dt)); }
             }
             for (int n = 0; n < snaps.Count; n++)
@@ -103,7 +110,8 @@ namespace Sap
             foreach (var q in R.tiles) if (q.at == TrioRules.At.Pile && show[q.id].go >= 1) Card(show[q.id], 1, tile, 0); foreach (var q in R.tiles) if (q.at == TrioRules.At.Row || q.at == TrioRules.At.Pile && show[q.id].go < 1) Card(show[q.id], 1, tile);
             float jig = lost && endT < .5f ? 5 * Mathf.Sin(endT * 45) * (1 - endT * 2) : 0; foreach (int i in vis) if (show[i].go >= 1) Card(show[i], 1, tile, jig); foreach (int i in vis) if (show[i].go < 1) Card(show[i], 1, tile);
             /* two lamps on the rim: so many taps until the chain is gone; beside them what the next trio pays */
-            int lamps = R.over ? 0 : R.lamps; float ly = TrayY - TrayH / 2 - 13; for (int i = 0; i < 2; i++) Page.Put(high, 352 - 24 * i, ly, 52, 52, Color.white, 4, i < lamps ? 1 : 0); if (lamps > 0) { float pop = 1 + .22f * Mathf.Max(0, 1 - chainT * 4); Page.Put(high, 276, ly - 3, 76, 43, Color.white, 5, 0, 0, pop, pop); Page.Word("×" + (R.chain + 1), 276, ly - 4, 24 * pop, Gold, None); }
+            float ly = TrayY - TrayH / 2 - 13; for (int i = 0; i < 2; i++) { var p = LampAt(i); float d = 1 + .5f * puff[i] * Mathf.Sin(puff[i] * Mathf.PI); Page.Put(high, p.x, p.y, 52, 52, Color.white, 4, lit[i], 0, d, d); }
+            if (signK > .01f) { float fly = Ease.Out(signT / .24f), pop = signK * Mathf.Lerp(.35f, 1, fly) * (1 + .22f * Mathf.Max(0, 1 - Mathf.Abs(signT - .24f) * 5)), sx = Mathf.Lerp(338, 276, fly); Page.Put(high, sx, ly - 3, 76, 43, Color.white, 5, 0, 0, pop, pop); Page.Word("×" + signN, sx, ly - 4, 24 * pop, Gold, None); }
             for (int i = 0; i < 3; i++) { float now = i == R.pile && !R.won ? 1 : 0; bool eaten = i < R.pile || R.won || i == R.pile && R.wait > 0; Page.Put(high, 28 + i * 27, Hud.Top + 30, 27, 29, Color.white, 8, eaten ? 2 : now > 0 ? 1 : 0); }
             foreach (var b in bits) Page.Put(high, b.p.x, b.p.y, b.r * 2, b.r * 2, b.c.A(1 - b.t / b.life), 6, b.a);
             for (int h = 0; h < 3; h++) { var p = HelpAt(h) + new Vector2(HelpR * .78f, HelpR * .72f); Page.Put(high, p.x, p.y, 40, 40, Color.white, 5); Page.Word(R.help[h].ToString(), p.x, p.y - 1, 22, R.help[h] > 0 ? Gold : C("#9FB0C8"), None); }
@@ -111,7 +119,7 @@ namespace Sap
         }
         void Teaching()
         {
-            if (Bot || Over || R.over || Hud.quiet || R.wait > 0 || laid > 0 || sceneT < .8f) return; var off = new Vector2(3, 9); if (!broke) { int i = Good(out _); if (i >= 0 && !Busy) Teach.Tap((R.tiles[i].at == TrioRules.At.Row ? Wait_(R.row.IndexOf(i)) : Home(R.tiles[i])) + off); return; } if (backed || R.tray.Count < 5 || quiet < 2.5f || !R.Can(2)) return; Good(out int n); if (n < 2) Teach.Tap(HelpAt(2) + off);
+            if (Bot || Over || R.over || Hud.quiet || R.wait > 0 || laid > 0 || sceneT < .8f) return; var off = new Vector2(3, 9); if (!broke) { int i = Good(out _); if (i >= 0 && !Busy) Teach.Tap((R.tiles[i].at == TrioRules.At.Row ? Wait_(R.tiles[i].place) : Home(R.tiles[i])) + off); return; } if (backed || R.tray.Count < 5 || quiet < 2.5f || !R.Can(2)) return; Good(out int n); if (n < 2) Teach.Tap(HelpAt(2) + off);
         }
     }
 }

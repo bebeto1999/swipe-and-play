@@ -16,9 +16,9 @@ public sealed class TrioRules {
   public enum Ev { Deal, Take, Trio, Covered, Undo, Shuffle, Back, No, Pile, Saved, Over }
   public struct E { public Ev e; public int a, b, n; public int[]? ids; } public readonly List<E> events = new(); void Say(Ev e, int a = -1, int b = -1, int n = 0, int[]? ids = null) => events.Add(new E { e = e, a = a, b = b, n = n, ids = ids });
   public enum At { Pile, Tray, Row, Gone }
-  public sealed class T { public int id, c, r, l, k; public At at; public readonly List<int> above = new(); }
+  public sealed class T { public int id, c, r, l, k, place; /* its place in the waiting row, kept until the row is empty */ public At at; public readonly List<int> above = new(); }
   public readonly List<T> tiles = new(); public readonly List<int> tray = new(), row = new(); public readonly int[] pictures = new int[8]; public int pile = -1, shape, score, left, chain, lamps, trios, best; public readonly int[] help = { 3, 1, 1 }; public double t, wait; public bool over, won;
-  readonly List<(int id, int chain, int lamps)> past = new(); uint seed; readonly int force;
+  readonly List<(int id, int chain, int lamps, bool held)> past = new(); uint seed; readonly int force;
   double F() { seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5; return seed / 4294967296.0; } int I(int n) => (int)(F() * n); void Mix<X>(IList<X> v) { for (int i = v.Count - 1; i > 0; i--) { int j = I(i + 1); (v[i], v[j]) = (v[j], v[i]); } }
   public TrioRules(uint s, int shapes = -1) {
     seed = s == 0 ? 1 : s; F(); F(); force = shapes; var all = new List<int>(); for (int k = 0; k < PICTURES; k++) all.Add(k); all.Remove(F() < .5 ? 2 : 5); Mix(all); int n = 0, fruit = 0; foreach (int k in all) { if (n == 8 || k < FRUITS && fruit == 4) continue; if (k < FRUITS) fruit++; pictures[n++] = k; } Next();
@@ -48,17 +48,17 @@ public sealed class TrioRules {
     if (over || wait > 0 || i < 0 || i >= tiles.Count) return; var a = tiles[i]; if (a.at is At.Tray or At.Gone) return; if (!IsFree(i)) { Say(Ev.Covered, i, a.above.Find(k => tiles[k].at == At.Pile)); return; }
     bool held = a.at == At.Row; if (held) row.Remove(i); int at = tray.FindLastIndex(k => tiles[k].k == a.k); at = at < 0 ? tray.Count : at + 1; tray.Insert(at, i); a.at = At.Tray; Say(Ev.Take, i, at, held ? 1 : 0); int same = 0; foreach (int k in tray) if (tiles[k].k == a.k) same++;
     if (same == 3) {
-      chain = lamps > 0 ? chain + 1 : 1; lamps = 2; best = Math.Max(best, chain); trios++; var ids = new int[3]; int n = 0; foreach (int k in tray) if (tiles[k].k == a.k) ids[n++] = k; foreach (int k in ids) { tray.Remove(k); tiles[k].at = At.Gone; } past.RemoveAll(p => Array.IndexOf(ids, p.id) >= 0); for (int p = 0; p < past.Count; p++) past[p] = (past[p].id, -1, 0); left -= 3; score += TRIO * chain; Say(Ev.Trio, chain, at - 2, TRIO * chain, ids);
+      chain = lamps > 0 ? chain + 1 : 1; lamps = 2; best = Math.Max(best, chain); trios++; var ids = new int[3]; int n = 0; foreach (int k in tray) if (tiles[k].k == a.k) ids[n++] = k; foreach (int k in ids) { tray.Remove(k); tiles[k].at = At.Gone; } past.RemoveAll(p => Array.IndexOf(ids, p.id) >= 0); for (int p = 0; p < past.Count; p++) past[p] = (past[p].id, -1, 0, past[p].held); left -= 3; score += TRIO * chain; Say(Ev.Trio, chain, at - 2, TRIO * chain, ids);
       if (left > 0) return; score += BONUS[pile]; Say(Ev.Pile, pile, -1, BONUS[pile]); if (pile < 2) { wait = PAUSE; return; } won = over = true; int keep = help[0] + help[1] + help[2]; score += keep * SAVED; Say(Ev.Saved, keep, -1, keep * SAVED); Say(Ev.Over, 1); return;
     }
-    if (!held) past.Add((i, chain, lamps)); if (lamps > 0 && --lamps == 0) chain = 0; if (tray.Count >= TRAY) { over = true; Say(Ev.Over, 0); }
+    past.Add((i, chain, lamps, held)); if (lamps > 0 && --lamps == 0) chain = 0; if (tray.Count >= TRAY) { over = true; Say(Ev.Over, 0); }
   }
   /// <summary>0 undo, 1 shuffle, 2 back three. A helper that cannot help is not used up.</summary>
   public bool Can(int h) => !over && wait <= 0 && help[h] > 0 && (h == 0 ? past.Count > 0 : h == 1 ? left - tray.Count - row.Count > 1 : row.Count == 0 && tray.Count > 0);
   public void Help(int h) {
     if (over || wait > 0) return; if (!Can(h)) { Say(Ev.No, h); return; }
-    if (h == 0) { var p = past[past.Count - 1]; past.RemoveAt(past.Count - 1); tray.Remove(p.id); tiles[p.id].at = At.Pile; if (p.chain >= 0) { chain = p.chain; lamps = p.lamps; } help[0]--; Say(Ev.Undo, p.id); return; }
-    if (h == 2) { int n = Math.Min(3, tray.Count); for (int i = 0; i < n; i++) { row.Add(tray[i]); tiles[tray[i]].at = At.Row; } tray.RemoveRange(0, n); past.RemoveAll(p => tiles[p.id].at == At.Row); help[2]--; Say(Ev.Back, n); return; }
+    if (h == 0) { var p = past[past.Count - 1]; past.RemoveAt(past.Count - 1); tray.Remove(p.id); tiles[p.id].at = p.held ? At.Row : At.Pile; if (p.held) row.Add(p.id); if (p.chain >= 0) { chain = p.chain; lamps = p.lamps; } help[0]--; Say(Ev.Undo, p.id); return; }
+    if (h == 2) { int n = Math.Min(3, tray.Count); for (int i = 0; i < n; i++) { row.Add(tray[i]); tiles[tray[i]].at = At.Row; tiles[tray[i]].place = i; } tray.RemoveRange(0, n); past.RemoveAll(p => tiles[p.id].at == At.Row); help[2]--; Say(Ev.Back, n); return; }
     if (!Again()) { Say(Ev.No, 1); return; } help[1]--; Say(Ev.Shuffle);
   }
   /// <summary>Hands the pile's pictures out anew: first what the tray waits for, then what the waiting row waits for, then the rest like a fresh pile. False if the tray is too full for any order.</summary>

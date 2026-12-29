@@ -34,7 +34,7 @@ namespace Sap
         {
             sceneT = endT = lift = 0; streakT = 9; streakN = R.streak; shown = R.score; day = Day; gold = R.Golden ? 1 : 0; ended = false; hung = at = began = to = Vector2.zero; held = 0; level = 0; bits.Clear(); System.Array.Clear(fall, 0, 64); System.Array.Clear(land, 0, 64); System.Array.Clear(redoT, 0, 64); for (int s = 0; s < 3; s++) { shake[s] = dim[s] = 0; fresh[s] = homeT[s] = 1; from[s] = Vector2.zero; } System.Array.Copy(R.cell, seen, 64); System.Array.Copy(R.cell, redo, 64); R.events.Clear(); Page.Eye();
         }
-        float Day => Mathf.Clamp01(R.placed / 45f); void Shake(int s) { shake[s] = 1; Snd.Play((int)Sfx.No, .45f); } void Return(int s) { from[s] = moved ? hung : PadAt(s); homeT[s] = moved ? 0 : 1; }
+        float Day => Mathf.Clamp01(R.placed / 45f); void Shake(int s) { shake[s] = 1; Snd.Play((int)Sfx.No, .45f); } void Return(int s, bool went) { from[s] = went ? hung : PadAt(s); homeT[s] = went ? 0 : 1; }
         static Color Hour(float d) => d < .5f ? Color.Lerp(C("#FFF6E0"), C("#FFE7A8"), d * 2) : Color.Lerp(C("#FFE7A8"), C("#F29A3C"), (d - .5f) * 2);
         void Heard()
         {

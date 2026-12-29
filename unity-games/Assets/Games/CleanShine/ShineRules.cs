@@ -3,7 +3,7 @@ using System; using System.Collections.Generic;
 namespace Sap {
 /// <summary>The rules of Clean and Shine, without a picture: thing after thing in five or six parts, each with its own dirt and then a polish; one bucket is the whole run and empties only while the finger rubs.</summary>
 public sealed class ShineRules {
-  public const int W = 300, H = 200, CELL = 4, CW = W / CELL, CH = H / CELL; public const double BUCKET = 75, DONE = .94, PACE = 280, TURN = 1.7;
+  public const int W = 300, H = 200, CELL = 4, CW = W / CELL, CH = H / CELL; public const double BUCKET = 75, DONE = .94, GLOSS = .88 /* a polish counts earlier: its last rest is hard to see */, PACE = 280, TURN = 1.7;
   /// <summary>0 mud, 1 grease, 2 algae, 3 rust; tools: 0 hose, 1 sponge, 2 brush, 3 cloth.</summary>
   public static readonly int[] TOOL = { 0, 1, 1, 2 }; public const int CLOTH = 3; public static readonly double[] REACH = { 26, 26, 22, 30 }, POWER = { 8, 7, 6, 8 };
   static readonly int[][] DIRT = { new[] { 0 }, new[] { 0, 1 }, new[] { 1, 2 }, new[] { 0, 3 }, new[] { 2, 3, 1 }, new[] { 0, 3, 1 }, new[] { 3, 2, 0 } }; public const int THINGS = 4;
@@ -31,7 +31,7 @@ public sealed class ShineRules {
   }
   void Rub(double cx, double cy, double dt) {
     double R = REACH[tool], full = R * .65, k = POWER[tool] * dt; int c0 = Math.Max(0, (int)((cx - R) / CELL)), c1 = Math.Min(CW - 1, (int)((cx + R) / CELL)), r0 = Math.Max(0, (int)((cy - R) / CELL)), r1 = Math.Min(CH - 1, (int)((cy + R) / CELL)); int ring = 0;
-    for (int r = r0; r <= r1; r++) for (int c = c0; c <= c1; c++) { int i = r * CW + c, p = part[i]; if (p < 0) continue; float a = coat[i]; if (a <= 0) continue; double dx = c * CELL + 2 - cx, dy = r * CELL + 2 - cy, d = Math.Sqrt(dx * dx + dy * dy); if (d >= R) continue; if (Need(p) != tool) { wrong += dt; continue; } double off = Math.Min(a, k * Math.Min(1, (R - d) / (R - full))); coat[i] = (float)(a - off); rest[p] -= off; took += off; sum += 50 * off / cells; if (rest[p] <= size[p] * (1 - DONE)) ring |= 1 << p; }
+    for (int r = r0; r <= r1; r++) for (int c = c0; c <= c1; c++) { int i = r * CW + c, p = part[i]; if (p < 0) continue; float a = coat[i]; if (a <= 0) continue; double dx = c * CELL + 2 - cx, dy = r * CELL + 2 - cy, d = Math.Sqrt(dx * dx + dy * dy); if (d >= R) continue; if (Need(p) != tool) { wrong += dt; continue; } double off = Math.Min(a, k * Math.Min(1, (R - d) / (R - full))); coat[i] = (float)(a - off); rest[p] -= off; took += off; sum += 50 * off / cells; if (rest[p] <= size[p] * (1 - (state[p] == 0 ? DONE : GLOSS))) ring |= 1 << p; }
     for (int p = 0; p < parts; p++) if ((ring >> p & 1) != 0) { sum += 50 * rest[p] / cells; rest[p] = 0; state[p]++; bells++; bool more = state[p] == 1; for (int i = 0; i < part.Length; i++) if (part[i] == p) coat[i] = more ? 1 : 0; if (more) rest[p] = size[p]; Say(Ev.Part, p, state[p], (int)dirt[p]); }
     if (ring == 0) return; for (int p = 0; p < parts; p++) if (state[p] < 2) return; sum = Math.Round(sum) + 10 * number; done++; row.Add((thing, finish)); wait = TURN; rubbing = false; Say(Ev.Done, thing, number, 10 * number);
   }
