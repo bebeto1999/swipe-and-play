@@ -1,0 +1,134 @@
+{
+  "root": 7,
+  "mode": "major",
+  "sources": {
+    "gypsy": { "kind": "note", "secs": 3, "body": "harp", "prompt": "One high steel string of a small gypsy swing guitar plucked once with a hard plectrum, one single clear warm round note, steady pitch, short dry ring, close microphone, dry quiet room" },
+    "crossbell": { "kind": "note", "secs": 3, "body": "musicbox", "prompt": "The small old bell of a quiet country railway crossing struck once by its little hammer, one single warm round mellow note, steady pitch, short ring, close microphone, quiet afternoon" },
+    "paw": { "kind": "hit", "secs": 2, "prompt": "The soft pads of a cat's paw pat once on a thin wooden board, one single short soft round pat, light and dull, close microphone, dry quiet room" },
+    "chalk": { "kind": "texture", "secs": 5, "prompt": "A thick stick of soft pavement chalk is rubbed slowly and steadily over rough asphalt, continuous even soft dry grainy rustle without a stop, close microphone, quiet street" },
+    "trunk": { "kind": "hit", "secs": 2, "prompt": "A thick hollow tree log knocked once with the heel of a hand, one single short low round woody knock, close microphone, dry quiet room" },
+    "puddle": { "kind": "hit", "secs": 2, "prompt": "A rubber boot stamps once flat into a deep street puddle, one single short full round splash, close microphone, quiet street" },
+    "gutter": { "kind": "texture", "secs": 6, "prompt": "Rain water runs broadly and evenly down the gutter of a paved street, continuous even soft low rush without splashes or pauses, close microphone, quiet street" },
+    "train": { "kind": "texture", "secs": 6, "prompt": "A long train rolls past on smooth rails at an even speed, continuous even soft low rush of air and wheels without a pause, medium distance, quiet countryside" },
+    "meow": { "kind": "phrase", "secs": 2, "prompt": "A friendly grown cat gives one single short soft surprised meow that rises at the end, warm and round, close microphone, quiet room" }
+  },
+  "pick": { "paw": { "at": 1.041 }, "trunk": { "at": 1.003 }, "puddle": { "at": 0.045 }, "gypsy": { "at": 0.015 }, "crossbell": { "at": 0.028 }, "meow": { "at": 0.045 } },
+  "sounds": {
+    "1": { "name": "Hop", "secs": 0.14, "db": -3, "layers": [
+      { "src": "paw", "t": 0, "speed": 1.15, "g": 0.3, "len": 0.05, "rel": 0.04, "hp": 200, "lp": 2000 },
+      { "src": "marimba", "t": 0, "midi": 59, "to": 1.5, "glide": 0.07, "g": 0.45, "len": 0.13, "rel": 0.11, "lp": 2000 },
+      { "src": "chalk", "t": 0, "from": 1.2, "speed": 0.55, "g": 0.4, "len": 0.12, "rel": 0.1, "att": 0.004, "hp": 600, "lp": 2800 }
+    ] },
+    "2": { "name": "Tree", "secs": 0.17, "db": -1.5, "layers": [
+      { "src": "trunk", "t": 0, "speed": 1.1, "g": 0.55, "len": 0.1, "rel": 0.07, "hp": 200, "lp": 2500 },
+      { "src": "paw", "t": 0, "speed": 0.8, "g": 0.25, "len": 0.06, "rel": 0.045, "hp": 200, "lp": 2000 },
+      { "src": "marimba", "t": 0, "midi": 55, "to": 0.7, "glide": 0.08, "g": 0.4, "len": 0.16, "rel": 0.12, "lp": 1600 },
+      { "src": "chalk", "t": 0, "from": 2.4, "speed": 0.4, "g": 0.25, "len": 0.13, "rel": 0.11, "att": 0.004, "hp": 500, "lp": 2200 }
+    ] },
+    "3": { "name": "Log", "secs": 0.26, "db": -1.5, "layers": [
+      { "src": "trunk", "t": 0, "speed": 1.5, "g": 0.5, "len": 0.12, "rel": 0.09, "hp": 200, "lp": 3500 },
+      { "src": "marimba", "t": 0, "midi": 55, "g": 0.38, "len": 0.24, "rel": 0.19, "lp": 2500 },
+      { "src": "marimba", "t": 0, "midi": 67, "g": 0.24, "len": 0.18, "rel": 0.14, "lp": 2500 },
+      { "src": "bubble", "t": 0.07, "speed": 1.2, "g": 0.1, "len": 0.05, "rel": 0.03, "lp": 3000 }
+    ] },
+    "4": { "name": "Fish", "secs": 0.5, "db": 0.5, "layers": [
+      { "src": "gypsy", "t": 0, "midi": 67, "g": 0.42, "len": 0.09, "rel": 0.05, "lp": 4500 },
+      { "src": "marimba", "t": 0, "midi": 67, "g": 0.3, "len": 0.09, "rel": 0.05, "lp": 3500 },
+      { "src": "gypsy", "t": 0.055, "midi": 79, "g": 0.55, "len": 0.44, "rel": 0.34, "lp": 5000 },
+      { "src": "marimba", "t": 0.055, "midi": 79, "g": 0.42, "len": 0.36, "rel": 0.28, "lp": 4000 },
+      { "src": "gypsy", "t": 0.055, "midi": 91, "g": 0.36, "len": 0.36, "rel": 0.3, "lp": 5000 },
+      { "src": "musicbox", "t": 0.055, "midi": 91, "g": 0.4, "len": 0.4, "rel": 0.34, "lp": 5000 }
+    ] },
+    "5": { "name": "Life", "secs": 1.2, "db": 0.5, "room": 0.2, "layers": [
+      { "src": "gypsy", "t": 0, "midi": 74, "g": 0.48, "len": 0.5, "rel": 0.38, "lp": 5000 },
+      { "src": "gypsy", "t": 0.085, "midi": 79, "g": 0.48, "len": 0.55, "rel": 0.42, "lp": 5000 },
+      { "src": "gypsy", "t": 0.17, "midi": 83, "g": 0.46, "len": 0.65, "rel": 0.5, "lp": 5000 },
+      { "src": "gypsy", "t": 0.255, "midi": 86, "g": 0.5, "len": 0.9, "rel": 0.7, "lp": 5000 },
+      { "src": "marimba", "t": 0, "midi": 74, "g": 0.36, "len": 0.4, "rel": 0.3, "lp": 4000 },
+      { "src": "marimba", "t": 0.085, "midi": 79, "g": 0.36, "len": 0.45, "rel": 0.34, "lp": 4000 },
+      { "src": "marimba", "t": 0.17, "midi": 83, "g": 0.34, "len": 0.5, "rel": 0.38, "lp": 4000 },
+      { "src": "marimba", "t": 0.255, "midi": 86, "g": 0.34, "len": 0.6, "rel": 0.46, "lp": 4000 },
+      { "src": "clarinet", "t": 0, "midi": 67, "g": 0.12, "len": 1.15, "rel": 0.8, "att": 0.04, "lp": 2400 },
+      { "src": "clarinet", "t": 0.17, "midi": 71, "g": 0.1, "len": 1, "rel": 0.75, "att": 0.04, "lp": 2400 },
+      { "src": "clarinet", "t": 0.255, "midi": 74, "g": 0.1, "len": 0.92, "rel": 0.7, "att": 0.04, "lp": 2400 },
+      { "src": "harp", "t": 0, "midi": 55, "g": 0.2, "len": 1, "rel": 0.75, "hp": 150, "lp": 3000 }
+    ] },
+    "6": { "name": "Streak", "secs": 0.72, "db": 0.5, "room": 0.12, "layers": [
+      { "src": "gypsy", "t": 0, "midi": 70.2, "g": 0.48, "len": 0.3, "rel": 0.22, "lp": 5000 },
+      { "src": "gypsy", "t": 0.07, "midi": 77.2, "g": 0.48, "len": 0.36, "rel": 0.27, "lp": 5000 },
+      { "src": "gypsy", "t": 0.14, "midi": 82.2, "g": 0.52, "len": 0.56, "rel": 0.44, "lp": 5000 },
+      { "src": "marimba", "t": 0, "midi": 70.2, "g": 0.38, "len": 0.26, "rel": 0.19, "lp": 4000 },
+      { "src": "marimba", "t": 0.07, "midi": 77.2, "g": 0.36, "len": 0.32, "rel": 0.24, "lp": 4000 },
+      { "src": "marimba", "t": 0.14, "midi": 82.2, "g": 0.36, "len": 0.44, "rel": 0.34, "lp": 4000 },
+      { "src": "gypsy", "t": 0.14, "midi": 94.2, "g": 0.32, "len": 0.42, "rel": 0.34, "lp": 5000 },
+      { "src": "musicbox", "t": 0.14, "midi": 94.2, "g": 0.35, "len": 0.46, "rel": 0.38, "lp": 5000 },
+      { "src": "chalk", "t": 0, "from": 0.6, "speed": 0.45, "to": 1.6, "glide": 0.3, "g": 0.3, "len": 0.42, "rel": 0.3, "att": 0.03, "hp": 600, "lp": 3000 }
+    ] },
+    "7": { "name": "Close", "secs": 0.36, "db": -1, "layers": [
+      { "src": "gutter", "t": 0, "from": 1.2, "speed": 0.6, "to": 0.5, "glide": 0.3, "g": 0.6, "len": 0.35, "rel": 0.2, "att": 0.1, "hp": 300, "lp": 2500 },
+      { "src": "gutter", "t": 0, "from": 3.1, "speed": 0.35, "to": 0.6, "glide": 0.3, "g": 0.4, "len": 0.35, "rel": 0.2, "att": 0.1, "hp": 300, "lp": 2500 },
+      { "src": "train", "t": 0, "from": 3.2, "speed": 2, "to": 0.5, "glide": 0.3, "g": 0.6, "len": 0.35, "rel": 0.2, "att": 0.08, "hp": 300, "lp": 2500 }
+    ] },
+    "8": { "name": "Smudge", "secs": 0.55, "db": -2, "room": 0.1, "layers": [
+      { "src": "paw", "t": 0, "speed": 0.75, "g": 0.45, "len": 0.14, "rel": 0.09, "hp": 150, "lp": 2500 },
+      { "src": "trunk", "t": 0, "speed": 1, "g": 0.4, "len": 0.12, "rel": 0.09, "hp": 180, "lp": 2500 },
+      { "src": "timpani", "t": 0, "speed": 1.937, "g": 0.25, "len": 0.3, "rel": 0.22, "hp": 140 },
+      { "src": "marimba", "t": 0, "midi": 62, "to": 0.5, "glide": 0.14, "g": 0.48, "len": 0.28, "rel": 0.2, "lp": 2000 },
+      { "src": "chalk", "t": 0, "from": 0.8, "speed": 0.6, "to": 0.6, "glide": 0.4, "g": 0.7, "len": 0.45, "rel": 0.38, "att": 0.004, "hp": 450, "lp": 3200 },
+      { "src": "chalk", "t": 0, "from": 2.8, "speed": 0.4, "to": 0.6, "glide": 0.4, "g": 0.55, "len": 0.54, "rel": 0.44, "att": 0.02, "hp": 400, "lp": 2200 }
+    ] },
+    "9": { "name": "Splash", "secs": 0.9, "db": -0.5, "room": 0.12, "layers": [
+      { "src": "puddle", "t": 0, "speed": 1.3, "g": 0.6, "len": 0.1, "rel": 0.07, "hp": 250, "lp": 5000 },
+      { "src": "gutter", "t": 0, "from": 0.8, "speed": 0.75, "to": 0.6, "glide": 0.5, "g": 0.5, "len": 0.55, "rel": 0.48, "att": 0.003, "hp": 300, "lp": 3000 },
+      { "src": "gutter", "t": 0, "from": 3.5, "speed": 0.4, "to": 0.6, "glide": 0.7, "g": 0.38, "len": 0.8, "rel": 0.74, "att": 0.02, "hp": 250, "lp": 2500 },
+      { "src": "marimba", "t": 0, "midi": 62, "to": 2, "glide": 0.12, "g": 0.26, "len": 0.2, "rel": 0.13, "lp": 2400 },
+      { "src": "bubble", "t": 0.14, "speed": 0.926, "to": 2, "glide": 0.09, "g": 0.18, "len": 0.065, "rel": 0.04, "lp": 3500 },
+      { "src": "bubble", "t": 0.29, "speed": 1.167, "to": 2, "glide": 0.08, "g": 0.13, "len": 0.055, "rel": 0.035, "lp": 3500 },
+      { "src": "bubble", "t": 0.43, "speed": 1.387, "to": 2, "glide": 0.08, "g": 0.08, "len": 0.05, "rel": 0.03, "lp": 3500 }
+    ] },
+    "10": { "name": "Crossing", "secs": 0.48, "db": -1.5, "layers": [
+      { "src": "crossbell", "t": 0, "midi": 86, "g": 0.12, "len": 0.42, "rel": 0.36, "lp": 1800 },
+      { "src": "musicbox", "t": 0, "midi": 86, "g": 0.5, "len": 0.44, "rel": 0.38, "lp": 1800 },
+      { "src": "musicbox", "t": 0, "midi": 74, "g": 0.75, "len": 0.46, "rel": 0.38, "lp": 1800 },
+      { "src": "marimba", "t": 0, "midi": 74, "g": 0.2, "len": 0.2, "rel": 0.16, "lp": 2500 }
+    ] },
+    "11": { "name": "Train", "secs": 1.35, "db": -1, "layers": [
+      { "src": "train", "t": 0, "from": 3.9, "speed": 1.05, "g": 0.35, "len": 1.35, "rel": 0.26, "att": 0.1, "hp": 300, "lp": 3500 },
+      { "src": "train", "t": 0, "from": 2.2, "speed": 2, "g": 0.9, "len": 1.35, "rel": 0.26, "att": 0.1, "hp": 600, "lp": 4500 },
+      { "src": "gutter", "t": 0, "from": 1, "speed": 0.35, "g": 0.4, "len": 1.35, "rel": 0.26, "att": 0.1, "hp": 300, "lp": 2000 },
+      { "src": "trunk", "t": 0.18, "speed": 1.25, "g": 0.2, "len": 0.07, "rel": 0.05, "hp": 250, "lp": 2200 },
+      { "src": "trunk", "t": 0.3, "speed": 1.1, "g": 0.24, "len": 0.08, "rel": 0.055, "hp": 250, "lp": 2200 },
+      { "src": "trunk", "t": 0.73, "speed": 1.25, "g": 0.14, "len": 0.07, "rel": 0.05, "hp": 250, "lp": 2200 },
+      { "src": "trunk", "t": 0.85, "speed": 1.1, "g": 0.24, "len": 0.08, "rel": 0.055, "hp": 250, "lp": 2200 }
+    ] },
+    "12": { "name": "Up", "secs": 0.68, "db": 3, "room": 0.06, "layers": [
+      { "src": "meow", "t": 0, "speed": 1.4, "g": 0.65, "len": 0.67, "rel": 0.14, "att": 0.004, "lp": 5500 },
+      { "src": "meow", "t": 0, "speed": 1.4, "g": 1.05, "len": 0.55, "rel": 0.5, "att": 0.004, "lp": 5500 }
+    ] },
+    "13": { "name": "Down", "secs": 0.24, "db": -1, "layers": [
+      { "src": "paw", "t": 0, "speed": 0.95, "g": 0.45, "len": 0.09, "rel": 0.06, "hp": 180, "lp": 2500 },
+      { "src": "marimba", "t": 0, "midi": 62, "to": 0.6, "glide": 0.09, "g": 0.42, "len": 0.19, "rel": 0.14, "lp": 1800 },
+      { "src": "chalk", "t": 0, "from": 1.9, "speed": 0.5, "to": 0.7, "glide": 0.2, "g": 0.42, "len": 0.23, "rel": 0.2, "att": 0.005, "hp": 500, "lp": 2800 }
+    ] },
+    "14": { "name": "End", "secs": 2.8, "db": 0.5, "room": 0.3, "layers": [
+      { "src": "gypsy", "t": 0, "midi": 74, "g": 0.42, "len": 0.6, "rel": 0.46, "lp": 4500 },
+      { "src": "gypsy", "t": 0.22, "midi": 71, "g": 0.5, "len": 0.7, "rel": 0.54, "lp": 4500 },
+      { "src": "gypsy", "t": 0.44, "midi": 67, "g": 0.55, "len": 2, "rel": 1.55, "lp": 4500 },
+      { "src": "gypsy", "t": 0.44, "midi": 62, "g": 0.3, "len": 2, "rel": 1.55, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 74, "g": 0.35, "len": 0.5, "rel": 0.38, "lp": 3500 },
+      { "src": "marimba", "t": 0.22, "midi": 71, "g": 0.4, "len": 0.55, "rel": 0.42, "lp": 3500 },
+      { "src": "marimba", "t": 0.44, "midi": 67, "g": 0.42, "len": 1.1, "rel": 0.85, "lp": 3500 },
+      { "src": "bass", "t": 0, "from": 0.04, "att": 0.006, "midi": 50, "g": 0.26, "len": 0.24, "rel": 0.08, "hp": 130 },
+      { "src": "bass", "t": 0.22, "from": 0.04, "att": 0.006, "midi": 47, "g": 0.26, "len": 0.24, "rel": 0.08, "hp": 130 },
+      { "src": "bass", "t": 0.44, "from": 0.04, "att": 0.006, "midi": 43, "g": 0.32, "len": 2, "rel": 1.5, "hp": 130 },
+      { "src": "harp", "t": 0.44, "midi": 55, "g": 0.24, "len": 2, "rel": 1.55, "lp": 3000 },
+      { "src": "clarinet", "t": 0.44, "midi": 59, "g": 0.09, "len": 2.2, "rel": 1.6, "att": 0.08, "lp": 2200 },
+      { "src": "clarinet", "t": 0.44, "midi": 67, "g": 0.09, "len": 2.2, "rel": 1.6, "att": 0.08, "lp": 2200 },
+      { "src": "gutter", "t": 0, "from": 0.4, "speed": 0.45, "to": 1.2, "glide": 1.4, "g": 0.5, "len": 2.75, "rel": 1.6, "att": 0.9, "hp": 250, "lp": 2500 },
+      { "src": "gutter", "t": 0, "from": 2.8, "speed": 0.3, "to": 1.2, "glide": 1.4, "g": 0.5, "len": 2.75, "rel": 1.6, "att": 1.1, "hp": 220, "lp": 2000 },
+      { "src": "bubble", "t": 1.75, "speed": 0.926, "to": 2, "glide": 0.09, "g": 0.1, "len": 0.065, "rel": 0.04, "lp": 3000 },
+      { "src": "bubble", "t": 2.05, "speed": 1.167, "to": 2, "glide": 0.08, "g": 0.07, "len": 0.055, "rel": 0.035, "lp": 3000 }
+    ] }
+  },
+  "music": { "bpm": 124, "key": "G major", "prompt": "Instrumental, a sunny side street drawn in coloured chalk on a warm afternoon: a soft warm melodica chord held underneath from the first second to the last, a round walking double bass, swung brushes on a snare drum, short clipped gypsy guitar chords on two and four, one easy friendly melodica phrase that comes back every four bars, a few light finger snaps, strolling, bright and good-humoured, smooth, full and even sound, no busy lead melody, no voice, no fade, no ending, 124 BPM, 4/4, G major" },
+  "why": "A street drawn in chalk, so everything is what one hears on that pavement: a cat's paw, chalk rubbed over asphalt, a hollow log, a boot in a deep puddle, water in the gutter, a train and the old bell at its crossing; the cat itself speaks once, when it flies up and loses a life. The rewards belong to the band of the tune, a small steel-strung gypsy guitar plucked short, with the shared clarinet as its melodica and the shared bass walking down D, B, G at the end. The rewards hop as the cat does: a fish is one note that jumps an octave, G to G, a single pitch without a chord (the same string an octave higher lies over it, as on a guitar with double strings, with a music box, so that a phone gives it some brightness), so its steps give A, B, D, E and G, and G again with the sixth fish, together with the G chord of the life it brings. The streak is never played at its own pitch but at 1.05, 1.1, 1.15, 1.2 and 1.25, so it is written 0.8 of a half step low: the first one sounds B, F sharp, B, the second C, G, C (a little low), the fifth D, A, D; it has no third, because the third and fourth lie between the notes. The hop comes up to five times a second and is the shortest, darkest and softest; it holds only a pat, a rub and a tone that slides up, no struck note, because the game raises it by steps that are no half steps. The log has a tone the game bends by chance, so it is short and low. The bell rings every 0.35 s, four times for each train: one D with its octave, D because it stands in most chords of the tune, soft and without the bare high partial of the computed one; the music box carries it and the marimba only gives the stroke, or it would be a wooden knock and no bell. The train is started again after 1.1 s and passes in 1.6 s: it swells in 0.1 s and fades over 0.26 s, so two of them lie over each other without a hole, and its wheels cross a joint every 0.55 s, so the beat goes on evenly from one to the next. The car close by is air that falls in pitch as it passes, made of the water in the gutter played slowly, which is an even noise, and the train played fast; the shared claps crackled here. Being hit is a soft bump on D and a smear of chalk, nothing breaks. The bubbles in the water stand on G, B and D and slide up an octave, because the splash sounds together with the three notes of the end. Hit or splash and the end sound in the same moment: the three falling notes come first, the water swells under them from half a second on, as it does in the picture. Found by measuring the takes: the first knock of the paw and the log is a weak or slow one, the real one lies at 1.04 and 1.00 s (pick); the chalk is mostly rumble below 200 Hz, and above 500 Hz it is even and does not squeak, so it always has its high-pass; the boot is a thud with hardly any water, so the gutter makes the splash; the bell rings one note, but far up, so a music box carries its D and it only lies thinly over it. The two stretches of the train are the pair that runs most evenly when it is laid over itself every 1.1 s (0.9 dB up and down, no single stroke standing out). The meow lasts 0.94 s and rises only near its end: it is played 1.4 times as fast, so that the rise is heard, a second layer in step with it lifts its soft beginning, and it fades over its last 0.14 s, because the take stops short." }

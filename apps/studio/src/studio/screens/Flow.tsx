@@ -8,6 +8,7 @@ import type { JSX } from 'preact';
 import { useState } from 'preact/hooks';
 import { LOOKS, LOOK_NAMES, newScene, newScreen } from '@sap/mminer/core/defaults';
 import type { LookId, Project, Scene, Screen, Transition } from '@sap/mminer/core/schema';
+import { songTitle } from '@sap/mminer/library/songs';
 import { project, scene as currentScene, setScene, update, showToast } from '../store';
 import { go } from '../router';
 import { Button, Chip, IconButton, Label, Segmented, TopBar } from '../components/ui';
@@ -17,6 +18,7 @@ import {
   joinLinks, linksBetween, moveScene, otherLinks, renameSceneIn, savedVariables, sceneSummary, screenSummary, sharedTransition,
 } from '../flow/helpers';
 import { groundColor } from '../flow/preview';
+import { MusicDoor } from './Music';
 
 const LOOK_ORDER: LookId[] = ['sunny', 'night', 'neon', 'studio', 'flat'];
 
@@ -231,6 +233,8 @@ function FlowSettings({ p, onClose }: { p: Project; onClose: () => void }) {
       <select value={p.start} onChange={(e) => { const id = (e.currentTarget as HTMLSelectElement).value; update((d) => { d.start = id; }); }}>
         {p.scenes.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
       </select>
+      <Label>{tr('Music')}</Label>
+      <MusicDoor>{p.settings.music?.song ? songTitle(p.settings.music.song) : tr('Choose a song')}</MusicDoor>
       <Label>{tr('Default transition')}</Label>
       <Segmented<Transition> value={(shared ?? '') as Transition} onChange={(t) => { update((d) => applyDefaultTransition(d, t)); showToast(tr`Default transition: ${TRANSITION_NAMES[t]}`); }} options={TRANSITIONS.map((t) => ({ value: t, label: TRANSITION_NAMES[t] }))} />
       <div class="mm-hint">{tr`${shared ? tr`Every scene uses ${TRANSITION_NAMES[shared]}.` : tr('Scenes differ.')} A scene with its own transition (from its … menu) keeps it.`}</div>

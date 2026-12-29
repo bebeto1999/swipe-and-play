@@ -41,6 +41,9 @@ services:
       SAP_RELEASE: ${SAP_RELEASE:?the release's .env (written by scripts/deploy-server.mjs) is missing}
       SUPABASE_URL: ${SUPABASE_URL:?the release's .env names no SUPABASE_URL}
       R2_BUCKET: ${R2_BUCKET:?the release's .env names no R2_BUCKET}
+      # What a shared link shows (apps/server/src/linkPage.ts): the site's own address, and where the bucket's pictures are read.
+      SAP_WEB_ORIGIN: ${SAP_WEB_ORIGIN:?the release's .env names no SAP_WEB_ORIGIN}
+      SAP_MEDIA_ORIGIN: ${SAP_MEDIA_ORIGIN:?the release's .env names no SAP_MEDIA_ORIGIN}
     ports:
       - "127.0.0.1:${SAP_PORT:-8081}:8080"
     healthcheck:
@@ -49,7 +52,8 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
-    mem_limit: 512m
+    # Six of the largest uploads at once take about 630 MB (apps/server/src/server.ts UPLOADS_AT_ONCE, which holds them to six).
+    mem_limit: 1g
     cpus: 2
     stop_grace_period: 30s
 

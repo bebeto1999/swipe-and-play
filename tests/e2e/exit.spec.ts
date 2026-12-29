@@ -1,7 +1,7 @@
 import { expect, test, type Frame, type Page } from '@playwright/test';
 import { swipe, tap } from './helpers/gestures';
 import { tapToPlay, tapToReplay } from './helpers/card';
-import { HANDLE_GAME, catalog, frameOf, gameAt } from './helpers/games';
+import { HANDLE_GAME, catalog, catalogGame, frameOf, gameAt } from './helpers/games';
 import { handOrder } from './helpers/order';
 import { skipWelcome } from './helpers/welcome';
 import { livePreviews } from './helpers/clips';
@@ -13,7 +13,7 @@ import { livePreviews } from './helpers/clips';
 // its game paused for a grace of five seconds (a cue says so), so a swipe back within it resumes
 // the same frame where it was; after the grace the host is gone. Escape leaves a game in place
 // (paused, Resume on the chrome). Drag mode (2026-12-22; "handle mode" before): a game that declares
-// `handleMode` (Yolk Battle) keeps the whole play area (the scroller is locked, a vertical swipe over the
+// `handleMode` (Word Wheel) keeps the whole play area (the scroller is locked, a vertical swipe over the
 // game reaches its document and the card stays), and the Skip tab on the right edge moves on to the next
 // card in one tap (the run left keeps its grace, and closes as the handle's). Nothing here asserts
 // "still playing" after a wait: the proofs read message and state histories.
@@ -227,11 +227,12 @@ test('a long swipe during play leaves: the next card is active, the card that le
 });
 
 test('a hard fling during play moves exactly one card, either way: the scroller never runs on past the neighbour and back (the owner’s 2026-12-09 report)', async ({ page }) => {
-  // Fruit Drop and Drift Line, light builds (a heavy one makes every touch event of a long drag wait on a busy
+  // Follow Me and Five Letters above it, two plain games (no drag mode, which locks the scroller) and light builds (a heavy one makes every touch event of a long drag wait on a busy
   // renderer in the headless shell), deep enough in the list that both ways have cards beyond the neighbour. Still
   // slow under the parallel suite (47 s measured 2026-12-09), hence the long budget.
   test.setTimeout(90_000);
-  const at = 3;
+  const at = games.indexOf(catalogGame('followme'));
+  if (game(at).handleMode || game(at - 1).handleMode) throw new Error('the fling proof needs two plain games in a row');
   await page.goto(`/?g=${game(at).id}&debug=1`);
   await expect(activeTitle(page)).toHaveText(game(at).title);
   await expect.poll(() => position(page)).toBe(at);

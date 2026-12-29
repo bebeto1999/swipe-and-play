@@ -24,8 +24,19 @@ export class AudioEngine {
       this.master.gain.value = 0.9;
       this.master.connect(this.ctx.destination);
     }
-    if (this.ctx.state === 'suspended' && !this.suspended) void this.ctx.resume();
+    if (!this.suspended) this.rouse();
     return this.ctx;
+  }
+
+  /** Wakes the context from any sleep: an iPhone also has 'interrupted' (a call, a locked screen), which not every browser's types know. */
+  private rouse() {
+    if (this.ctx && this.ctx.state !== 'running' && this.ctx.state !== 'closed') void this.ctx.resume().catch(() => undefined);
+  }
+
+  /** The context and the node every sound goes into, made and woken if need be; null where there is no sound. */
+  output(): { ctx: AudioContext; master: GainNode } | null {
+    const ctx = this.ensure();
+    return ctx && this.master ? { ctx, master: this.master } : null;
   }
 
   /** Call from a user gesture so iOS lets audio play. */
@@ -69,7 +80,7 @@ export class AudioEngine {
 
   resume() {
     this.suspended = false;
-    if (this.ctx && this.ctx.state === 'suspended') void this.ctx.resume().catch(() => undefined);
+    this.rouse();
   }
 
   close() { this.stopAll(); if (this.ctx) { void this.ctx.close().catch(() => undefined); this.ctx = null; this.master = null; } }

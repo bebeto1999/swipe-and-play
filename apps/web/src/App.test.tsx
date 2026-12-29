@@ -1,3 +1,4 @@
+import { language } from '@sap/shared/i18n';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_NAME, encodeChallenge } from '@sap/shared';
@@ -86,8 +87,8 @@ describe('App shell', () => {
     const card = active[0] as HTMLElement;
     expect(within(card).getByRole('heading', { level: 2, name: 'Neon Metronome' })).toBeDefined();
     expect(within(card).getByRole('button', { name: 'Play' })).toBeDefined();
-    expect(document.querySelectorAll('iframe[sandbox]'), 'the active frame and the warm next one').toHaveLength(2);
-    expect(document.querySelectorAll('[data-testid="game-host"][data-held="true"]')).toHaveLength(1);
+    expect(document.querySelectorAll('iframe[sandbox]'), 'the active frame alone: the next card’s game waits until this one came (2026-12-28)').toHaveLength(1);
+    expect(document.querySelectorAll('[data-testid="game-host"][data-held="true"]')).toHaveLength(0);
     // The URL is written by an effect after the list renders: wait for it (a loaded machine runs it late).
     await waitFor(() => expect(new URLSearchParams(window.location.search).get('g')).toBe('neon-metronome'));
   });
@@ -113,7 +114,7 @@ describe('App shell', () => {
   it('says so when the catalog cannot be read', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('nope', { status: 500 })));
     render(<App />);
-    expect((await screen.findByRole('alert')).textContent).toMatch(/could not be read/);
+    expect((await screen.findByRole('alert')).textContent).toContain('No connection. Check your internet and try again.');
     expect(document.querySelector('iframe')).toBeNull();
   });
 
@@ -325,6 +326,18 @@ describe('Saved and shared links in the app (step 29)', () => {
     expect(named(events.recent(), 'app-open')[0]?.data).toEqual({ visit: 'first', from: 'share', flow: 'taste-card' });
     expect(new URLSearchParams(window.location.search).has('s')).toBe(false);
     expect(new URLSearchParams(window.location.search).get('g')).toBe('dune-dash');
+  });
+
+  it('a link from an app in French changes nothing of this one’s language, and its mark leaves the address (2026-12-29)', async () => {
+    for (const address of ['/?g=dune-dash&s=share&l=fr', '/?g=dune-dash&l=fr']) {
+      window.history.replaceState({}, '', address);
+      const { unmount } = render(<App events={testTracker()} reactions={memoryReactions()} />);
+      await screen.findByTestId('feed');
+      const query = new URLSearchParams(window.location.search);
+      expect([query.get('g'), query.has('l'), query.has('s')], address).toEqual(['dune-dash', false, false]);
+      expect([language(), document.documentElement.lang === 'fr'], address).toEqual(['en', false]);
+      unmount();
+    }
   });
 
   it('a plain open says nothing about where it came from', async () => {
@@ -647,7 +660,7 @@ describe('moderation and minors in the app (step 32)', () => {
     globalThis.__sapTestOfflineReady = true;
     window.history.replaceState({}, '', '/?settings=1');
     render(<App events={testTracker()} reactions={memoryReactions()} reports={memoryReports()} settings={createSettingsStore({ storage: null })} />);
-    expect((await screen.findByTestId('offline-status')).textContent).toBe('Works offline: ready');
+    expect((await screen.findByTestId('offline-status')).textContent).toBe('Opens offline: ready');
     expect(screen.getByRole('banner'), 'Settings keeps its top bar').toBeDefined();
   });
 

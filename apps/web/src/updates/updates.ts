@@ -30,6 +30,130 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-29-h-songs-for-your-games',
+    date: '2026-12-29',
+    title: t('Songs for the games you make'),
+    lines: [
+      t('In the game maker, open Assets, then Music. Tap a song to hear it, and put it in your game.'),
+      t('Calm, fast, funky or sung: nearly 50 songs of our own, free to use in your games.'),
+      t('New rules follow the beat: an enemy every four beats, or extra points for a tap right on the beat.'),
+      t('A game you published before keeps its sound. To give it a song, choose one and publish it again.'),
+    ],
+  },
+  {
+    id: '2026-12-29-g-farm-fruit-traffic',
+    date: '2026-12-29',
+    title: t('A farm, a fruit jar and a fast road'),
+    lines: [
+      t('In Sunny Farm, sweep over many ripe plots in one go: the longer the sweep, the more you earn.'),
+      t('In Fruit Drop, land a fruit right on its twin for triple points, and keep the golden fruit going.'),
+      t('In Traffic Rush, pass the cars closely to fill the turbo, and drive from day into night.'),
+      t('All three have new sounds and music. Points count in a new way, so their best scores start again.'),
+    ],
+  },
+  {
+    id: '2026-12-29-f-shelf-runner-outpost',
+    date: '2026-12-29',
+    title: t('Three more old games, all new'),
+    lines: [
+      t('In Shelf Sort, you pack bottles in threes. Quick threes in a row pay more, until the sun has set.'),
+      t('In Sky Runner, you jump through a silent film, with a second jump in the air and two spare hats.'),
+      t('In Snow Outpost, you keep a camp warm for seven cold nights and look for people lost in the snow.'),
+      t('All three have new sounds and music. Points count in a new way, so their best scores start again.'),
+    ],
+  },
+  {
+    id: '2026-12-29-e-links',
+    date: '2026-12-29',
+    title: t('Your links show the game'),
+    lines: [
+      t('Send a game to a friend: the link now shows its picture, its name and the best score to beat.'),
+      t('A challenge link shows the score your friend has to beat.'),
+    ],
+  },
+  {
+    id: '2026-12-29-d-iphone-sound',
+    date: '2026-12-29',
+    title: t('Better on iPhone'),
+    lines: [
+      t('Many games played without their sound effects on iPhone. The sound now starts as you tap Play.'),
+      t('Stories with a photo show their picture again, and a story opens sooner.'),
+      t('In the game maker, saving works again after a pause, and your photos stay light.'),
+    ],
+  },
+  {
+    id: '2026-12-29-c-iphone',
+    date: '2026-12-29',
+    title: t('Games now play on iPhone'),
+    lines: [t('On iPhones, games stopped with “The game could not load.” That is mended, for every game.'), t('Pictures that were missing in some games on iPhone are back.')],
+  },
+  {
+    id: '2026-12-29-b-hop-stack-helix',
+    date: '2026-12-29',
+    title: t('Three old games, made new again'),
+    lines: [
+      t('In Hop Road, a chalk cat hops over roads, rivers and rails, with two lives to spare.'),
+      t('In Stack Tower, set a stone exactly and the joint turns to gold. Every tenth stone is a keystone.'),
+      t('In Helix Fall, you guide a drop of water down a plant, from flower to flower.'),
+      t('All three have new sounds and music. Points count in a new way, so their best scores start again.'),
+    ],
+  },
+  {
+    id: '2026-12-29-a-faster',
+    date: '2026-12-29',
+    title: t('Faster and smoother'),
+    lines: [
+      t('Games open sooner, most of all on a slow connection.'),
+      t('Big scores and long names now fit on small phones.'),
+      t('When a game cannot load, you can swipe on to the next one.'),
+      t('The sound button of a preview sits a little lower, clear of the other buttons.'),
+    ],
+  },
+  {
+    id: '2026-12-28-d-three-new-looks',
+    date: '2026-12-28',
+    title: t('Three more games have a whole new look'),
+    lines: [
+      t('Swing Hook is now one long flight from lantern to lantern, with a great wave behind you.'),
+      t('Paint Grab gives you three brushes, and the last seconds count double.'),
+      t('In Army Merge, battles go on until you lose one. Buy and merge while they fight.'),
+      t('All three have new sounds and music. Turn your sound on!'),
+    ],
+  },
+  {
+    id: '2026-12-28-c-foil-fiesta',
+    date: '2026-12-28',
+    title: t('Foil Fiesta is here, two games look new'),
+    lines: [
+      t('Foil Fiesta is a new game: pop one balloon and watch the whole ribbon burst.'),
+      t('Snake Arena and Hoop Flick have a whole new look, new sounds and more to do in a run.'),
+      t('35 of our older games are tidier on small phones: scores and texts are easier to read.'),
+      t('In Spice Spill, your first stroke now counts wherever you start behind the pepper.'),
+    ],
+  },
+  {
+    id: '2026-12-28-b-spice-spill',
+    date: '2026-12-28',
+    title: t('Spice Spill is here, two games look new'),
+    lines: [
+      t('Spice Spill is a new game: sweep, flick or go slowly to sort the spilled spices.'),
+      t('Arrow Hero and Pizza Rush have a whole new look and new sounds.'),
+      t('In Arrow Hero, one run now takes you through all three chapters.'),
+      t('Colour Match, Quiz Duel and Meldrop have better music.'),
+    ],
+  },
+  {
+    id: '2026-12-28-a-music-and-steadier',
+    date: '2026-12-28',
+    title: t('New music and sounds, a steadier app'),
+    lines: [
+      t('New music in 38 games, and 29 games have new sounds of their own. Turn your sound on!'),
+      t('A best score you make without internet is now kept, and sent when you are back online.'),
+      t('An update no longer interrupts your game. After a call, tap to go on where you were.'),
+      t('The phone’s Back button now closes stories, comments and other open windows.'),
+    ],
+  },
+  {
     id: '2026-12-27-h-thirty-seconds',
     date: '2026-12-27',
     title: t('Share your last 30 seconds'),

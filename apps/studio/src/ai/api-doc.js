@@ -113,6 +113,11 @@ game.goToScene("Results"), game.restartScene(), game.showScreen("Pause"), game.h
 game.sound("point" | "hit" | "whoosh" | "cheer" | "click" | "fail" | "jump" | "coin" | "pop" | a sound object name, volume)
 game.note("C4", seconds = 0.2, { wave: "triangle" | "square" | "sine" | "sawtooth", volume, delay, slide })   // a pitched synth note
                                    // (name + octave, MIDI number or Hz) for tunes and bass lines; delay schedules it ahead in seconds
+game.music.play("gecko-grand-prix"), game.music.stop(1)   // another of the studio's songs plays from now on; the music fades out in 1 second. The game's own
+                                   // song is a setting of the game: it starts, loops over all scenes and ends with the run by itself, so no script starts it.
+                                   // A song's id is its name in small letters, with dashes and no apostrophe: Grandma's Radio is "grandmas-radio"
+game.music.beat, game.music.bpm, game.music.song   // beats since the run began (or the song changed), with fractions (3.5 = half way from beat 3 to beat 4), beats per minute, and the id of
+                                   // the song: move, spawn or judge taps in time with it. Without music it counts on, 120 beats a minute. Never name an object "music": it would take this name
 game.discs({ rolling, sliding, drag, bounce, wallBounce, gravity: [ax, ay] }) -> table   // exact physics for round things on a flat
                                    // surface (pool, air hockey, curling, marbles, mini golf; a side view with gravity): collisions by time
                                    // of impact (never tunnels), sliding then rolling with spin, cushions, pockets, slopes. Units and the

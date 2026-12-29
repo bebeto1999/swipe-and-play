@@ -5,6 +5,8 @@ import {
   DETACHED_DEFAULTS,
   REVALIDATE_PATHS,
   SEARCH_INDEXING,
+  SHARE_LIST,
+  SHARE_PICTURES,
   STUDIO_PATH,
   STUDIO_PERMISSIONS_POLICY,
   catalogHeaders,
@@ -57,7 +59,7 @@ describe('the feed origin headers (step 42)', () => {
     const csp = feedCsp({ gamesOrigin: `${GAMES}/`, supabaseOrigin: SUPABASE });
     expect(csp.split('; ')).toEqual([
       `connect-src 'self' ${SUPABASE}`,
-      `img-src 'self' data: ${GAMES}`,
+      `img-src 'self' data: blob: ${GAMES}`,
       `media-src 'self' blob: ${GAMES}`,
       `frame-src ${GAMES}`,
       "frame-ancestors 'none'",
@@ -65,24 +67,24 @@ describe('the feed origin headers (step 42)', () => {
       "base-uri 'self'",
       "form-action 'self'",
     ]);
-    expect(feedCsp({ gamesOrigin: 'http://localhost:5174', supabaseOrigin: null })).toContain("connect-src 'self'; img-src 'self' data: http://localhost:5174; media-src 'self' blob: http://localhost:5174; frame-src http://localhost:5174;");
+    expect(feedCsp({ gamesOrigin: 'http://localhost:5174', supabaseOrigin: null })).toContain("connect-src 'self'; img-src 'self' data: blob: http://localhost:5174; media-src 'self' blob: http://localhost:5174; frame-src http://localhost:5174;");
     expect(csp).not.toContain('default-src');
   });
 
   it('lets the media bucket in for pictures, clips and fetches (step 28), and nothing broader', () => {
     const csp = feedCsp({ gamesOrigin: GAMES, supabaseOrigin: SUPABASE, mediaOrigin: MEDIA });
-    expect(csp.split('; ').slice(0, 3)).toEqual([`connect-src 'self' ${SUPABASE} ${MEDIA}`, `img-src 'self' data: ${MEDIA} ${GAMES}`, `media-src 'self' blob: ${MEDIA} ${GAMES}`]);
+    expect(csp.split('; ').slice(0, 3)).toEqual([`connect-src 'self' ${SUPABASE} ${MEDIA}`, `img-src 'self' data: blob: ${MEDIA} ${GAMES}`, `media-src 'self' blob: ${MEDIA} ${GAMES}`]);
     expect(csp.match(/r2\.dev/g)).toHaveLength(3);
     expect(csp).not.toMatch(/\*|https:(\s|;|$)/);
     expect(connectSrc(null, MEDIA)).toBe(`connect-src 'self' ${MEDIA}`);
-    expect(imgSrc()).toBe("img-src 'self' data:");
+    expect(imgSrc()).toBe("img-src 'self' data: blob:");
     expect(mediaSrc(MEDIA)).toBe(`media-src 'self' blob: ${MEDIA}`);
     // The built index.html's <meta> repeats the resource directives (frame-ancestors is header-only).
-    expect(metaCsp(SUPABASE, MEDIA)).toBe(`connect-src 'self' ${SUPABASE} ${MEDIA}; img-src 'self' data: ${MEDIA}; media-src 'self' blob: ${MEDIA}`);
-    expect(metaCsp(null)).toBe("connect-src 'self'; img-src 'self' data:; media-src 'self' blob:");
+    expect(metaCsp(SUPABASE, MEDIA)).toBe(`connect-src 'self' ${SUPABASE} ${MEDIA}; img-src 'self' data: blob: ${MEDIA}; media-src 'self' blob: ${MEDIA}`);
+    expect(metaCsp(null)).toBe("connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:");
     // Remix (2026-12-16): a page obeys the header and the meta both, so the meta names the game origin where the header does.
-    expect(metaCsp(SUPABASE, MEDIA, `${GAMES}/`)).toBe(`connect-src 'self' ${SUPABASE} ${MEDIA}; img-src 'self' data: ${MEDIA} ${GAMES}; media-src 'self' blob: ${MEDIA} ${GAMES}`);
-    expect(imgSrc(MEDIA, GAMES)).toBe(`img-src 'self' data: ${MEDIA} ${GAMES}`);
+    expect(metaCsp(SUPABASE, MEDIA, `${GAMES}/`)).toBe(`connect-src 'self' ${SUPABASE} ${MEDIA}; img-src 'self' data: blob: ${MEDIA} ${GAMES}; media-src 'self' blob: ${MEDIA} ${GAMES}`);
+    expect(imgSrc(MEDIA, GAMES)).toBe(`img-src 'self' data: blob: ${MEDIA} ${GAMES}`);
     expect(mediaSrc(null, GAMES)).toBe(`media-src 'self' blob: ${GAMES}`);
     expect(parseHeaders(feedHeadersFile({ gamesOrigin: GAMES, supabaseOrigin: SUPABASE, mediaOrigin: MEDIA }))[0]?.headers['Content-Security-Policy']).toBe(csp);
   });
@@ -111,7 +113,10 @@ describe('the feed origin headers (step 42)', () => {
     expect(rule('/packs/*')).toBeUndefined();
     expect(rule('/catalog/*')?.headers['Cache-Control']).toBe(CATALOG_CACHE_CONTROL);
     expect(rule('/assets/*')?.headers).toEqual({ 'Cache-Control': ASSETS_CACHE_CONTROL });
-    expect(rules.map((r) => r.path)).toEqual(['/*', ...REVALIDATE_PATHS, '/catalog/*', '/assets/*', '/studio/*', '/studio/assets/*']);
+    expect(rules.map((r) => r.path)).toEqual(['/*', ...REVALIDATE_PATHS, '/catalog/*', '/assets/*', SHARE_PICTURES, SHARE_LIST, '/studio/*', '/studio/assets/*']);
+    // 2026-12-29: a shared link's picture is named by its hash, so it is kept for a year; their list is asked for each time.
+    expect(rule('/share/*.jpg')?.headers).toEqual({ 'Cache-Control': ASSETS_CACHE_CONTROL });
+    expect(rule('/share/cards.json')?.headers).toEqual({ 'Cache-Control': 'no-cache' });
   });
 
   it('the merge: the studio at /studio/ gets the feed policy plus script-src self and blob:/data: for its own media, in place of the feed’s', () => {

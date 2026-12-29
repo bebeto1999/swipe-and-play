@@ -157,6 +157,11 @@ export interface HistoryStore {
   pending(): PlayRecord[];
   /** Pushes the pending clears and changes; true when nothing is left pending. */
   flush(): Promise<boolean>;
+  /**
+   * Makes every record of the owner pending again, for the next `flush()` (2026-12-28, before signing out): what is pending
+   * lives in memory only, so what an earlier visit could not push is in the stored record and nowhere else.
+   */
+  resend(): void;
   /** Reads the record again (another tab wrote it). */
   reload(): void;
   /** A number that changes with every change (for `useSyncExternalStore`). */
@@ -476,6 +481,11 @@ export function createHistoryStore(options: HistoryStoreOptions = {}): HistorySt
     },
     pending: () => [...queue.values()].map((item) => item.record),
     flush,
+    resend() {
+      if (!sync) return;
+      const who = owner();
+      for (const record of Object.values(load())) queue.set(`${who}\n${record.game}`, { owner: who, record });
+    },
     reload() {
       loaded = null;
       notify();

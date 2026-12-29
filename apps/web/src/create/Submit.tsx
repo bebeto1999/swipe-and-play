@@ -310,8 +310,8 @@ export function Submit({ access, api, onBack, backLabel = SUBMIT_COPY.back, now 
   );
 }
 
-/** Where a submission stands, as a tag: live in cyan, checked outlined, in review on glass, not accepted outlined in the error colour. */
-const STATUS_TAG: Readonly<Record<SubmissionItem['status'], string>> = { published: '', checked: 'tag--outline', review: 'tag--glass', rejected: 'tag--outline create__state--no' };
+/** Where a submission stands, as a tag: live in cyan, checked outlined, in review and hidden on glass, not accepted outlined in the error colour. */
+const STATUS_TAG: Readonly<Record<SubmissionItem['status'], string>> = { published: '', checked: 'tag--outline', review: 'tag--glass', rejected: 'tag--outline create__state--no', private: 'tag--glass' };
 
 /** dayLabel's words inside a sentence: today, yesterday, on 12 Nov. */
 const updatedWords = (label: string): string => (label === t('Today') || label === t('Yesterday') ? label.toLowerCase() : t`on ${label}`);

@@ -223,6 +223,7 @@ describe('Profile (step 30): playing from the profile', () => {
     const game = gameIn();
     game.ready();
     act(() => within(card).getByRole('button', { name: 'Play' }).click());
+    game.say({ type: 'sap:event', name: 'first-frame', data: { mode: 'play' } }); // drawn: the play clock runs
     tick(6000);
     game.say({ type: 'sap:over', score: 9, seconds: 6 });
     expect(within(within(card).getByTestId('over')).getByTestId('new-best')).toBeDefined();

@@ -13,6 +13,7 @@
  */
 import { t as tr } from '@sap/shared/i18n';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { songById, songsNamedIn } from '@sap/mminer/library/songs';
 import { PREVIEW_LIMITS, PREVIEW_MUSIC, checkPreviewEdit, previewProblemText, type PreviewEdit, type PreviewLayout } from '@sap/shared/preview';
 import { project, showToast } from '../store';
 import { go } from '../router';
@@ -57,6 +58,12 @@ export const PREVIEW_WORDS = {
   keptLocal: tr('Preview kept on this device.'),
 };
 
+/**
+ * The preview being made when "Record again" was pressed: recording is another screen, so the editor goes away and comes
+ * back. It is kept here and not with Done's edits: a preview that was never finished must not be sent by Publish.
+ */
+let recordingFor: { project: string; edit: PreviewEdit; takes: string[] } | null = null;
+
 const TAKE_LABEL = (i: number, ms: number) => tr`Take ${i + 1} · ${clock(ms)}`;
 
 export function PreviewEditorScreen() {
@@ -73,6 +80,8 @@ export function PreviewEditorScreen() {
   const [urls, setUrls] = useState<Map<string, string>>(new Map());
   const urlsMade = useRef<string[]>([]);
   const startEdit = useRef<string>('');
+  /** Whether the edit on screen came back from "Record again": the X asks before it is lost, as it did before. */
+  const cameBack = useRef(false);
   const stage = useRef<HTMLDivElement>(null);
   const player = useRef<PreviewPlayer | null>(null);
 
@@ -89,7 +98,16 @@ export function PreviewEditorScreen() {
       // Consent is only ever given after the "16 or older" answer, so a kept consent is that answer.
       if (access === 'ask' && r.consentAt) setSaidSixteen(true);
       const newest = r.takes[r.takes.length - 1];
-      let e = r.edit && r.takes.some((t) => t.id === r.edit?.game.media) ? normalize(r.edit) : newest ? newEdit(newest) : null;
+      const before = recordingFor?.project === p.id ? recordingFor : null;
+      recordingFor = null;
+      // Back from "Record again": the preview as it was, on the new recording; as it was, too, when none came or it is too short.
+      const made = before && newest && !before.takes.includes(newest.id) ? newest : null;
+      if (made && made.ms < L.gameMinMs) showToast(PREVIEW_WORDS.short, true);
+      const again = !before ? null
+        : made && made.ms >= L.gameMinMs ? useTake(before.edit, made)
+        : r.takes.some((t) => t.id === before.edit.game.media) ? before.edit : null;
+      cameBack.current = again !== null;
+      let e = again ? again : r.edit && r.takes.some((t) => t.id === r.edit?.game.media) ? normalize(r.edit) : newest ? newEdit(newest, songsNamedIn(p).some((id) => songById(id))) : null;
       if (e && access === 'game-only') e = withoutFaceAndVoice(e);
       if (e) e = dropMissing(e, r);
       startEdit.current = r.edit ? JSON.stringify(r.edit) : '';
@@ -174,7 +192,7 @@ export function PreviewEditorScreen() {
   };
   const cancel = () => {
     player.current?.pause();
-    const changed = edit && JSON.stringify(edit) !== startEdit.current && history.length > 0;
+    const changed = edit && JSON.stringify(edit) !== startEdit.current && (history.length > 0 || cameBack.current);
     if (changed && !confirm(PREVIEW_WORDS.leaveAsk)) return;
     go('export');
   };
@@ -335,7 +353,7 @@ export function PreviewEditorScreen() {
           <div class="mm-row" style={{ gap: 6, flexWrap: 'wrap' }}>
             <button class={`mm-chip${edit.game.fit === 'contain' ? ' is-on' : ' is-outline'}`} aria-pressed={edit.game.fit === 'contain'}
               onClick={() => change({ ...edit, game: { ...edit.game, fit: edit.game.fit === 'contain' ? 'cover' : 'contain' } })}>{PREVIEW_WORDS.whole}</button>
-            <Button size="xs" variant="ghost" icon="play" onClick={() => go('play', 'record')}>{PREVIEW_WORDS.recordAgain}</Button>
+            <Button size="xs" variant="ghost" icon="play" onClick={() => { recordingFor = { project: p.id, edit, takes: record.takes.map((t) => t.id) }; go('play', 'record'); }}>{PREVIEW_WORDS.recordAgain}</Button>
             {takeIndex >= 0 && record.takes.length > 1 ? <span class="mm-muted" style={{ fontSize: 11 }}>{tr`The last ${record.takes.length} takes are kept.`}</span> : null}
           </div>
         </Lane>
@@ -343,8 +361,8 @@ export function PreviewEditorScreen() {
         {/* Sound lane. */}
         <Lane title={tr('Sound')} hint={tr('one song, your voice and the game')}>
           <div class="mm-chips" style={{ flexWrap: 'wrap' }} data-testid="music">
-            <button class={`mm-chip${!edit.music ? ' is-on' : ' is-outline'}`} onClick={() => change(setMusic(edit, null))}>{tr('No song')}</button>
-            {PREVIEW_MUSIC.map((m) => <button key={m.id} class={`mm-chip${edit.music?.id === m.id ? ' is-on' : ' is-outline'}`} onClick={() => change(setMusic(edit, m.id))}>{m.name}</button>)}
+            <button class={`mm-chip${!edit.music ? ' is-on' : ' is-outline'}`} aria-pressed={!edit.music} onClick={() => change(setMusic(edit, null))}>{tr('No song')}</button>
+            {PREVIEW_MUSIC.map((m) => <button key={m.id} class={`mm-chip${edit.music?.id === m.id ? ' is-on' : ' is-outline'}`} aria-pressed={edit.music?.id === m.id} onClick={() => change(setMusic(edit, m.id))}>{m.name}</button>)}
           </div>
           {edit.music ? (<>
             <Slider label={tr('Song')} value={edit.music.volume} text={`${Math.round(edit.music.volume * 100)}%`} onChange={(v, first) => change(setLevel(edit, 'music', v), { push: first })} />

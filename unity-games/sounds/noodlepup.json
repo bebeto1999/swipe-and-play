@@ -1,0 +1,83 @@
+{
+  "root": 5,
+  "mode": "major",
+  "sources": {
+    "ukulele": { "kind": "note", "secs": 3, "prompt": "One nylon string of a ukulele plucked once with a fingertip, a single warm sunny clear note, close microphone, quiet studio" },
+    "rubberband": { "kind": "note", "secs": 2, "prompt": "A thick rubber band stretched over a small wooden box plucked once, one single round springy low note, close microphone, quiet studio" },
+    "whistler": { "kind": "note", "secs": 3, "prompt": "A person whistles one single steady note with the lips, clear, soft and cheerful, no vibrato, close microphone, quiet studio" },
+    "biscuit": { "kind": "hit", "secs": 2, "prompt": "A small dry dog biscuit bitten once, one single tiny light crunch, close microphone, dry quiet studio" },
+    "pat": { "kind": "hit", "secs": 2, "prompt": "A flat hand pats a big soft leather cushion once, one single short round gentle thump, close microphone, dry quiet studio" },
+    "woof": { "kind": "hit", "secs": 2, "prompt": "A small friendly dachshund gives one single short happy bark, close microphone, quiet dry room" },
+    "whimper": { "kind": "phrase", "secs": 2, "prompt": "A little puppy asks for a treat with one short soft gentle whimper, sweet and quiet, close microphone, quiet dry room" }
+  },
+  "pick": {
+    "whimper": { "file": "whimper_1.wav", "at": 0.795 }
+  },
+  "sounds": {
+    "1": { "name": "Crunch", "secs": 0.14, "db": 0, "layers": [
+      { "src": "ukulele", "t": 0, "midi": 65, "g": 1, "len": 0.13, "rel": 0.08 },
+      { "src": "ukulele", "t": 0, "midi": 77, "g": 0.5, "len": 0.11, "rel": 0.07 },
+      { "src": "biscuit", "t": 0, "speed": 1.2, "g": 0.35, "len": 0.05, "rel": 0.03, "hp": 500 }
+    ] },
+    "2": { "name": "Bop", "secs": 0.22, "db": -2, "room": 0.05, "layers": [
+      { "src": "pat", "t": 0, "speed": 1, "g": 1, "len": 0.18, "rel": 0.1 },
+      { "src": "marimba", "t": 0, "midi": 60, "to": 0.5, "glide": 0.05, "g": 0.6, "len": 0.16, "rel": 0.1 },
+      { "src": "rubberband", "t": 0, "midi": 53, "g": 0.25, "len": 0.16, "rel": 0.1 }
+    ] },
+    "3": { "name": "Woof", "secs": 0.48, "db": 0, "room": 0.12, "layers": [
+      { "src": "woof", "t": 0, "speed": 0.88, "g": 1, "len": 0.16, "rel": 0.06, "lp": 6000 },
+      { "src": "woof", "t": 0.17, "speed": 1.02, "g": 1, "len": 0.28, "rel": 0.12, "lp": 6000 },
+      { "src": "ukulele", "t": 0, "midi": 65, "g": 0.25, "len": 0.17, "rel": 0.1 },
+      { "src": "ukulele", "t": 0.17, "midi": 69, "g": 0.25, "len": 0.28, "rel": 0.18 }
+    ] },
+    "4": { "name": "Whine", "secs": 0.8, "db": 0, "room": 0.15, "layers": [
+      { "src": "whimper", "t": 0, "speed": 1.4, "g": 0.55, "len": 0.1, "rel": 0.05, "hp": 300 },
+      { "src": "whistler", "t": 0, "midi": 74, "to": 1.42, "glide": 0.34, "from": 0.42, "att": 0.02, "g": 0.6, "len": 0.42, "rel": 0.08 },
+      { "src": "whistler", "t": 0.34, "midi": 80, "to": 0.707, "glide": 0.38, "from": 0.42, "att": 0.08, "g": 0.6, "len": 0.46, "rel": 0.24 }
+    ] },
+    "5": { "name": "Win", "secs": 1.8, "db": 0, "room": 0.25, "layers": [
+      { "src": "ukulele", "t": 0, "midi": 65, "g": 0.85, "len": 1, "rel": 0.6 },
+      { "src": "ukulele", "t": 0.075, "midi": 69, "g": 0.85, "len": 1, "rel": 0.6 },
+      { "src": "ukulele", "t": 0.15, "midi": 72, "g": 0.85, "len": 1, "rel": 0.6 },
+      { "src": "ukulele", "t": 0.225, "midi": 77, "g": 0.9, "len": 1.1, "rel": 0.7 },
+      { "src": "ukulele", "t": 0.3, "midi": 81, "g": 0.9, "len": 1.2, "rel": 0.8 },
+      { "src": "ukulele", "t": 0.375, "midi": 84, "g": 0.95, "len": 1.3, "rel": 0.9 },
+      { "src": "whistler", "t": 0.375, "midi": 84, "from": 0.42, "att": 0.03, "g": 0.25, "len": 0.42, "rel": 0.25 },
+      { "src": "whistler", "t": 0.45, "midi": 77, "from": 0.42, "att": 0.03, "g": 0.18, "len": 0.42, "rel": 0.25 },
+      { "src": "marimba", "t": 0.375, "midi": 77, "g": 0.35, "len": 0.5, "rel": 0.3 },
+      { "src": "bass", "t": 0, "midi": 41, "g": 0.5, "len": 0.36, "rel": 0.15 },
+      { "src": "bass", "t": 0.375, "midi": 53, "g": 0.45, "len": 0.8, "rel": 0.5 },
+      { "src": "claps", "t": 0.375, "speed": 1, "g": 0.25, "len": 0.2, "rel": 0.1 },
+      { "src": "musicbox", "t": 0.375, "midi": 84, "g": 0.45, "len": 1.4, "rel": 1, "lp": 5000 },
+      { "src": "musicbox", "t": 0.3, "midi": 81, "g": 0.35, "len": 1.4, "rel": 1, "lp": 5000 },
+      { "src": "harp", "t": 0.375, "midi": 77, "g": 0.4, "len": 1.4, "rel": 1 },
+      { "src": "harp", "t": 0.225, "midi": 72, "g": 0.3, "len": 1.4, "rel": 1 }
+    ] },
+    "6": { "name": "Over", "secs": 1.45, "db": 0, "room": 0.2, "layers": [
+      { "src": "ukulele", "t": 0, "midi": 65, "g": 0.9, "len": 0.45, "rel": 0.28 },
+      { "src": "ukulele", "t": 0.2, "midi": 63, "g": 0.9, "len": 0.45, "rel": 0.28 },
+      { "src": "ukulele", "t": 0.4, "midi": 60, "g": 0.9, "len": 0.45, "rel": 0.28 },
+      { "src": "ukulele", "t": 0.6, "midi": 53, "g": 1, "len": 0.8, "rel": 0.55 },
+      { "src": "bass", "t": 0.6, "midi": 41, "g": 0.45, "len": 0.7, "rel": 0.45 },
+      { "src": "pat", "t": 0.6, "speed": 0.8, "g": 0.35, "len": 0.2, "rel": 0.1 },
+      { "src": "whimper", "t": 0.66, "speed": 0.92, "g": 0.2, "len": 0.17, "rel": 0.08, "hp": 250 }
+    ] },
+    "7": { "name": "Jump", "secs": 0.42, "db": 0, "room": 0.15, "layers": [
+      { "src": "rubberband", "t": 0, "midi": 57, "to": 2, "glide": 0.16, "g": 0.8, "len": 0.28, "rel": 0.15 },
+      { "src": "whistler", "t": 0, "midi": 72, "to": 2, "glide": 0.26, "from": 0.42, "att": 0.012, "g": 0.6, "len": 0.38, "rel": 0.18 },
+      { "src": "ukulele", "t": 0, "midi": 65, "g": 0.35, "len": 0.2, "rel": 0.12 },
+      { "src": "ukulele", "t": 0.06, "midi": 72, "g": 0.35, "len": 0.2, "rel": 0.12 },
+      { "src": "ukulele", "t": 0.12, "midi": 77, "g": 0.35, "len": 0.28, "rel": 0.18 }
+    ] },
+    "8": { "name": "Stretch", "secs": 0.28, "db": 0, "room": 0.05, "layers": [
+      { "src": "rubberband", "t": 0, "midi": 53, "to": 2, "glide": 0.2, "g": 1, "len": 0.26, "rel": 0.14 },
+      { "src": "brush", "t": 0, "speed": 1.2, "g": 0.18, "len": 0.14, "rel": 0.08 }
+    ] },
+    "9": { "name": "No", "secs": 0.16, "db": -1.5, "layers": [
+      { "src": "rubberband", "t": 0, "midi": 53, "to": 0.7, "glide": 0.07, "g": 0.9, "len": 0.15, "rel": 0.09 },
+      { "src": "pat", "t": 0, "speed": 0.9, "g": 0.5, "len": 0.1, "rel": 0.06 }
+    ] }
+  },
+  "music": { "bpm": 112, "prompt": "Instrumental, sunny acoustic pop for a stroll through the garden: strummed ukulele off the beat, round upright bass, soft hand claps on two and four, light shaker, small kick, now and then a far soft whistled phrase, good-natured and easy, clear bouncy groove, no busy lead melody, 112 BPM, 4/4, F major" },
+  "why": "A ukulele walks through the garden while a rubber band stretches with the dog, biscuits crunch under it and a soft pat marks every stop; the bark and the whimper are a real small dog's. The tiles are eaten up to twenty a second, so their note is very short and stands on F, an octave under its bright copy: the climb stays in the key of the music and ends soft instead of shrill. Nothing in the code follows the beat; the tempo stays 112."
+}

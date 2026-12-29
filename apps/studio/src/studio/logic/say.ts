@@ -1,6 +1,7 @@
 import { t } from '@sap/shared/i18n';
 import { named } from '@/i18n/say';
 import type { Action, Condition, Rule } from '@sap/mminer/core/schema';
+import { songTitle } from '@sap/mminer/library/songs';
 
 /**
  * A rule in the maker's language, for the Logic, Rule and Flow screens. The engine has the same words in English
@@ -40,6 +41,8 @@ export function describeCondition(c: Condition, name: Name = (x) => x): string {
     case 'animationEnd': return t`${name(s('target'))} finishes ${s('clip')}`;
     case 'timerDone': return t`timer ${s('name')} ends`;
     case 'varChanged': return t`${s('name')} changes`;
+    case 'beat': { const n = Number(p.every ?? 1); return n === 0.5 ? t('twice a beat') : n > 1 ? t`every ${n} beats` : t('every beat'); }
+    case 'onBeat': return p.window === 'easy' ? t('it is right on the beat (easy)') : p.window === 'strict' ? t('it is right on the beat (strict)') : t('it is right on the beat');
     default: return c.type;
   }
 }
@@ -53,6 +56,8 @@ export function describeAction(a: Action, name: Name = (x) => x): string {
     case 'toggleVar': return t`toggle ${s('name')}`;
     case 'playAnim': return t`Play animation: ${s('clip')} on ${name(s('target'))}`;
     case 'playSound': return t`Sound: ${p.target ? name(s('target')) : named(s('preset'), 'sound')}`;
+    case 'playMusic': return p.song ? t`Change the music to ${songTitle(s('song'))}` : t('Change the music');
+    case 'stopMusic': return t('Stop the music');
     case 'goToScene': return t`Go to scene: ${name(s('scene'))}`;
     case 'showScreen': return t`Show screen: ${name(s('screen'))}`;
     case 'hideScreen': return t`Hide screen: ${name(s('screen'))}`;

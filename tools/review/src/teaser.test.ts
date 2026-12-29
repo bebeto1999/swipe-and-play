@@ -16,7 +16,7 @@ import type { StoryScores } from '@sap/api/src/screen';
 import { ffmpegAt, probe } from './previewMedia';
 import { TeaserGone, readTeaserJob, supabaseTeaserJobs, type ExpiredTeaser, type MadeTeaser, type MadeTeaserPhoto, type TeaserJob } from './services';
 import type { RefusalDetail } from './storyScreen';
-import { TEASER_FILE_CACHE_CONTROL, TEASER_MIX, teaserEdit, teaserOne, teaserSweep, webpChunks, type TeaserDeps } from './teaser';
+import { TEASER_FILE_CACHE_CONTROL, TEASER_MIX, TEASER_RENDER_TIMEOUT_MS, teaserEdit, teaserOne, teaserSweep, webpChunks, type TeaserDeps } from './teaser';
 import { TemporaryError } from './temporary';
 import { run, sweepTurn, teaserTurn, TEASER_SWEEP_EVERY_MS, TEASER_SWEEP_RETRY_MS, type WorkerDeps } from './worker';
 import { readPreviewSettings } from './main';
@@ -190,8 +190,8 @@ describe('the review job makes a teaser (Part 2)', () => {
     expect(media.videoBytes).toBeLessThanOrEqual(TEASER_OUTPUT.maxBytes);
     expect(media.posterBytes).toBeLessThanOrEqual(TEASER_OUTPUT.posterMaxBytes);
     expect(f.puts.map((p) => [p.key, p.type, p.cache])).toEqual([[media.poster, 'image/webp', TEASER_FILE_CACHE_CONTROL], [media.video, 'video/mp4', TEASER_FILE_CACHE_CONTROL]]);
-    // The poster, one frame a second (15) and two more in the face part: 18 pictures; the voice heard once (not the music).
-    expect(f.screened).toHaveLength(33);
+    // The poster, a frame every 2 seconds of the 30 (15) and two more in the face part: 18 pictures; the voice heard once (not the music).
+    expect(f.screened).toHaveLength(18);
     expect(f.screened[0]).toBe('poster.webp');
     expect(f.heard).toHaveLength(1);
     expect(f.deleted.sort()).toEqual([...f.pieceKeys].sort());
@@ -210,12 +210,12 @@ describe('the review job makes a teaser (Part 2)', () => {
     const f = await fakes({ band: 'teen', music: 'retro' }, { withFace: false });
     expect(await teaserOne(f.deps)).toMatchObject({ verdict: 'live' });
     expect(f.heard).toEqual([]);
-    expect(f.screened).toHaveLength(31);
-    // Under 16 any real person still refuses, on one frame at 0.25 (the third picture is frame-002, at 1.5 s).
+    expect(f.screened).toHaveLength(16);
+    // Under 16 any real person still refuses, on one frame at 0.25 (the third picture is frame-002, at 2.5 s).
     const person = await fakes({ band: 'teen' }, { withFace: false, screen: (n) => (n === 3 ? { person: 0.4 } : {}) });
     expect(await teaserOne(person.deps)).toEqual({ idle: false, id: TEASER, verdict: 'refused', reason: 'picture' });
     expect(person.puts).toEqual([]);
-    expect(person.finished[0]!.detail).toEqual({ rule: 'person', atMs: 1500, score: 0.4 });
+    expect(person.finished[0]!.detail).toEqual({ rule: 'person', atMs: 2500, score: 0.4 });
     expect(person.logs.at(-1)).toBe(`teaser ${TEASER}: refused (picture: frame-002.webp person 0.40)`);
     // It stopped at that frame: no call for the frames after it.
     expect(person.screened).toHaveLength(3);
@@ -255,12 +255,12 @@ describe('the review job makes a teaser (Part 2)', () => {
   }, 240_000);
 
   it('a flagged frame (picture) or a flagged voice (words): refused, nothing goes up, the pieces deleted; the log and the row say which rule and where', async () => {
-    // The fifth picture is frame-004, at 3.5 s of the video.
+    // The fifth picture is frame-004: 0.5 s, 2.5 s, one inside the face part, and this one.
     const picture = await fakes({}, { screen: (n) => (n === 5 ? { violence: 0.62 } : {}) });
     expect(await teaserOne(picture.deps)).toEqual({ idle: false, id: TEASER, verdict: 'refused', reason: 'picture' });
     expect(picture.puts).toEqual([]);
     expect(picture.deleted.sort()).toEqual([...picture.pieceKeys].sort());
-    expect(picture.finished).toEqual([{ id: TEASER, verdict: 'refused', reason: 'picture', media: null, detail: { rule: 'violence', atMs: 3500, score: 0.62 } }]);
+    expect(picture.finished).toEqual([{ id: TEASER, verdict: 'refused', reason: 'picture', media: null, detail: { rule: 'violence', atMs: 4500, score: 0.62 } }]);
     expect(picture.logs.at(-1)).toBe(`teaser ${TEASER}: refused (picture: frame-004.webp violence 0.62)`);
     const words = await fakes({}, { said: 'you are an idiot, fuck off, write to me at someone@example.com' });
     expect(await teaserOne(words.deps)).toEqual({ idle: false, id: TEASER, verdict: 'refused', reason: 'words' });
@@ -273,11 +273,11 @@ describe('the review job makes a teaser (Part 2)', () => {
     // What refused a Beat Cube teaser and an Arrow Hero moment: one frame a little over the photo check's 0.25.
     const once = await fakes({}, { withFace: false, screen: (n) => (n === 4 ? { violence: 0.3 } : n === 6 ? { sexual: 0.3 } : { person: 0.95, several: 0.9 }) });
     expect(await teaserOne(once.deps)).toMatchObject({ verdict: 'live' });
-    expect(once.screened).toHaveLength(31);
-    // The poster (picture 1) and one frame at 0.3: still one frame; a second frame makes two (frames 3 and 9: 2.5 s and 8.5 s).
+    expect(once.screened).toHaveLength(16);
+    // The poster (picture 1) and one frame at 0.3: still one frame; a second frame makes two (frames 3 and 9: 4.5 s and 16.5 s).
     const twice = await fakes({}, { withFace: false, screen: (n) => (n === 1 || n === 4 ? { violence: 0.3 } : n === 10 ? { violence: 0.41 } : {}) });
     expect(await teaserOne(twice.deps)).toEqual({ idle: false, id: TEASER, verdict: 'refused', reason: 'picture' });
-    expect(twice.finished[0]!.detail).toEqual({ rule: 'violence', atMs: 8500, score: 0.41 });
+    expect(twice.finished[0]!.detail).toEqual({ rule: 'violence', atMs: 16_500, score: 0.41 });
     expect(twice.logs.at(-1)).toBe(`teaser ${TEASER}: refused (picture: frame-009.webp violence 0.41)`);
     expect(twice.screened).toHaveLength(10);
   }, 240_000);
@@ -336,6 +336,74 @@ describe('the review job makes a teaser (Part 2)', () => {
     expect(await teaserOne(gone.deps)).toEqual({ idle: false, id: TEASER, verdict: 'gone', reason: null });
     expect([...gone.objects.keys()]).toEqual([]);
   }, 240_000);
+
+  it('2026-12-28, 30 s with a face may take one slow core more than 3 minutes: the render, and only the render, may take 7', async () => {
+    const f = await fakes();
+    const runs: Array<{ render: boolean; timeoutMs: number | undefined }> = [];
+    // ffmpeg played: a 40 s clip and a 30 s face, each file it is asked for a few bytes.
+    f.deps.ffmpeg = async (args, options) => {
+      runs.push({ render: args.includes('libx264'), timeoutMs: options?.timeoutMs });
+      const out = args.at(-1)!;
+      if (out === '-') return `Input #0\n  Stream #0:0: Video: vp8\n  Stream #0:1: Audio: opus\nStream mapping:\nframe=1 time=00:00:${args.some((a) => a.endsWith('face.webm')) ? '30' : '40'}.00 `;
+      writeFileSync(out.replace('%03d', '001'), 'made');
+      return '';
+    };
+    expect(await teaserOne(f.deps)).toMatchObject({ verdict: 'live' });
+    expect(runs.filter((r) => r.render)).toEqual([{ render: true, timeoutMs: TEASER_RENDER_TIMEOUT_MS }]);
+    expect(TEASER_RENDER_TIMEOUT_MS).toBeGreaterThanOrEqual(420_000);
+    // The rest of the job keeps the 3 minutes: together still under the 15 minutes after which the claim counts as lost.
+    expect(runs.filter((r) => !r.render).length).toBeGreaterThanOrEqual(4);
+    expect(runs.filter((r) => !r.render && r.timeoutMs !== undefined)).toEqual([]);
+  });
+});
+
+describe('the last finish\u2019s answer is lost (2026-12-28)', () => {
+  /** A photo story whose `finish_teaser` is as the SQL is: it closes a teaser once and refuses any other end. */
+  const story = async (first: 'lost' | 'refused') => {
+    const f = await fakes({}, { photo: { bytes: raw.webp!, type: 'image/webp' } });
+    let row = 'making';
+    f.deps.jobs.finish = async (id, verdict, reason, media) => {
+      f.finished.push({ id, verdict, reason, media, detail: null });
+      if (row !== 'making') throw new Error(`finish_teaser answered 400: {"code":"22023","message":"finish_teaser: ${id} is ${row}, not making"}`);
+      if (verdict === 'live' && first === 'refused') throw new Error('finish_teaser answered 400: {"code":"22023","message":"finish_teaser: media: a picture of at most 700 KB"}');
+      row = verdict;
+      if (verdict === 'live') throw new TypeError('fetch failed');
+      return { status: verdict, reason };
+    };
+    return { f, row: () => row, up: () => [...f.objects.keys()].filter((key) => key.startsWith('teasers/')) };
+  };
+
+  it('the story is live, the database refuses the second end, and its picture stays', async () => {
+    const { f, row, up } = await story('lost');
+    expect(await teaserOne(f.deps)).toEqual({ idle: false, id: TEASER, verdict: 'error', reason: 'check' });
+    expect(f.finished.map((x) => x.verdict)).toEqual(['live', 'error']);
+    expect(row()).toBe('live');
+    expect(up()).toEqual([(f.finished[0]!.media as MadeTeaserPhoto).poster]);
+    expect(f.logs.at(-1)).toContain('its files stay under teasers/');
+  });
+
+  it('a finish the database did refuse: the second end is taken, and nothing of the story is left', async () => {
+    const { f, row, up } = await story('refused');
+    expect(await teaserOne(f.deps)).toMatchObject({ verdict: 'error' });
+    expect(row()).toBe('error');
+    expect(up()).toEqual([]);
+    expect([...f.objects.keys()]).toEqual([]);
+  });
+
+  it('a wait: the files that were up are taken back only once the database took it', async () => {
+    for (const taken of [true, false]) {
+      const f = await fakes({}, { photo: { bytes: raw.webp!, type: 'image/webp' } });
+      // The bucket took the picture, and its answer was lost.
+      const put = f.deps.bucket.put;
+      f.deps.bucket.put = async (...args) => { await put(...args); throw new TemporaryError('R2 PUT did not answer'); };
+      const finish = f.deps.jobs.finish;
+      if (!taken) f.deps.jobs.finish = async () => { throw new TypeError('fetch failed'); };
+      else f.deps.jobs.finish = async (...args) => { expect(f.deleted, 'not before the answer').toEqual([]); return finish(...args); };
+      expect(await teaserOne(f.deps)).toEqual({ idle: false, id: TEASER, verdict: 'waiting', reason: null });
+      expect(f.deleted.filter((key) => key.startsWith('teasers/'))).toHaveLength(taken ? 1 : 0);
+      expect([...f.objects.keys()].filter((key) => key.startsWith('reviews/'))).toEqual(f.pieceKeys);
+    }
+  });
 });
 
 describe('a photo story (stories, 2026-12-11)', () => {

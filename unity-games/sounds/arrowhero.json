@@ -1,0 +1,180 @@
+{
+  "root": 2,
+  "mode": "minor",
+  "sources": {
+    "lute": { "kind": "note", "secs": 3, "prompt": "The thin top gut string of a small old lute plucked once with a soft fingertip, one single clear warm note, steady pitch, short ring, close microphone, dry quiet room" },
+    "theorbo": { "kind": "note", "secs": 4, "prompt": "The thickest low gut string of a big old bass lute plucked once with the thumb, one single deep round warm note, steady pitch, long even ring, close microphone, dry quiet room" },
+    "viol": { "kind": "note", "secs": 4, "body": "clarinet", "prompt": "The bow draws one single long low note on the lowest string of an old viola da gamba, dark, rough and woody, steady pitch from the very first moment, no vibrato, close microphone, dry quiet room" },
+    "beam": { "kind": "hit", "secs": 2, "prompt": "The heavy wooden beam of an old weaving loom knocks once against its wooden frame, one short deep hollow woody thud, close microphone, dry quiet room" },
+    "shuttle": { "kind": "hit", "secs": 2, "prompt": "A small smooth wooden weaving shuttle tapped once on a wooden loom, one short light dry hollow knock, close microphone, dry quiet room" },
+    "wool": { "kind": "hit", "secs": 2, "prompt": "A thick hanging woollen tapestry tapped once with a soft padded stick, one single short soft muffled round thump, close microphone, dry quiet room" },
+    "cloth": { "kind": "texture", "secs": 5, "prompt": "A heavy woollen cloth drawn slowly and evenly over the edge of a wooden table, continuous steady soft woolly rustle, close microphone, dry quiet room" },
+    "rip": { "kind": "texture", "secs": 4, "prompt": "A long strip of strong linen cloth torn apart slowly and steadily by hand, continuous even coarse ripping of threads, close microphone, dry quiet room" },
+    "ember": { "kind": "hit", "secs": 2, "prompt": "A small dry twig pops once in a burning fireplace, one single short soft warm crackle, close microphone, quiet room" }
+  },
+  "pick": {
+    "lute": { "file": "lute_1.wav", "at": 0.027 },
+    "theorbo": { "file": "theorbo_1.wav", "at": 0.0129 },
+    "viol": { "file": "viol_1.wav", "at": 0, "hz": 108 },
+    "beam": { "file": "beam_1.wav", "at": 0.022 },
+    "shuttle": { "file": "shuttle_1.wav", "at": 0.0292 },
+    "wool": { "file": "wool_1.wav", "at": 0.0567 },
+    "cloth": { "file": "cloth_1.wav" },
+    "rip": { "file": "rip_3.wav" },
+    "ember": { "file": "ember_2.wav", "at": 0.0117 }
+  },
+  "sounds": {
+    "1": { "name": "Pluck", "secs": 0.42, "db": -2, "layers": [
+      { "src": "lute", "t": 0, "midi": 58, "g": 0.32, "len": 0.17, "rel": 0.165 },
+      { "src": "lute", "t": 0, "midi": 58, "g": 0.26, "len": 0.41, "rel": 0.4 },
+      { "src": "lute", "t": 0, "midi": 70, "g": 0.2, "len": 0.16, "rel": 0.15 },
+      { "src": "lute", "t": 0, "midi": 82, "g": 0.09, "len": 0.09, "rel": 0.08 },
+      { "src": "cloth", "t": 0, "from": 1.72, "speed": 1.2, "g": 2, "len": 0.08, "rel": 0.075, "hp": 900, "lp": 6000 },
+      { "src": "shuttle", "t": 0, "speed": 1.5, "g": 0.06, "len": 0.02, "rel": 0.015, "lp": 6000 }
+    ] },
+    "2": { "name": "Hit", "secs": 0.16, "db": -1.5, "layers": [
+      { "src": "marimba", "t": 0, "midi": 62, "to": 0.7, "glide": 0.06, "g": 0.5, "len": 0.12, "rel": 0.09, "lp": 3000 },
+      { "src": "wool", "t": 0, "speed": 1.4, "g": 0.6, "len": 0.1, "rel": 0.07, "hp": 250, "lp": 4000 },
+      { "src": "cloth", "t": 0, "from": 2.72, "speed": 1, "g": 1.2, "len": 0.12, "rel": 0.1, "hp": 500, "lp": 6000 },
+      { "src": "shuttle", "t": 0, "speed": 0.9, "g": 0.14, "len": 0.03, "rel": 0.02, "lp": 4000 }
+    ] },
+    "3": { "name": "Undo", "secs": 0.55, "db": -1, "room": 0.1, "layers": [
+      { "src": "lute", "t": 0, "midi": 77, "g": 0.26, "len": 0.2, "rel": 0.18 },
+      { "src": "lute", "t": 0.055, "midi": 74, "g": 0.26, "len": 0.22, "rel": 0.2 },
+      { "src": "lute", "t": 0.11, "midi": 69, "g": 0.26, "len": 0.26, "rel": 0.24 },
+      { "src": "lute", "t": 0.165, "midi": 65, "g": 0.28, "len": 0.38, "rel": 0.35 },
+      { "src": "cloth", "t": 0, "from": 1.72, "speed": 1.3, "to": 0.7, "glide": 0.35, "att": 0.002, "g": 2, "len": 0.42, "rel": 0.38, "hp": 700, "lp": 6000 },
+      { "src": "cloth", "t": 0, "from": 0.84, "speed": 1.2, "to": 0.7, "glide": 0.35, "att": 0.002, "g": 1.2, "len": 0.4, "rel": 0.36, "hp": 700, "lp": 5000 },
+      { "src": "rip", "t": 0, "from": 2.95, "speed": 1.2, "to": 0.7, "glide": 0.3, "att": 0.002, "g": 1, "len": 0.3, "rel": 0.26, "hp": 600, "lp": 4500 },
+      { "src": "wool", "t": 0, "speed": 1.4, "g": 0.2, "len": 0.09, "rel": 0.06, "hp": 200, "lp": 4000 }
+    ] },
+    "4": { "name": "Tear", "secs": 1.4, "db": -0.5, "room": 0.2, "layers": [
+      { "src": "beam", "t": 0, "speed": 0.8, "g": 0.4, "len": 0.22, "rel": 0.16, "hp": 200 },
+      { "src": "marimba", "t": 0, "midi": 50, "to": 0.5, "glide": 0.7, "g": 0.18, "len": 0.7, "rel": 0.6 },
+      { "src": "marimba", "t": 0, "midi": 62, "to": 0.5, "glide": 0.7, "g": 0.16, "len": 0.6, "rel": 0.52 },
+      { "src": "rip", "t": 0, "from": 2.9, "speed": 0.75, "to": 0.7, "glide": 1, "att": 0.003, "g": 2, "len": 1, "rel": 0.7, "hp": 400, "lp": 4000 },
+      { "src": "rip", "t": 0, "from": 1.5, "speed": 0.6, "to": 0.8, "glide": 1, "att": 0.003, "g": 1.4, "len": 0.95, "rel": 0.65, "hp": 300, "lp": 4500 },
+      { "src": "cloth", "t": 0, "from": 1.72, "speed": 0.75, "to": 0.65, "glide": 0.9, "att": 0.003, "g": 2, "len": 0.95, "rel": 0.6, "hp": 400, "lp": 4500 },
+      { "src": "cloth", "t": 0.35, "from": 1.72, "speed": 0.7, "to": 0.65, "glide": 0.8, "att": 0.25, "g": 2, "len": 1, "rel": 0.7, "hp": 300, "lp": 3500 }
+    ] },
+    "5": { "name": "Take", "secs": 0.95, "db": -0.5, "room": 0.2, "layers": [
+      { "src": "lute", "t": 0, "midi": 62, "g": 0.68, "len": 0.7, "rel": 0.55 },
+      { "src": "lute", "t": 0.07, "midi": 69, "g": 0.68, "len": 0.75, "rel": 0.6 },
+      { "src": "lute", "t": 0.14, "midi": 74, "g": 0.74, "len": 0.8, "rel": 0.65 },
+      { "src": "theorbo", "t": 0, "midi": 50, "g": 0.26, "len": 0.85, "rel": 0.65 },
+      { "src": "harp", "t": 0.07, "midi": 69, "g": 0.22, "len": 0.8, "rel": 0.6 },
+      { "src": "harp", "t": 0.14, "midi": 74, "g": 0.28, "len": 0.8, "rel": 0.6 },
+      { "src": "shuttle", "t": 0, "speed": 1.1, "g": 0.12, "len": 0.04, "rel": 0.03, "lp": 5000 }
+    ] },
+    "6": { "name": "Tell", "secs": 0.3, "db": -0.5, "layers": [
+      { "src": "shuttle", "t": 0, "speed": 1, "g": 0.7, "len": 0.07, "rel": 0.05, "lp": 5000 },
+      { "src": "marimba", "t": 0, "midi": 69, "g": 0.4, "len": 0.085, "rel": 0.055 },
+      { "src": "shuttle", "t": 0.09, "speed": 1, "g": 0.85, "len": 0.09, "rel": 0.065, "lp": 5000 },
+      { "src": "marimba", "t": 0.09, "midi": 69, "g": 0.48, "len": 0.18, "rel": 0.14 }
+    ] },
+    "7": { "name": "Cast", "secs": 0.4, "db": -1, "layers": [
+      { "src": "cloth", "t": 0, "from": 1.72, "speed": 0.85, "to": 1.8, "glide": 0.28, "att": 0.006, "g": 2, "len": 0.36, "rel": 0.24, "hp": 600, "lp": 4000 },
+      { "src": "cloth", "t": 0, "from": 0.86, "speed": 0.75, "to": 1.8, "glide": 0.28, "att": 0.006, "g": 1.2, "len": 0.34, "rel": 0.24, "hp": 600, "lp": 3500 },
+      { "src": "flute", "t": 0, "midi": 65, "to": 2, "glide": 0.24, "from": 0.12, "att": 0.006, "g": 0.2, "len": 0.36, "rel": 0.24, "lp": 4000 }
+    ] },
+    "8": { "name": "Slam", "secs": 0.55, "db": 0, "room": 0.12, "layers": [
+      { "src": "beam", "t": 0, "speed": 0.85, "g": 0.6, "len": 0.24, "rel": 0.17, "hp": 150 },
+      { "src": "beam", "t": 0.03, "speed": 1.2, "g": 0.4, "len": 0.16, "rel": 0.12, "hp": 150, "lp": 6000 },
+      { "src": "wool", "t": 0, "speed": 1.1, "g": 0.35, "len": 0.14, "rel": 0.1, "hp": 200, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 50, "to": 0.6, "glide": 0.16, "g": 0.34, "len": 0.26, "rel": 0.2 },
+      { "src": "cloth", "t": 0, "from": 1.72, "speed": 0.95, "to": 0.8, "glide": 0.4, "att": 0.004, "g": 2, "len": 0.5, "rel": 0.44, "hp": 500, "lp": 5000 },
+      { "src": "cloth", "t": 0, "from": 0.84, "speed": 0.9, "to": 0.8, "glide": 0.4, "att": 0.004, "g": 1.4, "len": 0.48, "rel": 0.42, "hp": 500, "lp": 4000 }
+    ] },
+    "9": { "name": "Hurt", "secs": 0.42, "db": 1, "layers": [
+      { "src": "lute", "t": 0, "midi": 63, "g": 0.5, "len": 0.3, "rel": 0.24 },
+      { "src": "lute", "t": 0, "midi": 64, "g": 0.5, "len": 0.3, "rel": 0.24 },
+      { "src": "viol", "t": 0, "midi": 63, "to": 0.92, "glide": 0.36, "from": 0.16, "att": 0.004, "g": 0.4, "len": 0.4, "rel": 0.26, "lp": 5000 },
+      { "src": "viol", "t": 0, "midi": 51, "to": 0.92, "glide": 0.36, "from": 0.3, "att": 0.004, "g": 0.45, "len": 0.4, "rel": 0.26, "lp": 5000 },
+      { "src": "wool", "t": 0, "speed": 1.2, "g": 0.35, "len": 0.12, "rel": 0.08, "hp": 150, "lp": 4000 },
+      { "src": "cloth", "t": 0, "from": 1.72, "speed": 1.1, "att": 0.003, "g": 1.8, "len": 0.22, "rel": 0.18, "hp": 600, "lp": 6000 }
+    ] },
+    "10": { "name": "Clear", "secs": 1.65, "db": 0, "room": 0.3, "layers": [
+      { "src": "lute", "t": 0, "midi": 62, "g": 0.6, "len": 0.8, "rel": 0.6 },
+      { "src": "lute", "t": 0.08, "midi": 65, "g": 0.6, "len": 0.8, "rel": 0.6 },
+      { "src": "lute", "t": 0.16, "midi": 69, "g": 0.62, "len": 0.9, "rel": 0.65 },
+      { "src": "lute", "t": 0.24, "midi": 74, "g": 0.66, "len": 1, "rel": 0.75 },
+      { "src": "lute", "t": 0.32, "midi": 77, "g": 0.72, "len": 1.2, "rel": 0.9 },
+      { "src": "theorbo", "t": 0, "midi": 50, "g": 0.32, "len": 1.4, "rel": 1 },
+      { "src": "harp", "t": 0.16, "midi": 57, "g": 0.22, "len": 1.2, "rel": 0.8 },
+      { "src": "harp", "t": 0.24, "midi": 62, "g": 0.24, "len": 1.2, "rel": 0.8 },
+      { "src": "harp", "t": 0.32, "midi": 65, "g": 0.28, "len": 1.3, "rel": 0.9 },
+      { "src": "harp", "t": 0.32, "midi": 77, "g": 0.24, "len": 1.2, "rel": 0.85 },
+      { "src": "beam", "t": 0.32, "speed": 1.1, "g": 0.12, "len": 0.12, "rel": 0.09, "hp": 120, "lp": 3000 }
+    ] },
+    "11": { "name": "Room", "secs": 0.55, "db": -0.5, "room": 0.15, "layers": [
+      { "src": "beam", "t": 0, "speed": 1, "g": 0.6, "len": 0.14, "rel": 0.1, "hp": 100, "lp": 6000 },
+      { "src": "marimba", "t": 0, "midi": 50, "g": 0.45, "len": 0.16, "rel": 0.11 },
+      { "src": "beam", "t": 0.16, "speed": 1.3, "g": 0.6, "len": 0.18, "rel": 0.13, "hp": 120, "lp": 6000 },
+      { "src": "marimba", "t": 0.16, "midi": 57, "g": 0.5, "len": 0.3, "rel": 0.24 },
+      { "src": "cloth", "t": 0, "from": 1.72, "speed": 0.95, "to": 1.15, "glide": 0.4, "att": 0.05, "g": 2, "len": 0.5, "rel": 0.4, "hp": 500, "lp": 5000 }
+    ] },
+    "12": { "name": "Boss", "secs": 1.6, "db": 1.5, "room": 0.35, "layers": [
+      { "src": "beam", "t": 0, "speed": 0.75, "g": 0.4, "len": 0.3, "rel": 0.22, "hp": 150 },
+      { "src": "theorbo", "t": 0, "midi": 38, "g": 0.26, "len": 1.5, "rel": 1.1, "hp": 90 },
+      { "src": "theorbo", "t": 0, "midi": 45, "g": 0.26, "len": 1.4, "rel": 1, "hp": 90 },
+      { "src": "theorbo", "t": 0.22, "midi": 39, "g": 0.24, "len": 1.35, "rel": 1, "hp": 90 },
+      { "src": "lute", "t": 0, "midi": 50, "g": 0.6, "len": 1.3, "rel": 1 },
+      { "src": "lute", "t": 0, "midi": 57, "g": 0.35, "len": 1.2, "rel": 0.95 },
+      { "src": "lute", "t": 0.22, "midi": 51, "g": 0.6, "len": 1.3, "rel": 1 },
+      { "src": "viol", "t": 0, "midi": 50, "from": 0.16, "att": 0.01, "g": 0.35, "len": 1.5, "rel": 1, "hp": 120, "lp": 4000 },
+      { "src": "viol", "t": 0.22, "midi": 51, "from": 0.4, "att": 0.05, "g": 0.35, "len": 1.35, "rel": 1, "hp": 120, "lp": 4000 }
+    ] },
+    "13": { "name": "Fall", "secs": 2, "db": 0, "room": 0.35, "layers": [
+      { "src": "lute", "t": 0, "midi": 69, "g": 0.66, "len": 0.55, "rel": 0.45 },
+      { "src": "lute", "t": 0.2, "midi": 65, "g": 0.66, "len": 0.55, "rel": 0.45 },
+      { "src": "lute", "t": 0.4, "midi": 62, "g": 0.66, "len": 0.65, "rel": 0.52 },
+      { "src": "lute", "t": 0.6, "midi": 57, "g": 0.68, "len": 0.75, "rel": 0.6 },
+      { "src": "lute", "t": 0.8, "midi": 50, "g": 0.66, "len": 1.15, "rel": 0.9 },
+      { "src": "theorbo", "t": 0.8, "midi": 50, "g": 0.4, "len": 1.2, "rel": 0.95 },
+      { "src": "theorbo", "t": 0.8, "midi": 38, "g": 0.22, "len": 1.2, "rel": 0.95, "hp": 60 },
+      { "src": "cloth", "t": 0.75, "from": 1.72, "speed": 0.75, "to": 0.7, "glide": 0.7, "att": 0.12, "g": 1.2, "len": 0.8, "rel": 0.6, "hp": 400, "lp": 3500 },
+      { "src": "wool", "t": 0, "speed": 1.1, "g": 0.16, "len": 0.12, "rel": 0.09, "hp": 120, "lp": 3000 },
+      { "src": "wool", "t": 0.8, "speed": 0.9, "g": 0.3, "len": 0.2, "rel": 0.15, "hp": 120, "lp": 3000 }
+    ] },
+    "14": { "name": "Won", "secs": 2.8, "db": 0, "room": 0.4, "layers": [
+      { "src": "theorbo", "t": 0, "midi": 50, "g": 0.32, "len": 0.9, "rel": 0.6 },
+      { "src": "lute", "t": 0, "midi": 62, "g": 0.56, "len": 0.7, "rel": 0.55 },
+      { "src": "lute", "t": 0.11, "midi": 66, "g": 0.56, "len": 0.7, "rel": 0.55 },
+      { "src": "lute", "t": 0.22, "midi": 69, "g": 0.56, "len": 0.7, "rel": 0.55 },
+      { "src": "lute", "t": 0.33, "midi": 74, "g": 0.58, "len": 0.8, "rel": 0.62 },
+      { "src": "lute", "t": 0.44, "midi": 78, "g": 0.58, "len": 0.8, "rel": 0.62 },
+      { "src": "lute", "t": 0.55, "midi": 81, "g": 0.6, "len": 0.9, "rel": 0.7 },
+      { "src": "lute", "t": 0.66, "midi": 86, "g": 0.55, "len": 1.4, "rel": 1.1, "lp": 8000 },
+      { "src": "lute", "t": 0.66, "midi": 74, "g": 0.45, "len": 1.8, "rel": 1.3 },
+      { "src": "theorbo", "t": 0.66, "midi": 38, "g": 0.24, "len": 2, "rel": 1.5, "hp": 60 },
+      { "src": "theorbo", "t": 0.66, "midi": 50, "g": 0.3, "len": 2, "rel": 1.5 },
+      { "src": "harp", "t": 0.66, "midi": 57, "g": 0.3, "len": 2.1, "rel": 1.5 },
+      { "src": "harp", "t": 0.66, "midi": 62, "g": 0.3, "len": 2.1, "rel": 1.5 },
+      { "src": "harp", "t": 0.66, "midi": 66, "g": 0.3, "len": 2.1, "rel": 1.5 },
+      { "src": "harp", "t": 0.66, "midi": 69, "g": 0.28, "len": 2.1, "rel": 1.5 },
+      { "src": "flute", "t": 0.66, "midi": 74, "from": 0.12, "att": 0.3, "g": 0.12, "len": 1.38, "rel": 1.05, "lp": 3500 },
+      { "src": "wool", "t": 0.66, "speed": 1, "g": 0.2, "len": 0.2, "rel": 0.15, "hp": 120, "lp": 3000 }
+    ] },
+    "15": { "name": "Burn", "secs": 0.28, "db": -1.5, "layers": [
+      { "src": "ember", "t": 0, "speed": 0.5, "g": 0.34, "len": 0.05, "rel": 0.035, "lp": 3500 },
+      { "src": "ember", "t": 0.07, "speed": 0.7, "g": 0.24, "len": 0.04, "rel": 0.03, "lp": 3500 },
+      { "src": "ember", "t": 0.15, "speed": 0.45, "g": 0.2, "len": 0.05, "rel": 0.035, "lp": 3000 },
+      { "src": "cloth", "t": 0, "from": 1.72, "speed": 1, "att": 0.004, "g": 2, "len": 0.26, "rel": 0.23, "hp": 600, "lp": 3000 },
+      { "src": "cloth", "t": 0, "from": 0.84, "speed": 0.95, "att": 0.004, "g": 1.4, "len": 0.24, "rel": 0.21, "hp": 600, "lp": 3000 }
+    ] },
+    "16": { "name": "Roll", "secs": 1.95, "db": -1, "room": 0.15, "layers": [
+      { "src": "cloth", "t": 0, "from": 1.72, "speed": 0.7, "to": 1.1, "glide": 0.5, "att": 0.006, "g": 2, "len": 0.7, "rel": 0.4, "hp": 400, "lp": 3500 },
+      { "src": "cloth", "t": 0.3, "from": 1.72, "speed": 0.8, "to": 1.2, "glide": 0.6, "att": 0.4, "g": 2, "len": 0.6, "rel": 0.1, "hp": 400, "lp": 3500 },
+      { "src": "cloth", "t": 0, "from": 0.84, "speed": 0.5, "to": 1.15, "glide": 0.9, "att": 0.4, "g": 1.2, "len": 0.9, "rel": 0.1, "hp": 300, "lp": 3000 },
+      { "src": "beam", "t": 0.9, "speed": 1.1, "g": 0.26, "len": 0.18, "rel": 0.13, "hp": 120, "lp": 5000 },
+      { "src": "marimba", "t": 0.9, "midi": 57, "g": 0.2, "len": 0.2, "rel": 0.16 },
+      { "src": "cloth", "t": 0.95, "from": 1.72, "speed": 0.8, "to": 1.1, "glide": 0.5, "att": 0.05, "g": 1.7, "len": 0.6, "rel": 0.35, "hp": 400, "lp": 3500 },
+      { "src": "cloth", "t": 1.15, "from": 1.72, "speed": 0.75, "to": 1.2, "glide": 0.6, "att": 0.35, "g": 2, "len": 0.65, "rel": 0.1, "hp": 400, "lp": 3500 },
+      { "src": "cloth", "t": 0.95, "from": 0.84, "speed": 0.5, "to": 1.15, "glide": 0.8, "att": 0.4, "g": 1.2, "len": 0.85, "rel": 0.1, "hp": 300, "lp": 3000 },
+      { "src": "beam", "t": 1.8, "speed": 0.9, "g": 0.32, "len": 0.14, "rel": 0.11, "hp": 100, "lp": 5000 },
+      { "src": "marimba", "t": 1.8, "midi": 50, "g": 0.26, "len": 0.15, "rel": 0.12 }
+    ] }
+  },
+  "music": { "bpm": 104, "key": "D minor", "prompt": "Instrumental, medieval village dance for a woven tapestry come alive: one gut-strung lute picking a light dancing figure, a deep bass lute on the strong beats, a soft wooden frame drum like the treadle of a loom, dry little wooden clicks off the beat, brave, warm and earthy, clear steady groove, sparse melody with small pauses, quiet background, 104 BPM, 4/4, D minor" },
+  "why": "The picture is a woven tapestry, so its hero shoots with a gut lute string, enemies are thumps in wool that come undone into threads, a boss is torn linen, danger is the shuttle and beam of the loom, and a bowed viola da gamba is pain and menace: nothing here is metal. The shot stands on B flat instead of D, because the game plays it at .75 to 1.26 and only so its five steps are F, G, A, C and D, the D minor pentatonic of the music (from D they gave C sharp and F sharp for minutes on end); a chapter won keeps its D major chord, and nothing in the code follows the beat."
+}

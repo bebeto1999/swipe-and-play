@@ -1,5 +1,5 @@
 import {
-  MOMENT_CORNERS, MOMENT_FILE_KEY, MOMENT_FORM_FIELDS, MOMENT_FORM_OVERHEAD_BYTES, MOMENT_ID, MOMENT_MEDIA_RULES, MOMENT_PIECE_NAME, MOMENT_STATUSES,
+  MOMENT_CORNERS, MOMENT_FORM_FIELDS, MOMENT_FORM_OVERHEAD_BYTES, MOMENT_ID, MOMENT_MEDIA_RULES, MOMENT_PIECE_NAME, MOMENT_STATUSES,
   MOMENT_UPLOAD_MAX_BYTES, MOMENTS_PREFIX, isMomentKind, momentPieceKey, type MomentPieceName,
 } from '@sap/shared/moments';
 import { newSealKey, sealPiece, sniffedType } from '@sap/shared/preview';
@@ -39,9 +39,9 @@ import { Unavailable, readProfile, rpcAs, verifyCaller, type Caller, type Supaba
  * 413 `too-big`, 429 `limit`, 503 `unavailable` or `not-configured`.
  *
  * `DELETE /api/moments/<id>`: the caller deletes one of their own moments, whatever it stands at (`delete_moment`): its
- * made video and poster (`moments/<caller>/...`, never another player's: the key must be under the caller's id) and its
- * sealed pieces leave the bucket. Answers 200 `{deleted: n}` (the files deleted); 401 `session`, 404 `not-found`, 405,
- * 503.
+ * made video and poster (`moments/<caller>/<id>.`, never another player's: the caller is in the path) and its sealed
+ * pieces leave the bucket. Answers 200 `{deleted: n}` (the files deleted); 401 `session`, 404 `not-found`, 405, 503. A 503
+ * because the bucket failed after the row went: sent again, it deletes the files that were left.
  */
 export async function handleMoments(request: Request, env: Env, deps: Deps = {}): Promise<Response> {
   if (request.method !== 'POST') return problem(405, 'method', { allow: 'POST' });
@@ -202,21 +202,15 @@ async function remove(request: Request, env: Env, deps: Deps, id: string): Promi
     const caller = await callerOf(request, supabase);
     if (caller instanceof Response) return caller;
     const gone = await rpcAs(supabase, caller, 'delete_moment', { p_secret: secret, p_id: id });
-    if ('refused' in gone) return gone.code === 'P0002' ? problem(404, 'not-found') : gone.code === '42501' ? problem(401, 'session') : problem(503, 'unavailable');
-    const row = gone.body as { video?: unknown; poster?: unknown } | null;
-    // Only the caller's own made files (the database's answer, checked again here), then the sealed pieces if any are left.
-    const own = `${MOMENTS_PREFIX}${caller.id}/${id}.`;
-    const made = [row?.video, row?.poster].filter((key): key is string => typeof key === 'string' && MOMENT_FILE_KEY.test(key) && key.startsWith(own));
-    let deleted = 0;
-    if (made.length) {
-      await MEDIA.delete(made);
-      deleted += made.length;
-    }
-    deleted += await deletePrefix(MEDIA, `${REVIEW_PREFIX}${caller.id}/moments/${id}/`);
-    return json(200, { deleted });
+    const none = 'refused' in gone && gone.code === 'P0002';
+    if ('refused' in gone && !none) return gone.code === '42501' ? problem(401, 'session') : problem(503, 'unavailable');
+    // Everything of this moment under the caller's own id, whatever the row named: its made files, then the sealed pieces if
+    // any are left. With no row too (2026-12-28): an earlier try may have deleted the row and then found the bucket away.
+    const deleted = (await deletePrefix(MEDIA, `${MOMENTS_PREFIX}${caller.id}/${id}.`)) + (await deletePrefix(MEDIA, `${REVIEW_PREFIX}${caller.id}/moments/${id}/`));
+    return none && deleted === 0 ? problem(404, 'not-found') : json(200, { deleted });
   } catch (error) {
     if (error instanceof Unavailable) return problem(503, 'unavailable');
-    // The bucket failing after the row went: the files are orphans the owner's sweep finds (moments/<user>/ of no row).
+    // The bucket failing after the row went: the files stay until this is sent again (no sweep works on moments' files).
     return problem(503, 'unavailable');
   }
 }

@@ -17,14 +17,14 @@ import { safeLocalStorage, type KeyValueStore } from '../identity/guest';
 export const OFFLINE_TOLD_KEY = 'sap:offline-told';
 /** How long the note stays before it goes on its own. */
 export const OFFLINE_TOAST_MS = 6000;
-/** The note, once per install. */
-export const OFFLINE_TOAST = t('Swipe And Play now works offline.');
+/** The note, once per install. It promises the app alone: games need the internet (until 2026-12-28 it said "works offline"). */
+export const OFFLINE_TOAST = t('The app now opens without internet.');
 /** The note's way to dismiss it (its accessible name). */
 export const OFFLINE_DISMISS = t('Dismiss');
 /** Settings' group and its line. */
 export const OFFLINE_TITLE = t('Offline');
-export const offlineStatusLine = (ready: boolean): string => ready ? t('Works offline: ready') : t('Works offline: not yet');
-export const OFFLINE_READY_LINE = t('The app itself opens on this device without a connection. Games still load best online.');
+export const offlineStatusLine = (ready: boolean): string => ready ? t('Opens offline: ready') : t('Opens offline: not yet');
+export const OFFLINE_READY_LINE = t('The app itself opens on this device without a connection. Games need the internet.');
 export const OFFLINE_WAITING_LINE = t('It gets ready on its own a moment after the app opens online.');
 
 /** Whether the note was shown on this device already. Without storage: never (it may show once per page load). */

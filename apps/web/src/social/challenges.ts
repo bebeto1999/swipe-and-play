@@ -101,6 +101,8 @@ export interface ChallengesStore {
   persisted(): boolean;
   pending(): ChallengeRecord[];
   flush(): Promise<boolean>;
+  /** Makes every challenge of the owner pending again, for the next `flush()` (as `HistoryStore.resend`). */
+  resend(): void;
   reload(): void;
   version(): number;
   subscribe(listener: () => void): () => void;
@@ -417,6 +419,12 @@ export function createChallengesStore(options: ChallengesStoreOptions = {}): Cha
     },
     pending: () => [...queue.values()].map((item) => item.record),
     flush,
+    resend() {
+      if (!sync) return;
+      const who = owner();
+      const state = load();
+      for (const record of [...Object.values(state.sent), ...Object.values(state.received)]) queue.set(`${who}\n${keyOf(record)}`, { owner: who, record });
+    },
     reload() {
       loaded = null;
       notify();

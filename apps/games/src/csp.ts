@@ -8,6 +8,12 @@
  * feed origins (the catalog lives there), and since step 28 from the media bucket's
  * origin (`VITE_MEDIA_BASE`) and nothing broader; no
  * plugins, no forms; `frame-ancestors` limited to the feed origins, so no other site can embed a game.
+ *
+ * 2026-12-29, iPhones: every game runs in a sandboxed frame, an opaque origin. There Safari does not count the page's own address as
+ * `'self'` for what the page fetches: it refused every fetch of a game's own files, so no iPhone could play. So the game origin is named by its address
+ * beside `'self'` (`gamesOrigin`: the same place, nothing more is allowed). And Safari shows a picture packed in a 3D model from a
+ * `blob:` address the page itself made, where Chrome needs none: a game's `img-src` has `blob:`, as `media-src` always had.
+ * Chrome and Edge show neither fault: try a change of this file in Safari's engine too (docs/game-host.md "Safari").
  */
 
 const DEV_SELF_ORIGIN = 'http://localhost:5174';
@@ -15,13 +21,15 @@ const DEV_SELF_ORIGIN = 'http://localhost:5174';
 export interface CspOptions {
   feedOrigins: string[];
   dev: boolean;
+  /** 2026-12-29: the game origin's own address, named beside `'self'` for Safari (the module comment); null leaves `'self'` alone. */
+  gamesOrigin?: string | null;
   /** Step 23: the Supabase project's origin (`VITE_SUPABASE_URL`), added to connect-src and nowhere else; null when Supabase is off. */
   supabaseOrigin?: string | null;
   /** Step 28: the media bucket's origin (`VITE_MEDIA_BASE`), added to img-src, media-src and connect-src; null when media is local. */
   mediaOrigin?: string | null;
   /**
    * Step 41: the policy of a third-party build's pages (`/builds/*`, `BUILDS_PATH` in `headers.ts`): the same
-   * policy plus `BUILD_SCRIPT_SRC` in script-src, so a Unity WebGL or Godot web export can compile its
+   * policy plus `blob:` for pictures and `BUILD_SCRIPT_SRC` in script-src, so a Unity WebGL or Godot web export can compile its
    * WebAssembly. Never for any other page of the origin.
    */
   build?: boolean;
@@ -68,21 +76,22 @@ export const STUDIO_PLAY_SANDBOX = ['allow-scripts', 'allow-pointer-lock'] as co
  */
 export const STUDIO_GAME_SANDBOX = ['allow-scripts'] as const;
 
-export function cspDirectives({ feedOrigins, dev, supabaseOrigin = null, mediaOrigin = null, build = false, studioPlay = false }: CspOptions): Record<string, string[]> {
+export function cspDirectives({ feedOrigins, dev, gamesOrigin = null, supabaseOrigin = null, mediaOrigin = null, build = false, studioPlay = false }: CspOptions): Record<string, string[]> {
   if (build && studioPlay) throw new Error('a page is a build or the studio play frame, not both');
   const feeds = [...new Set(feedOrigins)];
   const media = mediaOrigin ? [mediaOrigin] : [];
+  const self = ["'self'", ...(gamesOrigin ? [gamesOrigin] : [])];
   const devSocket = dev ? [DEV_SELF_ORIGIN.replace(/^http/, 'ws')] : [];
   return {
-    'default-src': ["'self'"],
-    'script-src': build ? ["'self'", BUILD_SCRIPT_SRC] : studioPlay ? ["'self'", STUDIO_PLAY_SCRIPT_SRC] : ["'self'"],
-    'style-src': dev ? ["'self'", "'unsafe-inline'"] : ["'self'"],
-    'img-src': ["'self'", 'data:', ...(studioPlay ? ['blob:'] : []), ...feeds, ...media],
-    'media-src': ["'self'", 'blob:', ...(studioPlay ? ['data:'] : []), ...feeds, ...media],
+    'default-src': self,
+    'script-src': build ? [...self, BUILD_SCRIPT_SRC] : studioPlay ? [...self, STUDIO_PLAY_SCRIPT_SRC] : self,
+    'style-src': dev ? [...self, "'unsafe-inline'"] : self,
+    'img-src': [...self, 'data:', ...(build || studioPlay ? ['blob:'] : []), ...feeds, ...media],
+    'media-src': [...self, 'blob:', ...(studioPlay ? ['data:'] : []), ...feeds, ...media],
     'connect-src': studioPlay
-      ? ["'self'", 'data:', 'blob:', ...devSocket]
-      : ["'self'", ...feeds, ...(supabaseOrigin ? [supabaseOrigin] : []), ...media, ...devSocket],
-    'font-src': ["'self'"],
+      ? [...self, 'data:', 'blob:', ...devSocket]
+      : [...self, ...feeds, ...(supabaseOrigin ? [supabaseOrigin] : []), ...media, ...devSocket],
+    'font-src': self,
     'worker-src': ["'none'"],
     'object-src': ["'none'"],
     'base-uri': ["'none'"],

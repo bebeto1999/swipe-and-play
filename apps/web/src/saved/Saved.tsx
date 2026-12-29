@@ -1,6 +1,7 @@
 import { t, tn } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
+import { CatalogFailed } from '../catalog/CatalogFailed';
 import type { StudioCatalog } from '../catalog/studioGames';
 import { useStudioGames } from '../catalog/useStudioGames';
 import { appEvents } from '../events/app';
@@ -126,6 +127,7 @@ export function Saved({ games, studio, ...rest }: SavedProps) {
   const [lookup, setLookup] = useState<Lookup>(() =>
     games ? { status: 'found', games } : { status: 'loading' },
   );
+  const [tries, setTries] = useState(0);
   // The merge with mMiner: a saved or liked Studio game older than the newest the catalog carries still lists.
   const reactions = useReactions(rest.reactions ?? appReactions());
   const named = REACTION_KINDS.flatMap((kind) => reactions.list(kind).map((item) => item.game));
@@ -147,14 +149,18 @@ export function Saved({ games, studio, ...rest }: SavedProps) {
         });
       });
     return () => controller.abort();
-  }, [games]);
+  }, [games, tries]);
 
   if (lookup.status === 'loading') return <p className="feed__note">{t('Finding your games')}</p>;
   if (lookup.status === 'failed') {
     return (
-      <p className="feed__note" role="alert">
-        {t('The catalog could not be read:')} {lookup.message}
-      </p>
+      <CatalogFailed
+        message={lookup.message}
+        onAgain={() => {
+          setLookup({ status: 'loading' });
+          setTries((n) => n + 1);
+        }}
+      />
     );
   }
   return <SavedList games={listed ?? lookup.games} {...rest} />;

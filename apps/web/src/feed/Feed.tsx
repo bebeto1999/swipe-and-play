@@ -6,6 +6,7 @@ import { AdCard } from '../ads/AdCard';
 import { useAds, type Ads } from '../ads/ads';
 import { AD_LABEL } from '../ads/placeholder';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
+import { CatalogFailed } from '../catalog/CatalogFailed';
 import { appEvents } from '../events/app';
 import type { Tracker } from '../events/track';
 import { createVisitSignals } from '../events/visits';
@@ -35,7 +36,9 @@ import { useArrangedGames } from './useRanked';
  *   where `scrollend` is missing), the only card whose game runs, so one game runs at a time;
  * - the next card warm (step 11): its GameHost mounted held (loaded and ready, never ticking) so the
  *   swipe lands on a game that starts at once; the game JSON and assets of the cards on either side
- *   prefetched into the HTTP cache (`prefetch.ts`); load times in `perf.ts` (`window.__sapPerf`);
+ *   prefetched into the HTTP cache (`prefetch.ts`); load times in `perf.ts` (`window.__sapPerf`). Its frame
+ *   starts only once the active card's own game has come (2026-12-28: a Unity game is about 6 MB, and two
+ *   shared a slow line while the player waited for the one they tapped); a frame that is there stays;
  * - a window of cards in the DOM around it (`FEED_WINDOW`, about ten), the rest as blank items of
  *   the same height so the scroll length stays honest;
  * - keyboard paging (ArrowDown / PageDown / j, ArrowUp / PageUp / k, Home, End), a polite live
@@ -206,6 +209,13 @@ export { GAME_PARAM };
 export const FEED_SETTLE_MS = 150;
 /** Without `scrollend`, a finger that rests on the glass defers the settle this long at most (a lift the page never saw cannot stall the feed). */
 export const FEED_REST_MAX_MS = 2000;
+/**
+ * With `scrollend`, the scroller counts as settled this long after its last scroll event all the same, should the end never be said
+ * (2026-12-29: Safari has the event since 26.2, and a feed that waits for one that does not come is dead). A finger holds it back
+ * longer than on the timer path: the browser's own word, which waits for the lift, is due after it.
+ */
+export const FEED_END_LOST_MS = 700;
+export const FEED_END_REST_MAX_MS = 10_000;
 /** How the feed learns that a scroll is over: `auto` picks `scrollend` where the browser has it, else the timer. */
 export type SettleMode = 'auto' | 'scrollend' | 'timer';
 /** Whether this window fires `scrollend` (Chrome, Firefox; not Safari as of this step). */
@@ -269,6 +279,8 @@ function found(games: CatalogEntry[]): Lookup {
 
 export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, perf, settle, paused, events, challenge, reports, ads, seed, ranking, moodCard }: FeedProps) {
   const [lookup, setLookup] = useState<Lookup>(() => (games ? found(games) : { status: 'loading' }));
+  // 2026-12-28: how often the player (or the phone, back online) asked for the list again after it did not come.
+  const [tries, setTries] = useState(0);
   // Keyed on the list itself (a repeat `found` of the same games keeps the same order object, so
   // the memoised cards and the feed's handlers keep their identity).
   const listed = lookup.status === 'found' ? lookup.games : null;
@@ -302,7 +314,7 @@ export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, per
         setLookup({ status: 'failed', message: reason instanceof Error ? reason.message : String(reason) });
       });
     return () => controller.abort();
-  }, [games]);
+  }, [games, tries]);
 
   // Step 25: the ranked deal's first page is on its way: the finding note stays a moment longer.
   if (lookup.status === 'loading' || arranged?.status === 'waiting') return <p className="feed__note">{t('Finding a game')}</p>;
@@ -315,9 +327,13 @@ export function Feed({ debug = false, gamesOrigin, games, order, prefetcher, per
   }
   if (lookup.status === 'failed') {
     return (
-      <p className="feed__note" role="alert">
-        {t('The catalog could not be read:')} {lookup.message}
-      </p>
+      <CatalogFailed
+        message={lookup.message}
+        onAgain={() => {
+          setLookup({ status: 'loading' });
+          setTries((n) => n + 1);
+        }}
+      />
     );
   }
   if (!arranged || arranged.status !== 'ready' || !visible) return null; // found, so always arranged
@@ -472,8 +488,9 @@ export function prefetchTargets(index: number, total: number): number[] {
   return [index + 1, index - 1].filter((i) => i >= 0 && i < total);
 }
 
-const IDLE_STATUS: CardStatus = { phase: 'preview', handleMode: false };
-const sameStatus = (a: CardStatus, b: CardStatus) => a.phase === b.phase && a.handleMode === b.handleMode && a.rewarding === b.rewarding;
+// A card that has said nothing yet: its game is still to come.
+const IDLE_STATUS: CardStatus = { phase: 'preview', handleMode: false, loading: true };
+const sameStatus = (a: CardStatus, b: CardStatus) => a.phase === b.phase && a.handleMode === b.handleMode && a.rewarding === b.rewarding && a.loading === b.loading;
 
 /** The scroller over a loaded catalog. `Feed` wraps it with the loading and failure notes. */
 export function FeedList({ games, marks = NO_MARKS, debug = false, gamesOrigin, prefetcher = gamePrefetcher, perf = appPerf, settle: settleMode = 'auto', paused: held = false, events: eventsProp, feedOrder, challenge, ads: adsProp, seed, slots, more = false, onMore, moodCard }: FeedListProps) {
@@ -514,6 +531,8 @@ export function FeedList({ games, marks = NO_MARKS, debug = false, gamesOrigin, 
   const [seededOver] = useState(() => (seed?.over ? (items[index]?.id ?? null) : null));
   const indexRef = useRef(index);
   indexRef.current = index;
+  // The game whose frame the feed let start as the warm one (null while it waits for the active card's game).
+  const warmFrame = useRef<string | null>(null);
   // What each card last reported (phase, handle mode); the active card's copy drives the scroller's regime.
   const statuses = useRef<Map<number, CardStatus>>(new Map());
   const [activeStatus, setActiveStatus] = useState<CardStatus>(IDLE_STATUS);
@@ -566,7 +585,7 @@ export function FeedList({ games, marks = NO_MARKS, debug = false, gamesOrigin, 
         if (next !== index) setIndex(next);
         setActiveStatus(IDLE_STATUS);
         // Warm when it was the warm card a moment ago (the mood card's re-deal brings games nobody warmed).
-        setArrived({ id: items[next]?.id ?? null, warm: shown[warmIndexOf(shown, index)]?.id === items[next]?.id });
+        setArrived({ id: items[next]?.id ?? null, warm: items[next] !== undefined && warmFrame.current === items[next].id });
       }
     }
   }
@@ -581,8 +600,8 @@ export function FeedList({ games, marks = NO_MARKS, debug = false, gamesOrigin, 
   const settle = useCallback(
     (next: number) => {
       if (next === indexRef.current) return;
-      const warm = next === warmIndexOf(items, indexRef.current);
       const entry = gameOf(items[next]);
+      const warm = entry !== null && warmFrame.current === entry.id;
       perf.settle(entry?.id ?? null, warm);
       visits.settle(entry, positionOf(items, next), warm, rankOf(entry));
     },
@@ -642,6 +661,24 @@ export function FeedList({ games, marks = NO_MARKS, debug = false, gamesOrigin, 
     const el = scroller.current;
     if (!el || indexRef.current === 0) return;
     scrollFeedTo(el, indexRef.current * el.clientHeight, 'instant');
+  }, []);
+
+  // Turning the phone (2026-12-28) changes the height of every card under a scroll position that stays: the scroller is put
+  // back on the active card, before the settle can take the card it now stands on for a swipe.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || typeof ResizeObserver !== 'function') return;
+    let height = el.clientHeight;
+    const observer = new ResizeObserver(() => {
+      if (el.clientHeight === height) return;
+      height = el.clientHeight;
+      scrollFeedTo(el, indexRef.current * height, 'instant');
+      endPeek();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+    // endPeek only touches a state setter and a ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Step 32: after a change of list, the scroller stands on the card's place at once (no glide), and
@@ -788,19 +825,15 @@ export function FeedList({ games, marks = NO_MARKS, debug = false, gamesOrigin, 
       settle(next);
       flushSync(() => moveIndex(next));
     };
-    const settler = createSettleTracker(commit, { settleMs: FEED_SETTLE_MS, restMaxMs: FEED_REST_MAX_MS });
-    tracker.current = settler;
     const useScrollEnd = settleMode === 'scrollend' || (settleMode === 'auto' && supportsScrollEnd());
-    if (useScrollEnd) {
-      const onEnd = () => settler.ended();
-      el.addEventListener('scrollend', onEnd);
-      return () => {
-        el.removeEventListener('scrollend', onEnd);
-        settler.dispose();
-        tracker.current = null;
-      };
-    }
-    // No `scrollend`: a quiet spell after the last scroll event, held while a finger is known to be
+    const settler = createSettleTracker(
+      commit,
+      useScrollEnd ? { settleMs: FEED_END_LOST_MS, restMaxMs: FEED_END_REST_MAX_MS } : { settleMs: FEED_SETTLE_MS, restMaxMs: FEED_REST_MAX_MS },
+    );
+    tracker.current = settler;
+    const onEnd = () => settler.ended();
+    if (useScrollEnd) el.addEventListener('scrollend', onEnd);
+    // No `scrollend`, or one that never came: a quiet spell after the last scroll event, held while a finger is known to be
     // down. The feed's own touches are read here (passive, never prevented); a touch that starts
     // over a game frame is that frame's, which reports it through its card (`onFinger`).
     const onScroll = () => settler.scrolled();
@@ -814,6 +847,7 @@ export function FeedList({ games, marks = NO_MARKS, debug = false, gamesOrigin, 
       el.removeEventListener('touchstart', onTouch);
       el.removeEventListener('touchend', onTouch);
       el.removeEventListener('touchcancel', onTouch);
+      el.removeEventListener('scrollend', onEnd);
       settler.dispose();
       tracker.current = null;
     };
@@ -954,6 +988,10 @@ export function FeedList({ games, marks = NO_MARKS, debug = false, gamesOrigin, 
   const { first, last } = windowAround(index, total);
   const active = items[index];
   const warmIndex = warmIndexOf(items, index);
+  // 2026-12-28: no new warm frame while the active card's game is still coming; the one that is there stays.
+  const warmId = items[warmIndex]?.id ?? null;
+  const frameWaits = isGameItem(active) && activeStatus.loading === true && warmFrame.current !== warmId;
+  warmFrame.current = frameWaits ? null : warmId;
   const announcement = isAdBreakItem(active) ? AD_ANNOUNCEMENT : isMoodCardItem(active) ? TASTE_TITLE : active ? t`${active.title}, ${positionOf(items, index) + 1} of ${games.length}` : more ? MORE_TITLE : END_TITLE;
   const atEnd = index === endIndex;
   // The game a break follows: the `ad` events' game.
@@ -986,7 +1024,7 @@ export function FeedList({ games, marks = NO_MARKS, debug = false, gamesOrigin, 
           return (
             <li key={entry.id} className={isActive ? 'feed__item feed__item--active' : 'feed__item'} data-index={i} data-game={entry.id} data-active={isActive ? 'true' : 'false'} data-arrived={isActive && arrived?.id === entry.id ? 'true' : undefined} aria-label={entry.title} aria-current={isActive ? 'true' : undefined} inert={!isActive}>
               {i >= first && i <= last ? (
-                <GameCard entry={entry} mark={marks.get(entry.id)} active={isActive} warm={isWarm} paused={isActive && (peeking || held)} perf={perf} events={events} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} onFinger={fingerHandlers[i]} challenge={challenge?.game === entry.id ? challenge : undefined} ads={ads} seedOver={seededOver === entry.id && seed?.over ? SEED_OVERS[seed.over] : undefined} />
+                <GameCard entry={entry} mark={marks.get(entry.id)} active={isActive} warm={isWarm} frameWaits={isWarm && frameWaits} paused={isActive && (peeking || held)} perf={perf} events={events} gamesOrigin={gamesOrigin} onNext={nextHandlers[i]} onStatus={statusHandlers[i]} onFinger={fingerHandlers[i]} challenge={challenge?.game === entry.id ? challenge : undefined} ads={ads} seedOver={seededOver === entry.id && seed?.over ? SEED_OVERS[seed.over] : undefined} />
               ) : (
                 <div className="card card--blank" aria-hidden="true" />
               )}

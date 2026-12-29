@@ -1,3 +1,4 @@
+import { setLanguage } from '@sap/shared/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ARRIVAL_PARAM, CHALLENGE_ARRIVAL, COPY_BY_HAND, LINK_COPIED, SHARE_HAND_NOTE_MS, SHARE_NOTE_MS, arrivalOf, browserShareEnv, copyWithSelection, shareEventData, shareGame, shareLink, shareNoteFor, shareUrl } from './share';
 
@@ -10,6 +11,7 @@ const LINK = 'https://swipe.example/?g=dune-dash&s=share';
 const named = (name: string) => Object.assign(new Error(name), { name });
 
 afterEach(() => {
+  setLanguage('en');
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -20,6 +22,12 @@ describe('share (step 29): the link', () => {
     expect(shareUrl('a b&c', ORIGIN)).toBe('https://swipe.example/?g=a+b%26c&s=share');
     expect(new URL(shareUrl('x')).origin).toBe(window.location.origin);
     expect(ARRIVAL_PARAM).toBe('s');
+  });
+
+  it('from an app in French it says so, for its preview in a chat (2026-12-29)', () => {
+    setLanguage('fr', {});
+    expect(shareUrl('dune-dash', ORIGIN)).toBe(`${LINK}&l=fr`);
+    expect(arrivalOf(new URL(shareUrl('dune-dash', ORIGIN)).search)).toBe('share');
   });
 
   it('arrivalOf reads the mark (only a known source)', () => {

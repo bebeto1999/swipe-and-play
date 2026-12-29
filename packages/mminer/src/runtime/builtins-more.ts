@@ -6,9 +6,10 @@
  */
 import * as pc from 'playcanvas';
 import type { Vec3 } from '../core/schema';
-import { Actor, toVec3, type BehaviourInstance, type GameApi, type PosLike } from './api';
+import { Actor, BEAT, toVec3, type BehaviourInstance, type GameApi, type PosLike } from './api';
 import type { BuiltinDef, BuiltinSetting } from './builtins';
 import type { SwipeEvent } from './input';
+import { aroundBeat } from './music';
 
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
@@ -210,6 +211,33 @@ export const MORE_BUILTINS: Record<string, BuiltinDef> = {
           const ls = e.getLocalScale();
           e.setLocalScale(ls.x / prevS[0] * sc[0], ls.y / prevS[1] * sc[1], ls.z / prevS[2] * sc[2]);
           prevP = p; prevR = r; prevS = sc;
+        },
+      };
+    },
+  },
+
+  beatPulse: {
+    id: 'beatPulse', label: 'Bounce to the beat', applies: 'any',
+    about: 'Swells on the beat of the music and settles again. Without music it keeps 120 beats a minute.',
+    settings: [
+      { key: 'amount', label: 'How much', value: 0.15, min: 0.01, max: 1, step: 0.01 },
+      { key: 'every', label: 'How often', value: 'Every beat', options: ['Twice a beat', 'Every beat', 'Every 2 beats', 'Every 4 beats', 'Every 16 beats'] },
+    ],
+    methods: [],
+    create(me, s, game) {
+      let own = 0, prev = 1;
+      return {
+        update(dt) {
+          const often = str(s.every, 'Every beat'), every = /twice/i.test(often) ? 0.5 : Number(/\d+/.exec(often)?.[0] ?? 1);
+          const music = game[BEAT];
+          own += dt * 2;
+          const { since, until } = aroundBeat(music?.beat ?? own, every, music?.swing);
+          // It grows into the beat, so that it is largest right on it, and settles within half a beat or so.
+          const swell = Math.max(0, 1 - until / 0.1, (1 - Math.min(1, since / 0.6)) ** 2);
+          const k = 1 + num(s.amount, 0.15) * swell;
+          const e = me.entity, ls = e.getLocalScale();
+          e.setLocalScale(ls.x / prev * k, ls.y / prev * k, ls.z / prev * k);
+          prev = k;
         },
       };
     },

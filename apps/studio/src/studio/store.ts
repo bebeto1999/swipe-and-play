@@ -93,6 +93,8 @@ export function openProject(p: Project, opts: { draft?: boolean; worth?: boolean
 }
 
 export function closeProject() {
+  // A save still to come is of the game that goes: on time it would write that one back, or keep the next one unasked.
+  if (saveTimer) clearTimeout(saveTimer);
   batch(() => {
     project.value = null;
     selectedId.value = null;
@@ -106,6 +108,11 @@ async function writeDraftSlot(p: Project | null) {
   try { await setMeta<Draft | null>('draft', p ? { project: p, worth: true } : null); } catch { /* storage full: the draft lives in memory only */ }
 }
 
+/** Asks the browser not to clear this site's files when the device runs short of room. It answers by itself; a no changes nothing. */
+function keepForGood(): void {
+  try { void navigator.storage?.persist?.().catch(() => false); } catch { /* an old browser */ }
+}
+
 /** Saves the open game to My projects (the creator's Save). A draft becomes a saved game that autosaves from then on. */
 export async function keepProject(): Promise<boolean> {
   const p = project.peek();
@@ -116,6 +123,7 @@ export async function keepProject(): Promise<boolean> {
   try { await saveProject(p); }
   catch { saved.value = 'unsaved'; showToast(t('Could not save on this device'), true); return false; }
   batch(() => { kept.value = true; draftWorth.value = false; saved.value = 'saved'; });
+  if (first) keepForGood();
   void writeDraftSlot(null);
   if (cloudSync.enabled) void cloudSync.push(p);
   if (first) { track('project_saved', { example: p.example ?? null }); showToast(t('Saved to My projects')); }
@@ -203,14 +211,19 @@ effect(() => {
   }, 600);
 });
 
-/** Saves a saved game's last changes now. A draft stays a draft: only the creator's Save lists it. */
-export async function saveNow() {
+/**
+ * Saves a saved game's last changes now. A draft stays a draft: only the creator's Save lists it. False when the device
+ * would not take them (its storage is full): the game stays open with its changes, and the creator is told.
+ */
+export async function saveNow(): Promise<boolean> {
   const p = project.value;
-  if (!p || !kept.peek()) return;
+  if (!p || !kept.peek()) return true;
   if (saveTimer) clearTimeout(saveTimer);
   saved.value = 'saving';
-  await saveProject(p);
+  try { await saveProject(p); }
+  catch { saved.value = 'unsaved'; showToast(t('Could not save on this device'), true); return false; }
   saved.value = 'saved';
+  return true;
 }
 
 // ---- convenience edits ----

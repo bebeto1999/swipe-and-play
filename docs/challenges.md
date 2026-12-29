@@ -12,7 +12,8 @@ Step 31 (`zfhkcvs`, "Friend challenges via shareable links"). After a run, a pla
 
 - `g` opens that game first and skips the welcome, as any game link does (on the grid arm the game comes first among the tiles).
 - `c` carries the challenge. `s=challenge` says how the visit came (`app-open.from: 'challenge'`).
-- The app reads `c` and `s` once, then drops both from the address bar, so a reload or a copied address bar does not count again. The challenge stays on that game's card for the app open; the profile's Challenges list keeps it after that, and its row opens the game with the target again.
+- `l=fr` is there when the sharer's app is in French (2026-12-29; every shared link, `packages/shared/src/links.ts`). It picks the language of the preview a chat shows (`docs/server.md` "What a shared link shows"), never of the app that opens the link.
+- The app reads `c` and `s` once, then drops them and `l` from the address bar, so a reload or a copied address bar does not count again. The challenge stays on that game's card for the app open; the profile's Challenges list keeps it after that, and its row opens the game with the target again.
 
 The token, version `v1`, is readable on purpose (a parent or a teacher can see what a link carries):
 

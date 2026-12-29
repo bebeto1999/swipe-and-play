@@ -4,7 +4,7 @@ import type { AdContext, AdOutcome, AdProvider, AdResult } from './provider';
 /**
  * The placeholder provider (step 34): the app's own house cards in every ad slot until a network approves
  * the app. No request, no script, no tracking: a clearly labelled "Ad" sticker in the locked system that
- * promotes the app's own features (the creator tools on the way, challenges, Saved), never a fake
+ * promotes the app's own features (the game maker, challenges, Saved), never a fake
  * third-party ad. It behaves like a real provider so the slots, the frequency policy and the events can
  * be tried and measured now:
  * - interstitial: the card counts down `skipAfterSeconds` ("Skip in 5", the skip `aria-disabled`), then
@@ -39,11 +39,11 @@ export interface HouseCard {
   line: string;
 }
 
-/** The rotation, first one first: the creator tools on the way, then two features players have today. */
+/** The rotation, first one first: the game maker, then two things for players. */
 export const HOUSE_CARDS: readonly HouseCard[] = [
-  { id: 'create', title: t('Make your own game'), line: t('A new game maker is on the way. Made a game already? Send it to us from Create.') },
+  { id: 'create', title: t('Make your own game'), line: t('Make a game in minutes, with AI or by hand. Open Create.') },
   { id: 'challenge', title: t('Dare a friend'), line: t('After a run, Challenge a friend sends a link with your score to beat. No names, no chat.') },
-  { id: 'save', title: t('Keep the good ones'), line: t('Tap Save on a game and find it again under Saved, at the top of the screen.') },
+  { id: 'save', title: t('Keep the good ones'), line: t('Tap Save on a game and find it again on your profile, under Saved.') },
 ];
 
 export interface PlaceholderOptions {

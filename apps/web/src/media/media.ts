@@ -11,6 +11,7 @@
  * servers, a dev build under automation, `VITE_MEDIA_OFF`) nothing is fetched and every URL stays local.
  */
 import { createMediaResolver, loadMediaResolver, mediaConfig, type MediaConfig, type MediaManifest, type MediaResolver } from '@sap/shared';
+import { earlyFetch } from '../catalog/early';
 
 /** This build's media base, or null (the switch's rules: `@sap/shared` `mediaConfig`). */
 export function appMediaConfig(): MediaConfig | null {
@@ -29,7 +30,7 @@ export function appMedia(): MediaResolver {
 }
 
 /** Reads the media manifest once per page (no request without a media base). Never rejects. */
-export function loadAppMedia(fetchImpl?: (input: string, init?: RequestInit) => Promise<Response>): Promise<MediaResolver> {
+export function loadAppMedia(fetchImpl: (input: string, init?: RequestInit) => Promise<Response> = (input, init) => earlyFetch(input, init)): Promise<MediaResolver> {
   loading ??= loadMediaResolver({ config: appMediaConfig(), origin: pageOrigin(), fetchImpl }).then((resolver) => {
     current = resolver;
     return resolver;

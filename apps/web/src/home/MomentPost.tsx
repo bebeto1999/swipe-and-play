@@ -11,6 +11,7 @@ import { PreviewMedia } from '../media/PreviewMedia';
 import { MomentsContext, type MomentActions } from '../moments/offer';
 import type { MomentView } from '../moments/momentSource';
 import { VerifiedBadge } from '../profile/ProfileBits';
+import { MenuBack } from '../shell/sheetBack';
 import { CreatorContext, creatorHref, type CreatorActions } from '../social/CreatorLine';
 import { SHARE_NOTE_MS, browserShareEnv, offersShareMenu, shareLink, shareNoteFor, shareUrl, type ShareEnv } from '../social/share';
 import { SHARE_COPY, ShareContext, ShareSheet, type ShareRequest } from '../social/ShareSheet';
@@ -33,6 +34,7 @@ export const MOMENT_POST_COPY = {
   remove: t('Delete'),
   removeAsk: t('Delete this moment? It can’t be undone.'),
   removeYes: t('Delete'),
+  removing: t('Deleting…'),
   removeNo: t('Keep it'),
   removed: t('Your moment was deleted.'),
   removeFailed: t('It could not be deleted right now. Try again.'),
@@ -87,6 +89,9 @@ export function MomentPost({ moment, entry, now, onPlay, moments: momentsProp, a
   const [ownSheet, setOwnSheet] = useState<ShareRequest | null>(null);
   const [note, setNote] = useShareNote();
   const liking = useRef(false);
+  // A delete under way: a second tap would ask again for what is gone, and be told it failed.
+  const deleting = useRef(false);
+  const [removing, setRemoving] = useState(false);
   const person = moment.player;
   const watchId = momentWatchId(moment.id);
   // Counts only for a player of 16 and over (the server sends none for a younger one, and none at 0 is drawn).
@@ -167,8 +172,12 @@ export function MomentPost({ moment, entry, now, onPlay, moments: momentsProp, a
   };
 
   const remove = () => {
-    if (!moments) return;
+    if (!moments || deleting.current) return;
+    deleting.current = true;
+    setRemoving(true);
     void moments.source.remove(moment.id).then((done) => {
+      deleting.current = false;
+      setRemoving(false);
       setMoreOpen(false);
       setAsking(false);
       if (done) setGone(true);
@@ -221,12 +230,18 @@ export function MomentPost({ moment, entry, now, onPlay, moments: momentsProp, a
             </button>
             {moreOpen ? (
               <span className="post__menu" id={moreId} role="group" aria-label={MOMENT_POST_COPY.moreFor(person.handle)} data-testid="moment-menu">
+                <MenuBack
+                  close={() => {
+                    setMoreOpen(false);
+                    setAsking(false);
+                  }}
+                />
                 {asking ? (
                   <span className="post__menu-ask" role="alert">
                     <span className="post__menu-line">{MOMENT_POST_COPY.removeAsk}</span>
-                    <button type="button" className="post__menu-item post__menu-item--danger" onClick={remove} data-testid="moment-delete-yes">
+                    <button type="button" className="post__menu-item post__menu-item--danger" disabled={removing} onClick={remove} data-testid="moment-delete-yes">
                       <BinIcon width={20} height={20} />
-                      <span>{MOMENT_POST_COPY.removeYes}</span>
+                      <span>{removing ? MOMENT_POST_COPY.removing : MOMENT_POST_COPY.removeYes}</span>
                     </button>
                     <button type="button" className="post__menu-item" onClick={() => setAsking(false)}>
                       <span>{MOMENT_POST_COPY.removeNo}</span>

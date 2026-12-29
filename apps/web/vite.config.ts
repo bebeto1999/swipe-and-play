@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { supabaseConfig } from './src/supabase/client';
 import { ASSETS_CACHE_CONTROL, catalogHeaders, feedHeadersFile, isSharedData, metaCsp } from './src/hosting/headers';
+import { headLinks } from './src/hosting/preload';
 import { catalogRuntimeCaching, mediaRuntimeCaching } from './src/hosting/sw';
 // By relative path: a config cannot load a workspace package's TypeScript (`@sap/shared` stays external).
 import { mediaConfig } from '../../packages/shared/src/media';
@@ -67,7 +68,7 @@ function devPreviewMusic(): Plugin {
     apply: 'serve',
     configureServer: (server) =>
       void server.middlewares.use((req, res, next) => {
-        const name = /^\/studio\/preview-music\/([a-z]+\.mp3)(?:\?|$)/.exec(req.url ?? '')?.[1];
+        const name = /^\/studio\/preview-music\/((?:quiet\/)?[a-z]+\.mp3)(?:\?|$)/.exec(req.url ?? '')?.[1];
         if (!name) return next();
         readFile(fileURLToPath(new URL(`../studio/public/preview-music/${name}`, import.meta.url))).then(
           (bytes) => {
@@ -113,8 +114,9 @@ function connectCsp(supabaseOrigin: string | null, gamesOrigin: string, mediaOri
 /**
  * 2026-12-22: the page's script waits for the player's language, then loads the app (`src/main.tsx`, `src/boot.tsx`). The app's
  * own file and what it needs are preloaded from the page's head, so the first screen comes as fast as when they were one file.
+ * 2026-12-28: and the lines to the server and the media bucket are opened from there (`src/hosting/preload.ts`).
  */
-function preloadApp(): Plugin {
+function preloadApp(origins: (string | null)[]): Plugin {
   return {
     name: 'sap:preload-app',
     apply: 'build',
@@ -126,9 +128,7 @@ function preloadApp(): Plugin {
         const app = chunks.find((chunk) => chunk.moduleIds.some((id) => id.replace(/\\/g, '/').endsWith('/src/boot.tsx')));
         const entry = chunks.find((chunk) => chunk.isEntry);
         if (!app) throw new Error('sap:preload-app: the build has no chunk for src/boot.tsx');
-        return [app.fileName, ...app.imports]
-          .filter((name) => name !== entry?.fileName && !entry?.imports.includes(name))
-          .map((name) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${name}` }, injectTo: 'head' as const }));
+        return headLinks(origins, [app.fileName, ...app.imports].filter((name) => name !== entry?.fileName && !entry?.imports.includes(name)));
       },
     },
   };
@@ -148,10 +148,12 @@ export default defineConfig(({ mode }) => {
       connectCsp(supabaseConfig({ ...env, MODE: mode })?.url ?? null, gamesOrigin, mediaOrigin),
       catalogCors(),
       devPreviewMusic(),
-      preloadApp(),
+      preloadApp([supabaseConfig({ ...env, MODE: mode })?.url ?? null, mediaOrigin]),
       react(),
       VitePWA({
-        registerType: 'autoUpdate',
+        // 2026-12-28: a new release waits until the app takes it at a quiet moment (src/shell/quietUpdate.ts); with 'autoUpdate'
+        // the page loaded itself again the moment it was there, in the middle of whatever the player did.
+        registerType: 'prompt',
         includeAssets: ['icons/icon.svg', 'icons/maskable.svg'],
         manifest: {
           name: 'Swipe And Play',
@@ -171,16 +173,20 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          // The first install takes charge of the open page at once, as before ('autoUpdate' brought this with it): what the
+          // first visit loads is kept for the next.
+          clientsClaim: true,
           globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
           // The catalog (game JSON and stand-in assets) is game data, fetched by the game origin's
           // player: not part of the shell, not precached (the feed will cache what it prefetches).
           // The merge: mMiner Studio (/studio/, its 29 MB asset library included) is its own app, never precached.
-          globIgnores: ['**/node_modules/**', 'catalog/**', 'sdk/**', 'studio/**'],
+          globIgnores: ['**/node_modules/**', 'catalog/**', 'sdk/**', 'studio/**', 'share/**'],
           navigateFallback: '/index.html',
           // Games live on another origin and are never cached by the shell's service worker.
           // The merge: the studio's pages come from the network, not the feed's shell.
           // 2026-12-22: /sdk/ too: the guide for game makers (/sdk/guide.html) is a plain page of its own, not the app.
-          navigateFallbackDenylist: [/^\/api\//, /^\/catalog\//, /^\/studio(\/|$)/, /^\/sdk\//],
+          // 2026-12-29: /share/ too: a shared link's picture, opened by itself, is a picture.
+          navigateFallbackDenylist: [/^\/api\//, /^\/catalog\//, /^\/studio(\/|$)/, /^\/sdk\//, /^\/share\//],
           // What the feed itself reads from the catalog (the index, the prefetched JSON and assets)
           // is kept stale-while-revalidate, so a revisit opens the feed offline. The player's own
           // requests come from the game origin and never pass through this worker; they rely on the

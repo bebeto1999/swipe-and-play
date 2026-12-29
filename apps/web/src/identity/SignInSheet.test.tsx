@@ -57,6 +57,21 @@ describe('the Sign in screen (step 24)', () => {
     expect(age('Under 13').hasAttribute('disabled'), 'the answer is in').toBe(true);
   });
 
+  it('the phone’s Back from Google’s page can show the sheet as it was left: the button is ready again (2026-12-28)', async () => {
+    const start = vi.fn(async (): Promise<StartResult> => ({ outcome: 'leaving', url: 'https://auth.test/' }));
+    render(<SignInSheet onClose={() => {}} accounts={accountsWith(start, true)} />);
+    fireEvent.click(age('16 or over'));
+    const google = () => within(dialog()).getByTestId('sign-in-google');
+    await act(async () => void fireEvent.click(google()));
+    const shown = (persisted: boolean) => act(() => void window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted })));
+    shown(false);
+    expect(google().textContent, 'a page that only just loaded').toBe(OPENING_GOOGLE);
+    shown(true);
+    expect(google().textContent).toBe(CONTINUE_WITH_GOOGLE);
+    await act(async () => void fireEvent.click(google()));
+    expect(start).toHaveBeenCalledTimes(2);
+  });
+
   it('under 13: no account, said plainly; the device remembers, so the screen says only that next time', async () => {
     const onClose = vi.fn();
     const first = render(<SignInSheet onClose={onClose} accounts={accountsWith()} />);

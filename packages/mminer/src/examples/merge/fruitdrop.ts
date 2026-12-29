@@ -127,7 +127,7 @@ function merge(st, game, A, B) {
     if (L + 1 > st.biggest) {
       st.biggest = L + 1;
       game.set("biggest", FRUITS[L].name);
-      if (L + 1 >= 6) { game.popText("New: " + FRUITS[L].name + "!", [x, y + R(L + 1) + 0.6, 1], { color: "#FFFFFF", size: 0.55 }); game.sound("cheer", 0.5); }
+      if (L + 1 >= 6) { game.popText("New: " + FRUITS[L].name + "!", [x, y + R(L + 1) + 0.6, 1], { color: "#B0286A", size: 0.55 }); game.sound("cheer", 0.5); }
     }
     game.burst([x, y, 0.5], { color: c.color, color2: FRUITS[L].color, count: 10 + L * 3, speed: 2 + L * 0.35, shape: L >= 5 ? "star" : "dot" });
     if (f.a) f.a.flash("#FFFFFF", 0.14);
@@ -138,17 +138,17 @@ function merge(st, game, A, B) {
     game.burst([x, y, 0.5], { color: "#9BE07A", color2: "#FF6B6B", count: 90, speed: 7, shape: "star" });
     game.flash("#FFFFFF", 0.3); game.shake(0.3, 0.45); game.vibrate(80);
     game.sound("cheer", 0.9);
-    game.popText("Melon party!", [x, y + 1.2, 1], { color: "#FFFFFF", size: 0.8, life: 1.4 });
+    game.popText("Melon party!", [x, y + 1.2, 1], { color: "#1F7A3A", size: 0.8, life: 1.4 });
   }
   if (st.combo >= 2) {
     const bonus = Math.round(pts * 0.25 * (st.combo - 1));
     pts += bonus;
-    game.popText("Combo x" + st.combo, [x, y + 0.9, 1], { color: "#FFE066", size: 0.5 + Math.min(0.3, st.combo * 0.05) });
+    game.popText("Combo x" + st.combo, [x, y + 0.9, 1], { color: "#B0286A", size: 0.5 + Math.min(0.3, st.combo * 0.05) });
     if (st.combo >= 3) game.sound("combo", 0.6);
   }
   st.score += pts;
   game.set("score", st.score);
-  game.popText("+" + pts, [x, y, 1], { color: "#FFFFFF", size: 0.42 });
+  game.popText("+" + pts, [x, y, 1], { color: "#7A3412", size: 0.46 });
   game.vibrate(Math.min(40, 6 + L * 3));
 }
 
@@ -218,7 +218,7 @@ behaviour("Fruit jar", {
     game.set("score", 0); game.set("biggest", FRUITS[0].name); game.set("danger", false);
     st.line = game.find("Danger line");
     st.guide = game.find("Aim guide");
-    game.wait(0.4, () => game.popText("Drag to aim · let go to drop", [0, JAR.hold - 1.4, 1], { color: "#7A4B2A", size: 0.38, life: 2.2 }));
+    game.wait(0.4, () => game.popText("Drag to aim · let go to drop", [0, JAR.hold - 1.4, 1], { color: "#6B3A17", size: 0.46, life: 2.2 }));
     // Hooks for tests.
     st.core = { addFruit: (lvl, x, y) => addFruit(st, game, lvl, x, y), heapTopAt: (x, r) => heapTopAt(st, x, r), drop: () => drop(st, game) };
   },
@@ -255,7 +255,7 @@ behaviour("Fruit jar", {
     for (const f of st.fruits) if (st.t - f.born > 1.1 && f.body.y + f.body.r > JAR.line) { over = true; break; }
     st.danger = over ? st.danger + dt : Math.max(0, st.danger - dt * 2);
     game.set("danger", st.danger > 0);
-    if (st.line) st.line.setColor(st.danger > 0 ? (Math.sin(st.t * 14) > 0 ? "#FF3B3B" : "#FFFFFF") : "#FFFFFF");
+    if (st.line) st.line.setColor(st.danger > 0 ? (Math.sin(st.t * 14) > 0 ? "#FF3B3B" : "#FFFFFF") : "#F0823C");
     if (st.danger > 0.4 && !st.warned) { st.warned = true; game.popText("Too full!", [0, JAR.line + 0.6, 1], { color: "#FF3B3B", size: 0.55 }); game.sound("fail", 0.5); game.vibrate(30); }
     if (st.danger === 0) st.warned = false;
     if (st.danger >= OVERFLOW) finish(st, game);
@@ -271,7 +271,7 @@ behaviour("Fruit jar", {
 
 // ---------- the project ----------
 
-const C = { bg: '#FFE9CF', wall: '#FFD9AE', dots: '#FFCF99', table: '#B9784A', tableTop: '#D3925D', glass: '#FFFFFF', line: '#FFFFFF', ink: '#7A4B2A' };
+const C = { bg: '#FFE9CF', wall: '#FFD9AE', dots: '#FFCF99', table: '#B9784A', tableTop: '#D3925D', glass: '#FFFFFF', line: '#F0823C', ink: '#6B3A17' };
 const POST: PostSettings = { enabled: true, bloom: 0.2, bloomThreshold: 0.85, vignette: 0.22, saturation: 1.12, contrast: 1.04, brightness: 1.02, fringing: 0, sharpen: 0.15 };
 const ORTHO = 8.4;
 const COLORS: ScreenColors = { text: '#FFFFFF', accent: '#FFE066', dim: '#FFE9CF', panel: 'rgba(122,62,28,0.86)', gold: '#FFD23C' };
@@ -327,8 +327,10 @@ export function fruitDropProject(): Project {
   const hud = newScreen('Jar HUD', 'hud');
   hud.elements = [
     el({ type: 'text', text: 'Score {score}', anchor: 'top', align: 'left', size: 'big', color: '#FFFFFF' }),
-    el({ type: 'text', text: 'Best {best}', anchor: 'top', align: 'left', size: 'small', color: '#FFE066' }),
-    el({ type: 'text', text: 'Top: {biggest}', anchor: 'top', align: 'center', size: 'small', color: '#FFFFFF' }),
+    // The feed shows the best score itself.
+    el({ type: 'text', text: 'Best {best}', anchor: 'top', align: 'left', size: 'small', color: '#FFE066', showWhen: { name: 'feedMode', op: 'eq', value: '' } }),
+    // Under the score, so a long score and the next fruit both have room.
+    el({ type: 'text', text: 'Top: {biggest}', anchor: 'top', align: 'left', size: 'small', color: '#FFFFFF' }),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
   ];
   const pause = endlessPause(COLORS, [el({ type: 'text', text: 'Score {score} · best {best}', anchor: 'center', color: '#FFE9CF' })]);
@@ -358,9 +360,9 @@ export function fruitDropProject(): Project {
     if (i < FRUITS.length - 1) chain.push(quad(`Chain arrow ${i + 1}`, [x + 0.34, -7.85, -0.55], 0.1, 0.1, '#FFE0B8', { rot: 45, ignoreTaps: true }));
   });
   const nextBubble = disc('Next bubble', [JAR.right - 0.75, JAR.hold + 1.45, -0.1], 1.25, '#FFFFFF', { opacity: 0.85, ignoreTaps: true, about: 'Shows the next fruit.' });
-  const nextLabel = newObject('text', 'Next label', [JAR.right - 1.75, JAR.hold + 1.45, 0.1]);
-  nextLabel.text = { text: 'Next', size: 0.36, color: C.ink, align: 'center' };
-  const guide = quad('Aim guide', [0, 0, -0.05], 0.06, 1, '#FFFFFF', { ignoreTaps: true, about: 'A thin line under the hanging fruit down to where it will land.' });
+  const nextLabel = newObject('text', 'Next label', [JAR.right - 2.05, JAR.hold + 1.45, 0.1]);
+  nextLabel.text = { text: 'Next', size: 0.5, color: C.ink, align: 'center' };
+  const guide = quad('Aim guide', [0, 0, -0.05], 0.05, 1, '#EBD3B8', { ignoreTaps: true, about: 'A thin line under the hanging fruit down to where it will land.' });
   const templates = FRUITS.flatMap((_, i) => fruitTemplate(i, arts[i]));
   const ctrl = newObject('group', 'Jar', [0, 0, 0]);
   ctrl.about = 'Runs the game: the Fruit jar script.';

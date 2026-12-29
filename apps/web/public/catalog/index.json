@@ -1031,7 +1031,7 @@
         "seconds": 7
       },
       "handleMode": true,
-      "added": "2026-12-26",
+      "added": "2026-12-28",
       "clipSound": true
     },
     {
@@ -1061,7 +1061,7 @@
         "seconds": 7
       },
       "handleMode": true,
-      "added": "2026-12-26",
+      "added": "2026-12-28",
       "clipSound": true
     },
     {
@@ -1299,7 +1299,7 @@
         "seconds": 7
       },
       "handleMode": true,
-      "added": "2026-12-28",
+      "added": "2026-12-29",
       "clipSound": true
     },
     {
@@ -1328,7 +1328,7 @@
         "still": "/catalog/assets/stacktower/preview.webp",
         "seconds": 7
       },
-      "added": "2026-12-28",
+      "added": "2026-12-29",
       "clipSound": true
     },
     {
@@ -1358,7 +1358,7 @@
         "seconds": 7
       },
       "handleMode": true,
-      "added": "2026-12-28",
+      "added": "2026-12-29",
       "clipSound": true
     },
     {
@@ -1388,7 +1388,7 @@
         "seconds": 7
       },
       "handleMode": true,
-      "added": "2026-12-28",
+      "added": "2026-12-29",
       "clipSound": true
     },
     {
@@ -1417,7 +1417,7 @@
         "still": "/catalog/assets/runner/preview.webp",
         "seconds": 7
       },
-      "added": "2026-12-28",
+      "added": "2026-12-29",
       "clipSound": true
     },
     {
@@ -1446,7 +1446,7 @@
         "still": "/catalog/assets/snowoutpost/preview.webp",
         "seconds": 7
       },
-      "added": "2026-12-28",
+      "added": "2026-12-29",
       "clipSound": true
     },
     {
@@ -1514,7 +1514,7 @@
       "template": "html5",
       "category": "runner",
       "title": "Traffic Rush",
-      "description": "Slide through the traffic from morning into the night. Pass closely to fill the turbo.",
+      "description": "Slide through the traffic from day into night. Pass closely to fill the turbo.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [

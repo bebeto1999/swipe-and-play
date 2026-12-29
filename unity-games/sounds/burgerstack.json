@@ -1,0 +1,91 @@
+{
+  "root": 0,
+  "mode": "major",
+  "sources": {
+    "melodica": { "kind": "note", "secs": 3, "prompt": "One single short note blown softly on a small melodica, warm friendly reed tone with a steady pitch and no vibrato, close microphone, dry quiet studio" },
+    "bassclarinet": { "kind": "note", "secs": 3, "prompt": "A bass clarinet plays one single low note, round, woody and a little comical, quick start, steady pitch without vibrato, close microphone, dry quiet studio" },
+    "cello": { "kind": "note", "secs": 3, "prompt": "One string of a cello plucked once with a fingertip, one round warm woody note with a quick start and a steady pitch, close microphone, dry quiet studio" },
+    "card": { "kind": "hit", "secs": 2, "prompt": "A stiff sheet of card is flicked once with a fingertip, one short light papery snap, close microphone, dry quiet room" },
+    "page": { "kind": "phrase", "secs": 2, "prompt": "One thick page of a large picture book is turned over once, one soft smooth paper swoosh, close microphone, quiet room" },
+    "tear": { "kind": "phrase", "secs": 2, "prompt": "A sheet of thick craft paper is torn once quickly by hand, one short soft rip, close microphone, dry quiet room" },
+    "crunch": { "kind": "hit", "secs": 2, "prompt": "A person bites once into a crisp fresh lettuce leaf, one short juicy crunch, close microphone, dry quiet room" },
+    "bun": { "kind": "hit", "secs": 2, "prompt": "A soft round bread bun drops once onto a wooden board, one short cushioned soft thud, close microphone, dry quiet room" }
+  },
+  "sounds": {
+    "1": { "name": "Drop", "secs": 0.15, "db": -1, "layers": [
+      { "src": "card", "t": 0, "speed": 1.2, "g": 1, "len": 0.1, "rel": 0.07, "hp": 200, "lp": 7000 },
+      { "src": "cello", "t": 0, "midi": 81, "g": 0.34, "len": 0.12, "rel": 0.1, "hp": 500, "lp": 4000 },
+      { "src": "cork", "t": 0, "speed": 1.2, "from": 1.315, "g": 0.45, "len": 0.045, "rel": 0.02, "lp": 5000 }
+    ] },
+    "2": { "name": "Land", "secs": 0.28, "db": -1, "layers": [
+      { "src": "bun", "t": 0, "speed": 1, "g": 1, "len": 0.24, "rel": 0.17, "from": 0.207 },
+      { "src": "marimba", "t": 0, "midi": 55, "g": 0.55, "len": 0.2, "rel": 0.15, "to": 0.5, "glide": 0.1 },
+      { "src": "card", "t": 0, "speed": 0.9, "g": 0.35, "len": 0.07, "rel": 0.05, "lp": 5000, "hp": 200 }
+    ] },
+    "3": { "name": "Fine", "secs": 0.55, "db": -1, "room": 0.15, "layers": [
+      { "src": "cello", "t": 0, "midi": 72, "g": 0.8, "len": 0.5, "rel": 0.4, "from": 0.03, "att": 0.002, "hp": 300, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 72, "g": 0.8, "len": 0.45, "rel": 0.36 },
+      { "src": "glass", "t": 0, "midi": 84, "g": 0.15, "len": 0.25, "rel": 0.2, "lp": 5000 }
+    ] },
+    "4": { "name": "Tear", "secs": 0.48, "db": -2, "layers": [
+      { "src": "card", "t": 0, "speed": 0.8, "g": 0.7, "len": 0.08, "rel": 0.05, "lp": 5000, "hp": 150 },
+      { "src": "tear", "t": 0, "speed": 0.8, "g": 1, "len": 0.4, "rel": 0.2, "lp": 4500 },
+      { "src": "bun", "t": 0, "speed": 0.9, "g": 0.5, "len": 0.2, "rel": 0.14, "from": 0.207 },
+      { "src": "cello", "t": 0, "midi": 60, "g": 0.3, "len": 0.3, "rel": 0.22 }
+    ] },
+    "5": { "name": "Bite", "secs": 0.24, "db": -1.5, "layers": [
+      { "src": "crunch", "t": 0, "speed": 0.8, "g": 0.5, "len": 0.06, "rel": 0.035, "lp": 9000 },
+      { "src": "crunch", "t": 0.08, "speed": 0.8, "g": 0.5, "len": 0.14, "rel": 0.1, "from": 0.3, "lp": 5000 },
+      { "src": "marimba", "t": 0, "midi": 52, "g": 0.12, "len": 0.18, "rel": 0.13, "to": 0.5, "glide": 0.12 },
+      { "src": "bun", "t": 0, "speed": 1.2, "g": 0.08, "len": 0.16, "rel": 0.12, "from": 0.207 },
+      { "src": "claps", "t": 0, "speed": 1.3, "g": 0.5, "len": 0.07, "rel": 0.05, "from": 1, "att": 0.002, "hp": 500, "lp": 6000 },
+      { "src": "claps", "t": 0.08, "speed": 1.1, "g": 0.4, "len": 0.14, "rel": 0.11, "from": 1.5, "att": 0.004, "hp": 500, "lp": 5000 },
+      { "src": "tear", "t": 0, "speed": 1, "g": 0.9, "len": 0.07, "rel": 0.05, "from": 0.08, "att": 0.002, "lp": 5000 },
+      { "src": "tear", "t": 0.08, "speed": 0.9, "g": 1, "len": 0.15, "rel": 0.12, "from": 0.05, "att": 0.004, "lp": 4500 }
+    ] },
+    "6": { "name": "Page", "secs": 0.62, "db": -1, "room": 0.1, "layers": [
+      { "src": "page", "t": 0, "speed": 0.8, "g": 1, "len": 0.6, "rel": 0.25, "from": 0.07, "lp": 6000, "hp": 200 },
+      { "src": "card", "t": 0, "speed": 0.9, "g": 0.16, "len": 0.07, "rel": 0.05, "hp": 300, "lp": 5000 },
+      { "src": "harp", "t": 0.05, "midi": 67, "g": 0.08, "len": 0.35, "rel": 0.28 },
+      { "src": "harp", "t": 0.15, "midi": 72, "g": 0.08, "len": 0.35, "rel": 0.28 },
+      { "src": "harp", "t": 0.25, "midi": 76, "g": 0.08, "len": 0.35, "rel": 0.28 }
+    ] },
+    "7": { "name": "Tip", "secs": 1.2, "db": 0, "room": 0.25, "layers": [
+      { "src": "harp", "t": 0, "midi": 48, "g": 0.45, "len": 0.6, "rel": 0.45 },
+      { "src": "melodica", "t": 0, "midi": 67, "g": 0.85, "len": 0.13, "rel": 0.07, "lp": 1500 },
+      { "src": "melodica", "t": 0.09, "midi": 72, "g": 0.85, "len": 0.13, "rel": 0.07, "lp": 1500 },
+      { "src": "melodica", "t": 0.18, "midi": 76, "g": 0.85, "len": 0.13, "rel": 0.07, "lp": 1500 },
+      { "src": "melodica", "t": 0.27, "midi": 79, "g": 1, "len": 0.85, "rel": 0.65, "lp": 1500 },
+      { "src": "melodica", "t": 0.27, "midi": 72, "g": 0.4, "len": 0.7, "rel": 0.55, "lp": 1500 },
+      { "src": "cello", "t": 0, "midi": 79, "g": 0.22, "len": 0.15, "rel": 0.11, "lp": 4000 },
+      { "src": "cello", "t": 0.09, "midi": 84, "g": 0.22, "len": 0.15, "rel": 0.11, "lp": 4000 },
+      { "src": "cello", "t": 0.18, "midi": 88, "g": 0.22, "len": 0.15, "rel": 0.11, "lp": 4000 },
+      { "src": "cello", "t": 0.27, "midi": 91, "g": 0.26, "len": 0.5, "rel": 0.4, "lp": 4000 },
+      { "src": "harp", "t": 0.27, "midi": 60, "g": 0.4, "len": 0.8, "rel": 0.6 }
+    ] },
+    "8": { "name": "End", "secs": 1.8, "db": 0, "room": 0.25, "layers": [
+      { "src": "melodica", "t": 0, "midi": 72, "g": 1, "len": 0.26, "rel": 0.16, "lp": 1500 },
+      { "src": "harp", "t": 0, "midi": 60, "g": 0.3, "len": 0.3, "rel": 0.22 },
+      { "src": "melodica", "t": 0.22, "midi": 67, "g": 0.95, "len": 0.26, "rel": 0.16, "lp": 1500 },
+      { "src": "harp", "t": 0.22, "midi": 55, "g": 0.3, "len": 0.3, "rel": 0.22 },
+      { "src": "melodica", "t": 0.44, "midi": 64, "g": 0.95, "len": 0.28, "rel": 0.18, "lp": 1500 },
+      { "src": "melodica", "t": 0.66, "midi": 60, "g": 0.7, "len": 1, "rel": 0.75, "lp": 1500 },
+      { "src": "bassclarinet", "t": 0.66, "midi": 48, "g": 0.6, "len": 0.95, "rel": 0.7 },
+      { "src": "harp", "t": 0.66, "midi": 48, "g": 0.4, "len": 0.9, "rel": 0.7 },
+      { "src": "page", "t": 0.66, "speed": 0.9, "g": 0.18, "len": 0.5, "rel": 0.3, "lp": 5000 },
+      { "src": "bun", "t": 1.12, "speed": 0.8, "g": 0.25, "len": 0.25, "rel": 0.17, "from": 0.207 }
+    ] },
+    "9": { "name": "Pop", "secs": 0.15, "db": 0, "layers": [
+      { "src": "card", "t": 0, "speed": 1.2, "g": 1.1, "len": 0.09, "rel": 0.06, "hp": 200, "lp": 7000 },
+      { "src": "marimba", "t": 0, "midi": 62, "g": 0.6, "len": 0.14, "rel": 0.1, "to": 2, "glide": 0.07 },
+      { "src": "cork", "t": 0, "speed": 1.2, "from": 1.315, "g": 0.5, "len": 0.045, "rel": 0.02 }
+    ] },
+    "10": { "name": "Groan", "secs": 0.72, "db": -1, "room": 0.1, "layers": [
+      { "src": "bassclarinet", "t": 0, "midi": 48, "g": 1, "len": 0.68, "rel": 0.4, "to": 0.67, "glide": 0.65 },
+      { "src": "bassclarinet", "t": 0, "midi": 60, "g": 0.35, "len": 0.6, "rel": 0.4, "to": 0.67, "glide": 0.65 },
+      { "src": "melodica", "t": 0, "midi": 48, "g": 0.25, "len": 0.55, "rel": 0.38, "to": 0.67, "glide": 0.65, "lp": 1800 }
+    ] }
+  },
+  "music": { "bpm": 152, "prompt": "Instrumental, playful miniature chamber band for a pop-up picture book, light bouncing two-beat oom-pah, pizzicato strings and soft tuba bass, warm clarinet and small melodica in short sparse phrases, brushed paper-like shaker on the off-beats, a few woodblock taps, cosy, cheerful and a little clumsy, gentle low volume groove, plenty of space, 152 BPM, 4/4, C major" },
+  "why": "The game is a paper pop-up book in which hungry animals wait for their burger, so everything is card, pages, crisp bites and a soft bun, with a plucked cello string for each layer that lies straight, a melodica that thanks for the meal and a bass clarinet that grumbles like an empty stomach. The cello is one clear note because every straight layer climbs the scale with it; nothing in the code follows the beat of the music, and the waltz of 152 beats becomes a light two-beat of the same tempo because the track is to be in 4/4."
+}

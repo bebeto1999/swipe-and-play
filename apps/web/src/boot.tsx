@@ -5,6 +5,7 @@ import { appAccounts } from './identity/appAccounts';
 import { readAuthReturn, returnUrl } from './identity/authReturn';
 import { landingAfterSignIn } from './identity/landing';
 import { listenForInstall } from './shell/install';
+import { PartBoundary } from './shell/PartBoundary';
 import { markWelcomed } from './welcome/Welcome';
 import { appReports } from './moderation/reports';
 import { appHistory } from './profile/history';
@@ -35,7 +36,9 @@ if (authReturn) {
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <PartBoundary>
+      <App />
+    </PartBoundary>
   </StrictMode>,
 );
 

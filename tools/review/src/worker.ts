@@ -13,7 +13,7 @@ import { previewOne, type PreviewDeps } from './preview';
 import { teaserOne, teaserSweep, type TeaserDeps } from './teaser';
 import type { RemixListing } from '@sap/shared/remix';
 import { reviewBuild, type Band, type ListenVoice, type ReviewInputs, type ScreenPhoto } from './review';
-import type { Bucket, FinishedReview, GameFields, Jobs } from './services';
+import { rowGone, type Bucket, type FinishedReview, type GameFields, type Jobs } from './services';
 
 export interface WorkerDeps {
   jobs: Jobs;
@@ -186,9 +186,17 @@ export async function reviewOne(deps: WorkerDeps): Promise<OneResult> {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     deps.log(`review ${job.id}: failed: ${message}`);
-    await takeBack();
     // Closed as `error` when Supabase still answers; otherwise the claim goes stale and the review is tried again.
-    await deps.jobs.finish(job.id, 'error', [], null).catch(() => undefined);
+    // 2026-12-28: the files are taken back only once the database took that end (or has no such review any more). When all
+    // that was lost is the ANSWER of the last finish, the game is live already: the database refuses this second end, and
+    // its files must stay. A review still open is made again under the same keys.
+    try {
+      await deps.jobs.finish(job.id, 'error', [], null);
+      await takeBack();
+    } catch (failed) {
+      if (rowGone(failed)) await takeBack();
+      else if (written.length) deps.log(`review ${job.id}: its files stay under games/ (the end was not taken: ${failed instanceof Error ? failed.message : String(failed)})`);
+    }
     return { idle: false, id: job.id, verdict: 'error' };
   }
 }

@@ -1,0 +1,128 @@
+{
+  "root": 2,
+  "mode": "major",
+  "sources": {
+    "xylo": { "kind": "note", "secs": 3, "prompt": "A single small wooden xylophone bar tapped once with a hard little mallet, short dry bright note, close microphone, quiet studio" },
+    "bell": { "kind": "note", "secs": 3, "prompt": "A small brass bell on a wooden post rung once, one sweet clear high note fading gently, close microphone, quiet room" },
+    "tile": { "kind": "hit", "secs": 2, "prompt": "One wooden domino tips over and knocks against the next one, one small light dry clack, close microphone, quiet room" },
+    "cup": { "kind": "hit", "secs": 2, "prompt": "One small plastic cup tumbles onto a wooden table, one light hollow knock, close microphone, quiet room" },
+    "twang": { "kind": "note", "secs": 5, "prompt": "A jaw harp plucked once, one steady springy buzzing middle note that rings on evenly, close microphone, dry quiet room" },
+    "yarn": { "kind": "hit", "secs": 2, "prompt": "A soft ball of wool dropped once on a wooden table, one round muffled little thud, close microphone, quiet room" },
+    "book": { "kind": "hit", "secs": 2, "prompt": "A thick closed book set down once on a wooden table, one short dull soft thump, close microphone, quiet room" }
+  },
+  "sounds": {
+    "1": { "name": "Click", "secs": 0.14, "db": -0.5, "layers": [
+      { "src": "xylo", "t": 0, "midi": 74, "g": 0.85, "len": 0.13, "rel": 0.09 },
+      { "src": "tile", "t": 0, "g": 0.42, "len": 0.05, "rel": 0.03, "lp": 7000 }
+    ] },
+    "2": { "name": "Bell", "secs": 1, "db": 0, "room": 0.25, "layers": [
+      { "src": "tile", "t": 0, "speed": 1.5, "g": 0.3, "len": 0.04, "rel": 0.02 },
+      { "src": "bell", "t": 0, "midi": 86, "g": 0.9, "len": 0.95, "rel": 0.65, "from": 0.44, "att": 0.002, "lp": 2500 },
+      { "src": "bell", "t": 0.09, "midi": 86, "g": 0.55, "len": 0.9, "rel": 0.65, "from": 0.44, "att": 0.002, "lp": 2500 },
+      { "src": "glass", "t": 0, "midi": 74, "g": 0.25, "len": 0.6, "rel": 0.4, "lp": 4000 }
+    ] },
+    "3": { "name": "Cups", "secs": 0.8, "db": 0, "room": 0.15, "layers": [
+      { "src": "cup", "t": 0, "speed": 1, "g": 0.9, "len": 0.13, "rel": 0.07 },
+      { "src": "xylo", "t": 0, "midi": 78, "g": 0.38, "len": 0.15, "rel": 0.1 },
+      { "src": "cup", "t": 0.061, "speed": 1.19, "g": 0.85, "len": 0.13, "rel": 0.07 },
+      { "src": "xylo", "t": 0.061, "midi": 81, "g": 0.36, "len": 0.15, "rel": 0.1 },
+      { "src": "cup", "t": 0.134, "speed": 1.5, "g": 0.8, "len": 0.13, "rel": 0.07 },
+      { "src": "xylo", "t": 0.134, "midi": 85, "g": 0.34, "len": 0.15, "rel": 0.1 },
+      { "src": "cup", "t": 0.219, "speed": 1.78, "g": 0.75, "len": 0.13, "rel": 0.07 },
+      { "src": "xylo", "t": 0.219, "midi": 88, "g": 0.32, "len": 0.15, "rel": 0.1 },
+      { "src": "cup", "t": 0.316, "speed": 1, "g": 0.7, "len": 0.14, "rel": 0.08 },
+      { "src": "xylo", "t": 0.316, "midi": 78, "g": 0.3, "len": 0.16, "rel": 0.1 },
+      { "src": "cup", "t": 0.425, "speed": 1.19, "g": 0.6, "len": 0.17, "rel": 0.11 },
+      { "src": "xylo", "t": 0.425, "midi": 81, "g": 0.28, "len": 0.3, "rel": 0.2 }
+    ] },
+    "4": { "name": "Jack", "secs": 0.8, "db": -2, "room": 0.12, "layers": [
+      { "src": "tile", "t": 0, "speed": 0.9, "g": 0.4, "len": 0.06, "rel": 0.03 },
+      { "src": "twang", "t": 0, "midi": 59, "g": 0.95, "len": 0.75, "rel": 0.5, "to": 3, "glide": 0.17, "lp": 5000 },
+      { "src": "clarinet", "t": 0, "midi": 59, "g": 0.45, "len": 0.2, "rel": 0.04, "to": 3, "glide": 0.17, "lp": 3000 },
+      { "src": "clarinet", "t": 0.17, "midi": 78, "g": 0.4, "len": 0.09, "rel": 0.03, "from": 0.3, "att": 0.02, "to": 1.12, "glide": 0.05, "lp": 3000 },
+      { "src": "clarinet", "t": 0.24, "midi": 80, "g": 0.34, "len": 0.09, "rel": 0.03, "from": 0.3, "att": 0.02, "to": 0.86, "glide": 0.07, "lp": 3000 },
+      { "src": "clarinet", "t": 0.31, "midi": 77.4, "g": 0.27, "len": 0.09, "rel": 0.03, "from": 0.3, "att": 0.02, "to": 1.12, "glide": 0.07, "lp": 3000 },
+      { "src": "clarinet", "t": 0.38, "midi": 79.2, "g": 0.2, "len": 0.09, "rel": 0.03, "from": 0.3, "att": 0.02, "to": 0.92, "glide": 0.07, "lp": 3000 },
+      { "src": "clarinet", "t": 0.45, "midi": 77.8, "g": 0.14, "len": 0.09, "rel": 0.03, "from": 0.3, "att": 0.02, "to": 1.06, "glide": 0.07, "lp": 3000 },
+      { "src": "clarinet", "t": 0.52, "midi": 78.4, "g": 0.09, "len": 0.25, "rel": 0.2, "from": 0.3, "att": 0.02, "lp": 3000 }
+    ] },
+    "5": { "name": "Ball", "secs": 0.66, "db": 0, "room": 0.1, "layers": [
+      { "src": "yarn", "t": 0, "speed": 0.95, "g": 0.9, "len": 0.14, "rel": 0.08 },
+      { "src": "kalimba", "t": 0, "midi": 64, "to": 0.55, "glide": 0.08, "g": 0.62, "len": 0.16, "rel": 0.1 },
+      { "src": "yarn", "t": 0.118, "speed": 1.05, "g": 0.72, "len": 0.13, "rel": 0.08 },
+      { "src": "kalimba", "t": 0.118, "midi": 67, "to": 0.55, "glide": 0.08, "g": 0.5, "len": 0.15, "rel": 0.1 },
+      { "src": "yarn", "t": 0.212, "speed": 1.15, "g": 0.55, "len": 0.12, "rel": 0.07 },
+      { "src": "kalimba", "t": 0.212, "midi": 69, "to": 0.55, "glide": 0.08, "g": 0.38, "len": 0.14, "rel": 0.09 },
+      { "src": "yarn", "t": 0.282, "speed": 1.25, "g": 0.4, "len": 0.12, "rel": 0.07 },
+      { "src": "kalimba", "t": 0.282, "midi": 71, "to": 0.55, "glide": 0.08, "g": 0.27, "len": 0.14, "rel": 0.09 }
+    ] },
+    "6": { "name": "Gold", "secs": 1.5, "db": 0, "room": 0.35, "layers": [
+      { "src": "tile", "t": 0, "speed": 1, "g": 0.3, "len": 0.05, "rel": 0.03 },
+      { "src": "harp", "t": 0, "midi": 62, "g": 0.3, "len": 1.2, "rel": 0.8 },
+      { "src": "bell", "t": 0, "midi": 74, "g": 0.55, "len": 1.1, "rel": 0.75, "from": 0.44, "att": 0.002, "lp": 3000 },
+      { "src": "bell", "t": 0.055, "midi": 78, "g": 0.52, "len": 1.1, "rel": 0.75, "from": 0.44, "att": 0.002, "lp": 3000 },
+      { "src": "bell", "t": 0.11, "midi": 81, "g": 0.5, "len": 1.1, "rel": 0.75, "from": 0.44, "att": 0.002, "lp": 3000 },
+      { "src": "bell", "t": 0.165, "midi": 85, "g": 0.48, "len": 1.15, "rel": 0.75, "from": 0.44, "att": 0.002, "lp": 3000 },
+      { "src": "bell", "t": 0.22, "midi": 88, "g": 0.46, "len": 1.2, "rel": 0.8, "from": 0.44, "att": 0.002, "lp": 3000 },
+      { "src": "bell", "t": 0.275, "midi": 93, "g": 0.46, "len": 1.2, "rel": 0.85, "from": 0.44, "att": 0.002, "lp": 3000 },
+      { "src": "xylo", "t": 0, "midi": 74, "g": 0.4, "len": 0.25, "rel": 0.17 },
+      { "src": "xylo", "t": 0.055, "midi": 78, "g": 0.38, "len": 0.25, "rel": 0.17 },
+      { "src": "xylo", "t": 0.11, "midi": 81, "g": 0.36, "len": 0.25, "rel": 0.17 },
+      { "src": "xylo", "t": 0.165, "midi": 85, "g": 0.34, "len": 0.25, "rel": 0.17, "lp": 5000 },
+      { "src": "xylo", "t": 0.22, "midi": 88, "g": 0.32, "len": 0.25, "rel": 0.17, "lp": 5000 },
+      { "src": "xylo", "t": 0.275, "midi": 93, "g": 0.32, "len": 0.3, "rel": 0.2, "lp": 5000 }
+    ] },
+    "7": { "name": "Bump", "secs": 0.25, "db": -2, "layers": [
+      { "src": "book", "t": 0, "g": 0.95, "len": 0.22, "rel": 0.13, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 54, "to": 0.5, "glide": 0.08, "g": 0.7, "len": 0.22, "rel": 0.14 },
+      { "src": "tile", "t": 0, "speed": 0.75, "g": 0.22, "len": 0.06, "rel": 0.035, "lp": 5000 }
+    ] },
+    "8": { "name": "Phew", "secs": 0.95, "db": 0, "room": 0.2, "layers": [
+      { "src": "xylo", "t": 0, "midi": 78, "g": 0.65, "len": 0.3, "rel": 0.2 },
+      { "src": "harp", "t": 0, "midi": 78, "g": 0.25, "len": 0.4, "rel": 0.28 },
+      { "src": "xylo", "t": 0.14, "midi": 74, "g": 0.62, "len": 0.3, "rel": 0.2 },
+      { "src": "harp", "t": 0.14, "midi": 74, "g": 0.25, "len": 0.4, "rel": 0.28 },
+      { "src": "xylo", "t": 0.34, "midi": 81, "g": 0.68, "len": 0.4, "rel": 0.28 },
+      { "src": "harp", "t": 0.34, "midi": 81, "g": 0.25, "len": 0.58, "rel": 0.42 },
+      { "src": "bell", "t": 0.34, "midi": 81, "g": 0.3, "len": 0.58, "rel": 0.42, "from": 0.44, "att": 0.002, "lp": 3000 }
+    ] },
+    "9": { "name": "Last", "secs": 2.2, "db": -0.5, "room": 0.35, "layers": [
+      { "src": "tile", "t": 0, "g": 0.35, "len": 0.06, "rel": 0.035 },
+      { "src": "book", "t": 0, "speed": 1.2, "g": 0.25, "len": 0.16, "rel": 0.1, "lp": 2500 },
+      { "src": "bell", "t": 0, "midi": 69, "g": 0.75, "len": 2.15, "rel": 1.6, "from": 0.44, "att": 0.002, "lp": 3500 },
+      { "src": "musicbox", "t": 0, "midi": 69, "g": 0.42, "len": 1.6, "rel": 1.1 },
+      { "src": "bell", "t": 0.02, "midi": 57, "g": 0.32, "len": 2.1, "rel": 1.6, "from": 0.44, "att": 0.002, "lp": 3500 },
+      { "src": "harp", "t": 0.02, "midi": 57, "g": 0.42, "len": 1.9, "rel": 1.3 }
+    ] },
+    "10": { "name": "Shuffle", "secs": 0.07, "db": -1.5, "layers": [
+      { "src": "tile", "t": 0, "speed": 2, "g": 0.8, "len": 0.05, "rel": 0.03, "lp": 6000 },
+      { "src": "claps", "t": 0, "speed": 2, "g": 0.35, "len": 0.03, "rel": 0.022, "from": 1, "hp": 1500, "lp": 6000 }
+    ] },
+    "11": { "name": "Final", "secs": 3, "db": 0, "room": 0.4, "layers": [
+      { "src": "tile", "t": 0, "g": 0.25, "len": 0.05, "rel": 0.03 },
+      { "src": "xylo", "t": 0, "midi": 62, "g": 0.55, "len": 0.45, "rel": 0.3 },
+      { "src": "xylo", "t": 0.08, "midi": 66, "g": 0.53, "len": 0.45, "rel": 0.3 },
+      { "src": "xylo", "t": 0.16, "midi": 69, "g": 0.51, "len": 0.45, "rel": 0.3 },
+      { "src": "xylo", "t": 0.24, "midi": 74, "g": 0.5, "len": 0.45, "rel": 0.3 },
+      { "src": "xylo", "t": 0.32, "midi": 78, "g": 0.5, "len": 0.45, "rel": 0.3 },
+      { "src": "xylo", "t": 0.4, "midi": 81, "g": 0.5, "len": 0.45, "rel": 0.3 },
+      { "src": "xylo", "t": 0.48, "midi": 86, "g": 0.5, "len": 0.5, "rel": 0.35 },
+      { "src": "bell", "t": 0.24, "midi": 74, "g": 0.25, "len": 0.8, "rel": 0.6, "from": 0.44, "att": 0.002, "lp": 3000 },
+      { "src": "bell", "t": 0.32, "midi": 78, "g": 0.25, "len": 0.8, "rel": 0.6, "from": 0.44, "att": 0.002, "lp": 3000 },
+      { "src": "bell", "t": 0.4, "midi": 81, "g": 0.25, "len": 0.8, "rel": 0.6, "from": 0.44, "att": 0.002, "lp": 3000 },
+      { "src": "bell", "t": 0.48, "midi": 86, "g": 0.3, "len": 0.8, "rel": 0.6, "from": 0.44, "att": 0.002, "lp": 3000 },
+      { "src": "timpani", "t": 0.7, "g": 0.35, "len": 0.9, "rel": 0.6 },
+      { "src": "harp", "t": 0.7, "midi": 50, "g": 0.45, "len": 2.2, "rel": 1.5 },
+      { "src": "harp", "t": 0.7, "midi": 62, "g": 0.35, "len": 2.2, "rel": 1.5 },
+      { "src": "glass", "t": 0.7, "midi": 66, "g": 0.3, "len": 1.8, "rel": 1.2 },
+      { "src": "glass", "t": 0.7, "midi": 69, "g": 0.3, "len": 1.8, "rel": 1.2 },
+      { "src": "bell", "t": 0.7, "midi": 74, "g": 0.42, "len": 2.25, "rel": 1.6, "from": 0.44, "att": 0.002, "lp": 3000 },
+      { "src": "bell", "t": 0.7, "midi": 78, "g": 0.38, "len": 2.25, "rel": 1.6, "from": 0.44, "att": 0.002, "lp": 3000 },
+      { "src": "bell", "t": 0.7, "midi": 81, "g": 0.36, "len": 2.25, "rel": 1.6, "from": 0.44, "att": 0.002, "lp": 3000 },
+      { "src": "bell", "t": 0.7, "midi": 86, "g": 0.36, "len": 2.25, "rel": 1.6, "from": 0.44, "att": 0.002, "lp": 3000 },
+      { "src": "chimes", "t": 0.75, "from": 0.4, "g": 0.1, "len": 1.9, "rel": 1.3, "speed": 0.5, "lp": 5000 }
+    ] }
+  },
+  "music": { "bpm": 120, "prompt": "Instrumental, cozy evening clockwork groove, soft felt piano in a steady ticking pattern, warm upright bass, muted brushed drums and a light wooden tick, a few quiet glockenspiel notes, curious and gentle, sparse, quiet background, 120 BPM, 4/4, D major" },
+  "why": "Toy-box things on a sewing table: every falling domino taps a small wooden xylophone bar, and each toy has its own real voice (brass bell, plastic cups, jaw harp for the jack-in-the-box, a soft ball of wool), so the wave plays the tune. The clicks and the relief signal move up one whole step, from C to D, because the game's tune and its golden chords stand in D and the scale of clicks ran against them; nothing in the code follows the beat."
+}

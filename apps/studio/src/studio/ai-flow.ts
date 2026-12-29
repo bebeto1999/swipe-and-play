@@ -19,10 +19,15 @@ export async function aiReady(): Promise<boolean> {
   return (aiMode.value as string) === 'claude';
 }
 
+/** For a player inside Swipe & Play: whatever keeps the AI away (a bad line, a slow answer), there is nothing to set up. */
+export const AI_SILENT = t('The AI is not answering. Check your connection and try again.');
+
 /** The words for an AI error: `build` for a new game, `change` for "Change with AI" (the game stays as it was). */
 export function explainAiError(e: unknown, what: 'build' | 'change' = 'build'): AiTrouble {
   const err = e instanceof MakerError ? e : new MakerError((e as Error)?.message ?? t('Something went wrong.'));
   const change = what === 'change';
+  // The words about .env and npm run dev are for the studio on its maker's own computer.
+  if (accountsOn() && (err.kind === 'offline' || err.kind === 'network')) return { title: t('Could not reach the AI'), text: AI_SILENT, retry: 'outline' };
   switch (err.kind) {
     case 'offline': return { title: t('The AI is not running'), text: t('The game maker needs the AI, and it is not set up here yet (on your own computer: the Anthropic key in .env and the AI pass-through started with npm run dev). Try again once it is.'), retry: 'outline' };
     case 'network': return { title: t('Could not reach the AI'), text: t('The AI did not answer, or its answer broke off. Check that you are online (on your own computer: that npm run dev is running), then try again.'), retry: 'outline' };

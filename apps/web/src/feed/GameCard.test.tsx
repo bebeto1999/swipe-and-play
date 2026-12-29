@@ -54,6 +54,8 @@ const CLIPPED: CatalogEntry = {
 /** A step 12 entry: one WebM clip, no still. */
 const ONE_CLIP: CatalogEntry = { ...CLIPPED, preview: { clip: '/catalog/assets/dune-dash/preview.webm', poster: '/catalog/assets/dune-dash/poster.svg', seconds: 7 } };
 const MOVING: PreviewEnv = { reducedMotion: false, saveData: false };
+/** The game's first picture of a run (the SDK sends it): from here on the run counts as play. */
+const FIRST_FRAME = { type: 'sap:event', name: 'first-frame', data: { mode: 'play' } };
 
 function mount(props: Partial<GameCardProps> = {}) {
   // v2.0 step 10+: no first-games tips unless a test brings its tutorial.
@@ -62,7 +64,7 @@ function mount(props: Partial<GameCardProps> = {}) {
   const iframe = document.querySelector('iframe');
   const win = iframe?.contentWindow ?? null;
   const posted: unknown[] = [];
-  if (win) vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
+  if (win) vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void ((message as { type: string }).type === 'sap:wake' || posted.push(message))) as typeof win.postMessage);
   const fromGame = (data: unknown) => {
     if (!win) throw new Error('no game frame to speak for');
     act(() => {
@@ -248,6 +250,27 @@ describe('GameCard: tap to play (v1.1 step 4; v2.0 step 10+: no Play pill)', () 
     expect(phase()).toBe('playing');
     expect(layer(card), 'in play every tap is the game’s').toBeNull();
     expect(perf.samples().map((s) => s.metric), 'the tap that enters play is the play event').toContain('play-start');
+  });
+
+  // 2026-12-29, iPhones: Safari lets a game start its sound only in a tap; the message sent with Play passes the tap on (`sap-own` on the game's page).
+  it('Play passes the tap on to the game, still loading or ready, and not when sound is off', () => {
+    const wakes = (card: HTMLElement) => {
+      const win = card.querySelector('iframe')!.contentWindow!;
+      return vi.mocked(win.postMessage).mock.calls.filter(([message]) => (message as { type?: string }).type === 'sap:wake').length;
+    };
+    const loading = mount();
+    expect(wakes(loading.card)).toBe(0);
+    act(() => void fireEvent.click(layer(loading.card)!));
+    waitForSecondTap();
+    expect(wakes(loading.card), 'before the game is ready: the moment of the tap is what counts').toBe(1);
+    loading.unmount();
+    const silent = createSettingsStore({ storage: null });
+    silent.set('sound', false);
+    const quiet = mount({ settings: silent });
+    quiet.ready();
+    act(() => void fireEvent.click(layer(quiet.card)!));
+    waitForSecondTap();
+    expect(wakes(quiet.card)).toBe(0);
   });
 
   it('a tap while the game loads is a wish the host keeps; a clip game held behind its clip gets play as its first mode', () => {
@@ -723,7 +746,7 @@ describe('GameCard: the game behind it', () => {
     const win = document.querySelector('iframe')?.contentWindow;
     if (!win) throw new Error('no new frame');
     const posted: unknown[] = [];
-    vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
+    vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void ((message as { type: string }).type === 'sap:wake' || posted.push(message))) as typeof win.postMessage);
     act(() => void window.dispatchEvent(new MessageEvent('message', { data: { type: 'sap:ready', needsVerticalInput: false }, origin: 'null', source: win })));
     expect(posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
     expect(phase()).toBe('preview');
@@ -782,7 +805,7 @@ describe('GameCard: the warm next card (step 11)', () => {
     const win = (fresh as HTMLIFrameElement).contentWindow;
     if (!win) throw new Error('no new frame');
     const posted: unknown[] = [];
-    vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void posted.push(message)) as typeof win.postMessage);
+    vi.spyOn(win, 'postMessage').mockImplementation(((message: unknown) => void ((message as { type: string }).type === 'sap:wake' || posted.push(message))) as typeof win.postMessage);
     act(() => void window.dispatchEvent(new MessageEvent('message', { data: { type: 'sap:ready', needsVerticalInput: false }, origin: 'null', source: win })));
     expect(posted).toEqual([]);
     expect(phase()).toBe('preview');
@@ -1070,6 +1093,17 @@ describe('GameCard: the preview before the game (step 12)', () => {
     expect(unsupported.card.getAttribute('data-preview'), 'nothing it can play: the live preview').toBe('live');
   });
 
+  it('shows the game’s own picture where the clip may not play, and the drawn poster only when that picture does not come', () => {
+    const { card } = mount({ entry: CLIPPED, previewEnv: { ...MOVING, reducedMotion: true } });
+    const picture = () => card.querySelector('img.card__poster') as HTMLImageElement | null;
+    expect(card.getAttribute('data-preview')).toBe('poster');
+    expect(picture()?.getAttribute('src')).toContain('/catalog/assets/dune-dash/preview.webp');
+    fireEvent.error(picture()!);
+    expect(picture()?.getAttribute('src')).toContain('/catalog/assets/dune-dash/poster.svg');
+    fireEvent.error(picture()!);
+    expect(picture()).toBeNull();
+  });
+
   it('plays a step 12 entry’s one clip and previews every card live when the clips are off', () => {
     const one = mount({ entry: ONE_CLIP });
     expect([...video(one.card)!.querySelectorAll('source')].map((el) => el.getAttribute('type'))).toEqual(['video/webm; codecs="vp9"']);
@@ -1112,11 +1146,12 @@ describe('GameCard: leaving a game (step 13)', () => {
   const PAUSE = { type: 'sap:pause' };
   const RESUME = { type: 'sap:resume' };
   const host = (card: HTMLElement) => card.querySelector('[data-testid="game-host"]');
-  /** The card active and ready, its game in play mode. */
+  /** The card active and ready, its game in play mode and drawn. */
   const playing = (props: Partial<GameCardProps> = {}) => {
     const utils = mount(props);
     utils.ready();
     act(() => within(utils.card).getByRole('button', { name: 'Play' }).click());
+    utils.fromGame(FIRST_FRAME);
     expect(utils.phase()).toBe('playing');
     return utils;
   };
@@ -1247,7 +1282,7 @@ describe('GameCard: leaving a game (step 13)', () => {
 
       act(() => within(card).getByRole('button', { name: 'Play' }).click());
       expect(phase()).toBe('playing');
-      expect(onStatus, 'still opening: the feed is free').toHaveBeenLastCalledWith({ phase: 'playing', handleMode: false });
+      expect(onStatus, 'still opening: the feed is free').toHaveBeenLastCalledWith({ phase: 'playing', handleMode: false, loading: true });
       expect(handleHintSeen()).toBe(false);
       fromGame({ type: 'sap:event', name: 'first-frame', data: { mode: 'play' } });
       expect(onStatus).toHaveBeenLastCalledWith({ phase: 'playing', handleMode: true });
@@ -1310,11 +1345,12 @@ describe('GameCard: the landing rule and the play signals (step 14)', () => {
     perf = createPerf({ now: () => t, timeline: null });
     window.sessionStorage.clear();
   });
-  /** The card active and ready, its game in play mode, the ring listening. */
+  /** The card active and ready, its game in play mode and drawn, the ring listening. */
   const playing = (props: Partial<GameCardProps> = {}) => {
     const utils = mount({ perf, ...props });
     utils.ready();
     act(() => within(utils.card).getByRole('button', { name: 'Play' }).click());
+    utils.fromGame(FIRST_FRAME);
     expect(utils.phase()).toBe('playing');
     return utils;
   };
@@ -1580,7 +1616,10 @@ describe('GameCard: the play history and New best (step 30)', () => {
     const events = testTracker({ now: () => t });
     const history = createHistoryStore({ storage: null, owner: () => 'guest-1', now: () => t });
     const utils = mount({ perf, events, history, ...props });
-    const playOn = (label: 'Play' | 'Play again') => act(() => within(utils.card).getByRole('button', { name: label }).click());
+    const playOn = (label: 'Play' | 'Play again') => {
+      act(() => within(utils.card).getByRole('button', { name: label }).click());
+      utils.fromGame(FIRST_FRAME);
+    };
     return { ...utils, perf, events, history, playOn, tick: (ms: number) => void (t += ms) };
   }
 

@@ -14,7 +14,7 @@
  * copying and every hazard are a plain fixed-step simulation (FOLLOW_CORE) that the tests also run
  * with a search that finds a line saving every blob.
  */
-import { newBehaviour, newObject, newProject, newScene, newScreen, newScript, newVariable } from '../core/defaults';
+import { defaultPhysics, newBehaviour, newObject, newProject, newScene, newScreen, newScript, newVariable } from '../core/defaults';
 import type { PostSettings, Project, Scene, SceneObject } from '../core/schema';
 import { ART, libraryArt } from './library-art';
 import { MEDALS_JS, act, animSprite, el, levelGrid, levelSelectRunner, levelSelectScript, packImage, pauseScreen, progressVariables, resultsScreen, rule, saveRule, sprite, when, words } from './levelkit';
@@ -395,7 +395,7 @@ function drawLevel(st, game) {
     if (ch === "#") cell(game, at(c, r + 1) === "#" ? "Dirt" : "Grass", c + 0.5, r + 0.5, st.tiles);
     else if (ch === "=") cell(game, "Plank", c + 0.5, r + 0.5, st.tiles);
     else if (ch === "^") cell(game, "Spikes", c + 0.5, r + 0.42, st.tiles);
-    else if (ch === "G") { cell(game, "Flag", c + 0.5, r + 0.5, st.tiles); cell(game, "Flag glow", c + 0.5, r + 0.6, st.tiles); }
+    else if (ch === "G") { cell(game, "Flag", c + 0.5, r + 0.5, st.tiles); const g = cell(game, "Flag glow", c + 0.5, r + 0.6, st.tiles); if (g) g.setPosition(c + 0.5, r + 0.6, -0.04); }
   }
   // Earth below the bottom row of ground, so pits read as pits.
   for (const s of lv.solids) if (s.kind === "ground" && s.y0 === 0) { const e = game.spawn("Earth", [(s.x0 + s.x1) / 2, -4, -0.05]); if (e) { e.setScale(s.x1 - s.x0, 8, 1); st.tiles.push(e); } }
@@ -449,18 +449,18 @@ function reactTo(self, me, game, ev) {
   const who = ev.who === -1 ? null : self.blobs[ev.who];
   if (ev.e === "jump") { if (ev.who === -1) { game.sound("jump", 0.45); game.vibrate(8); } return; }
   if (ev.e === "land") { if (who) game.tween(who, { scale: [1.25, 0.75, 1] }, 0.06, { then: () => game.tween(who, { scale: [1, 1, 1] }, 0.18, { ease: "back" }) }); return; }
-  if (ev.e === "slip" || ev.e === "bonk") { if (who) game.popText("!", [who.x, who.y + 0.6, 1], { color: "#FFFFFF", size: 0.5, life: 0.5 }); return; }
+  if (ev.e === "slip" || ev.e === "bonk") { if (who) game.popText("!", [who.x, who.y + 0.6, 1], { color: "#C92A2A", size: 0.5, life: 0.5 }); return; }
   if (ev.e === "lost") {
     game.burst([ev.x, ev.y + 0.3, 1], { color: TINTS[ev.who % TINTS.length], color2: "#FFFFFF", count: 18, speed: 3, shape: "dot" });
     if (who) { if (ev.fell) who.hide(); else game.tween(who, { position: [who.x, who.y + 1.6, 0.5], scale: [0.4, 0.4, 1] }, 0.6, { ease: "out", then: () => who.hide() }); }
-    game.popText(ev.stranded ? "left behind" : "oh no!", [ev.x, ev.y + 1, 1], { color: "#FF7A7A", size: 0.45 });
+    game.popText(ev.stranded ? "left behind" : "oh no!", [ev.x, ev.y + 1, 1], { color: "#C92A2A", size: 0.45 });
     game.sound("fail", 0.4); game.vibrate(40); game.shake(0.08, 0.15);
     game.set("lost", run.lost);
     return;
   }
   if (ev.e === "saved") {
     game.burst([ev.x, ev.y + 0.5, 1], { color: "#FFE066", color2: TINTS[ev.who % TINTS.length], count: 16, speed: 3.5, shape: "star", gravity: 4 });
-    game.popText("+1", [ev.x, ev.y + 1.2, 1], { color: "#FFE066", size: 0.55 });
+    game.popText("+1", [ev.x, ev.y + 1.2, 1], { color: "#2B7A3A", size: 0.55 });
     game.sound("coin", 0.6); game.vibrate(15);
     game.set("saved", run.saved);
     return;
@@ -522,8 +522,9 @@ behaviour("Follow the leader", {
     game.set("levelName", n + " · " + L.name);
     game.set("saved", 0); game.set("lost", 0); game.set("total", L.followers); game.set("need", L.need);
     game.set("won", false); game.set("canNext", false); game.set("stars", 0);
-    game.popText("Level " + n, [this.run.hero.x + 1.3, 5.6, 1], { color: "#FFFFFF", size: 0.8, life: 1.4 });
-    game.popText("Bring " + L.followers + " home", [this.run.hero.x + 1.3, 4.8, 1], { color: "#FFE9A8", size: 0.45, life: 1.4 });
+    // Dark words: the theme draws a white outline. Ahead of the hero, as the view runs past them.
+    game.popText("Level " + n, [this.run.hero.x + 4.6, 5.6, 1], { color: "#3B2A1A", size: 0.8, life: 1.4 });
+    game.popText("Bring " + L.followers + " home", [this.run.hero.x + 4.6, 4.8, 1], { color: "#C2410C", size: 0.5, life: 1.4 });
     placeAll(this, me, game, 1);
   },
 
@@ -595,6 +596,16 @@ function sideScene(name: string, camY = 4.25): Scene {
 
 function hidden(o: SceneObject, about: string, tags: string[] = []): SceneObject { o.visible = false; o.about = `Template: ${about}`; o.tags = tags; o.ignoreTaps = true; return o; }
 
+/** A flat see-through disc facing the camera (a cylinder turned to face +z), `d` across. */
+function glowDisc(name: string, pos: [number, number, number], d: number, color: string, opacity: number): SceneObject {
+  const o = newObject('primitive', name, pos);
+  o.scale = [d, 0.04, d];
+  o.rotation = [90, 0, 0];
+  o.render = { primitive: 'cylinder', material: { color, gloss: 0.2, unlit: true, opacity }, castShadows: false, receiveShadows: false };
+  o.physics = { ...defaultPhysics('none', 'box'), lockZ: true, lockRotation: true };
+  return o;
+}
+
 /** A saw blade: three turned squares and a hub in a group that spins. */
 function saw(name: string, visible: boolean): SceneObject[] {
   const g = newObject('group', name, [0, -30, 0]);
@@ -632,9 +643,9 @@ export function followMeProject(): Project {
   // ---- screens ----
   const hud = newScreen('Play HUD', 'hud');
   hud.elements = [
-    el({ type: 'text', text: '{levelName}', anchor: 'top', align: 'left', size: 'small', color: '#3B2A1A' }),
     el({ type: 'text', text: 'Home {saved} / {total}', anchor: 'top', align: 'center', size: 'big', color: '#3B2A1A' }),
-    el({ type: 'text', text: 'lost {lost} · need {need}', anchor: 'top', align: 'center', size: 'small', color: '#7A5A3A' }),
+    el({ type: 'text', text: 'lost {lost} · need {need}', anchor: 'top', align: 'center', size: 'small', color: '#3B2A1A' }),
+    el({ type: 'text', text: '{levelName}', anchor: 'top', align: 'center', size: 'small', color: '#3B2A1A' }),
     el({ type: 'button', text: '❚❚', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
     el({ type: 'text', text: 'Tap to jump · hold to wait', anchor: 'bottom', size: 'small', color: '#3B2A1A', showWhen: { name: 'level', op: 'lte', value: 2 } }),
   ];
@@ -685,7 +696,7 @@ export function followMeProject(): Project {
     tile('Spikes', 'tiles-spikes', 0.86), tile('Pop spikes', 'tiles-spikes', 0.86), tile('Crate', 'tiles-crate'),
     tile('Cloud', 'tiles-cloud-platform'), tile('Gate block', 'tiles-stone-block'),
     hidden(sprite('Flag', [0, -30, 0], 1.2, 1.2, { asset: packImage(p, 'tiles-goal-flag') }), 'the goal flag.'),
-    hidden(sprite('Flag glow', [0, -30, -0.05], 2.2, 2.6, { color: '#FFF6C8' }), 'a soft glow behind the flag.'),
+    hidden(glowDisc('Flag glow', [0, -30, -0.05], 2.2, '#FFF6C8', 0.4), 'a soft round glow behind the flag.'),
     hidden(sprite('Earth', [0, -30, -0.05], 1, 1, { color: '#6B4426', batch: true }), 'the earth under the ground (stretched).'),
     hidden(sprite('Plate', [0, -30, 0], 0.9, 0.16, { color: '#FF7A59' }), 'a pressure plate.'),
     hidden(sprite('Blob', [0, -30, 0], 0.7, 0.61, { asset: blob.id }), 'a blob follower.', ['follower']),

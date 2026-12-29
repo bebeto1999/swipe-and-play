@@ -1,5 +1,5 @@
 import {
-  TEASER_FILE_KEY, TEASER_FORM_FIELDS, TEASER_FORM_OVERHEAD_BYTES, TEASER_ID, TEASER_MEDIA_RULES, TEASER_PHOTO_PIECE, TEASER_PHOTO_RULES, TEASER_PIECE_NAME, TEASER_STATUSES,
+  TEASER_FORM_FIELDS, TEASER_FORM_OVERHEAD_BYTES, TEASER_ID, TEASER_MEDIA_RULES, TEASER_PHOTO_PIECE, TEASER_PHOTO_RULES, TEASER_PIECE_NAME, TEASER_STATUSES,
   TEASER_UPLOAD_MAX_BYTES, TEASERS_PREFIX, parseTeaserFields, teaserCaptionProblem, teaserPhotoInfo, teaserPhotoProblem, teaserPieceKey, type TeaserPieceName,
 } from '@sap/shared/teasers';
 import { mimeBase, newSealKey, sealPiece, sniffedType } from '@sap/shared/preview';
@@ -61,8 +61,9 @@ import { Unavailable, readProfile, rpcAs, verifyCaller, type Caller, type Supaba
  *   `tries`; `open_teaser` tells them apart by its hint).
  *
  * `DELETE /api/teasers/<id>`: the caller deletes one of their own teasers, whatever it stands at (`delete_teaser`): its
- * made video and poster (`teasers/<caller>/...`, never another creator's: the key must be under the caller's id) and its
- * sealed pieces leave the bucket. Answers 200 `{deleted: n}` (the files deleted); 401 `session`, 404 `not-found`, 405, 503.
+ * made video and poster (`teasers/<caller>/<id>.`, never another creator's: the caller is in the path) and its sealed
+ * pieces leave the bucket. Answers 200 `{deleted: n}` (the files deleted); 401 `session`, 404 `not-found`, 405, 503. A 503
+ * because the bucket failed after the row went: sent again, it deletes the files that were left.
  */
 export async function handleTeasers(request: Request, env: Env, deps: Deps = {}): Promise<Response> {
   if (request.method !== 'POST') return problem(405, 'method', { allow: 'POST' });
@@ -271,21 +272,16 @@ async function remove(request: Request, env: Env, deps: Deps, id: string): Promi
     const caller = await callerOf(request, supabase);
     if (caller instanceof Response) return caller;
     const gone = await rpcAs(supabase, caller, 'delete_teaser', { p_secret: secret, p_id: id });
-    if ('refused' in gone) return gone.code === 'P0002' ? problem(404, 'not-found') : gone.code === '42501' ? problem(401, 'session') : problem(503, 'unavailable');
-    const row = gone.body as { video?: unknown; poster?: unknown } | null;
-    // Only the caller's own made files (the database's answer, checked again here), then the sealed pieces if any are left.
-    const own = `${TEASERS_PREFIX}${caller.id}/${id}.`;
-    const made = [row?.video, row?.poster].filter((key): key is string => typeof key === 'string' && TEASER_FILE_KEY.test(key) && key.startsWith(own));
-    let deleted = 0;
-    if (made.length) {
-      await MEDIA.delete(made);
-      deleted += made.length;
-    }
-    deleted += await deletePrefix(MEDIA, `${REVIEW_PREFIX}${caller.id}/teasers/${id}/`);
-    return json(200, { deleted });
+    const none = 'refused' in gone && gone.code === 'P0002';
+    if ('refused' in gone && !none) return gone.code === '42501' ? problem(401, 'session') : problem(503, 'unavailable');
+    // Everything of this teaser under the caller's own id, whatever the row named: its made files, then the sealed pieces if
+    // any are left. With no row too (2026-12-28): an earlier try may have deleted the row and then found the bucket away.
+    const deleted = (await deletePrefix(MEDIA, `${TEASERS_PREFIX}${caller.id}/${id}.`)) + (await deletePrefix(MEDIA, `${REVIEW_PREFIX}${caller.id}/teasers/${id}/`));
+    return none && deleted === 0 ? problem(404, 'not-found') : json(200, { deleted });
   } catch (error) {
     if (error instanceof Unavailable) return problem(503, 'unavailable');
-    // The bucket failing after the row went: the files are orphans (teasers/<user>/ of no row; the daily sweep never sees them).
+    // The bucket failing after the row went: the files stay until this is sent again (the daily sweep never sees them: it
+    // works from rows).
     return problem(503, 'unavailable');
   }
 }

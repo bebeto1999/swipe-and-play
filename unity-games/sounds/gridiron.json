@@ -1,0 +1,147 @@
+{
+  "root": 10,
+  "mode": "major",
+  "sources": {
+    "cornet": { "kind": "note", "secs": 3, "prompt": "A cornet player holds one single soft steady note in the middle register, round, warm and friendly, no vibrato, close microphone, dry quiet studio" },
+    "sousa": { "kind": "note", "secs": 3, "prompt": "A sousaphone plays one single low steady note, round, soft and good-humoured, close microphone, dry quiet studio" },
+    "tenor": { "kind": "note", "secs": 2, "prompt": "A small tuned marching tenor drum struck once with a soft mallet, one clear round singing pitch with a short ring, close microphone, dry studio" },
+    "ball": { "kind": "hit", "secs": 2, "prompt": "A leather football caught firmly once in two padded gloves, one short soft round thump, close microphone, dry quiet studio" },
+    "turf": { "kind": "hit", "secs": 2, "prompt": "One single light footstep of a soft shoe on short dry grass, one quiet dull little pat, close microphone, quiet studio" },
+    "crowd": { "kind": "phrase", "secs": 5, "prompt": "A happy crowd of families in a small sunny stadium bursts into one warm cheer, hooray, all together, heard from the stands" },
+    "aww": { "kind": "phrase", "secs": 4, "prompt": "A friendly crowd in a small stadium sighs together once, one soft disappointed aww that falls in pitch, heard from the stands" },
+    "whistle": { "kind": "phrase", "secs": 2, "prompt": "A referee blows a small pea whistle once, one short soft rolling trill, not loud, a few steps away, outdoors on a quiet field" }
+  },
+  "sounds": {
+    "1": { "name": "Hike", "secs": 0.42, "db": 0, "room": 0.15, "layers": [
+      { "src": "tenor", "t": 0, "midi": 57, "g": 0.75, "len": 0.16, "rel": 0.08 },
+      { "src": "tenor", "t": 0, "midi": 45, "g": 0.4, "len": 0.2, "rel": 0.1 },
+      { "src": "wood", "t": 0, "speed": 1.3, "g": 0.22, "len": 0.06, "rel": 0.03 },
+      { "src": "tenor", "t": 0.12, "midi": 62, "g": 1, "len": 0.28, "rel": 0.16 },
+      { "src": "tenor", "t": 0.12, "midi": 50, "g": 0.4, "len": 0.26, "rel": 0.14 },
+      { "src": "sousa", "t": 0.12, "midi": 50, "g": 0.35, "len": 0.22, "rel": 0.12, "from": 0.03, "att": 0.008 }
+    ] },
+    "2": { "name": "Throw", "secs": 0.36, "db": 0, "room": 0.1, "layers": [
+      { "src": "ball", "t": 0, "speed": 1.6, "g": 0.35, "len": 0.06, "rel": 0.04, "hp": 250 },
+      { "src": "hat", "t": 0, "speed": 0.25, "to": 1.5, "glide": 0.25, "g": 0.35, "len": 0.33, "rel": 0.18, "att": 0.07, "lp": 1500 },
+      { "src": "hat", "t": 0, "speed": 0.33, "to": 1.4, "glide": 0.25, "g": 0.2, "len": 0.33, "rel": 0.18, "att": 0.09, "lp": 1500 },
+      { "src": "swish", "t": 0, "speed": 2.2, "g": 0.35, "len": 0.2, "rel": 0.1, "from": 0.03, "hp": 900 },
+      { "src": "flute", "t": 0, "midi": 70, "to": 1.498, "glide": 0.24, "g": 0.3, "len": 0.33, "rel": 0.18, "from": 0.1, "att": 0.02 }
+    ] },
+    "3": { "name": "Catch", "secs": 0.32, "db": 0, "room": 0.12, "layers": [
+      { "src": "ball", "t": 0, "speed": 1.15, "g": 0.55, "len": 0.16, "rel": 0.09, "hp": 160, "from": 0.004 },
+      { "src": "tenor", "t": 0, "midi": 58, "to": 0.63, "glide": 0.12, "g": 0.75, "len": 0.26, "rel": 0.15 },
+      { "src": "marimba", "t": 0, "midi": 70, "g": 0.4, "len": 0.26, "rel": 0.17 },
+      { "src": "marimba", "t": 0, "midi": 58, "g": 0.35, "len": 0.26, "rel": 0.17 },
+      { "src": "glass", "t": 0.01, "midi": 82, "g": 0.09, "len": 0.28, "rel": 0.2 }
+    ] },
+    "4": { "name": "Blocked", "secs": 0.5, "db": 0, "room": 0.12, "layers": [
+      { "src": "tenor", "t": 0, "midi": 63, "to": 0.6, "glide": 0.22, "g": 0.9, "len": 0.28, "rel": 0.16 },
+      { "src": "ball", "t": 0, "speed": 1.15, "g": 0.4, "len": 0.12, "rel": 0.07, "hp": 180 },
+      { "src": "tenor", "t": 0.1, "midi": 56, "to": 0.65, "glide": 0.22, "g": 0.6, "len": 0.34, "rel": 0.2 },
+      { "src": "ball", "t": 0.1, "speed": 0.95, "g": 0.25, "len": 0.14, "rel": 0.08, "hp": 180 },
+      { "src": "sousa", "t": 0.1, "midi": 56, "to": 0.7, "glide": 0.25, "g": 0.25, "len": 0.32, "rel": 0.2, "from": 0.03, "att": 0.01 }
+    ] },
+    "5": { "name": "Tackle", "secs": 0.6, "db": -1.5, "room": 0.15, "layers": [
+      { "src": "ball", "t": 0, "speed": 0.95, "g": 0.4, "len": 0.18, "rel": 0.11, "hp": 170 },
+      { "src": "turf", "t": 0, "speed": 0.8, "g": 0.45, "len": 0.2, "rel": 0.12 },
+      { "src": "tenor", "t": 0, "midi": 53, "to": 0.7, "glide": 0.3, "g": 0.9, "len": 0.45, "rel": 0.28 },
+      { "src": "timpani", "t": 0, "speed": 1.8, "g": 0.25, "len": 0.34, "rel": 0.22, "hp": 140 },
+      { "src": "sousa", "t": 0, "midi": 53, "to": 0.7, "glide": 0.3, "g": 0.25, "len": 0.42, "rel": 0.34, "from": 0.03, "att": 0.01 }
+    ] },
+    "6": { "name": "Step left", "secs": 0.11, "db": 0, "layers": [
+      { "src": "turf", "t": 0, "speed": 1, "g": 0.9, "len": 0.1, "rel": 0.06, "lp": 3500 },
+      { "src": "tenor", "t": 0, "midi": 58, "g": 0.14, "len": 0.08, "rel": 0.05 }
+    ] },
+    "7": { "name": "Step right", "secs": 0.11, "db": 0, "layers": [
+      { "src": "turf", "t": 0, "speed": 0.87, "g": 0.9, "len": 0.1, "rel": 0.06, "lp": 3000 },
+      { "src": "tenor", "t": 0, "midi": 53, "g": 0.14, "len": 0.08, "rel": 0.05 }
+    ] },
+    "8": { "name": "Dive", "secs": 0.5, "db": 0, "room": 0.1, "layers": [
+      { "src": "hat", "t": 0, "speed": 0.25, "to": 0.55, "glide": 0.01, "g": 0.18, "len": 0.48, "rel": 0.28, "att": 0.05, "lp": 1500 },
+      { "src": "hat", "t": 0, "speed": 0.25, "to": 0.85, "glide": 0.01, "g": 0.09, "len": 0.44, "rel": 0.24, "att": 0.07, "lp": 1500 },
+      { "src": "cornet", "t": 0, "midi": 60, "to": 1.615, "glide": 0.28, "g": 0.34, "len": 0.38, "rel": 0.2, "from": 0.05, "att": 0.012, "lp": 1800 },
+      { "src": "turf", "t": 0, "speed": 1.2, "g": 0.3, "len": 0.08, "rel": 0.05 }
+    ] },
+    "9": { "name": "Dodged", "secs": 0.42, "db": 0, "room": 0.2, "layers": [
+      { "src": "marimba", "t": 0, "midi": 79, "g": 0.5, "len": 0.16, "rel": 0.1 },
+      { "src": "cornet", "t": 0, "midi": 79, "g": 0.3, "len": 0.1, "rel": 0.06, "from": 0.03, "att": 0.004, "lp": 2600 },
+      { "src": "glass", "t": 0, "midi": 79, "g": 0.22, "len": 0.16, "rel": 0.1, "lp": 4000 },
+      { "src": "marimba", "t": 0.07, "midi": 86, "g": 0.5, "len": 0.36, "rel": 0.18 },
+      { "src": "cornet", "t": 0.07, "midi": 86, "g": 0.28, "len": 0.2, "rel": 0.15, "from": 0.03, "att": 0.004, "lp": 2600 },
+      { "src": "glass", "t": 0.07, "midi": 86, "g": 0.3, "len": 0.34, "rel": 0.26, "lp": 4000 }
+    ] },
+    "10": { "name": "Roar", "secs": 2.2, "db": 0, "layers": [
+      { "src": "crowd", "t": 0, "speed": 0.76, "g": 1, "len": 2.2, "rel": 1.6 },
+      { "src": "crowd", "t": 0, "speed": 0.98, "g": 0.7, "len": 2.1, "rel": 1.6, "from": 0.8, "att": 0.05 },
+      { "src": "crowd", "t": 0.02, "speed": 1.2, "g": 0.4, "len": 1.9, "rel": 1.5, "from": 1.6, "att": 0.08 },
+      { "src": "claps", "t": 0.05, "speed": 1, "g": 0.35, "len": 2.1, "rel": 1.6, "from": 0.6, "att": 0.05 }
+    ] },
+    "11": { "name": "Aww", "secs": 1.1, "db": 0, "room": 0.15, "layers": [
+      { "src": "aww", "t": 0, "speed": 1, "g": 1, "len": 1.1, "rel": 0.45 },
+      { "src": "aww", "t": 0.03, "speed": 1.14, "g": 0.45, "len": 1, "rel": 0.45 },
+      { "src": "cornet", "t": 0, "midi": 69, "to": 0.65, "glide": 1.05, "g": 0.14, "len": 1.05, "rel": 0.5, "from": 0.05, "att": 0.03, "lp": 1300 },
+      { "src": "cornet", "t": 0, "midi": 66, "to": 0.65, "glide": 1.05, "g": 0.14, "len": 1.05, "rel": 0.5, "from": 0.05, "att": 0.03, "lp": 1300 },
+      { "src": "sousa", "t": 0, "midi": 62, "to": 0.65, "glide": 1.05, "g": 0.2, "len": 1.05, "rel": 0.5, "from": 0.05, "att": 0.02, "lp": 1300 }
+    ] },
+    "12": { "name": "Yellow line", "secs": 0.85, "db": 0, "room": 0.25, "layers": [
+      { "src": "cornet", "t": 0, "midi": 65, "g": 0.7, "len": 0.13, "rel": 0.05, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0, "midi": 60, "g": 0.35, "len": 0.13, "rel": 0.05, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.11, "midi": 70, "g": 0.7, "len": 0.13, "rel": 0.05, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.11, "midi": 65, "g": 0.35, "len": 0.13, "rel": 0.05, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.22, "midi": 74, "g": 0.75, "len": 0.5, "rel": 0.24, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.22, "midi": 69, "g": 0.35, "len": 0.5, "rel": 0.24, "from": 0.03, "att": 0.005 },
+      { "src": "tenor", "t": 0, "midi": 53, "g": 0.35, "len": 0.14, "rel": 0.08 },
+      { "src": "tenor", "t": 0.11, "midi": 58, "g": 0.35, "len": 0.14, "rel": 0.08 },
+      { "src": "tenor", "t": 0.22, "midi": 62, "g": 0.4, "len": 0.3, "rel": 0.18 },
+      { "src": "sousa", "t": 0.22, "midi": 46, "g": 0.4, "len": 0.42, "rel": 0.22, "from": 0.03, "att": 0.008 },
+      { "src": "glass", "t": 0.22, "midi": 86, "g": 0.22, "len": 0.6, "rel": 0.4 }
+    ] },
+    "13": { "name": "Touchdown", "secs": 1.9, "db": 0, "room": 0.3, "layers": [
+      { "src": "cornet", "t": 0, "midi": 65, "g": 0.65, "len": 0.13, "rel": 0.05, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0, "midi": 60, "g": 0.32, "len": 0.13, "rel": 0.05, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.12, "midi": 65, "g": 0.65, "len": 0.13, "rel": 0.05, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.12, "midi": 60, "g": 0.32, "len": 0.13, "rel": 0.05, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.24, "midi": 70, "g": 0.68, "len": 0.18, "rel": 0.07, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.24, "midi": 65, "g": 0.34, "len": 0.18, "rel": 0.07, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.4, "midi": 74, "g": 0.7, "len": 0.18, "rel": 0.07, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.4, "midi": 69, "g": 0.34, "len": 0.18, "rel": 0.07, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.56, "midi": 77, "g": 0.72, "len": 0.2, "rel": 0.08, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.56, "midi": 72, "g": 0.34, "len": 0.2, "rel": 0.08, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.74, "midi": 74, "g": 0.68, "len": 0.17, "rel": 0.07, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.74, "midi": 69, "g": 0.34, "len": 0.17, "rel": 0.07, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.9, "midi": 77, "g": 0.75, "len": 0.85, "rel": 0.4, "from": 0.03, "att": 0.005 },
+      { "src": "cornet", "t": 0.9, "midi": 72, "g": 0.36, "len": 0.85, "rel": 0.4, "from": 0.03, "att": 0.005 },
+      { "src": "sousa", "t": 0, "midi": 46, "g": 0.4, "len": 0.22, "rel": 0.1, "from": 0.03, "att": 0.008 },
+      { "src": "sousa", "t": 0.4, "midi": 53, "g": 0.38, "len": 0.2, "rel": 0.1, "from": 0.03, "att": 0.008 },
+      { "src": "sousa", "t": 0.9, "midi": 46, "g": 0.42, "len": 0.8, "rel": 0.45, "from": 0.03, "att": 0.008 },
+      { "src": "tenor", "t": 0, "midi": 53, "g": 0.35, "len": 0.14, "rel": 0.08 },
+      { "src": "tenor", "t": 0.24, "midi": 58, "g": 0.35, "len": 0.16, "rel": 0.09 },
+      { "src": "tenor", "t": 0.56, "midi": 62, "g": 0.35, "len": 0.16, "rel": 0.09 },
+      { "src": "tenor", "t": 0.9, "midi": 58, "g": 0.45, "len": 0.36, "rel": 0.2 },
+      { "src": "glass", "t": 0.9, "midi": 89, "g": 0.2, "len": 0.9, "rel": 0.6 },
+      { "src": "glass", "t": 1, "midi": 94, "g": 0.14, "len": 0.8, "rel": 0.6 }
+    ] },
+    "14": { "name": "Out of tries", "secs": 1.75, "db": 0, "room": 0.3, "layers": [
+      { "src": "cornet", "t": 0, "midi": 70, "g": 0.65, "len": 0.3, "rel": 0.12, "from": 0.03, "att": 0.006, "lp": 3200 },
+      { "src": "cornet", "t": 0, "midi": 65, "g": 0.35, "len": 0.3, "rel": 0.12, "from": 0.03, "att": 0.006, "lp": 3200 },
+      { "src": "cornet", "t": 0.28, "midi": 68, "g": 0.62, "len": 0.3, "rel": 0.12, "from": 0.03, "att": 0.006, "lp": 2800 },
+      { "src": "cornet", "t": 0.28, "midi": 63, "g": 0.35, "len": 0.3, "rel": 0.12, "from": 0.03, "att": 0.006, "lp": 2800 },
+      { "src": "cornet", "t": 0.56, "midi": 65, "g": 0.6, "len": 0.36, "rel": 0.15, "from": 0.03, "att": 0.006, "lp": 2400 },
+      { "src": "cornet", "t": 0.56, "midi": 60, "g": 0.35, "len": 0.36, "rel": 0.15, "from": 0.03, "att": 0.006, "lp": 2400 },
+      { "src": "cornet", "t": 0.9, "midi": 58, "g": 0.6, "len": 0.8, "rel": 0.45, "from": 0.03, "att": 0.006, "lp": 2000 },
+      { "src": "sousa", "t": 0.9, "midi": 53, "g": 0.4, "len": 0.8, "rel": 0.45, "from": 0.03, "att": 0.008 },
+      { "src": "sousa", "t": 0, "midi": 58, "g": 0.25, "len": 0.26, "rel": 0.12, "from": 0.03, "att": 0.008 },
+      { "src": "tenor", "t": 0.9, "midi": 46, "g": 0.4, "len": 0.5, "rel": 0.3 }
+    ] },
+    "15": { "name": "Whistle", "secs": 0.45, "db": -1.5, "room": 0.2, "layers": [
+      { "src": "whistle", "t": 0, "speed": 0.7, "g": 0.8, "len": 0.42, "rel": 0.14, "lp": 4500, "from": 0.03, "att": 0.005 },
+      { "src": "glass", "t": 0, "midi": 86, "g": 0.32, "len": 0.3, "rel": 0.2, "lp": 4000 },
+      { "src": "flute", "t": 0, "midi": 86, "g": 0.22, "len": 0.38, "rel": 0.16, "from": 0.12, "att": 0.008 }
+    ] },
+    "16": { "name": "Nobody there", "secs": 0.14, "db": 0, "layers": [
+      { "src": "tenor", "t": 0, "midi": 56, "g": 1, "len": 0.13, "rel": 0.08 },
+      { "src": "wood", "t": 0, "speed": 0.7, "g": 0.2, "len": 0.06, "rel": 0.04, "lp": 2500 }
+    ] }
+  },
+  "why": "A small marching band on a sunny toy field: a soft cornet carries every good moment, a tuned tenor drum and a sousaphone give the bumps their note, and a family crowd answers. It suits the game because its picture is a stadium with a drum line and full stands, and the feet, the catch and the tackle stay short soft pats of leather and grass; nothing outside the song follows the beat."
+}

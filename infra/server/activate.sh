@@ -4,8 +4,8 @@
 #
 #   bash ~/sites/swipeandplay/releases/<stamp>/activate.sh
 #
-# It points `current` at this release, builds and starts its two containers (sudo docker compose up -d --build), waits
-# for the web container's /healthz to answer with this release's stamp, and keeps `previous` for a rollback. If the new
+# It points `current` at this release, builds its two images, starts the web container and then the review's (sudo docker
+# compose), waits for the web container's /healthz to answer with this release's stamp, and keeps `previous` for a rollback. If the new
 # release does not answer, `current` goes back and the previous release is started again. Then old releases go (the
 # newest SAP_KEEP stay, and never `current` or `previous`) with Docker's dangling images.
 # It never touches the Cloudflare Tunnel's config, ufw, SSH or anything outside ~/sites/swipeandplay and Docker.
@@ -62,7 +62,10 @@ echo "activate: $STAMP (was ${PREVIOUS:-nothing})"
 ln -sfn "releases/$STAMP" current.next
 mv -Tf current.next current
 
-if compose current up -d --build --remove-orphans && answers "$STAMP"; then
+# The site is away only while the web container itself is swapped: both images are built before anything stops, and web goes
+# first and alone. Together, Docker starts the new web container only once the old review one has stopped too, and that one
+# may take 2 minutes to finish the game it is checking.
+if compose current build && compose current up -d web && compose current up -d --remove-orphans && answers "$STAMP"; then
   if [ -n "$PREVIOUS" ] && [ "$PREVIOUS" != "releases/$STAMP" ]; then
     ln -sfn "$PREVIOUS" previous.next
     mv -Tf previous.next previous

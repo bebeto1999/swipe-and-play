@@ -209,6 +209,8 @@ test('swiping on through the last cards reaches the closing card; its button goe
   // One more swipe up goes nowhere; the way back is the button (or a swipe down).
   await swipeFeed(page, 'up');
   await expect.poll(() => position(page)).toBe(games.length);
+  // That swipe's fling lives on for a moment although the scroller stands at its end; no finger reaches the button before it is over.
+  await page.waitForTimeout(400);
   await end.getByRole('button', { name: 'Back to the first game' }).click();
   await expect(activeTitle(page)).toHaveText(game(0).title);
   await expect.poll(() => gameParam(page)).toBe(game(0).id);

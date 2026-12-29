@@ -75,6 +75,54 @@ describe('offline behaviour writer', () => {
     expect(r3.rules[0].when[0].type).toBe('tap');
     expect(r3.rules[0].then[0]).toEqual({ type: 'goToScene', params: { scene: 'Results' } });
   });
+
+  it('in a new game keeps the points in "score", the variable the feed shows (2026-12-28)', () => {
+    const empty = { ...scene, variables: [] };
+    const add = (words: string) => offlineRules({ words, scene: empty, scenes: ['Main'], screens: [] }).rules[0].then[0];
+    expect(add('when the player taps anywhere, add 1 to score')).toEqual({ type: 'addVar', params: { name: 'score', value: 1 } });
+    expect(add('when the player taps anywhere, add 5 points')).toEqual({ type: 'addVar', params: { name: 'score', value: 5 } });
+    expect(add('when the player taps anywhere, point for the cpu')).toEqual({ type: 'addVar', params: { name: 'cpuScore', value: 1 } });
+  });
+});
+
+describe('the beat and the music without the AI', () => {
+  const only = (words: string) => offlineRules({ words, scene, scenes: ['Main menu', 'Match', 'Results'], screens: ['Pause'] });
+  const rule = (words: string) => only(words).rules[0];
+
+  it('hears what follows the beat', () => {
+    const beat = (words: string) => rule(words).when;
+    expect(rule('every 4 beats, spawn a Coin')).toMatchObject({ when: [{ type: 'beat', params: { every: 4 } }], then: [{ type: 'spawn', params: { template: 'Coin' } }] });
+    expect(beat('On the beat, every 4 beats: spawn a Coin')).toEqual([{ type: 'beat', params: { every: 4 } }]);
+    expect(beat('on the beat, vibrate')).toEqual([{ type: 'beat', params: { every: 1 } }]);
+    expect(beat('twice a beat, vibrate')).toEqual([{ type: 'beat', params: { every: 0.5 } }]);
+    expect(beat('on every second beat, vibrate')).toEqual([{ type: 'beat', params: { every: 2 } }]);
+    // The list has 0.5, 1, 2, 4 and 16.
+    expect(beat('every 8 beats, vibrate')).toEqual([{ type: 'beat', params: { every: 4 } }]);
+  });
+
+  it('judges a tap or a swipe on the beat', () => {
+    const r = rule('when the player taps on the beat, add 2 to score');
+    expect(r.when).toEqual([{ type: 'tap', params: { target: '*' } }, { type: 'onBeat', params: { window: 'normal' } }]);
+    expect(r.then[0]).toEqual({ type: 'addVar', params: { name: 'playerScore', value: 2 } });
+    expect(rule('when the player taps Coin right on the beat, vibrate').when).toEqual([{ type: 'tap', params: { target: 'Coin' } }, { type: 'onBeat', params: { window: 'normal' } }]);
+    expect(rule('when the player swipes on the beat, vibrate').when).toEqual([{ type: 'swipe', params: { target: 'anywhere' } }, { type: 'onBeat', params: { window: 'normal' } }]);
+  });
+
+  it('stops the music, and changes it to a song it is told the name of', () => {
+    expect(rule('when the player taps anywhere, stop the music').then).toEqual([{ type: 'stopMusic', params: { seconds: 1 } }]);
+    expect(rule('when the rally passes 20 hits, change the music to Gecko Grand Prix').then).toEqual([{ type: 'playMusic', params: { song: 'gecko-grand-prix' } }]);
+    // No name we know: said under the rules, and no song is guessed.
+    const guess = only('when the player taps anywhere, change the music to something fast');
+    expect(guess.rules[0].then.map((a) => a.type)).toEqual(['log']);
+    expect(guess.notes.join(' ')).toContain('was not understood');
+    expect(rule('change the music when the score is over 10').then.map((a) => a.type)).toEqual(['log']);
+  });
+
+  it('leaves every other sentence as it was', () => {
+    expect(rule('every 4 seconds, spawn a Coin').when).toEqual([{ type: 'every', params: { seconds: 4 } }]);
+    expect(rule('when the rally beats 20, vibrate').when[0].type).not.toBe('beat');
+    expect(rule('when playerScore beats cpuScore, vibrate').when).toEqual([{ type: 'varVsVar', params: { name: 'playerScore', op: 'gt', other: 'cpuScore' } }]);
+  });
 });
 
 describe('offline writer number words', () => {

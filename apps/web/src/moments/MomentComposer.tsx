@@ -1,11 +1,14 @@
 import { t, tn } from '@sap/shared/i18n';
-import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
+import { useContext, useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { openCamera as openFrontCamera, recordStream, stopStream, type CaptureProblem, type Recording } from '@sap/shared/capture';
 import { MOMENT_CORNERS, MOMENT_OUTPUT, MOMENT_REACTION, type MomentCorner } from '@sap/shared/moments';
 import type { TakenClip } from '../game/clip';
+import { freeForSound } from '../media/freeForSound';
 import { MutedIcon, SoundIcon } from '../feed/icons';
-import type { MomentAccount } from './offer';
+import { SLOW_SEND_LINE, useSlowSend, whileSending } from '../shell/sending';
+import { useHoldBack, useOwnSheetBack } from '../shell/sheetBack';
+import { MomentsContext, type MomentAccount } from './offer';
 import { postProblemText, type MomentClaim, type MomentsSource } from './momentSource';
 
 /**
@@ -19,7 +22,8 @@ import { postProblemText, type MomentClaim, type MomentsSource } from './momentS
  * - The caption is the SERVER's, from what is true (`my_moment_status`: "beat @awa's record on Paint Grab"); there is no
  *   free text in this version.
  * - Post sends the clip (and the face) to `POST /api/moments`; then "Checking your moment…": the worker renders and screens
- *   it, and Activity says when it is live, or why it could not be used.
+ *   it, and Activity says when it is live, or why it could not be used. While it sends the sheet can be closed: the upload
+ *   goes on, and one that fails then says so in the app's note line.
  *
  * Drawn in a portal on the page (a card moves under a swipe; a fixed sheet inside it would move with it), and every event
  * stops at the sheet, so nothing reaches the card or the feed under it.
@@ -43,10 +47,12 @@ export const MOMENT_COPY = {
   sound: t('Sound'),
   post: t('Post'),
   posting: t('Posting…'),
+  notShared: (why: string) => t`Your moment was not shared. ${why}`,
   checking: t('Checking your moment…'),
   checkingLine: t('You’ll see in Activity when it’s live.'),
   done: t('Done'),
   cancel: t('Cancel'),
+  close: t('Close'),
   left: (n: number) => tn(n, '1 more moment today.', '{n} more moments today.'),
   camera: (problem: CaptureProblem) =>
     problem === 'denied'
@@ -147,7 +153,12 @@ export function MomentComposer({ clip, game, title, score, claim, account, sourc
   close.current = onClose;
   const startS = clipStartS(clip.ms);
   const adult = account.adult;
-  const busy = view === 'opening' || view === 'countdown' || view === 'recording' || view === 'posting';
+  const recordingNow = view === 'opening' || view === 'countdown' || view === 'recording';
+  const busy = recordingNow || view === 'posting';
+  const slow = useSlowSend(view === 'posting');
+  const failed = useContext(MomentsContext)?.failed;
+  useOwnSheetBack(() => close.current());
+  useHoldBack(recordingNow);
 
   useEffect(() => {
     live.current = true;
@@ -167,17 +178,17 @@ export function MomentComposer({ clip, game, title, score, claim, account, sourc
   }, [clip.blob]);
   useEffect(() => () => (face ? URL.revokeObjectURL(face.url) : undefined), [face]);
 
-  // Keys stop at the sheet (the feed's arrows and Space are not for the card under it); Escape closes it when idle.
+  // Keys stop at the sheet (the feed's arrows and Space are not for the card under it); Escape closes it, but not while it records.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       event.stopPropagation();
-      if (event.key !== 'Escape' || busy) return;
+      if (event.key !== 'Escape' || recordingNow) return;
       event.preventDefault();
       close.current();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [busy]);
+  }, [recordingNow]);
 
   // The clip from the moment's start (its last 10 s), again and again; the face from its start each time round.
   const restart = () => {
@@ -206,6 +217,7 @@ export function MomentComposer({ clip, game, title, score, claim, account, sourc
   const react = async () => {
     setProblem(null);
     if (!readMomentConsent(storage === undefined ? safeStorage() : storage)) return setView('consent');
+    freeForSound(clipVideo.current);
     setView('opening');
     const stream = await openCamera();
     if (!live.current) return stopStream(typeof stream === 'string' ? null : stream);
@@ -247,7 +259,11 @@ export function MomentComposer({ clip, game, title, score, claim, account, sourc
       } catch {
         // as above
       }
-      play(video);
+      // Refused with its sound (an iPhone, when the camera's question was open for long): it moves without.
+      void video.play()?.catch(() => {
+        video.muted = true;
+        play(video);
+      });
     }
     void took.done.then((made: Recording | null) => {
       recorder.current = null;
@@ -279,22 +295,26 @@ export function MomentComposer({ clip, game, title, score, claim, account, sourc
   const post = async () => {
     setProblem(null);
     setView('posting');
-    const answer = await source.post({
-      game,
-      score,
-      kind: claim.kind,
-      clip: clip.blob,
-      clipMs: clip.ms,
-      // A face only from 16 and over: under 16 there is no control that makes one, and none is sent.
-      ...(adult && face ? { face: { blob: face.blob, ms: face.ms, corner, mirror: true } } : {}),
-    });
+    const answer = await whileSending(
+      source.post({
+        game,
+        score,
+        kind: claim.kind,
+        clip: clip.blob,
+        clipMs: clip.ms,
+        // A face only from 16 and over: under 16 there is no control that makes one, and none is sent.
+        ...(adult && face ? { face: { blob: face.blob, ms: face.ms, corner, mirror: true } } : {}),
+      }),
+    );
+    // The sheet may be gone by now: the app still hears how it went.
+    if (answer.ok) onPosted(answer.id);
+    else if (!live.current) failed?.(answer.error === 'posted' ? postProblemText('posted') : MOMENT_COPY.notShared(postProblemText(answer.error)));
     if (!live.current) return;
     if (!answer.ok) {
       setProblem(postProblemText(answer.error));
       return setView('ready');
     }
     setView('checking');
-    onPosted(answer.id);
   };
 
   // The camera's bubble while it records (and counts down), the recorded face after.
@@ -313,7 +333,7 @@ export function MomentComposer({ clip, game, title, score, claim, account, sourc
       data-view={view}
       onClick={(event) => {
         event.stopPropagation();
-        if (event.target === event.currentTarget && !busy) close.current();
+        if (event.target === event.currentTarget && !recordingNow) close.current();
       }}
       onPointerDown={stop}
       onPointerUp={stop}
@@ -423,12 +443,18 @@ export function MomentComposer({ clip, game, title, score, claim, account, sourc
                 {problem}
               </p>
             ) : null}
+            {slow ? (
+              <p className="moment__left" role="status" data-testid="moment-slow">
+                {SLOW_SEND_LINE}
+              </p>
+            ) : null}
             {typeof left === 'number' && left >= 0 ? <p className="moment__left">{MOMENT_COPY.left(left)}</p> : null}
             <button ref={first} type="button" className="btn btn--primary moment__post" disabled={busy} onClick={() => void post()} data-testid="moment-post">
               {view === 'posting' ? MOMENT_COPY.posting : MOMENT_COPY.post}
             </button>
-            <button type="button" className="btn btn--ghost sheet__back" disabled={busy} onClick={() => close.current()}>
-              {MOMENT_COPY.cancel}
+            {/* Once it is sent it goes on: "Cancel" would promise that a face and a voice stay here (2026-12-28). */}
+            <button type="button" className="btn btn--ghost sheet__back" disabled={recordingNow} onClick={() => close.current()}>
+              {view === 'posting' ? MOMENT_COPY.close : MOMENT_COPY.cancel}
             </button>
           </>
         )}

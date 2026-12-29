@@ -75,7 +75,7 @@ export const FR_GAMES: Words = {
   'Hold to swing from lantern to lantern, let go to fly, and stay ahead of the great wave.': 'Appuie pour te balancer de lanterne en lanterne, lâche pour voler, et fuis la grande vague.',
   'Drag to drive your toy tank, let go to fire. Shells that bounce first pay double or triple.': 'Glisse pour conduire ton char, lâche pour tirer. Un obus qui rebondit rapporte double ou triple.',
   'Tap tiles into the tray and match three to clear the picnic piles.': 'Envoie les tuiles dans le bac et réunis-en trois pour vider les piles du pique-nique.',
-  'Slide through the traffic from morning into the night. Pass closely to fill the turbo.': 'Faufile-toi dans le trafic du matin à la nuit. Frôle les voitures pour remplir le turbo.',
+  'Slide through the traffic from day into night. Pass closely to fill the turbo.': 'Faufile-toi dans le trafic, de jour puis de nuit. Frôle les voitures pour remplir le turbo.',
   'Steer your glider down twisting neon tunnels and thread the gold gates.': 'Pilote ton planeur dans des tunnels de néon et passe par les portes dorées.',
   'Spin out the screws, watch the plates tumble and match three in the tray.': 'Dévisse, regarde les plaques tomber et réunis trois vis dans le bac.',
   'Spin the wheel with your thumb, dodge the traffic and beat your own ghost.': 'Tourne le volant du pouce, évite le trafic et bats ton propre fantôme.',

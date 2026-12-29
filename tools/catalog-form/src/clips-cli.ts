@@ -162,4 +162,6 @@ for (const target of targets) {
   }
 }
 console.log(`catalog:clips: ${count - failed} recorded in ${Math.round((Date.now() - started) / 1000)} s`);
+// 2026-12-29: the picture a chat shows above a shared link is made from the still just recorded.
+if (count > failed) console.log('catalog:clips: now run npm run catalog:cards (the pictures of shared links) and npm run media:upload');
 if (failed > 0) process.exit(1);

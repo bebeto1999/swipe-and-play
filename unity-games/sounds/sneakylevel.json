@@ -1,0 +1,164 @@
+{
+  "root": 4,
+  "mode": "minor",
+  "sources": {
+    "templeblock": { "kind": "note", "secs": 2, "prompt": "A small hollow wooden temple block struck once with a soft beater, one round clear woody note with a steady pitch, close microphone, quiet studio" },
+    "trombone": { "kind": "note", "secs": 3, "prompt": "A trombone with a soft felt mute plays one single low note held for a second, crisp start, warm and a little funny, steady pitch, close microphone, dry studio" },
+    "pitpiano": { "kind": "note", "secs": 3, "prompt": "One high key of an old upright theatre piano pressed once, one clear bright slightly tinny note, close microphone, quiet studio" },
+    "flexatone": { "kind": "phrase", "secs": 2, "prompt": "A small flexatone struck once, one short funny wobbly metal note, soft and light, close microphone, quiet studio" },
+    "curtain": { "kind": "phrase", "secs": 3, "prompt": "A heavy velvet theatre curtain slides along its rail once, one soft smooth swoosh of cloth, close microphone, quiet hall" },
+    "ball": { "kind": "texture", "secs": 4, "prompt": "A wooden ball rolls steadily over hollow wooden floor boards, soft even rumble, close microphone, quiet room" },
+    "door": { "kind": "phrase", "secs": 3, "prompt": "A small old wooden door opens with one short soft playful creak, close microphone, quiet room" }
+  },
+  "pick": {
+    "ball": { "file": "ball_2.wav" },
+    "templeblock": { "hz": 671 },
+    "pitpiano": { "hz": 1291 }
+  },
+  "sounds": {
+    "1": { "name": "Jump", "secs": 0.25, "db": -1.5, "room": 0, "layers": [
+      { "src": "templeblock", "t": 0, "midi": 71, "g": 0.5, "len": 0.1, "rel": 0.06 },
+      { "src": "templeblock", "t": 0, "midi": 64, "g": 0.4, "len": 0.16, "rel": 0.1, "to": 2, "glide": 0.08 },
+      { "src": "harp", "t": 0, "midi": 64, "g": 0.45, "len": 0.23, "rel": 0.13, "to": 2, "glide": 0.13 }
+    ] },
+    "2": { "name": "Step left", "secs": 0.12, "db": -2, "room": 0, "layers": [
+      { "src": "templeblock", "t": 0, "midi": 67, "g": 0.8, "len": 0.1, "rel": 0.07, "lp": 800 },
+      { "src": "brush", "t": 0, "speed": 1.5, "g": 0.12, "len": 0.04, "rel": 0.03, "lp": 2000 }
+    ] },
+    "3": { "name": "Step right", "secs": 0.12, "db": -2, "room": 0, "layers": [
+      { "src": "templeblock", "t": 0, "midi": 64, "g": 0.8, "len": 0.1, "rel": 0.07, "lp": 800 },
+      { "src": "brush", "t": 0, "speed": 1.35, "g": 0.12, "len": 0.04, "rel": 0.03, "lp": 2000 }
+    ] },
+    "4": { "name": "Land", "secs": 0.18, "db": -2.5, "room": 0, "layers": [
+      { "src": "templeblock", "t": 0, "midi": 59, "g": 0.8, "len": 0.17, "rel": 0.11, "lp": 1500 },
+      { "src": "templeblock", "t": 0, "midi": 64, "g": 0.4, "len": 0.13, "rel": 0.09, "lp": 3000 },
+      { "src": "kick", "t": 0, "speed": 1.6, "g": 0.25, "len": 0.1, "rel": 0.06 }
+    ] },
+    "5": { "name": "Pins", "secs": 0.4, "db": -1, "room": 0, "layers": [
+      { "src": "glass", "t": 0, "midi": 95, "g": 0.4, "len": 0.38, "rel": 0.29, "lp": 4000 },
+      { "src": "musicbox", "t": 0, "midi": 95, "g": 0.4, "len": 0.3, "rel": 0.22, "lp": 4000 },
+      { "src": "glass", "t": 0, "midi": 102, "g": 0.2, "len": 0.3, "rel": 0.24, "lp": 4000 },
+      { "src": "templeblock", "t": 0, "midi": 76, "g": 0.3, "len": 0.06, "rel": 0.04, "lp": 4000 }
+    ] },
+    "6": { "name": "Bonk", "secs": 0.8, "db": -1, "room": 0.15, "layers": [
+      { "src": "templeblock", "t": 0, "midi": 52, "g": 1, "len": 0.22, "rel": 0.14, "lp": 1500 },
+      { "src": "kick", "t": 0, "speed": 1.2, "g": 0.45, "len": 0.2, "rel": 0.12 },
+      { "src": "brush", "t": 0, "speed": 0.9, "g": 0.18, "len": 0.12, "rel": 0.08 },
+      { "src": "trombone", "t": 0, "midi": 64, "g": 0.45, "len": 0.48, "rel": 0.22, "to": 0.5, "glide": 0.36 },
+      { "src": "templeblock", "t": 0.14, "midi": 71, "g": 0.67, "len": 0.1, "rel": 0.06 },
+      { "src": "templeblock", "t": 0.21, "midi": 69, "g": 0.64, "len": 0.1, "rel": 0.06 },
+      { "src": "templeblock", "t": 0.28, "midi": 66, "g": 0.62, "len": 0.1, "rel": 0.06 },
+      { "src": "templeblock", "t": 0.35, "midi": 64, "g": 0.62, "len": 0.16, "rel": 0.11 }
+    ] },
+    "7": { "name": "Duck squeak", "secs": 0.35, "db": -1, "room": 0, "layers": [
+      { "src": "clarinet", "t": 0, "midi": 81, "to": 1.7, "glide": 0.12, "from": 0.03, "att": 0.004, "g": 0.7, "len": 0.135, "rel": 0.02, "lp": 4000 },
+      { "src": "clarinet", "t": 0.115, "midi": 90, "to": 0.6, "glide": 0.24, "from": 0.2, "att": 0.02, "g": 0.65, "len": 0.235, "rel": 0.17, "lp": 4000 },
+      { "src": "flute", "t": 0, "midi": 81, "to": 1.7, "glide": 0.12, "from": 0.1, "att": 0.006, "g": 0.3, "len": 0.135, "rel": 0.02 },
+      { "src": "flute", "t": 0.115, "midi": 90, "to": 0.6, "glide": 0.24, "from": 0.25, "att": 0.02, "g": 0.3, "len": 0.235, "rel": 0.17 },
+      { "src": "templeblock", "t": 0, "midi": 71, "g": 0.2, "len": 0.06, "rel": 0.04, "lp": 3000 }
+    ] },
+    "8": { "name": "Boing", "secs": 0.7, "db": 0.5, "room": 0.1, "layers": [
+      { "src": "harp", "t": 0, "speed": 0.456, "to": 1.789, "glide": 0.056, "from": 0.007, "g": 0.9, "len": 0.068, "rel": 0.012 },
+      { "src": "harp", "t": 0.056, "speed": 0.827, "to": 0.615, "glide": 0.056, "from": 0.043, "att": 0.012, "g": 0.9, "len": 0.068, "rel": 0.012 },
+      { "src": "harp", "t": 0.112, "speed": 0.511, "to": 1.789, "glide": 0.056, "from": 0.08, "att": 0.012, "g": 0.9, "len": 0.068, "rel": 0.012 },
+      { "src": "harp", "t": 0.168, "speed": 0.92, "to": 0.615, "glide": 0.056, "from": 0.12, "att": 0.012, "g": 0.9, "len": 0.068, "rel": 0.012 },
+      { "src": "harp", "t": 0.224, "speed": 0.565, "to": 1.789, "glide": 0.056, "from": 0.162, "att": 0.012, "g": 0.9, "len": 0.068, "rel": 0.012 },
+      { "src": "harp", "t": 0.28, "speed": 1.014, "to": 0.615, "glide": 0.056, "from": 0.206, "att": 0.012, "g": 0.9, "len": 0.068, "rel": 0.012 },
+      { "src": "harp", "t": 0.336, "speed": 0.62, "to": 1.789, "glide": 0.056, "from": 0.252, "att": 0.012, "g": 0.9, "len": 0.068, "rel": 0.012 },
+      { "src": "harp", "t": 0.392, "speed": 1.108, "to": 0.615, "glide": 0.056, "from": 0.3, "att": 0.012, "g": 0.9, "len": 0.068, "rel": 0.012 },
+      { "src": "harp", "t": 0.448, "speed": 0.675, "to": 1.789, "glide": 0.056, "from": 0.35, "att": 0.012, "g": 0.9, "len": 0.068, "rel": 0.012 },
+      { "src": "harp", "t": 0.504, "speed": 1.201, "to": 0.615, "glide": 0.056, "from": 0.403, "att": 0.012, "g": 0.9, "len": 0.068, "rel": 0.012 },
+      { "src": "harp", "t": 0.56, "speed": 0.73, "to": 1.789, "glide": 0.056, "from": 0.457, "att": 0.012, "g": 0.9, "len": 0.068, "rel": 0.012 },
+      { "src": "harp", "t": 0.616, "speed": 1.295, "to": 0.615, "glide": 0.056, "from": 0.514, "att": 0.012, "g": 0.9, "len": 0.08, "rel": 0.07 },
+      { "src": "flexatone", "t": 0, "speed": 1.6, "g": 0.2, "len": 0.2, "rel": 0.16, "hp": 600 },
+      { "src": "templeblock", "t": 0, "midi": 67, "g": 0.3, "len": 0.08, "rel": 0.05, "lp": 3500 }
+    ] },
+    "9": { "name": "Roll", "secs": 0.8, "db": 0, "room": 0, "layers": [
+      { "src": "ball", "t": 0, "from": 0.622, "speed": 1.5, "g": 1, "len": 0.79, "rel": 0.5 },
+      { "src": "templeblock", "t": 0, "midi": 52, "g": 0.25, "len": 0.12, "rel": 0.08, "lp": 1500 }
+    ] },
+    "10": { "name": "Ticket", "secs": 0.6, "db": -1, "room": 0.15, "layers": [
+      { "src": "pitpiano", "t": 0, "midi": 88, "g": 0.5, "len": 0.5, "rel": 0.38 },
+      { "src": "pitpiano", "t": 0.07, "midi": 95, "g": 0.48, "len": 0.52, "rel": 0.4 },
+      { "src": "templeblock", "t": 0, "midi": 76, "g": 0.18, "len": 0.05, "rel": 0.03 },
+      { "src": "harp", "t": 0, "midi": 76, "g": 0.16, "len": 0.35, "rel": 0.24 },
+      { "src": "harp", "t": 0.07, "midi": 83, "g": 0.16, "len": 0.4, "rel": 0.28 },
+      { "src": "musicbox", "t": 0, "midi": 88, "g": 0.35, "len": 0.55, "rel": 0.45, "lp": 5000 },
+      { "src": "musicbox", "t": 0.07, "midi": 95, "g": 0.35, "len": 0.53, "rel": 0.45, "lp": 5000 }
+    ] },
+    "11": { "name": "Trick passed", "secs": 0.2, "db": 1, "room": 0, "layers": [
+      { "src": "templeblock", "t": 0, "midi": 81, "g": 0.65, "len": 0.16, "rel": 0.11, "lp": 4000 },
+      { "src": "templeblock", "t": 0, "midi": 88, "g": 0.24, "len": 0.12, "rel": 0.08, "lp": 4000 },
+      { "src": "pitpiano", "t": 0, "midi": 81, "g": 0.18, "len": 0.19, "rel": 0.14, "lp": 4000 }
+    ] },
+    "12": { "name": "Door", "secs": 0.5, "db": -2, "room": 0.1, "layers": [
+      { "src": "templeblock", "t": 0, "midi": 62, "g": 0.35, "len": 0.08, "rel": 0.05, "lp": 3500 },
+      { "src": "trombone", "t": 0, "midi": 62, "to": 1.26, "glide": 0.26, "from": 0.05, "att": 0.008, "g": 0.22, "len": 0.3, "rel": 0.1, "lp": 2500 },
+      { "src": "door", "t": 0, "speed": 1.1, "g": 0.5, "len": 0.3, "rel": 0.12, "hp": 300, "lp": 4000 },
+      { "src": "templeblock", "t": 0.3, "midi": 55, "g": 0.9, "len": 0.19, "rel": 0.12, "lp": 1500 },
+      { "src": "kick", "t": 0.3, "speed": 1.3, "g": 0.3, "len": 0.16, "rel": 0.1 }
+    ] },
+    "13": { "name": "Through", "secs": 1.35, "db": -1, "room": 0.25, "layers": [
+      { "src": "pitpiano", "t": 0, "midi": 67, "g": 0.42, "len": 0.8, "rel": 0.55, "hp": 400 },
+      { "src": "pitpiano", "t": 0.09, "midi": 71, "g": 0.42, "len": 0.8, "rel": 0.55, "hp": 400 },
+      { "src": "pitpiano", "t": 0.18, "midi": 74, "g": 0.41, "len": 0.85, "rel": 0.6, "hp": 400 },
+      { "src": "pitpiano", "t": 0.3, "midi": 79, "g": 0.39, "len": 1, "rel": 0.7, "hp": 400 },
+      { "src": "pitpiano", "t": 0.3, "midi": 83, "g": 0.36, "len": 1, "rel": 0.7, "hp": 400 },
+      { "src": "templeblock", "t": 0, "midi": 67, "g": 0.32, "len": 0.08, "rel": 0.05 },
+      { "src": "templeblock", "t": 0.09, "midi": 71, "g": 0.32, "len": 0.08, "rel": 0.05 },
+      { "src": "templeblock", "t": 0.18, "midi": 74, "g": 0.32, "len": 0.08, "rel": 0.05 },
+      { "src": "templeblock", "t": 0.3, "midi": 79, "g": 0.32, "len": 0.1, "rel": 0.06 },
+      { "src": "trombone", "t": 0, "midi": 55, "g": 0.35, "len": 0.22, "rel": 0.09 },
+      { "src": "trombone", "t": 0.3, "midi": 43, "g": 0.38, "len": 0.6, "rel": 0.35 },
+      { "src": "claps", "t": 0.3, "speed": 1, "g": 0.22, "len": 1.03, "rel": 0.85, "from": 0.12, "lp": 5000, "hp": 300 },
+      { "src": "harp", "t": 0, "midi": 67, "g": 0.4, "len": 0.9, "rel": 0.65 },
+      { "src": "harp", "t": 0.09, "midi": 71, "g": 0.4, "len": 0.9, "rel": 0.65 },
+      { "src": "harp", "t": 0.18, "midi": 74, "g": 0.4, "len": 0.9, "rel": 0.65 },
+      { "src": "harp", "t": 0.3, "midi": 79, "g": 0.4, "len": 0.9, "rel": 0.65 },
+      { "src": "harp", "t": 0.3, "midi": 83, "g": 0.4, "len": 0.9, "rel": 0.65 }
+    ] },
+    "14": { "name": "Curtain", "secs": 0.55, "db": -1, "room": 0, "layers": [
+      { "src": "curtain", "t": 0, "from": 0.09, "speed": 1.05, "g": 0.9, "len": 0.54, "rel": 0.3, "lp": 3500, "hp": 200 },
+      { "src": "templeblock", "t": 0.38, "midi": 64, "g": 0.14, "len": 0.09, "rel": 0.06, "lp": 3000 }
+    ] },
+    "15": { "name": "Door runs off", "secs": 0.9, "db": -1, "room": 0, "layers": [
+      { "src": "templeblock", "t": 0, "midi": 72, "g": 0.7, "len": 0.09, "rel": 0.05, "lp": 1300 },
+      { "src": "templeblock", "t": 0.085, "midi": 74, "g": 0.66, "len": 0.09, "rel": 0.05, "lp": 1300 },
+      { "src": "templeblock", "t": 0.17, "midi": 74, "g": 0.63, "len": 0.09, "rel": 0.05, "lp": 1300 },
+      { "src": "templeblock", "t": 0.255, "midi": 76, "g": 0.59, "len": 0.09, "rel": 0.05, "lp": 1300 },
+      { "src": "templeblock", "t": 0.34, "midi": 76, "g": 0.56, "len": 0.09, "rel": 0.05, "lp": 1300 },
+      { "src": "templeblock", "t": 0.425, "midi": 78, "g": 0.52, "len": 0.09, "rel": 0.05, "lp": 1300 },
+      { "src": "templeblock", "t": 0.51, "midi": 79, "g": 0.49, "len": 0.09, "rel": 0.05, "lp": 1300 },
+      { "src": "templeblock", "t": 0.595, "midi": 79, "g": 0.45, "len": 0.09, "rel": 0.05, "lp": 1300 },
+      { "src": "templeblock", "t": 0.68, "midi": 81, "g": 0.41, "len": 0.09, "rel": 0.05, "lp": 1300 },
+      { "src": "templeblock", "t": 0.765, "midi": 81, "g": 0.38, "len": 0.12, "rel": 0.08, "lp": 1300 },
+      { "src": "trombone", "t": 0, "midi": 64, "g": 0.32, "len": 0.26, "rel": 0.12, "to": 1.5, "glide": 0.14 },
+      { "src": "door", "t": 0, "speed": 1.6, "g": 0.25, "len": 0.28, "rel": 0.14, "hp": 300, "lp": 1300 }
+    ] },
+    "16": { "name": "Strings cut", "secs": 1.95, "db": -4, "room": 0.2, "layers": [
+      { "src": "trombone", "t": 0, "midi": 55, "g": 0.85, "len": 0.28, "rel": 0.09 },
+      { "src": "trombone", "t": 0.3, "midi": 54, "g": 0.85, "len": 0.28, "rel": 0.09 },
+      { "src": "trombone", "t": 0.6, "midi": 53, "g": 0.85, "len": 0.28, "rel": 0.09 },
+      { "src": "trombone", "t": 0.9, "midi": 52, "g": 0.62, "len": 1, "rel": 0.6, "to": 0.96, "glide": 0.9 },
+      { "src": "templeblock", "t": 0, "midi": 67, "g": 0.2, "len": 0.08, "rel": 0.05 },
+      { "src": "templeblock", "t": 0.3, "midi": 66, "g": 0.2, "len": 0.08, "rel": 0.05 },
+      { "src": "templeblock", "t": 0.6, "midi": 65, "g": 0.2, "len": 0.08, "rel": 0.05 },
+      { "src": "templeblock", "t": 0.9, "midi": 52, "g": 0.45, "len": 0.2, "rel": 0.13, "lp": 1500 },
+      { "src": "templeblock", "t": 0.98, "midi": 59, "g": 0.28, "len": 0.12, "rel": 0.08, "lp": 1500 },
+      { "src": "templeblock", "t": 1.08, "midi": 55, "g": 0.2, "len": 0.12, "rel": 0.08, "lp": 1500 },
+      { "src": "harp", "t": 0.9, "midi": 40, "g": 0.2, "len": 1, "rel": 0.6 },
+      { "src": "curtain", "t": 0.95, "speed": 0.9, "g": 0.14, "len": 0.9, "rel": 0.55, "att": 0.1 }
+    ] },
+    "17": { "name": "Heart", "secs": 0.8, "db": 0, "room": 0.2, "layers": [
+      { "src": "pitpiano", "t": 0, "midi": 72, "g": 0.4, "len": 0.5, "rel": 0.35, "hp": 500 },
+      { "src": "pitpiano", "t": 0.08, "midi": 79, "g": 0.4, "len": 0.55, "rel": 0.4, "hp": 500 },
+      { "src": "pitpiano", "t": 0.16, "midi": 84, "g": 0.4, "len": 0.62, "rel": 0.46, "hp": 500 },
+      { "src": "harp", "t": 0, "midi": 72, "g": 0.4, "len": 0.4, "rel": 0.27 },
+      { "src": "harp", "t": 0.08, "midi": 79, "g": 0.4, "len": 0.45, "rel": 0.3 },
+      { "src": "harp", "t": 0.16, "midi": 84, "g": 0.4, "len": 0.5, "rel": 0.35 },
+      { "src": "trombone", "t": 0.16, "midi": 60, "g": 0.16, "len": 0.4, "rel": 0.26 }
+    ] }
+  },
+  "music": { "bpm": 118, "prompt": "Instrumental, playful tiptoe music for a small toy theatre, sneaky staccato muted trombone bass line on beats one and three, soft pizzicato strings answering off the beat, dry wooden temple blocks and lightly brushed snare, a few quiet upright piano notes, mischievous and cosy mood, light steady groove, sparse melody with small pauses, 118 BPM, 4/4, E minor" },
+  "why": "Everything is on the stage of an old toy theatre: a hollow temple block is the tuned wooden foot of the marionette for steps, jumps and clacks, a felt-muted trombone is the clown who laughs and sighs, the upright piano beside the stage plays for tickets and doors, with a rubber duck, a flexatone, velvet and a rolling ball as the tricks. Nothing in the code follows the beat of the music; 118 BPM and E minor are kept only to stay close to the present tune."
+}

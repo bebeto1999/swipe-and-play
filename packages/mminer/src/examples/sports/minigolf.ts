@@ -1068,7 +1068,8 @@ export function miniGolfProject(): Project {
   hud.elements = [
     el({ type: 'text', text: '{holeLine}', anchor: 'top', align: 'left', size: 'normal', color: '#FFFFFF' }),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
-    el({ type: 'text', text: '{strokeLine}', anchor: 'top', align: 'center', size: 'big', color: '#FFE066' }),
+    // At the right: next to the hole's sign there is no room for it on a small phone.
+    el({ type: 'text', text: '{strokeLine}', anchor: 'top', align: 'right', size: 'big', color: '#FFE066' }),
     el({ type: 'text', text: '{hintLine}', anchor: 'bottom', align: 'center', size: 'small', color: '#FFFFFF' }),
   ];
   const pause = pauseScreen(COLORS, [el({ type: 'text', text: '{courseLine}', anchor: 'center', color: '#D3E9F5' })]);

@@ -151,10 +151,9 @@ describe('the song under a silent preview', () => {
     expect(play).not.toHaveBeenCalled();
     rerender(view('chill', true));
     const audio = play.mock.contexts[0] as HTMLAudioElement;
-    expect(audio.src).toContain('/studio/preview-music/chill.mp3');
+    expect(audio.src).toContain('/studio/preview-music/quiet/chill.mp3');
     expect(audio.loop).toBe(true);
-    expect(audio.volume).toBeGreaterThan(0.3);
-    expect(audio.volume).toBeLessThan(0.7);
+    expect(audio.volume, 'the file has the level: an iPhone ignores this').toBe(1);
     act(() => screen.getByTestId('preview-sound').click());
     expect(pause).toHaveBeenCalled();
     play.mockImplementationOnce(() => refuse('NotAllowedError'));

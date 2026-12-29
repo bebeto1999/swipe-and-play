@@ -12,7 +12,7 @@ import { go } from '../router';
 import { Button, Empty, IconButton, StatusCard, TopBar } from '../components/ui';
 import { Icon } from '../components/icons';
 import { track } from '../metrics';
-import { groupsIn, objectsInRule, polishDescription, prettyRef } from '../logic/catalog';
+import { groupsIn, missingVariables, objectsInRule, polishDescription, prettyRef } from '../logic/catalog';
 import { polishReport } from '@sap/mminer/library/polish';
 
 type FilterKey = 'all' | 'scripts' | `group:${string}` | `obj:${string}`;
@@ -86,6 +86,8 @@ export function LogicScreen({ filter }: { filter?: string }) {
     try {
       const res = await writeRules({ words: text, scene: summariseScene(p, s), scenes: p.scenes.map((x) => x.name), screens: p.screens.map((x) => x.name) });
       const added = res.rules.filter((r) => r && Array.isArray(r.when) && Array.isArray(r.then));
+      const fresh = missingVariables(added, p.variables);
+      if (fresh.length) update((d) => { d.variables.push(...fresh); });
       for (const r of added) upsertRule({ ...r, on: r.on !== false, words: r.words ?? text });
       track('rules_from_sentence', { count: added.length, offline: res.from === 'offline' });
       if (added.length > 0) {

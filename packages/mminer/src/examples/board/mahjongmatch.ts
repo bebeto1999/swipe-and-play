@@ -222,9 +222,9 @@ export const MJ_LEVELS: MjLevel[] = MJ_SPECS.map((s, i) => buildMahjong(s, 7300 
  */
 export const MJ_FEED_RUN = { secs: 180, pair: 10, board: 50, botStep: 0.45 };
 
-/** Tile size (m), the layer step (up and to the left) and where the board sits. */
+/** Tile size (m), the layer step (up and to the left), where the board sits, and the room a level's board may grow into (between the texts above and the buttons below on a small phone). */
 export const TILE = { w: 0.86, h: 1.12 };
-export const LAYOUT = { lx: 0.07, ly: 0.08, boardY: 0.15 };
+export const LAYOUT = { lx: 0.07, ly: 0.08, boardY: -0.7, roomW: 7.3, roomH: 9.6, growMax: 1.35 };
 
 // ---------- the script ----------
 
@@ -232,15 +232,18 @@ export const MAHJONG_SOURCE = `// Mahjong board: lays out the level's mound from
 // Tap a free tile (nothing on it, left or right side open) to pick it, then a free twin to clear the
 // pair. Hints, shuffles and undo are the HUD buttons (me.hint(), me.shuffle(), me.undo()).
 const LEVELS = __LEVELS__;
-const TW = ${TILE.w}, TH = ${TILE.h}, LX = ${LAYOUT.lx}, LY = ${LAYOUT.ly}, BOARD_Y = ${LAYOUT.boardY};
+const TW = ${TILE.w}, TH = ${TILE.h}, LX = ${LAYOUT.lx}, LY = ${LAYOUT.ly}, BOARD_Y = ${LAYOUT.boardY}, ROOM_W = ${LAYOUT.roomW}, ROOM_H = ${LAYOUT.roomH}, GROW = ${LAYOUT.growMax};
 const IVORY = "#FFF8E7", BLOCKED = "#CFC2A4", PICKED = "#FFD45E", HINTED = "#9FE3FF";
 const NOTES = ["E5", "G5", "A5", "C6", "D6", "E6", "G6"];
 const FEED = ${JSON.stringify(MJ_FEED_RUN)};
 ${PROGRESS_JS}
 ${RNG_JS}
 ${CORE_JS}
+/** How much bigger than TILE the level's tiles are drawn: small mounds grow into the free room. */
+function sizeOf(L) { return Math.max(1, Math.min(GROW, ROOM_W / ((L.cMax + 2) * TW / 2), ROOM_H / ((L.rMax + 2) * TH / 2))); }
 function posOf(st, t) {
-  return [(t.c - st.L.cMax / 2) * TW / 2 - t.l * LX, BOARD_Y - (t.r - st.L.rMax / 2) * TH / 2 + t.l * LY, t.l * 0.5 + t.r * 0.02 + t.c * 0.004];
+  const k = st.k;
+  return [((t.c - st.L.cMax / 2) * TW / 2 - t.l * LX) * k, BOARD_Y + ((st.L.rMax / 2 - t.r) * TH / 2 + t.l * LY) * k, t.l * 0.5 + t.r * 0.02 + t.c * 0.004];
 }
 function present(st) { return st.board.filter((t) => !t.gone); }
 function freePairs(st) {
@@ -282,7 +285,7 @@ function hitAt(st, w) {
   let hit = null;
   for (const t of present(st)) {
     const p = posOf(st, t);
-    if (Math.abs(w[0] - p[0]) <= TW / 2 && Math.abs(w[1] - p[1]) <= TH / 2 && (!hit || t.l > hit.l)) hit = t;
+    if (Math.abs(w[0] - p[0]) <= TW * st.k / 2 && Math.abs(w[1] - p[1]) <= TH * st.k / 2 && (!hit || t.l > hit.l)) hit = t;
   }
   return hit;
 }
@@ -321,7 +324,7 @@ function match(st, game, a, b) {
     const act = t.a;
     if (!act) continue;
     const side = t === a ? -0.42 : 0.42;
-    game.tween(act, { position: [mid[0] + side, mid[1], 4], scale: 1.12 }, 0.16, { ease: "out", then: () => {
+    game.tween(act, { position: [mid[0] + side * st.k, mid[1], 4], scale: 1.12 * st.k }, 0.16, { ease: "out", then: () => {
       game.tween(act, { position: mid, scale: 0.2 }, 0.13, { ease: "in", then: () => { if (t.gone) act.hide(); } });
     } });
   }
@@ -359,7 +362,7 @@ function undo(st, game) {
   clearHint(st);
   for (const t of last) {
     t.gone = false; t.shown = null;
-    if (t.a) { t.a.show(); t.a.setScale(1, 1, 1); game.tween(t.a, { position: posOf(st, t), scale: 1 }, 0.2, { ease: "out" }); }
+    if (t.a) { t.a.show(); t.a.setScale(st.k, st.k, 1); game.tween(t.a, { position: posOf(st, t), scale: [st.k, st.k, 1] }, 0.2, { ease: "out" }); }
   }
   st.pairsDone--; st.undos++; st.combo = 0;
   game.sound("whoosh", 0.5);
@@ -480,7 +483,7 @@ behaviour("Mahjong board", {
     const st = this;
     const levelNo = Math.max(1, Math.min(LEVELS.length, Math.floor(Number(st.level || game.get("level") || 1))));
     const L = LEVELS[levelNo - 1];
-    st.L = L; st.levelNo = levelNo; st.t = 0; st.over = false; st.rnd = makeRng(st.seed);
+    st.L = L; st.k = sizeOf(L); st.levelNo = levelNo; st.t = 0; st.over = false; st.rnd = makeRng(st.seed);
     st.board = L.tiles.map((t, i) => ({ i, c: t.c, r: t.r, l: t.l, k: t.k, s: t.s, gone: false, free: null, shown: null, a: null }));
     st.sel = null; st.hint = null; st.history = []; st.pairsDone = 0; st.combo = 0; st.lastMatch = -9; st.lastBlocked = -9;
     st.undos = 0; st.helpUsed = 0; st.stuck = false; st.solution = null;
@@ -499,10 +502,11 @@ behaviour("Mahjong board", {
     for (const t of st.board) {
       const p = posOf(st, t);
       t.a = game.spawn("Tile " + (t.s + 1), [p[0], p[1] + 7, p[2]]);
+      if (t.a) t.a.setScale(st.k, st.k, 1);
       if (t.a) game.wait(0.08 * t.l + 0.003 * t.i, () => { if (t.a && !t.gone) game.tween(t.a, { position: posOf(st, t) }, 0.3, { ease: "out" }); });
     }
     shade(st, game);
-    game.wait(0.3, () => game.popText(L.name, [0, BOARD_Y + (L.rMax / 2 + 1) * TH / 2 + 0.6, 7], { color: "#FFFFFF", size: 0.6, life: 1.3 }));
+    game.wait(0.3, () => game.popText(L.name, [0, BOARD_Y + (L.rMax / 2 + 1) * TH * st.k / 2 + 0.6, 7], { color: "#FFFFFF", size: 0.6, life: 1.3 }));
     // HUD buttons call these.
     // (The preview card's bot plays alone: the buttons wait for a real run.)
     me.undo = () => (st.demo ? undefined : undo(st, game));
@@ -622,7 +626,7 @@ function iconParts(v: number, name: string, parent: string): SceneObject[] {
     const w = v - 27;
     out.push(
       words(`${name} letter`, WINDS[w], [0, 0.15, 0.003], 0.56, C.ink, parent),
-      words(`${name} arrow`, WIND_ARROWS[w], [0, -0.3, 0.003], 0.36, C.pipGreen, parent),
+      words(`${name} arrow`, WIND_ARROWS[w], [0, -0.28, 0.003], 0.54, C.pipGreen, parent),
     );
     return out;
   }
@@ -713,14 +717,14 @@ export function mahjongMatchProject(): Project {
   const hud = newScreen('Mahjong HUD', 'hud');
   hud.elements = [
     el({ type: 'text', text: 'Level {level}', anchor: 'top', align: 'left', size: 'normal', color: '#FFFFFF' }),
-    el({ type: 'text', text: '⏱ {timeUsed} / {par}', anchor: 'top', align: 'left', size: 'small', color: '#F6D98B', showWhen: { name: 'feedMode', op: 'ne', value: 'play' } }),
-    el({ type: 'text', text: '⏱ {feedClock}', anchor: 'top', align: 'left', size: 'small', color: '#F6D98B', showWhen: { name: 'feedMode', op: 'eq', value: 'play' } }),
+    el({ type: 'text', text: '⏱ {timeUsed} / {par}', anchor: 'top', align: 'left', size: 'normal', color: '#F6D98B', showWhen: { name: 'feedMode', op: 'ne', value: 'play' } }),
+    el({ type: 'text', text: '⏱ {feedClock}', anchor: 'top', align: 'left', size: 'normal', color: '#F6D98B', showWhen: { name: 'feedMode', op: 'eq', value: 'play' } }),
     el({ type: 'text', text: '{pairsLeft} pairs', anchor: 'top', align: 'center', size: 'big', color: '#FFFFFF' }),
-    el({ type: 'text', text: '{movesText}', anchor: 'top', align: 'center', size: 'small', color: '#9FF0C8' }),
+    el({ type: 'text', text: '{movesText}', anchor: 'top', align: 'center', size: 'normal', color: '#9FF0C8' }),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
-    el({ type: 'button', text: '↶ Undo', anchor: 'bottom', align: 'left', color: '#4F8FD8', actions: [act('callScript', { target: 'Board', method: 'undo' })] }),
-    el({ type: 'button', text: '💡 Hint {hintsLeft}', anchor: 'bottom', align: 'center', color: '#E0A13A', actions: [act('callScript', { target: 'Board', method: 'hint' })] }),
-    el({ type: 'button', text: '⤨ Shuffle {shuffleLeft}', anchor: 'bottom', align: 'right', color: '#C8402F', actions: [act('callScript', { target: 'Board', method: 'shuffle' })] }),
+    el({ type: 'button', text: '↶ Undo', anchor: 'bottom', align: 'left', size: 'small', color: '#4F8FD8', actions: [act('callScript', { target: 'Board', method: 'undo' })] }),
+    el({ type: 'button', text: '💡 Hint {hintsLeft}', anchor: 'bottom', align: 'center', size: 'small', color: '#E0A13A', actions: [act('callScript', { target: 'Board', method: 'hint' })] }),
+    el({ type: 'button', text: 'Shuffle\u00A0{shuffleLeft}', anchor: 'bottom', align: 'right', size: 'small', color: '#C8402F', actions: [act('callScript', { target: 'Board', method: 'shuffle' })] }),
   ];
   const pause = pauseScreen(COLORS, [el({ type: 'text', text: 'Level {level} · {levelName}', anchor: 'center', color: '#F6D98B' })]);
   const results = resultsScreen(COLORS);

@@ -15,6 +15,8 @@ import type { MediaBucket, MediaObject } from '@sap/api/src/env';
  * - `list`: ListObjectsV2 (`prefix`, `max-keys` up to 1,000, the cursor is the continuation token).
  * - `delete`: one key with DeleteObject, a list with DeleteObjects (1,000 a request, `Content-MD5`); a key that is not
  *   there is not an error, as with the binding.
+ * - Every call has its time limit (2026-12-28): `R2_PUT_WAIT_MS` for the bytes going up, `R2_WAIT_MS` for the rest. Past it
+ *   the call throws, as on any other failure.
  */
 
 export interface R2MediaOptions {
@@ -23,8 +25,12 @@ export interface R2MediaOptions {
   bucket: string;
   accessKeyId: string;
   secretAccessKey: string;
-  fetch?: (request: Request) => Promise<Response>;
+  fetch?: (request: Request, init?: RequestInit) => Promise<Response>;
 }
+
+/** The largest piece is a studio build or a preview's clip (about 15 MB). */
+export const R2_PUT_WAIT_MS = 120_000;
+export const R2_WAIT_MS = 30_000;
 
 export const DELETE_BATCH = 1000;
 export const LIST_MAX = 1000;
@@ -81,10 +87,11 @@ async function codeOf(response: Response): Promise<string> {
 
 export function r2Media(options: R2MediaOptions): MediaBucket {
   const client = new AwsClient({ accessKeyId: options.accessKeyId, secretAccessKey: options.secretAccessKey, service: 's3', region: 'auto' });
-  const send = options.fetch ?? ((request: Request) => fetch(request));
+  const send = options.fetch ?? ((request: Request, init?: RequestInit) => fetch(request, init));
   const base = `${options.endpoint.replace(/\/+$/, '')}/${encodeURIComponent(options.bucket)}`;
   const objectUrl = (key: string) => `${base}/${keyPath(key)}`;
-  const call = async (url: string, init: RequestInit): Promise<Response> => send(await client.sign(url, init));
+  const call = async (url: string, init: RequestInit): Promise<Response> =>
+    send(await client.sign(url, init), { signal: AbortSignal.timeout(init.method === 'PUT' ? R2_PUT_WAIT_MS : R2_WAIT_MS) });
 
   async function deleteMany(keys: readonly string[]): Promise<void> {
     for (let i = 0; i < keys.length; i += DELETE_BATCH) {

@@ -8,5 +8,5 @@
     "types": ["node"]
   },
   "include": ["src"],
-  "references": [{ "path": "../../packages/shared" }, { "path": "../api" }]
+  "references": [{ "path": "../../packages/shared" }, { "path": "../api" }, { "path": "../web" }]
 }

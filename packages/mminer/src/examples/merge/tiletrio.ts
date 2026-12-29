@@ -16,6 +16,7 @@ import {
   LEVEL_PICKER_SOURCE, PROGRESS_JS, act, el, flatScene, levelTiles, levelsHud, levelsScene, packArt, pauseScreen, progressVariables, quad,
   resultsScreen, rule, saveProgressRule, when, type ScreenColors,
 } from '../arcadekit';
+import { FRAME_JS } from '../word/common';
 import { RNG_JS, fitPicture, makeRng, packImage, shuffled, template } from './common';
 
 // ---------- levels ----------
@@ -107,6 +108,7 @@ const LEVELS = __LEVELS__;
 const TILE = ${JSON.stringify(TILE)}, LAY = ${JSON.stringify(LAYOUT)}, TRAY = ${TRAY};
 ${PROGRESS_JS}
 ${RNG_JS}
+${FRAME_JS}
 function X(L, c) { return (c - (L.cols - 1)) * TILE.w / 2; }
 function Y(L, r) { return LAY.boardY + ((L.rows - 1) - r) * TILE.h / 2; }
 function Z(t) { return t.l * 0.12 + t.r * 0.002; }
@@ -135,6 +137,9 @@ function shade(st, game) {
     if (t.icon) t.icon.setColor(free ? "#FFFFFF" : "#77706A");
   }
   game.set("tilesLeft", st.board.length + st.tray.length + st.hold.length);
+  // The waiting row shows only while it holds tiles.
+  const row = game.find("Waiting row");
+  if (row) { if (st.hold.length) row.show(); else row.hide(); }
 }
 function layTray(st, game) {
   st.tray.forEach((t, i) => { if (t.a) game.tween(t.a, { position: [slotX(i), LAY.trayY, 1 + i * 0.01] }, 0.16, { ease: "out" }); });
@@ -167,14 +172,14 @@ function toTray(st, game, t, fromHold) {
     });
     game.burst([mid, LAY.trayY, 1.5], { color: "#FFD166", color2: "#FFFFFF", count: 26, speed: 3.5, shape: "star" });
     game.sound(st.combo >= 2 ? "combo" : "coin", 0.7);
-    game.popText(st.combo >= 3 ? "Combo x" + st.combo + "!" : st.combo === 2 ? "Double!" : "Trio!", [mid, LAY.trayY + 1, 2], { color: "#FFFFFF", size: 0.5 });
+    game.popText(st.combo >= 3 ? "Combo x" + st.combo + "!" : st.combo === 2 ? "Double!" : "Trio!", [Math.max(-2.6, Math.min(2.6, mid)), LAY.trayY + 1, 2], { color: "#E0267D", size: 0.72 });
     game.vibrate(25);
   }
   layTray(st, game);
   shade(st, game);
   if (!st.board.length && !st.tray.length && !st.hold.length) finish(st, game, true, "");
   else if (st.tray.length >= TRAY) finish(st, game, false, "Tray full!");
-  else if (st.tray.length === TRAY - 1 && !st.warned) { st.warned = true; game.popText("One slot left!", [0, LAY.trayY + 1, 2], { color: "#FF6B6B", size: 0.5 }); game.sound("fail", 0.4); }
+  else if (st.tray.length === TRAY - 1 && !st.warned) { st.warned = true; game.popText("One slot left!", [0, LAY.trayY + 1, 2], { color: "#D6283F", size: 0.66 }); game.sound("fail", 0.4); }
   if (st.tray.length < TRAY - 1) st.warned = false;
 }
 
@@ -194,7 +199,7 @@ function tapAt(st, game, w) {
   if (!isFree(st, hit)) {
     if (hit.a) hit.a.flash("#FFFFFF", 0.1);
     game.sound("pop", 0.25);
-    if (st.t - st.lastHint > 1.5) { st.lastHint = st.t; game.popText("Covered", [X(st.L, hit.c), Y(st.L, hit.r) + 0.6, 2], { color: "#FFFFFF", size: 0.36 }); }
+    if (st.t - st.lastHint > 1.5) { st.lastHint = st.t; game.popText("Covered", [X(st.L, hit.c), Y(st.L, hit.r) + 0.6, 2], { color: "#7A2E6B", size: 0.58 }); }
     return;
   }
   st.board.splice(st.board.indexOf(hit), 1);
@@ -203,7 +208,7 @@ function tapAt(st, game, w) {
 
 function useBooster(st, game, key) {
   if (st.over) return false;
-  if (st.boost[key] <= 0) { game.popText("None left", [0, LAY.trayY + 1.1, 2], { color: "#FFFFFF", size: 0.42 }); game.sound("fail", 0.3); return false; }
+  if (st.boost[key] <= 0) { game.popText("None left", [0, LAY.trayY + 1.1, 2], { color: "#7A2E6B", size: 0.62 }); game.sound("fail", 0.3); return false; }
   return true;
 }
 function spent(st, game, key, varName) { st.boost[key]--; st.boostersUsed++; game.set(varName, st.boost[key]); game.sound("whoosh", 0.6); }
@@ -211,7 +216,7 @@ function spent(st, game, key, varName) { st.boost[key]--; st.boostersUsed++; gam
 function undo(st, game) {
   if (!useBooster(st, game, "undo")) return;
   const t = st.history.pop();
-  if (!t || st.tray.indexOf(t) < 0) { game.popText("Nothing to undo", [0, LAY.trayY + 1.1, 2], { color: "#FFFFFF", size: 0.42 }); return; }
+  if (!t || st.tray.indexOf(t) < 0) { game.popText("Nothing to undo", [0, LAY.trayY + 1.1, 2], { color: "#7A2E6B", size: 0.62 }); return; }
   st.tray.splice(st.tray.indexOf(t), 1);
   st.board.push(t);
   t.free = null;
@@ -231,7 +236,7 @@ function shuffle(st, game) {
 }
 function backThree(st, game) {
   if (!useBooster(st, game, "back")) return;
-  if (st.hold.length || !st.tray.length) { game.popText(st.hold.length ? "Use the waiting tiles first" : "The tray is empty", [0, LAY.trayY + 1.1, 2], { color: "#FFFFFF", size: 0.42 }); return; }
+  if (st.hold.length || !st.tray.length) { game.popText(st.hold.length ? "Use the waiting tiles first" : "The tray is empty", [0, LAY.trayY + 1.1, 2], { color: "#7A2E6B", size: 0.62 }); return; }
   st.hold = st.tray.splice(0, Math.min(3, st.tray.length));
   st.history = st.history.filter((u) => st.hold.indexOf(u) < 0);
   spent(st, game, "back", "backLeft");
@@ -312,7 +317,8 @@ behaviour("Tile pile", {
       if (t.a) { const y = t.a.position; t.a.setPosition(y[0], y[1] + 6, y[2]); game.wait(0.05 * t.l + 0.004 * t.i, () => { if (t.a) game.tween(t.a, { position: y }, 0.3, { ease: "out" }); }); }
     }
     shade(st, game);
-    game.wait(0.3, () => game.popText(L.name, [0, LAY.boardY + L.rows * TILE.h / 2 + 0.5, 3], { color: "#FFFFFF", size: 0.6, life: 1.3 }));
+    frameScene(game, 7.6, 4.95, LAY.trayY - 0.8, 46, 62);
+    game.wait(0.3, () => game.popText(L.name, [0, LAY.holdY + 0.5, 3], { color: "#7A2E6B", size: 0.8, rise: 0.4, life: 1.3 }));
     if (feedMode(game)) game.set("tilesCleared", 0);
     // HUD buttons call these (not in the feed's self-playing preview).
     const mine = () => feedMode(game) !== "preview";
@@ -338,16 +344,16 @@ behaviour("Tile pile", {
 // ---------- the project ----------
 
 const C = { bg: '#2E8B57', cloth: '#3DA06A', check: '#7FCB95', tray: '#6B3F1F', trayIn: '#8A5631', slot: '#A56C3F', tile: '#FFF7E8', edge: '#C9A27A', hold: '#245E3C' };
-const POST: PostSettings = { enabled: true, bloom: 0.18, bloomThreshold: 0.85, vignette: 0.3, saturation: 1.1, contrast: 1.05, brightness: 1.02, fringing: 0, sharpen: 0.15 };
+const POST: PostSettings = { enabled: true, bloom: 0.18, bloomThreshold: 0.85, vignette: 0.3, saturation: 1.1, contrast: 1, brightness: 1.02, fringing: 0, sharpen: 0.15 };
 const ORTHO = 8.4;
 const COLORS: ScreenColors = { text: '#FFFFFF', accent: '#FFE8A3', dim: '#D8F0DF', panel: 'rgba(26,70,44,0.88)', gold: '#FFD166' };
 
 /** A gingham picnic cloth: a base and soft checks. */
 function cloth(): SceneObject[] {
-  const out: SceneObject[] = [quad('Cloth', [0, 0, -2], 12, 18, C.cloth, { ignoreTaps: true, about: 'The picnic cloth under the pile.' })];
-  for (let i = -4; i <= 4; i++) {
-    out.push(quad(`Cloth stripe V ${i + 5}`, [i * 1.6, 0, -1.9], 0.8, 18, C.check, { ignoreTaps: true, batch: true }));
-    out.push(quad(`Cloth stripe H ${i + 5}`, [0, i * 1.9, -1.89], 12, 0.8, C.check, { ignoreTaps: true, batch: true }));
+  const out: SceneObject[] = [quad('Cloth', [0, 0, -2], 12, 25, C.cloth, { ignoreTaps: true, about: 'The picnic cloth under the pile.' })];
+  for (let i = -4; i <= 4; i++) out.push(quad(`Cloth stripe V ${i + 5}`, [i * 1.6, 0, -1.9], 0.8, 25, C.check, { ignoreTaps: true, batch: true }));
+  for (let i = -6; i <= 6; i++) {
+    out.push(quad(`Cloth stripe H ${i + 7}`, [0, i * 1.9, -1.89], 12, 0.8, C.check, { ignoreTaps: true, batch: true }));
   }
   return out;
 }
@@ -389,11 +395,11 @@ export function tileTrioProject(): Project {
   hud.elements = [
     el({ type: 'text', text: 'Level {level}', anchor: 'top', align: 'left', size: 'normal', color: '#FFFFFF' }),
     el({ type: 'text', text: '⏱ {timeUsed} / {par}', anchor: 'top', align: 'left', size: 'small', color: '#FFE8A3' }),
-    el({ type: 'text', text: '{tilesLeft} tiles', anchor: 'top', align: 'center', size: 'big', color: '#FFFFFF' }),
+    el({ type: 'text', text: '{tilesLeft} tiles', anchor: 'top', align: 'center', size: 'normal', color: '#FFFFFF' }),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
-    el({ type: 'button', text: '↶ Undo {undoLeft}', anchor: 'bottom', align: 'left', color: '#4FA3FF', actions: [act('callScript', { target: 'Pile', method: 'undo' })] }),
-    el({ type: 'button', text: '⤨ Shuffle {shuffleLeft}', anchor: 'bottom', align: 'center', color: '#B57CFF', actions: [act('callScript', { target: 'Pile', method: 'shuffle' })] }),
-    el({ type: 'button', text: '⇡ Back 3 {backLeft}', anchor: 'bottom', align: 'right', color: '#FF8A3D', actions: [act('callScript', { target: 'Pile', method: 'backThree' })] }),
+    el({ type: 'button', text: 'Undo ×{undoLeft}', anchor: 'bottom', align: 'left', size: 'small', color: '#4FA3FF', actions: [act('callScript', { target: 'Pile', method: 'undo' })] }),
+    el({ type: 'button', text: 'Shuffle ×{shuffleLeft}', anchor: 'bottom', align: 'center', size: 'small', color: '#B57CFF', actions: [act('callScript', { target: 'Pile', method: 'shuffle' })] }),
+    el({ type: 'button', text: 'Back 3 ×{backLeft}', anchor: 'bottom', align: 'right', size: 'small', color: '#FF8A3D', actions: [act('callScript', { target: 'Pile', method: 'backThree' })] }),
   ];
   const pause = pauseScreen(COLORS, [el({ type: 'text', text: 'Level {level} · {levelName}', anchor: 'center', color: '#FFE8A3' })]);
   const results = resultsScreen(COLORS);

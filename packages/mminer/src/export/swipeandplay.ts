@@ -24,12 +24,13 @@ import { findImports, scriptBody, scriptFunctionSource } from '../runtime/script
 import { scriptInfo } from '../play/script-info';
 import { BASE_CSS, themeCss } from '../runtime/ui-themes';
 import { PIXEL_FONT_URL } from '../runtime/fonts/pixel-font';
+import { songById, songsNamedIn } from '../library/songs';
 import { usedAssetIds } from './assets';
 import { OWN_PICTURE_LIMIT, ownPictures } from './own-pictures';
 import { escapeHtml, MMINER_VERSION, needsDraco } from './bundle';
 import { slugify } from './sizes';
 import { descriptionProblemText, descriptionProblems, tidyDescription } from './description';
-import { isFeedSong, type FeedSong } from './song';
+import { isFeedSong, nearestFeedSong, type FeedSong } from './song';
 
 /** The feed's limit on everything a first run downloads. */
 export const SAP_MAX_BYTES = 15 * 1024 * 1024;
@@ -49,7 +50,7 @@ export interface SapListing {
   length: 'short' | 'medium';
   moods: FeedMood[];
   category?: FeedCategory;
-  /** The song under the card until Play (2026-12-22); absent: the feed picks one. */
+  /** The song under the card until Play (2026-12-22): the creator's, else the nearest to the game's own music; absent: the feed picks one. */
   song?: FeedSong;
   /** bg, bg2, primary, secondary, accent, ink: the card's stand-in poster. */
   palette?: string[];
@@ -73,6 +74,7 @@ export function sapListing(project: Project, runtimeUrl?: string): SapListing {
   const f = project.settings.feed ?? {};
   // Tidied, and left out when there is none: a game without one keeps the listing (and so the build) it had.
   const description = tidyDescription(typeof f.description === 'string' ? f.description : '');
+  const song = isFeedSong(f.song) ? f.song : nearestFeedSong(project);
   return {
     id: sapId(project),
     title: project.name || 'Game',
@@ -80,7 +82,7 @@ export function sapListing(project: Project, runtimeUrl?: string): SapListing {
     length: f.length ?? 'short',
     moods: (f.moods ?? []).slice(0, 3),
     ...(f.category ? { category: f.category } : {}),
-    ...(isFeedSong(f.song) ? { song: f.song } : {}),
+    ...(song ? { song } : {}),
     ...(f.palette ? { palette: [...f.palette] } : {}),
     needsVerticalInput: needsVerticalInput(project),
     engine: `mMiner ${MMINER_VERSION}`,
@@ -224,6 +226,8 @@ export function sapChecks(project: Project, bytes = 0, opts: { parse?: ScriptPar
   if (missing.length) out.push({ level: 'warn', text: `The feed settings name a results screen "${missing[0]}" the game does not have.` });
   const gone = (f.results?.scenes ?? []).filter((n) => !project.scenes.some((s) => s.name === n || s.id === n));
   if (gone.length) out.push({ level: 'warn', text: '"Run ends on" names a scene the game does not have any more. Choose the scene that shows the result.' });
+  // A song we do not have plays nothing: a slip in a rule or a script, or a project from outside.
+  for (const id of songsNamedIn(project)) if (!songById(id)) out.push({ level: 'warn', text: `There is no song called "${id}", so it will not play. Choose another one (Music in Assets).` });
   const starts = feedStarts(project);
   for (const [what, st] of [['Play', starts.play], ['The preview', starts.preview]] as const) {
     if (!project.scenes.some((s) => s.id === st.scene || s.name === st.scene)) out.push({ level: 'error', text: `${what} starts in a scene the game does not have (${st.scene}).` });

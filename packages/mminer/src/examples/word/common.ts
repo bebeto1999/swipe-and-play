@@ -40,12 +40,30 @@ export function label(name: string, text: string, pos: Vec3, size: number, color
 }
 
 /**
+ * Pasted into play scripts: frameScene(game, width, top, bottom, above, below) frames the play scene below the HUD
+ * texts. A feed moves the texts 64 px down (SAP.safeArea) but not the scene, so on a small phone they lay on the
+ * board (2026-12-28).
+ */
+export const FRAME_JS = `// Puts the play scene under the texts over it, at any screen size: at least width across, and the world from
+// y = top down to y = bottom, with above pixels left free at the top (a feed adds its own 64) and below at the bottom.
+function frameScene(game, width, top, bottom, above, below) {
+  const s = game.screen, cam = game.camera;
+  if (!cam || !s || !(s.width > 0) || !(s.height > 0)) return;
+  const over = above + (game.feed && game.feed.mode ? 64 : 0), room = s.height - over - below;
+  const px = Math.max(8, Math.min(s.width / width, room / (top - bottom))), spare = room - (top - bottom) * px;
+  game.fitWidth(s.width / px);
+  cam.setPosition(0, top + (over + spare * 0.25 - s.height / 2) / px, 10);
+}
+`;
+
+/**
  * Helpers pasted into play scripts:
  * - kid(game, root, part): the copy of a template's child ("Cell label 12" under "Cell 12"), or null
  *   (a headless test has no children);
  * - dayNumber(): days since 1 Jan 1970 in the player's own time zone (the daily word and session);
  * - wrapLines(text, perLine, maxLines): splits a sentence into lines of at most perLine characters;
- * - inBox(p, x, y, w, h): whether a world point lies in a box centred on (x, y).
+ * - inBox(p, x, y, w, h): whether a world point lies in a box centred on (x, y);
+ * - frameScene (FRAME_JS above).
  */
 export const WORD_KIT_JS = `function kid(game, root, part) {
   if (!root || !root.name) return null;
@@ -74,7 +92,7 @@ function wrapLines(text, perLine, maxLines) {
   return out;
 }
 function inBox(p, x, y, w, h) { return !!p && Math.abs(p[0] - x) <= w / 2 && Math.abs(p[1] - y) <= h / 2; }
-`;
+${FRAME_JS}`;
 
 /** The same wrapping in TypeScript (tests check every question fits its card). */
 export function wrapLines(text: string, perLine: number, maxLines: number): string[] {

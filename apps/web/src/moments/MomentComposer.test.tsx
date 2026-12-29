@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TakenClip } from '../game/clip';
+import { SLOW_SEND_LINE, SLOW_SEND_MS, sending } from '../shell/sending';
 import { MOMENT_CONSENT_KEY, MOMENT_COPY, MomentComposer, clipStartS, readMomentConsent } from './MomentComposer';
 import type { MomentUpload, MomentsSource } from './momentSource';
+import { MomentsContext } from './offer';
 
 // Part 6: the composer alone, with a fake camera and recorder (the real ones: the e2e's fake devices in Chromium).
 
@@ -119,6 +121,64 @@ describe('MomentComposer (part 6)', () => {
     expect(within(sheet).queryByText(/reaction|camera|voice/i)).toBeNull();
     await act(async () => within(sheet).getByTestId('moment-post').click());
     expect(posted[0]!.face).toBeUndefined();
+  });
+
+  describe('while it is sent', () => {
+    type Answer = Awaited<ReturnType<MomentsSource['post']>>;
+    const OK: Answer = { ok: true, id: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', status: 'queued', caption: CLAIM.caption };
+    async function sendingOne() {
+      const { src } = source();
+      let answer: (value: Answer) => void = () => {};
+      src.post = vi.fn(() => new Promise<Answer>((resolve) => (answer = resolve)));
+      const onClose = vi.fn();
+      const onPosted = vi.fn();
+      const failed = vi.fn();
+      const { unmount } = render(
+        <MomentsContext.Provider value={{ source: src, account: () => null, failed }}>
+          <MomentComposer clip={CLIP} game="paint-grab" title="Paint Grab" score={4210} claim={CLAIM} account={{ handle: 'moussa', adult: true }} source={src} onClose={onClose} onPosted={onPosted} />
+        </MomentsContext.Provider>,
+      );
+      const sheet = screen.getByTestId('moment-composer');
+      await act(async () => within(sheet).getByTestId('moment-post').click());
+      return { sheet, onClose, onPosted, failed, unmount, answer: (value: Answer) => act(async () => answer(value)) };
+    }
+
+    it('Close, Escape and the scrim close it; the upload goes on, and the card hears that it is in', async () => {
+      const { sheet, onClose, onPosted, failed, unmount, answer } = await sendingOne();
+      expect(within(sheet).queryByRole('button', { name: 'Cancel' }), 'nothing is cancelled any more').toBeNull();
+      act(() => within(sheet).getByRole('button', { name: 'Close' }).click());
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      fireEvent.click(sheet);
+      expect(onClose).toHaveBeenCalledTimes(3);
+      unmount();
+      expect(sending()).toBe(true);
+      await answer(OK);
+      expect(onPosted).toHaveBeenCalledWith('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee');
+      expect(failed).not.toHaveBeenCalled();
+      expect(sending()).toBe(false);
+    });
+
+    it('closed, and then it fails: the app is told why', async () => {
+      const lost = await sendingOne();
+      lost.unmount();
+      await lost.answer({ ok: false, error: 'limit' });
+      expect(lost.failed).toHaveBeenCalledWith('Your moment was not shared. You have shared 3 moments today. Try again tomorrow.');
+      expect(lost.onPosted).not.toHaveBeenCalled();
+      const twice = await sendingOne();
+      twice.unmount();
+      await twice.answer({ ok: false, error: 'posted' });
+      expect(twice.failed, 'it is in already: not "not shared"').toHaveBeenCalledWith('You already shared this run.');
+    });
+
+    it('a long wait says that it goes on, and that the sheet can be closed', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const { sheet, answer } = await sendingOne();
+      expect(within(sheet).queryByTestId('moment-slow')).toBeNull();
+      act(() => void vi.advanceTimersByTime(SLOW_SEND_MS + 100));
+      expect(within(sheet).getByTestId('moment-slow').textContent).toBe(SLOW_SEND_LINE);
+      await answer(OK);
+      expect(within(sheet).queryByTestId('moment-slow')).toBeNull();
+    });
   });
 
   it('Escape and Cancel close it; keys never reach the feed under it', () => {

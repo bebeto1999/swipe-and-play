@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ClaimBestArgs } from '@sap/shared';
+import type { ClaimBestArgs, GameRecord } from '@sap/shared';
 import { appRecords, readRecord, rememberRecord, resetAppRecords, seededRecords, seededWeek, sendRecordClaim, type RecordClaimOptions, type RecordSource } from './source';
 
 // The best-score seam's own parts (global best scores, 2026-12-08): the claim through the claim_best RPC (the player's own
@@ -64,6 +64,21 @@ describe('sendRecordClaim', () => {
     fire();
     await expect(late).rejects.toThrow('in time');
   });
+
+  it('the time covers the events sent first: a flush that never ends does not hold the claim for ever, and nothing is claimed behind its back', async () => {
+    const rpc = vi.fn(async () => ({ verdict: 'held' }));
+    let end: () => void = () => {};
+    await expect(sendRecordClaim(options(rpc, { flush: () => new Promise<void>((resolve) => (end = resolve)), timeoutMs: 10 }), 'g', 1, 10)).rejects.toThrow('in time');
+    end();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(rpc, 'the next try sends it, never both').not.toHaveBeenCalled();
+  });
+
+  it('"no run" while the run’s events did not go is no answer: it is asked again later', async () => {
+    const rpc = async () => ({ verdict: 'refused', reason: 'no-run' });
+    await expect(sendRecordClaim(options(rpc, { flush: async () => ({ ok: false }) }), 'g', 1, 10)).rejects.toThrow('not on the server yet');
+    expect(await sendRecordClaim(options(rpc, { flush: async () => ({ ok: true }) }), 'g', 1, 10)).toEqual({ ok: false, reason: 'no-run' });
+  });
 });
 
 describe('readRecord', () => {
@@ -79,10 +94,28 @@ describe('readRecord', () => {
     expect(source.records).toHaveBeenCalledTimes(3);
   });
 
-  it('a read that fails shows no tag and is not asked again for a minute (before the migration, offline)', async () => {
-    const source: RecordSource = { records: vi.fn(async () => Promise.reject(new Error('function records_for does not exist'))), account: async () => false, claim: async () => ({ ok: false, reason: 'account' }) };
-    expect(await readRecord(source, 'g', 1000)).toBeNull();
+  it('a read that fails says so and is not kept: the next ask goes to the server; a game under the gate is kept as none', async () => {
+    let down = true;
+    const source: RecordSource = {
+      records: vi.fn(async () => (down ? Promise.reject(new Error('offline')) : new Map())),
+      account: async () => false,
+      claim: async () => ({ ok: false, reason: 'account' }),
+    };
+    await expect(readRecord(source, 'g', 1000)).rejects.toThrow('offline');
+    down = false;
     expect(await readRecord(source, 'g', 2000)).toBeNull();
+    expect(await readRecord(source, 'g', 3000)).toBeNull();
+    expect(source.records).toHaveBeenCalledTimes(2);
+  });
+
+  it('a slow answer never replaces what came in while it was on its way (a best just claimed)', async () => {
+    let answer: (value: Map<string, GameRecord>) => void = () => {};
+    const source: RecordSource = { records: vi.fn(() => new Promise<Map<string, GameRecord>>((resolve) => (answer = resolve))), account: async () => true, claim: async () => ({ ok: false, reason: 'account' }) };
+    const slow = readRecord(source, 'g', 1000);
+    rememberRecord({ game: 'g', score: 9, holder: null, mine: true }, 2000);
+    answer(new Map([['g', { game: 'g', score: 5, holder: null, mine: false }]]));
+    expect((await slow)?.score, 'who waited for it hears the newer one').toBe(9);
+    expect((await readRecord(source, 'g', 3000))?.score).toBe(9);
     expect(source.records).toHaveBeenCalledTimes(1);
   });
 

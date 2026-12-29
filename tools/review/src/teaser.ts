@@ -14,7 +14,7 @@
  *    when the creator saw themself so; our own copy of the chosen track (checked by its sha256) mixed UNDER the voice and
  *    the game's sound (`TEASER_MIX`); the last 400 ms faded; at most `TEASER_OUTPUT.maxBytes`. A WebP poster from the
  *    gameplay alone (never the face). The sticker is NOT in the video: the viewer draws it.
- * 4. Screened, as moments are: the poster and the frames of the FINAL video (one a second, two more inside the face part)
+ * 4. Screened, as moments are: the poster and the frames of the FINAL video (`frameTimes`: one a second, every 2 s over 20 s; two more inside the face part)
  *    through the picture check by the story rules below (under 16 a real person shown refuses too); the voice (never the
  *    music) through Workers AI Whisper and the word filter.
  * 5. Passed: the video and the poster go up at `teasers/<user>/<id>.<hash8>.mp4` and `.webp`, then `finish_teaser` makes it
@@ -77,6 +77,16 @@ export interface TeaserDeps {
   workDir?: string;
   log: (line: string) => void;
 }
+
+/**
+ * The longest a teaser's render may take (2026-12-28; every other ffmpeg run keeps `FFMPEG_TIMEOUT_MS`, 3 minutes). Since
+ * 2026-12-27 a run's story is 30 s: with a face, about 1 minute on one core of a fast PC (measured 2026-12-28; an earlier
+ * reckoning said nearly 2). The container has one core, shared with the server's other work and of a speed not measured
+ * yet, and past the limit every try fails the same way until the story is dropped: so this is room to spare. The whole job
+ * stays under the 15 minutes after which `claim_teaser` takes it for lost: at 2.5 Mb/s 30 s fit the cap (9.9 MB of 10.5),
+ * so a second render is practically never needed.
+ */
+export const TEASER_RENDER_TIMEOUT_MS = 420_000;
 
 /** A made teaser's files never change: a new teaser is new keys. */
 export const TEASER_FILE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
@@ -187,7 +197,6 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
     return { idle: false, id: job.id, verdict, reason };
   };
   const later = async (note: string): Promise<TeaserResult> => {
-    await takeBack();
     let finished;
     try {
       finished = await deps.jobs.finish(job.id, 'retry', null, null);
@@ -195,6 +204,8 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
       if (error instanceof TeaserGone) return await gone();
       throw error;
     }
+    // Only now (the last catch below says why): a wait the database did not take leaves the files where they are.
+    await takeBack();
     if (finished.status === 'waiting') {
       deps.log(`teaser ${job.id}: waiting (${note}; next try ${finished.next ?? 'later'})`);
       return { idle: false, id: job.id, verdict: 'waiting', reason: null };
@@ -369,7 +380,7 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
     const out = at('teaser.mp4');
     let video: Uint8Array | null = null;
     for (const quality of QUALITY) {
-      await deps.ffmpeg(renderArgs(edit, files, out, { crf: quality.crf, maxKbps: Math.min(quality.maxKbps, TEASER_OUTPUT.videoMaxKbps) }));
+      await deps.ffmpeg(renderArgs(edit, files, out, { crf: quality.crf, maxKbps: Math.min(quality.maxKbps, TEASER_OUTPUT.videoMaxKbps) }), { timeoutMs: TEASER_RENDER_TIMEOUT_MS });
       const bytes = readFileSync(out);
       if (bytes.length <= TEASER_OUTPUT.maxBytes) {
         video = bytes;
@@ -428,12 +439,18 @@ export async function teaserOne(deps: TeaserDeps): Promise<TeaserResult> {
       });
     }
     deps.log(`teaser ${job.id}: failed: ${message}`);
-    await takeBack();
+    // 2026-12-28: the files are taken back only once the database took the end (or the teaser is gone). When all that was
+    // lost is the ANSWER of the last finish, the teaser is live already: the database refuses this second end, and its
+    // files must stay. One still being made is claimed again after 15 minutes and made again.
     try {
       await deps.jobs.finish(job.id, 'error', 'check', null);
+      await takeBack();
       await clearPieces();
     } catch (failed) {
-      if (failed instanceof TeaserGone) await clearPieces();
+      if (failed instanceof TeaserGone) {
+        await takeBack();
+        await clearPieces();
+      } else if (made.length) deps.log(`teaser ${job.id}: its files stay under teasers/ (the end was not taken: ${failed instanceof Error ? failed.message : String(failed)})`);
     }
     return { idle: false, id: job.id, verdict: 'error', reason: 'check' };
   } finally {

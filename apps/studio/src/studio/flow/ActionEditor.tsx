@@ -7,6 +7,7 @@ import { named } from '@/i18n/say';
 import type { Action, ActionType } from '@sap/mminer/core/schema';
 import { findScene } from '@sap/mminer/core/schema';
 import { describeAction } from '../logic/say';
+import { SongPicker } from '../logic/SongPicker';
 import { project, objectName } from '../store';
 import { Button, IconButton, Segmented } from '../components/ui';
 import { Icon } from '../components/icons';
@@ -20,6 +21,8 @@ export const BUTTON_ACTIONS: Array<{ value: ActionType; label: string }> = [
   { value: 'addVar', label: tr('Add to variable') },
   { value: 'toggleVar', label: tr('Toggle variable') },
   { value: 'playSound', label: tr('Play sound') },
+  { value: 'playMusic', label: tr('Change the music') },
+  { value: 'stopMusic', label: tr('Stop the music') },
   { value: 'save', label: tr('Save progress') },
   { value: 'restartScene', label: tr('Restart the scene') },
   { value: 'resume', label: tr('Resume') },
@@ -40,6 +43,8 @@ export function defaultParams(type: ActionType): Action['params'] {
     case 'addVar': return { name: vars.find((v) => v.type === 'number')?.name ?? '', value: 1 };
     case 'toggleVar': return { name: vars.find((v) => v.type === 'boolean')?.name ?? vars[0]?.name ?? '' };
     case 'playSound': return { preset: 'click', volume: 0.8 };
+    case 'playMusic': return { song: '' };
+    case 'stopMusic': return { seconds: 1 };
     case 'log': return { text: '' };
     default: return {};
   }
@@ -147,6 +152,8 @@ function Params({ action, param, setParam, setParams }: { action: Action; param:
           <label class="mm-row" style={{ gap: 4, flex: 'none' }}><span class="mm-small mm-muted">{tr('vol')}</span><input type="number" inputMode="decimal" step={0.1} min={0} max={1} style={{ ...small, width: 64 }} value={Number(action.params.volume ?? 0.8)} onChange={(e) => { const n = parseFloat((e.currentTarget as HTMLInputElement).value); if (Number.isFinite(n)) setParam('volume', Math.max(0, Math.min(1, n))); }} /></label>
         </div>
       );
+    case 'playMusic':
+      return <SongPicker value={param('song')} onChange={(id) => setParam('song', id)} />;
     case 'log':
       return <input style={small} placeholder={tr('Text for the play log')} value={param('text')} onChange={(e) => setParam('text', (e.currentTarget as HTMLInputElement).value)} />;
     default:

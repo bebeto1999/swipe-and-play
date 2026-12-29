@@ -1,0 +1,135 @@
+{
+  "root": 0,
+  "mode": "major",
+  "sources": {
+    "critter": { "kind": "note", "secs": 2, "prompt": "A small child sings one short steady note on the syllable pah, clear sweet straight tone without vibrato, close microphone, quiet studio" },
+    "kazoo": { "kind": "note", "secs": 2, "prompt": "A kazoo hums one single steady medium note, warm buzzy and funny, straight tone, close microphone, dry quiet studio" },
+    "mandolin": { "kind": "note", "secs": 2, "prompt": "One string of a small round mandolin plucked once with a soft pick, short sweet bright woody note, close microphone, quiet studio" },
+    "toybells": { "kind": "note", "secs": 2, "prompt": "One metal bar of a small toy glockenspiel tapped once with a wooden stick, tiny bright clear note, close microphone, quiet studio" },
+    "ropetap": { "kind": "hit", "secs": 2, "prompt": "A thick cotton skipping rope taps a stone yard once, one short soft dry slap, close microphone, quiet courtyard" },
+    "handclap": { "kind": "hit", "secs": 2, "prompt": "Two children clap their hands once together, one short soft dry clap, close microphone, quiet courtyard" },
+    "kids": { "kind": "phrase", "secs": 3, "prompt": "A few giggling children cheer one short happy yippee together, bright and playful, medium distance, quiet courtyard" }
+  },
+  "pick": {
+    "kids": { "at": 1.785 },
+    "toybells": { "file": "toybells_1.wav", "hz": 2485 }
+  },
+  "sounds": {
+    "1": { "keep": "the swing of the rope is air that opens and closes; the takes of a rope and the shared swish are only a bass thump without air" },
+    "2": { "name": "Tick", "secs": 0.16, "db": -1, "layers": [
+      { "src": "ropetap", "t": 0, "speed": 1, "g": 0.7, "len": 0.14, "rel": 0.08 },
+      { "src": "marimba", "t": 0, "midi": 68, "to": 0.452, "glide": 0.05, "g": 0.6, "len": 0.14, "rel": 0.08 },
+      { "src": "wood", "t": 0, "speed": 0.9, "g": 0.2, "len": 0.06, "rel": 0.04 }
+    ] },
+    "3": { "name": "Jump", "secs": 0.24, "db": 0, "layers": [
+      { "src": "mandolin", "t": 0, "midi": 60, "to": 2.385, "glide": 0.14, "g": 0.6, "len": 0.23, "rel": 0.14 },
+      { "src": "critter", "t": 0, "from": 0.02, "att": 0.008, "midi": 60, "to": 2.385, "glide": 0.14, "g": 0.3, "len": 0.2, "rel": 0.12, "lp": 4000 }
+    ] },
+    "4": { "name": "Land", "secs": 0.3, "db": -4, "layers": [
+      { "src": "marimba", "t": 0, "midi": 50, "to": 0.45, "glide": 0.09, "g": 0.8, "len": 0.27, "rel": 0.16 },
+      { "src": "ropetap", "t": 0, "speed": 0.7, "g": 0.4, "len": 0.14, "rel": 0.09, "lp": 1500 },
+      { "src": "kick", "t": 0, "speed": 1.4, "g": 0.3, "len": 0.16, "rel": 0.1 }
+    ] },
+    "5": { "name": "Perfect", "secs": 0.62, "db": 0, "room": 0.2, "layers": [
+      { "src": "toybells", "t": 0, "midi": 84, "g": 0.6, "len": 0.56, "rel": 0.4, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 84, "g": 0.5, "len": 0.4, "rel": 0.3 },
+      { "src": "toybells", "t": 0.04, "midi": 91, "g": 0.35, "len": 0.46, "rel": 0.34, "lp": 4000 },
+      { "src": "mandolin", "t": 0, "midi": 72, "g": 0.2, "len": 0.3, "rel": 0.2 }
+    ] },
+    "6": { "name": "Trip", "secs": 0.95, "db": -1, "room": 0.08, "layers": [
+      { "src": "ropetap", "t": 0, "speed": 0.8, "g": 0.6, "len": 0.2, "rel": 0.12 },
+      { "src": "mandolin", "t": 0, "midi": 50, "to": 0.75, "glide": 0.16, "g": 0.6, "len": 0.34, "rel": 0.2 },
+      { "src": "marimba", "t": 0, "midi": 50, "g": 0.4, "len": 0.3, "rel": 0.2 },
+      { "src": "kazoo", "t": 0.16, "from": 0.03, "att": 0.01, "midi": 63, "g": 0.5, "len": 0.17, "rel": 0.04, "lp": 4000 },
+      { "src": "kazoo", "t": 0.36, "from": 0.03, "att": 0.01, "midi": 62, "g": 0.5, "len": 0.17, "rel": 0.04, "lp": 4000 },
+      { "src": "kazoo", "t": 0.56, "from": 0.03, "att": 0.01, "midi": 58, "to": 0.94, "glide": 0.3, "g": 0.5, "len": 0.36, "rel": 0.12, "lp": 4000 },
+      { "src": "mandolin", "t": 0.16, "midi": 51, "g": 0.3, "len": 0.18, "rel": 0.08 },
+      { "src": "mandolin", "t": 0.36, "midi": 50, "g": 0.3, "len": 0.18, "rel": 0.08 },
+      { "src": "mandolin", "t": 0.56, "midi": 46, "g": 0.35, "len": 0.36, "rel": 0.2 }
+    ] },
+    "7": { "name": "Join", "secs": 0.55, "db": 0, "room": 0.15, "layers": [
+      { "src": "toybells", "t": 0, "midi": 72, "g": 0.5, "len": 0.4, "rel": 0.28, "lp": 4000 },
+      { "src": "toybells", "t": 0.07, "midi": 76, "g": 0.5, "len": 0.4, "rel": 0.28, "lp": 4000 },
+      { "src": "toybells", "t": 0.14, "midi": 79, "g": 0.55, "len": 0.4, "rel": 0.28, "lp": 4000 },
+      { "src": "critter", "t": 0, "from": 0.02, "att": 0.008, "midi": 72, "g": 0.35, "len": 0.14, "rel": 0.08, "lp": 5000 },
+      { "src": "critter", "t": 0.07, "from": 0.02, "att": 0.008, "midi": 76, "g": 0.35, "len": 0.14, "rel": 0.08, "lp": 5000 },
+      { "src": "critter", "t": 0.14, "from": 0.02, "att": 0.008, "midi": 79, "g": 0.4, "len": 0.32, "rel": 0.2, "lp": 5000 },
+      { "src": "mandolin", "t": 0, "midi": 60, "g": 0.35, "len": 0.45, "rel": 0.3 }
+    ] },
+    "8": { "name": "Party", "secs": 1.45, "db": 0, "room": 0.25, "layers": [
+      { "src": "toybells", "t": 0, "midi": 72, "g": 0.45, "len": 0.9, "rel": 0.6, "lp": 4000 },
+      { "src": "toybells", "t": 0.06, "midi": 76, "g": 0.45, "len": 0.9, "rel": 0.6, "lp": 4000 },
+      { "src": "toybells", "t": 0.12, "midi": 79, "g": 0.45, "len": 0.9, "rel": 0.6, "lp": 4000 },
+      { "src": "toybells", "t": 0.18, "midi": 84, "g": 0.45, "len": 0.9, "rel": 0.6, "lp": 4000 },
+      { "src": "toybells", "t": 0.24, "midi": 88, "g": 0.4, "len": 0.9, "rel": 0.6, "lp": 4000 },
+      { "src": "toybells", "t": 0.3, "midi": 91, "g": 0.45, "len": 1.1, "rel": 0.8, "lp": 4000 },
+      { "src": "mandolin", "t": 0, "midi": 60, "g": 0.4, "len": 0.8, "rel": 0.5 },
+      { "src": "mandolin", "t": 0.02, "midi": 64, "g": 0.35, "len": 0.8, "rel": 0.5 },
+      { "src": "mandolin", "t": 0.04, "midi": 67, "g": 0.35, "len": 0.8, "rel": 0.5 },
+      { "src": "mandolin", "t": 0.06, "midi": 72, "g": 0.35, "len": 0.8, "rel": 0.5 },
+      { "src": "handclap", "t": 0, "speed": 1, "g": 0.5, "len": 0.1, "rel": 0.06 },
+      { "src": "kids", "t": 0.12, "speed": 1.1, "g": 0.5, "len": 0.25, "rel": 0.1, "lp": 5000, "hp": 600 },
+      { "src": "kids", "t": 0.2, "speed": 1.3, "g": 0.35, "len": 0.21, "rel": 0.09, "lp": 5000, "hp": 600 }
+    ] },
+    "9": { "name": "Puff", "secs": 0.3, "db": 1, "layers": [
+      { "src": "brush", "t": 0, "speed": 1.6, "g": 0.9, "len": 0.24, "rel": 0.17, "lp": 4000 },
+      { "src": "brush", "t": 0.04, "speed": 1.2, "g": 0.5, "len": 0.22, "rel": 0.17, "lp": 2500 },
+      { "src": "critter", "t": 0, "from": 0.02, "att": 0.008, "midi": 62, "to": 0.7, "glide": 0.18, "g": 0.3, "len": 0.2, "rel": 0.14, "lp": 2000 }
+    ] },
+    "10": { "name": "Over", "secs": 1.55, "db": 0, "room": 0.15, "layers": [
+      { "src": "kazoo", "t": 0, "from": 0.03, "att": 0.01, "midi": 67, "g": 0.6, "len": 0.21, "rel": 0.04, "lp": 4000 },
+      { "src": "kazoo", "t": 0.24, "from": 0.03, "att": 0.01, "midi": 66, "g": 0.6, "len": 0.21, "rel": 0.04, "lp": 4000 },
+      { "src": "kazoo", "t": 0.48, "from": 0.03, "att": 0.01, "midi": 65, "g": 0.6, "len": 0.21, "rel": 0.04, "lp": 4000 },
+      { "src": "kazoo", "t": 0.72, "from": 0.03, "att": 0.01, "midi": 64, "to": 0.96, "glide": 0.7, "g": 0.6, "len": 0.76, "rel": 0.3, "lp": 4000 },
+      { "src": "mandolin", "t": 0, "midi": 55, "g": 0.5, "len": 0.22, "rel": 0.1 },
+      { "src": "mandolin", "t": 0.24, "midi": 54, "g": 0.5, "len": 0.22, "rel": 0.1 },
+      { "src": "mandolin", "t": 0.48, "midi": 53, "g": 0.5, "len": 0.22, "rel": 0.1 },
+      { "src": "mandolin", "t": 0.72, "midi": 52, "g": 0.55, "len": 0.8, "rel": 0.5 },
+      { "src": "bass", "t": 0.72, "midi": 40, "g": 0.35, "len": 0.8, "rel": 0.5 }
+    ] },
+    "11": { "name": "Wind", "secs": 0.6, "db": 0, "room": 0.1, "layers": [
+      { "src": "critter", "t": 0, "from": 0.02, "att": 0.008, "midi": 62, "to": 2.245, "glide": 0.5, "g": 0.35, "len": 0.56, "rel": 0.2, "lp": 3500 },
+      { "src": "mandolin", "t": 0, "midi": 62, "to": 2.245, "glide": 0.5, "g": 0.4, "len": 0.5, "rel": 0.25 }
+    ] },
+    "12": { "name": "Cheer", "secs": 1.9, "db": 0, "room": 0.15, "layers": [
+      { "src": "kids", "t": 0, "speed": 1.05, "g": 0.75, "len": 0.38, "rel": 0.16, "lp": 5000, "hp": 600 },
+      { "src": "kids", "t": 0.05, "speed": 1.3, "g": 0.55, "len": 0.31, "rel": 0.16, "lp": 5000, "hp": 600 },
+      { "src": "kids", "t": 0.13, "speed": 1.15, "g": 0.5, "len": 0.35, "rel": 0.16, "lp": 5000, "hp": 600 },
+      { "src": "kids", "t": 0.42, "speed": 1.2, "g": 0.4, "len": 0.33, "rel": 0.16, "lp": 5000, "hp": 600 },
+      { "src": "kids", "t": 0.5, "speed": 1.4, "g": 0.3, "len": 0.29, "rel": 0.16, "lp": 5000, "hp": 600 },
+      { "src": "critter", "t": 0, "from": 0.02, "att": 0.008, "midi": 72, "g": 0.3, "len": 0.7, "rel": 0.45, "lp": 3500 },
+      { "src": "critter", "t": 0, "from": 0.02, "att": 0.008, "midi": 76, "g": 0.3, "len": 0.7, "rel": 0.45, "lp": 3500 },
+      { "src": "critter", "t": 0, "from": 0.02, "att": 0.008, "midi": 79, "g": 0.3, "len": 0.7, "rel": 0.45, "lp": 3500 },
+      { "src": "claps", "t": 0, "from": 0.12, "speed": 1, "g": 0.8, "len": 1.85, "rel": 1.2, "lp": 6000, "hp": 300 },
+      { "src": "mandolin", "t": 0, "midi": 60, "g": 0.35, "len": 0.7, "rel": 0.45 },
+      { "src": "mandolin", "t": 0.03, "midi": 67, "g": 0.3, "len": 0.7, "rel": 0.45 }
+    ] },
+    "13": { "name": "Voice", "secs": 0.38, "db": -1.5, "layers": [
+      { "src": "critter", "t": 0, "from": 0.04, "att": 0.008, "midi": 72, "g": 0.85, "len": 0.32, "rel": 0.2, "lp": 2500 },
+      { "src": "mandolin", "t": 0, "midi": 72, "g": 0.42, "len": 0.2, "rel": 0.13 }
+    ] },
+    "14": { "name": "Bass", "secs": 0.48, "db": -1.5, "layers": [
+      { "src": "bass", "t": 0, "midi": 48, "g": 0.8, "len": 0.45, "rel": 0.25 },
+      { "src": "mandolin", "t": 0, "midi": 48, "g": 0.45, "len": 0.36, "rel": 0.22, "lp": 2000 },
+      { "src": "marimba", "t": 0, "midi": 60, "g": 0.15, "len": 0.2, "rel": 0.13 }
+    ] },
+    "15": { "name": "Clap", "secs": 0.22, "db": 0, "room": 0.08, "layers": [
+      { "src": "handclap", "t": 0, "from": 0, "speed": 1, "g": 0.7, "len": 0.09, "rel": 0.06, "lp": 7000 },
+      { "src": "handclap", "t": 0.007, "from": 0.25, "speed": 0.95, "g": 0.7, "len": 0.09, "rel": 0.06, "lp": 7000 },
+      { "src": "handclap", "t": 0.014, "from": 0.5, "speed": 1.05, "g": 0.85, "len": 0.09, "rel": 0.06, "lp": 7000 },
+      { "src": "handclap", "t": 0.023, "from": 0.75, "speed": 0.9, "g": 0.6, "len": 0.09, "rel": 0.06, "lp": 7000 },
+      { "src": "claps", "t": 0, "from": 0.12, "speed": 1, "g": 0.3, "len": 0.18, "rel": 0.15, "hp": 500, "lp": 7000 },
+      { "src": "brush", "t": 0, "speed": 2.5, "g": 0.2, "len": 0.12, "rel": 0.09 }
+    ] },
+    "16": { "name": "Pluck", "secs": 0.38, "db": -1, "layers": [
+      { "src": "mandolin", "t": 0, "midi": 72, "g": 0.9, "len": 0.37, "rel": 0.24, "lp": 4000 },
+      { "src": "kalimba", "t": 0, "midi": 72, "g": 0.15, "len": 0.25, "rel": 0.16 }
+    ] },
+    "17": { "name": "Shake", "secs": 0.1, "db": -1.5, "layers": [
+      { "src": "hat", "t": 0, "speed": 0.8, "g": 0.5, "len": 0.09, "rel": 0.06, "lp": 8000 },
+      { "src": "brush", "t": 0, "speed": 2, "g": 0.4, "len": 0.08, "rel": 0.05, "hp": 1500 }
+    ] }
+  },
+  "music": { "bpm": 60, "prompt": "Instrumental, one long soft sustained C major chord of warm accordion and airy pads, a still sunny courtyard afternoon, no drums, no beat, no melody, no chord changes, calm quiet background, 60 BPM, 4/4, C major" },
+  "why": "A troop of small animals and a rope in a sunny courtyard with tiled roofs and flags: a mandolin, a kazoo, a toy glockenspiel and little sung syllables make up the band, with the tap and swing of a real cotton rope and children's claps. The band (Bass, Clap, Pluck, Shake, Voice) is played by the angle of the rope at 0.75 to 1.4 seconds a turn and walks C, F, G, C on its own, so the music under it must stay one held C major chord without any beat, as today; its 60 BPM is only the length of the loop."
+}

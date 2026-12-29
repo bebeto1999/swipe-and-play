@@ -38,6 +38,14 @@ describe('Settings (step 32)', () => {
     expect(screen.queryByTestId('setting-sound')).toBeNull();
   });
 
+  it('says where the settings are kept, never that nothing is sent: each flip is one of the app’s events (2026-12-28)', () => {
+    const { events, toggle } = mount();
+    const intro = document.querySelector('.settings__intro');
+    expect(intro?.textContent).toBe('Kept on this device.');
+    fireEvent.click(toggle('sound'));
+    expect(named(events.recent(), 'settings'), 'the reason the line may not say so').toHaveLength(1);
+  });
+
   it('is asked for by ?settings=1', () => {
     expect(settingsWanted('?settings=1')).toBe(true);
     expect(settingsWanted('?profile=1')).toBe(false);
@@ -75,18 +83,18 @@ describe('Settings (step 32)', () => {
     const view = mount({ offline: true });
     const group = screen.getByTestId('settings-offline');
     expect(within(group).getByRole('heading', { level: 3, name: 'Offline' })).toBeDefined();
-    expect(screen.getByTestId('offline-status').textContent).toBe('Works offline: ready');
+    expect(screen.getByTestId('offline-status').textContent).toBe('Opens offline: ready');
     expect(screen.getByTestId('offline-status').getAttribute('data-ready')).toBe('true');
     expect(within(group).getByText(OFFLINE_READY_LINE)).toBeDefined();
     view.unmount();
     mount({ offline: false });
-    expect(screen.getByTestId('offline-status').textContent).toBe('Works offline: not yet');
+    expect(screen.getByTestId('offline-status').textContent).toBe('Opens offline: not yet');
     expect(within(screen.getByTestId('settings-offline')).getByText(OFFLINE_WAITING_LINE)).toBeDefined();
   });
 
   it('without the app’s word it asks the page (jsdom has no service worker: not yet)', () => {
     mount();
-    expect(screen.getByTestId('offline-status').textContent).toBe('Works offline: not yet');
+    expect(screen.getByTestId('offline-status').textContent).toBe('Opens offline: not yet');
   });
 
   it('each switch persists its setting and logs settings with just the key and the value', () => {
@@ -218,6 +226,21 @@ describe('Settings (step 32)', () => {
     expect(document.activeElement).toBe(search);
     expect(screen.getAllByRole('switch')).toHaveLength(5); // Playing's five: Save data since part 5b, Keep since part 6 (the Creator group is not drawn, 2026-12-07)
     expect(screen.getByRole('status').textContent).toBe('');
+  });
+
+  it('in French, finds a row typed without its accents, as on a phone (2026-12-28)', async () => {
+    vi.resetModules();
+    const i18n = await import('@sap/shared/i18n');
+    i18n.setLanguage('fr', (await import('../i18n/fr')).FR);
+    const french = await import('./Settings');
+    render(<french.Settings backLabel="Retour" onBack={() => undefined} onClear={() => undefined} games={[]} />);
+    const search = screen.getByTestId('settings-search');
+    for (const [typed, row] of [['reduire', 'setting-reduceMotion'], ['economiser', 'setting-saveData'], ['Économiser', 'setting-saveData']] as const) {
+      fireEvent.change(search, { target: { value: typed } });
+      expect(screen.queryAllByRole('switch').map((s) => s.getAttribute('data-testid')), typed).toEqual([row]);
+    }
+    i18n.setLanguage('en');
+    vi.resetModules();
   });
 
   it('goes back with its bar', () => {

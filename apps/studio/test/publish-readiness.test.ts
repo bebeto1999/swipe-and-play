@@ -24,10 +24,14 @@ vi.mock('@/studio/metrics', () => ({ track: vi.fn() }));
 vi.mock('@/studio/store', () => ({ showToast: vi.fn(), toast: { value: null }, kept: { peek: () => true }, keepProject: async () => true }));
 vi.mock('@sap/mminer/export/swipeandplay-build', () => ({ buildSapPackage: vi.fn(async () => ({ zip: new Uint8Array([0x50, 0x4b, 3, 4]), filename: 'game-swipeandplay.zip', bytes: 4, files: [], checks: [] })) }));
 
+vi.mock('@/studio/preview/upload', async (original) => ({ ...await original<typeof import('@/studio/preview/upload')>(), sendKeptPreview: vi.fn(async () => 'none') }));
+
 const { PublishBar, PublishPanel, usePublish } = await import('@/studio/screens/Publish');
 const { ReadinessCard, readinessLine } = await import('@/studio/screens/Readiness');
 const { projectGame, projectReview, rememberGame, rememberReview } = await import('@/studio/publish');
 const { sapListingChecks } = await import('@sap/mminer/export/swipeandplay');
+const { showToast } = await import('@/studio/store');
+const { sendKeptPreview } = await import('@/studio/preview/upload');
 
 let root: HTMLElement;
 /** What the fake Swipe & Play answers: the uploads it got, and its answers. */
@@ -322,5 +326,167 @@ describe('game updates: publishing again updates the same game', () => {
     expect(q('[data-testid="publish-error"]')!.textContent).toMatch(/not in the feed right now/);
     expect(projectGame(p.id)).toBe(GAME);
     expect(button().textContent).toBe('Update my game');
+  });
+});
+
+describe('leaving while the game is still sending (2026-12-28)', () => {
+  const GAME = 'u-0123456789ab';
+  /** An upload whose answer comes when the test says so. */
+  function slowUpload() {
+    let answer!: (r: Response) => void;
+    const post = new Promise<Response>((r) => { answer = r; });
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') { uploads.push(init.body as FormData); return post; }
+      return json(200, { reviews: listed });
+    }));
+    return (r: Response) => answer(r);
+  }
+  const leave = async () => { await act(async () => { render(null, root); }); };
+  const error = () => q('[data-testid="publish-error"]')?.textContent;
+
+  it('the review is remembered all the same, and the next publish updates that game instead of making a second one', async () => {
+    const p = ending();
+    const answer = slowUpload();
+    await show(p);
+    await tickRules();
+    await press();
+    expect(uploads).toHaveLength(1);
+    await leave();
+
+    // Back before the answer, with a changed game: it waits, nothing more is sent.
+    await show(p);
+    await tickRules();
+    await press();
+    expect(uploads).toHaveLength(1);
+    expect(error()).toBe('Your last version is still being checked. Try again in a moment.');
+    await leave();
+
+    answer(json(202, { review: { id: 'r-1', status: 'queued', reused: false } }));
+    await settle();
+    expect(projectReview(p.id)).toBe('r-1');
+
+    // The screen opens again while the review waits; it passes; the next publish names its game.
+    listed = [{ id: 'r-1', title: p.name, status: 'queued', reasons: [], game: null, created_at: '', replaces: null }];
+    await show(p);
+    await tickRules();
+    await press();
+    expect(uploads).toHaveLength(1);
+    expect(error()).toBe('Your last version is still being checked. Try again in a moment.');
+    listed = [{ id: 'r-1', title: p.name, status: 'published', reasons: [], game: GAME, created_at: '', replaces: null }];
+    await press();
+    expect(uploads).toHaveLength(2);
+    expect(uploads[1]!.get('replaces')).toBe(GAME);
+  });
+
+  it('a send that fails after the creator left is told where they are', async () => {
+    const answer = slowUpload();
+    await show(ending());
+    await tickRules();
+    await press();
+    await leave();
+    answer(json(503, { error: 'unavailable' }));
+    await settle();
+    expect(showToast).toHaveBeenLastCalledWith('Publishing is not answering right now. Try again in a few minutes.', true);
+  });
+
+  it('a creator who leaves while the last version is looked up is told that it waits', async () => {
+    const p = ending();
+    rememberReview(p.id, 'r-1');
+    let answer!: (r: Response) => void;
+    await show(p);
+    await tickRules();
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((r) => { answer = r; })));
+    await press();
+    await leave();
+    answer(json(200, { reviews: [{ id: 'r-1', title: p.name, status: 'queued', reasons: [], game: null, created_at: '', replaces: null }] }));
+    await settle();
+    expect(showToast).toHaveBeenLastCalledWith('Your last version is still being checked. Try again in a moment.', true);
+  });
+
+  it('when the reviews cannot be read, nothing is sent: it could be a second game', async () => {
+    const p = ending();
+    rememberReview(p.id, 'r-1');
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') { uploads.push(init.body as FormData); return postAnswer(); }
+      throw new TypeError('offline');
+    }));
+    await show(p);
+    await tickRules();
+    await press();
+    expect(uploads).toHaveLength(0);
+    expect(error()).toBe('Your game did not send. Check your connection and try again.');
+    expect(button().disabled).toBe(false);
+  });
+
+  it('a game that is gone is not learnt again from its last review: the next press makes a new game', async () => {
+    const p = ending();
+    rememberGame(p.id, GAME);
+    rememberReview(p.id, 'r-1');
+    listed = [{ id: 'r-1', title: p.name, status: 'published', reasons: [], game: GAME, created_at: '', replaces: null }];
+    await show(p);
+    await tickRules();
+    postAnswer = () => json(409, { error: 'update-gone' });
+    await press();
+    postAnswer = () => json(202, { review: { id: 'r-2', status: 'queued', reused: false } });
+    await press();
+    expect(uploads).toHaveLength(2);
+    expect(uploads[1]!.has('replaces')).toBe(false);
+  });
+
+  it('a preview that never arrives does not hold the button: the game is already in line', async () => {
+    vi.stubEnv('VITE_SAP_PREVIEW_UPLOAD', '1');
+    vi.mocked(sendKeptPreview).mockReturnValueOnce(new Promise<never>(() => undefined));
+    const p = ending();
+    await show(p);
+    await tickRules();
+    await press();
+    expect(sendKeptPreview).toHaveBeenLastCalledWith(p.id, 'r-new', 'token', 'adult');
+    expect(button().textContent).not.toBe('Sending…');
+    expect(button().disabled).toBe(false);
+    expect(showToast).toHaveBeenLastCalledWith(`${p.name} is in line for review.`);
+    vi.unstubAllEnvs();
+  });
+
+  it('a preview that arrives while the next version is being sent does not free the button', async () => {
+    vi.stubEnv('VITE_SAP_PREVIEW_UPLOAD', '1');
+    let previewIn!: (r: 'sent') => void;
+    vi.mocked(sendKeptPreview).mockReturnValueOnce(new Promise((r) => { previewIn = r; }));
+    const p = ending();
+    rememberGame(p.id, GAME);
+    await show(p);
+    await tickRules();
+    await press();
+    const answer = slowUpload();
+    await press();
+    expect(uploads).toHaveLength(2);
+    expect(button().textContent).toBe('Sending…');
+    previewIn('sent');
+    await settle();
+    expect(button().textContent).toBe('Sending…');
+    expect(button().disabled).toBe(true);
+    answer(json(202, { review: { id: 'r-2', status: 'queued', reused: false } }));
+    await settle();
+    await settle();
+    expect(projectReview(p.id)).toBe('r-2');
+    expect(button().disabled).toBe(false);
+    vi.unstubAllEnvs();
+  });
+
+  it('a first preview that arrives after the second version is in line says nothing about it', async () => {
+    vi.stubEnv('VITE_SAP_PREVIEW_UPLOAD', '1');
+    let previewIn!: (r: 'failed') => void;
+    vi.mocked(sendKeptPreview).mockReturnValueOnce(new Promise((r) => { previewIn = r; }));
+    const p = ending();
+    rememberGame(p.id, GAME);
+    await show(p);
+    await tickRules();
+    await press();
+    postAnswer = () => json(202, { review: { id: 'r-2', status: 'queued', reused: false } });
+    await press();
+    expect(projectReview(p.id)).toBe('r-2');
+    previewIn('failed');
+    await settle();
+    expect(q('[data-testid="publish-preview-note"]')).toBeNull();
+    vi.unstubAllEnvs();
   });
 });

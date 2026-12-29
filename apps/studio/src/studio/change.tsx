@@ -22,11 +22,12 @@ import type { Project } from '@sap/mminer/core/schema';
 import { endsRuns } from '@sap/mminer/export/swipeandplay';
 import { resultsScenes } from '@sap/mminer/runtime/feed';
 import { buildsLeft, CHANGE_MAX, makeGame, MakerError, type MakeOptions, type MakeProgress, type MakeResult } from '@/ai/game-maker';
-import { playSceneOfPlan, resultsScenesOfPlan, type GamePlan } from '@/ai/game-plan';
+import { planMusic, playSceneOfPlan, resultsScenesOfPlan, type GamePlan } from '@/ai/game-plan';
 import { aiHealth } from '@/ai/client';
 import { fingerprintOf, loadAiRecord, rememberAiVersion, versionFor, type AiRecord, type AiVersion } from '@/ai/plan-record';
 import { aiTokensLeft, project, scene, sceneId, selectedId, showToast, update } from './store';
 import { aiReady, explainAiError, STAGE_WORDS, type AiTrouble } from './ai-flow';
+import { stayAwake } from './awake';
 import { go } from './router';
 import { Button, IconButton } from './components/ui';
 import { Icon } from './components/icons';
@@ -125,11 +126,18 @@ export async function keepAiVersion(p: Project, plan: GamePlan, idea?: AiRecord[
  * The rebuilt game in the open game's place: the AI's content (mode, scenes, screens, variables, assets,
  * scripts, the UI theme) with the open game's id, name, created time, example and other settings
  * (developer mode, the feed listing, the icon; an icon picture the creator added comes along).
+ *
+ * `music` is what the AI's plan says about it (GamePlan.music). The song of the open game stays, picked by hand or not, and
+ * a game without music gets none, unless the plan names another song of ours or says "none": `built` has a song in any
+ * case (a new game gets one), so it is not looked at.
  */
-export function mergeChange(cur: Project, built: Project): Project {
+export function mergeChange(cur: Project, built: Project, music?: string): Project {
   const next: Project = { ...built, id: cur.id, name: cur.name, createdAt: cur.createdAt, updatedAt: Date.now(), settings: { ...cur.settings } };
   if (cur.example) next.example = cur.example; else delete next.example;
   if (built.settings.ui) next.settings.ui = built.settings.ui; else delete next.settings.ui;
+  const said = planMusic({ music });
+  if (said === 'none') delete next.settings.music;
+  else if (said !== 'keep') next.settings.music = { ...cur.settings.music, song: said };
   // "Run ends on": the rebuilt game has new scenes. A scene the creator chose stays when the new game has one
   // of that name; otherwise the AI's results scene. (Every other feed setting is the creator's and is kept.)
   const chosen = resultsScenes(cur).map((s) => built.scenes.find((b) => b.name === s.name)?.id).filter((id): id is string => !!id);
@@ -151,10 +159,10 @@ export function mergeChange(cur: Project, built: Project): Project {
 }
 
 /** Puts the changed game in the open one's place as ONE undo step (a saved game autosaves; a draft becomes worth keeping). */
-export function applyChange(built: Project): void {
+export function applyChange(built: Project, music?: string): void {
   const cur = project.peek();
   if (!cur) return;
-  const next = mergeChange(cur, built);
+  const next = mergeChange(cur, built, music);
   const where = scene.peek()?.name;
   update((d) => {
     Object.assign(d, next);
@@ -244,18 +252,19 @@ export async function sendChange(words: string, opts: { confirmed?: boolean } = 
 async function run(request: string, version: AiVersion, r: AiRecord): Promise<void> {
   const stop = new AbortController();
   stopper = stop;
+  const letSleep = stayAwake();
   changeFlow.value = { ...changeFlow.peek()!, phase: 'working', words: request, progress: { stage: 'design' }, startedAt: Date.now(), error: null };
   const working = () => changeFlow.peek()?.phase === 'working' && !stop.signal.aborted;
   try {
     if (!(await aiReady())) throw new MakerError(tr('The AI is not set up.'), 'offline');
     if (!working()) return; // cancelled before anything was sent
     const result = await makeGame(r.idea.description, r.idea.answers, null, {
-      ...makeWith, signal: stop.signal, change: { plan: version.plan, request },
+      ...makeWith, signal: stop.signal, change: { plan: version.plan, request, song: project.peek()?.settings.music?.song },
       onProgress: (pr) => { const cur = changeFlow.peek(); if (cur?.phase === 'working') changeFlow.value = { ...cur, progress: pr }; },
     });
     if (!working()) return;
     if (project.peek()?.id !== r.id) { changeFlow.value = null; showToast(tr('The change finished after its game was closed, so nothing was changed.'), true); return; }
-    applyChange(result.project);
+    applyChange(result.project, result.plan.music);
     await keepAiVersion(project.peek()!, result.plan);
     track('ai_game_changed', { repaired: result.repaired, rounds: result.rounds, score: result.review?.score ?? 0, ok: result.test.ok, ends: !result.noEnding });
     // The change is in. A game that still has no ending is not finished: the sheet stays and says so.
@@ -266,6 +275,7 @@ async function run(request: string, version: AiVersion, r: AiRecord): Promise<vo
     const cur = changeFlow.peek();
     if (cur && working()) changeFlow.value = { ...cur, phase: 'error', error: explainAiError(e, 'change') };
   } finally {
+    letSleep();
     if (stopper === stop) stopper = null;
     // Swipe & Play settles the answers to what they really used right after their last byte: ask again for what is left.
     if (aiTokensLeft.value !== null) setTimeout(() => { void aiHealth(); }, 1500);

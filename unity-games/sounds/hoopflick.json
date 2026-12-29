@@ -1,0 +1,149 @@
+{
+  "root": 9,
+  "mode": "major",
+  "sources": {
+    "leather": { "kind": "hit", "secs": 2, "prompt": "A full leather basketball hits a smooth concrete floor once, one single short low round hollow thump, soft and dull, close microphone, dry quiet yard" },
+    "board": { "kind": "hit", "secs": 2, "prompt": "A thick painted wooden board on a wall knocked once with a soft leather ball, one single short low hollow woody knock, close microphone, dry quiet yard" },
+    "hoop": { "kind": "note", "secs": 3, "body": "musicbox", "prompt": "A thick steel hoop bolted to a heavy wooden board, tapped once with a soft rubber mallet, one single low warm round note, steady pitch, short ring, close microphone, dry quiet yard" },
+    "spray": { "kind": "texture", "secs": 5, "prompt": "Paint sprays steadily from a spray can onto a plaster wall, continuous even soft airy hiss without a stop, close microphone, dry quiet yard" },
+    "wheels": { "kind": "texture", "secs": 5, "prompt": "A heavy cart on wide soft rubber wheels rolls steadily over rough painted concrete, continuous even soft round rolling without a stop, close microphone, quiet yard" },
+    "guitar": { "kind": "note", "secs": 3, "body": "harp", "prompt": "One middle string of a big hollow jazz guitar plucked once with the bare thumb, one single warm round mellow note, steady pitch, ringing out long, close microphone, dry quiet room" },
+    "paintpot": { "kind": "note", "secs": 3, "body": "marimba", "prompt": "An empty tin paint pot tapped once on its side with a small wooden stick, one single low warm round note, steady pitch, short ring, close microphone, dry quiet room" },
+    "horn": { "kind": "note", "secs": 3, "body": "clarinet", "prompt": "The old electric horn of a small sports hall holds one single long low steady note, round and warm, sounding from the very first moment, close microphone, quiet hall" }
+  },
+  "pick": { "board": { "file": "board_1.wav", "at": 0.0155 }, "wheels": { "file": "wheels_2.wav" } },
+  "sounds": {
+    "1": { "name": "Throw", "secs": 0.24, "db": -1.5, "layers": [
+      { "src": "spray", "t": 0, "from": 0.8, "speed": 0.3, "to": 1.3, "glide": 0.14, "g": 1.1, "len": 0.23, "rel": 0.17, "att": 0.02, "hp": 350, "lp": 1500 },
+      { "src": "spray", "t": 0, "from": 2.6, "speed": 0.25, "to": 1.2, "glide": 0.14, "g": 1, "len": 0.21, "rel": 0.16, "att": 0.02, "hp": 300, "lp": 900 },
+      { "src": "brush", "t": 0, "speed": 1.1, "g": 0.3, "len": 0.1, "rel": 0.08, "att": 0.004, "hp": 300, "lp": 2000 }
+    ] },
+    "2": { "name": "Rim", "secs": 0.62, "db": -1, "layers": [
+      { "src": "hoop", "t": 0, "midi": 69, "g": 0.6, "len": 0.6, "rel": 0.48, "lp": 3500 },
+      { "src": "marimba", "t": 0, "midi": 69, "g": 0.26, "len": 0.3, "rel": 0.24, "lp": 3500 },
+      { "src": "glass", "t": 0, "midi": 76, "g": 0.15, "len": 0.4, "rel": 0.32, "lp": 3500 },
+      { "src": "leather", "t": 0, "speed": 1.4, "g": 0.25, "len": 0.05, "rel": 0.035, "lp": 2500 }
+    ] },
+    "3": { "name": "Board", "secs": 0.3, "db": -2, "layers": [
+      { "src": "board", "t": 0, "speed": 1.5, "g": 0.6, "len": 0.13, "rel": 0.1, "hp": 200, "lp": 3500 },
+      { "src": "wood", "t": 0, "speed": 0.9, "g": 0.5, "len": 0.09, "rel": 0.07, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 64, "to": 0.75, "glide": 0.05, "g": 0.32, "len": 0.18, "rel": 0.15, "lp": 2500 },
+      { "src": "leather", "t": 0, "speed": 1.3, "g": 0.3, "len": 0.09, "rel": 0.065, "lp": 2000 }
+    ] },
+    "4": { "name": "Floor", "secs": 0.24, "db": -3, "layers": [
+      { "src": "leather", "t": 0, "g": 0.85, "len": 0.13, "rel": 0.095, "lp": 2500 },
+      { "src": "leather", "t": 0, "speed": 1.7, "g": 0.3, "len": 0.08, "rel": 0.06, "hp": 250, "lp": 2500 },
+      { "src": "marimba", "t": 0, "midi": 57, "to": 0.6, "glide": 0.06, "g": 0.32, "len": 0.18, "rel": 0.15, "lp": 2000 }
+    ] },
+    "5": { "name": "Swish", "secs": 0.46, "db": -1.5, "layers": [
+      { "src": "brush", "t": 0, "speed": 1.6, "g": 0.35, "len": 0.09, "rel": 0.07, "hp": 900, "lp": 5000 },
+      { "src": "spray", "t": 0, "from": 1.2, "speed": 0.5, "to": 0.75, "glide": 0.4, "g": 0.6, "len": 0.44, "rel": 0.4, "att": 0.006, "hp": 800, "lp": 4000 },
+      { "src": "spray", "t": 0, "from": 2, "speed": 0.28, "g": 0.9, "len": 0.36, "rel": 0.32, "att": 0.006, "hp": 600, "lp": 2000 },
+      { "src": "spray", "t": 0, "from": 0.4, "speed": 0.45, "g": 0.7, "len": 0.065, "rel": 0.045, "att": 0.006, "hp": 900, "lp": 3500 },
+      { "src": "spray", "t": 0.066, "from": 1.9, "speed": 0.42, "g": 0.5, "len": 0.065, "rel": 0.045, "att": 0.015, "hp": 800, "lp": 3000 },
+      { "src": "spray", "t": 0.132, "from": 2.7, "speed": 0.38, "g": 0.34, "len": 0.07, "rel": 0.05, "att": 0.015, "hp": 800, "lp": 2500 },
+      { "src": "glass", "t": 0, "midi": 88, "g": 0.07, "len": 0.44, "rel": 0.38, "att": 0.004, "lp": 4000 }
+    ] },
+    "6": { "name": "Net", "secs": 0.34, "db": 0, "layers": [
+      { "src": "brush", "t": 0, "speed": 1.4, "g": 0.45, "len": 0.13, "rel": 0.11, "hp": 600, "lp": 3000 },
+      { "src": "spray", "t": 0, "from": 2.2, "speed": 0.36, "to": 0.75, "glide": 0.3, "g": 0.7, "len": 0.32, "rel": 0.29, "att": 0.006, "hp": 500, "lp": 2200 },
+      { "src": "spray", "t": 0, "from": 1.1, "speed": 0.25, "g": 0.6, "len": 0.26, "rel": 0.23, "att": 0.006, "hp": 400, "lp": 1200 },
+      { "src": "spray", "t": 0.066, "from": 3.4, "speed": 0.34, "g": 0.45, "len": 0.07, "rel": 0.05, "att": 0.015, "hp": 500, "lp": 1800 }
+    ] },
+    "7": { "name": "Fire", "secs": 1.25, "db": -0.5, "room": 0.15, "layers": [
+      { "src": "timpani", "t": 0, "speed": 1.47, "g": 0.3, "len": 0.3, "rel": 0.2, "hp": 100 },
+      { "src": "guitar", "t": 0, "midi": 64, "g": 0.55, "len": 0.9, "rel": 0.65 },
+      { "src": "guitar", "t": 0.055, "midi": 69, "g": 0.5, "len": 0.9, "rel": 0.65 },
+      { "src": "guitar", "t": 0.11, "midi": 73, "g": 0.48, "len": 0.95, "rel": 0.7 },
+      { "src": "guitar", "t": 0.165, "midi": 76, "g": 0.5, "len": 1.05, "rel": 0.8 },
+      { "src": "marimba", "t": 0, "midi": 64, "g": 0.3, "len": 0.4, "rel": 0.3 },
+      { "src": "marimba", "t": 0.055, "midi": 69, "g": 0.28, "len": 0.4, "rel": 0.3 },
+      { "src": "marimba", "t": 0.11, "midi": 73, "g": 0.28, "len": 0.4, "rel": 0.3 },
+      { "src": "marimba", "t": 0.165, "midi": 76, "g": 0.3, "len": 0.5, "rel": 0.38 },
+      { "src": "spray", "t": 0, "from": 0.5, "speed": 0.25, "to": 1.8, "glide": 0.6, "g": 1.1, "len": 1.15, "rel": 0.8, "att": 0.14, "hp": 200, "lp": 1200 },
+      { "src": "spray", "t": 0, "from": 2.8, "speed": 0.25, "to": 1.25, "glide": 0.6, "g": 1.1, "len": 1.1, "rel": 0.75, "att": 0.2, "hp": 200, "lp": 800 }
+    ] },
+    "8": { "name": "Fire out", "secs": 0.52, "db": -1, "layers": [
+      { "src": "guitar", "t": 0, "midi": 64, "to": 0.5, "glide": 0.36, "g": 0.5, "len": 0.5, "rel": 0.36, "lp": 2500 },
+      { "src": "marimba", "t": 0, "midi": 52, "to": 0.75, "glide": 0.3, "g": 0.22, "len": 0.3, "rel": 0.22, "lp": 1800 },
+      { "src": "spray", "t": 0, "from": 1.5, "speed": 0.75, "to": 0.45, "glide": 0.4, "g": 0.6, "len": 0.48, "rel": 0.42, "att": 0.006, "hp": 700, "lp": 4000 }
+    ] },
+    "9": { "name": "Hoop rolls on", "secs": 1.15, "db": -0.5, "room": 0.15, "layers": [
+      { "src": "wheels", "t": 0, "from": 2.05, "speed": 1.3, "to": 1.15, "glide": 0.8, "g": 1.3, "len": 0.8, "rel": 0.55, "att": 0.06, "hp": 250, "lp": 1500 },
+      { "src": "spray", "t": 0, "from": 1.6, "speed": 0.35, "to": 1.3, "glide": 0.8, "g": 0.4, "len": 0.95, "rel": 0.6, "att": 0.08, "hp": 500, "lp": 1800 },
+      { "src": "guitar", "t": 0, "midi": 64, "g": 0.55, "len": 0.8, "rel": 0.55 },
+      { "src": "guitar", "t": 0.07, "midi": 71, "g": 0.48, "len": 0.8, "rel": 0.55 },
+      { "src": "guitar", "t": 0.14, "midi": 76, "g": 0.46, "len": 0.8, "rel": 0.55 },
+      { "src": "guitar", "t": 0.21, "midi": 78, "g": 0.44, "len": 0.8, "rel": 0.6 },
+      { "src": "guitar", "t": 0.28, "midi": 83, "g": 0.42, "len": 0.85, "rel": 0.65 },
+      { "src": "marimba", "t": 0, "midi": 64, "g": 0.32, "len": 0.35, "rel": 0.26 },
+      { "src": "marimba", "t": 0.07, "midi": 71, "g": 0.28, "len": 0.35, "rel": 0.26 },
+      { "src": "marimba", "t": 0.14, "midi": 76, "g": 0.28, "len": 0.35, "rel": 0.26 },
+      { "src": "marimba", "t": 0.21, "midi": 78, "g": 0.28, "len": 0.35, "rel": 0.26 },
+      { "src": "marimba", "t": 0.28, "midi": 83, "g": 0.3, "len": 0.5, "rel": 0.38 }
+    ] },
+    "10": { "name": "Seconds", "secs": 0.5, "db": -0.5, "room": 0.12, "layers": [
+      { "src": "paintpot", "t": 0, "midi": 83, "g": 0.45, "len": 0.22, "rel": 0.17, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 83, "g": 0.4, "len": 0.2, "rel": 0.15 },
+      { "src": "musicbox", "t": 0, "midi": 83, "g": 0.18, "len": 0.22, "rel": 0.17, "lp": 4500 },
+      { "src": "paintpot", "t": 0.07, "midi": 88, "g": 0.5, "len": 0.42, "rel": 0.34, "lp": 4000 },
+      { "src": "marimba", "t": 0.07, "midi": 88, "g": 0.42, "len": 0.36, "rel": 0.28 },
+      { "src": "musicbox", "t": 0.07, "midi": 88, "g": 0.22, "len": 0.42, "rel": 0.34, "lp": 4500 }
+    ] },
+    "11": { "name": "Buzzer", "secs": 0.95, "db": -0.5, "room": 0.1, "layers": [
+      { "src": "horn", "t": 0, "from": 0.2, "midi": 57, "g": 0.55, "len": 0.93, "rel": 0.12, "att": 0.01, "lp": 3500 },
+      { "src": "horn", "t": 0, "from": 0.45, "midi": 64, "g": 0.32, "len": 0.93, "rel": 0.12, "att": 0.01, "lp": 3000 },
+      { "src": "horn", "t": 0, "from": 0.3, "midi": 69, "g": 0.3, "len": 0.93, "rel": 0.12, "att": 0.01, "lp": 3000 },
+      { "src": "clarinet", "t": 0, "from": 0.2, "midi": 57, "g": 0.3, "len": 0.93, "rel": 0.12, "att": 0.01, "lp": 2500 }
+    ] },
+    "12": { "name": "Gold ball", "secs": 1.35, "db": 0, "room": 0.3, "layers": [
+      { "src": "guitar", "t": 0, "midi": 52, "g": 0.22, "len": 1.2, "rel": 0.85 },
+      { "src": "guitar", "t": 0, "midi": 64, "g": 0.36, "len": 1.2, "rel": 0.85 },
+      { "src": "paintpot", "t": 0, "midi": 76, "g": 0.32, "len": 0.5, "rel": 0.38, "lp": 4000 },
+      { "src": "paintpot", "t": 0.05, "midi": 83, "g": 0.3, "len": 0.5, "rel": 0.38, "lp": 4000 },
+      { "src": "paintpot", "t": 0.1, "midi": 88, "g": 0.28, "len": 0.55, "rel": 0.42, "lp": 4000 },
+      { "src": "paintpot", "t": 0.15, "midi": 92, "g": 0.25, "len": 0.6, "rel": 0.46, "lp": 3500 },
+      { "src": "paintpot", "t": 0.2, "midi": 95, "g": 0.25, "len": 0.8, "rel": 0.62, "lp": 3500 },
+      { "src": "musicbox", "t": 0, "midi": 76, "g": 0.5, "len": 0.6, "rel": 0.45 },
+      { "src": "musicbox", "t": 0.05, "midi": 83, "g": 0.48, "len": 0.6, "rel": 0.45, "lp": 5000 },
+      { "src": "musicbox", "t": 0.1, "midi": 88, "g": 0.46, "len": 0.7, "rel": 0.52, "lp": 5000 },
+      { "src": "musicbox", "t": 0.15, "midi": 92, "g": 0.42, "len": 0.8, "rel": 0.6, "lp": 4500 },
+      { "src": "musicbox", "t": 0.2, "midi": 95, "g": 0.44, "len": 1.1, "rel": 0.85, "lp": 4500 },
+      { "src": "glass", "t": 0.2, "midi": 83, "g": 0.16, "len": 1.1, "rel": 0.85, "lp": 4000 }
+    ] },
+    "13": { "name": "Tick", "secs": 0.09, "db": -0.5, "layers": [
+      { "src": "paintpot", "t": 0, "midi": 81, "g": 0.4, "len": 0.08, "rel": 0.06, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 81, "g": 0.45, "len": 0.085, "rel": 0.065, "lp": 4000 },
+      { "src": "wood", "t": 0, "speed": 1.6, "g": 0.15, "len": 0.03, "rel": 0.02, "lp": 4000 }
+    ] },
+    "14": { "name": "End", "secs": 2.7, "db": 0, "room": 0.3, "layers": [
+      { "src": "guitar", "t": 0, "midi": 45, "g": 0.6, "len": 2.6, "rel": 1.9 },
+      { "src": "guitar", "t": 0.045, "midi": 57, "g": 0.46, "len": 2.5, "rel": 1.8 },
+      { "src": "guitar", "t": 0.09, "midi": 61, "g": 0.42, "len": 2.5, "rel": 1.8 },
+      { "src": "guitar", "t": 0.135, "midi": 64, "g": 0.42, "len": 2.4, "rel": 1.8 },
+      { "src": "guitar", "t": 0.18, "midi": 68, "g": 0.38, "len": 2.4, "rel": 1.8 },
+      { "src": "guitar", "t": 0.225, "midi": 71, "g": 0.42, "len": 2.4, "rel": 1.8 },
+      { "src": "harp", "t": 0, "midi": 45, "g": 0.35, "len": 2.2, "rel": 1.6 },
+      { "src": "harp", "t": 0.045, "midi": 57, "g": 0.2, "len": 2, "rel": 1.5 },
+      { "src": "piano", "t": 0.09, "midi": 61, "g": 0.16, "len": 2.2, "rel": 1.6, "lp": 3000 },
+      { "src": "piano", "t": 0.135, "midi": 64, "g": 0.16, "len": 2.2, "rel": 1.6, "lp": 3000 },
+      { "src": "piano", "t": 0.18, "midi": 68, "g": 0.15, "len": 2.2, "rel": 1.6, "lp": 3000 },
+      { "src": "piano", "t": 0.225, "midi": 71, "g": 0.18, "len": 2.2, "rel": 1.6, "lp": 3000 },
+      { "src": "paintpot", "t": 0.27, "midi": 76, "g": 0.14, "len": 0.9, "rel": 0.7, "lp": 3000 },
+      { "src": "glass", "t": 0.27, "midi": 76, "g": 0.12, "len": 2, "rel": 1.6, "lp": 3500 }
+    ] },
+    "15": { "name": "Point", "secs": 0.36, "db": -0.5, "layers": [
+      { "src": "marimba", "t": 0, "midi": 76, "g": 0.6, "len": 0.35, "rel": 0.28, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 64, "g": 0.32, "len": 0.35, "rel": 0.28, "lp": 2500 },
+      { "src": "paintpot", "t": 0, "midi": 76, "g": 0.25, "len": 0.2, "rel": 0.16, "lp": 2500 }
+    ] },
+    "16": { "name": "So close", "secs": 0.5, "db": -0.5, "layers": [
+      { "src": "guitar", "t": 0, "midi": 64, "g": 0.5, "len": 0.2, "rel": 0.13, "lp": 2500 },
+      { "src": "marimba", "t": 0, "midi": 64, "g": 0.3, "len": 0.18, "rel": 0.13, "lp": 2500 },
+      { "src": "guitar", "t": 0.1, "midi": 61, "g": 0.55, "len": 0.39, "rel": 0.29, "lp": 2500 },
+      { "src": "marimba", "t": 0.1, "midi": 61, "g": 0.32, "len": 0.34, "rel": 0.26, "lp": 2500 }
+    ] }
+  },
+  "music": { "bpm": 96, "key": "A major", "prompt": "Instrumental, sunny seventies street soul for a slow afternoon on a painted court: a warm soft string pad held underneath from the first second to the last, mellow electric piano chords with gentle tremolo, round melodic bass guitar, soft kick, finger snaps on two and four, steady lightly swung brushed hi-hat, a breathy flute in short lazy phrases far back, smooth, full and even sound, easy and warm, no busy lead melody, no fade, no ending, 96 BPM, 4/4, A major" },
+  "why": "A street court between painted walls: the leather ball, the wooden board and the steel hoop are the real things, a spray can is the air of the throw, the net, the flame and the new paint on the walls, a brushed stroke is the ball in the cords (the take of a rope net was a dull thump below 200 Hz and is left out), and an empty paint pot is the street drum that counts points and seconds. The rewards are a thumbed jazz guitar, the soul band of the game's own slow tune, which closes the run with the same A major ninth chord as today, now strummed. All of it stands in A like the tune: the fire and the seconds stood on C natural, the rolling hoop on G natural, and all three now stand on notes of A major; the seconds (B, E) also stay in it when the game plays them a fourth lower for the gold balls. The point is one clean E with its octave below, because a long row plays it more than two octaves higher and it must not turn shrill. Bounces and throws are the softest and darkest, with their body in the middle, where a phone still plays it; the buzzer is one steady open chord (A, E, A) without a beat; nothing outside the song follows the beat."
+}

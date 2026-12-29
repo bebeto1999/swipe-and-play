@@ -6,8 +6,8 @@ import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import { contentTypeOf } from '../../packages/shared/src/contentTypes';
 import { mediaConfig } from '../../packages/shared/src/media';
 import { cspHeader, originListFrom, supabaseOriginFrom, type CspOptions } from './src/csp';
-import { BUILDS_PATH, STUDIO_PLAY_PATH, headersFile, headersFor, matchesPath } from './src/headers';
-import { withKeeper } from './src/keeper';
+import { BUILDS_PATH, STUDIO_PLAY_PATH, headersFile, headersFor, matchesPath, withPolicyMark } from './src/headers';
+import { dressed } from './src/keeper';
 
 /**
  * The game origin: third-party builds (/builds/<id>/, step 21; the feed frames them with
@@ -30,6 +30,8 @@ import { withKeeper } from './src/keeper';
  * production header.
  */
 const DEV_WEB_ORIGIN = 'http://localhost:5173'; // DEV_ORIGINS.web in @sap/shared (this file runs in Node)
+/** This origin's own address, named in the policy for Safari (src/csp.ts): `VITE_GAMES_ORIGIN` (scripts/deploy.mjs), else the dev and preview servers'. */
+const DEV_GAMES_ORIGIN = 'http://localhost:5174';
 // Step 40: the production headers moved to src/headers.ts (one source for `_headers`, the preview server and
 // the developer checker's local game origin); re-exported here for the callers of this file.
 export { ASSETS_CACHE_CONTROL, REVALIDATE_CACHE_CONTROL, REVALIDATE_PATHS, SEARCH_INDEXING, headersFile, headersFor } from './src/headers';
@@ -43,9 +45,9 @@ function feedOriginsFrom(env: Record<string, string>): string[] {
   return listed.length ? listed : [DEV_WEB_ORIGIN];
 }
 
-function csp(feedOrigins: string[], supabaseOrigin: string | null, mediaOrigin: string | null): Plugin {
-  const production = { feedOrigins, dev: false, supabaseOrigin, mediaOrigin };
-  const development = { feedOrigins, dev: true, supabaseOrigin, mediaOrigin };
+function csp(feedOrigins: string[], gamesOrigin: string, supabaseOrigin: string | null, mediaOrigin: string | null): Plugin {
+  const production = { feedOrigins, dev: false, gamesOrigin, supabaseOrigin, mediaOrigin };
+  const development = { feedOrigins, dev: true, gamesOrigin, supabaseOrigin, mediaOrigin };
   const middleware =
     (options: CspOptions): Connect.NextHandleFunction =>
     (req, res, next) => {
@@ -63,8 +65,12 @@ function csp(feedOrigins: string[], supabaseOrigin: string | null, mediaOrigin: 
       }
       next();
     };
+  let outDir = 'dist';
   return {
     name: 'sap:csp',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
     configureServer: (server) => void server.middlewares.use(middleware(development)),
     configurePreviewServer: (server) => void server.middlewares.use(middleware(production)),
     transformIndexHtml: {
@@ -76,6 +82,20 @@ function csp(feedOrigins: string[], supabaseOrigin: string | null, mediaOrigin: 
     },
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: '_headers', source: headersFile(production) });
+    },
+    // Every framed page carries a mark of its policy (`withPolicyMark`), once the other plugins have written theirs.
+    closeBundle() {
+      for (const [folder, path] of [
+        [PUBLIC_BUILDS_DIR, BUILDS_PATH],
+        ['studio-play', STUDIO_PLAY_PATH],
+      ] as const) {
+        const dir = join(outDir, folder);
+        if (!existsSync(dir)) continue;
+        const policy = headersFor(path.slice(0, -1), production)['Content-Security-Policy'] ?? '';
+        for (const file of readdirSync(dir, { recursive: true, encoding: 'utf8' })) {
+          if (file.endsWith('.html')) writeFileSync(join(dir, file), withPolicyMark(readFileSync(join(dir, file), 'utf8'), policy));
+        }
+      }
     },
   };
 }
@@ -130,7 +150,7 @@ function keeperPages(): Plugin {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
     }
-    res.end(req.method === 'HEAD' ? undefined : withKeeper(readFileSync(file, 'utf8')));
+    res.end(req.method === 'HEAD' ? undefined : dressed(readFileSync(file, 'utf8')));
   };
   return {
     name: 'sap:keeper',
@@ -140,7 +160,7 @@ function keeperPages(): Plugin {
       if (!existsSync(dir)) return;
       for (const id of readdirSync(dir)) {
         const page = join(dir, id, 'index.html');
-        if (existsSync(page)) writeFileSync(page, withKeeper(readFileSync(page, 'utf8')));
+        if (existsSync(page)) writeFileSync(page, dressed(readFileSync(page, 'utf8')));
       }
     },
   };
@@ -210,7 +230,7 @@ export default defineConfig(({ mode }) => {
   // (img-src, media-src, connect-src) and no other.
   const media = mediaConfig({ ...loadEnv(mode, WEB_DIR, 'VITE_MEDIA_'), ...env, MODE: mode });
   return {
-    plugins: [csp(feedOrigins, supabaseOriginFrom(supabaseEnv, mode), media?.origin ?? null), publicBuildPages(), keeperPages(), studioPlayFrame()],
+    plugins: [csp(feedOrigins, originListFrom(env.VITE_GAMES_ORIGIN)[0] ?? DEV_GAMES_ORIGIN, supabaseOriginFrom(supabaseEnv, mode), media?.origin ?? null), publicBuildPages(), keeperPages(), studioPlayFrame()],
     server: { port: 5174, strictPort: true, cors: DEV_CORS },
     preview: { port: 5174, strictPort: true, cors: DEV_CORS },
     build: { rollupOptions: { input: { index: 'index.html', ...BUILD_PAGES } } },

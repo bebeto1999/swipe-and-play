@@ -76,7 +76,7 @@ function mount(account: MomentAccount | null, source: MomentsSource) {
   const card = screen.getByTestId('game-card');
   const win = document.querySelector('iframe')?.contentWindow;
   const sent: Array<{ type: string; id?: number; on?: boolean }> = [];
-  if (win) vi.spyOn(win, 'postMessage').mockImplementation(((message: { type: string }) => void sent.push(message)) as typeof win.postMessage);
+  if (win) vi.spyOn(win, 'postMessage').mockImplementation(((message: { type: string }) => void ((message as { type: string }).type === 'sap:wake' || sent.push(message))) as typeof win.postMessage);
   const fromGame = (data: unknown) => act(() => void window.dispatchEvent(new MessageEvent('message', { data, origin: 'null', source: win })));
   const start = async () => {
     // The game's best is read once the card is on screen (@sam's 1,300 to beat).
@@ -140,6 +140,38 @@ describe('GameCard: Share my run (part 6)', () => {
     expect(posted[0]).toMatchObject({ game: 'dune-dash', score: 1400, kind: 'record', clipMs: 14_000 });
     expect(posted[0]!.face, 'no reaction recorded: gameplay only').toBeUndefined();
     expect(within(card).getByTestId('moment-sent').textContent).toBe('Checking your moment…');
+  });
+
+  it('the sheet closed while it is sent: "Checking your moment…" once it is in, and never under a later run’s result', async () => {
+    const { source } = moments();
+    const arrive: Array<() => void> = [];
+    source.post = vi.fn(() => new Promise<Awaited<ReturnType<MomentsSource['post']>>>((resolve) => arrive.push(() => resolve({ ok: true, id: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee', status: 'queued', caption: '' }))));
+    const { card, sent, start, over, answerClip } = mount({ handle: 'robin_r', adult: true }, source);
+    const shareAndClose = async () => {
+      act(() => within(card).getByTestId('share-run').click());
+      await act(async () => screen.getByTestId('moment-post').click());
+      act(() => within(screen.getByTestId('moment-composer')).getByRole('button', { name: 'Close' }).click());
+      expect(screen.queryByTestId('moment-composer')).toBeNull();
+      expect(within(card).queryByTestId('moment-sent')).toBeNull();
+    };
+    await start();
+    await over(1400);
+    await answerClip();
+    await shareAndClose();
+    await act(async () => arrive[0]!());
+    expect(within(card).getByTestId('moment-sent').textContent).toBe('Checking your moment…');
+    const again = async (score: number) => {
+      act(() => within(card).getByRole('button', { name: 'Play again' }).click());
+      sent.length = 0;
+      await over(score);
+      await answerClip();
+    };
+    await again(1500);
+    await shareAndClose();
+    await again(1600);
+    await act(async () => arrive[1]!());
+    expect(within(card).queryByTestId('moment-sent'), 'this run was not shared').toBeNull();
+    expect(within(card).getByTestId('share-run')).toBeTruthy();
   });
 
   it('under 16: the composer draws no reaction controls at all', async () => {

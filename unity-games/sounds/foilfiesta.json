@@ -1,0 +1,169 @@
+{
+  "root": 5,
+  "mode": "major",
+  "sources": {
+    "flugel": { "kind": "note", "secs": 5, "body": "clarinet", "prompt": "A flugelhorn holds one single long steady note in its upper middle register, soft, velvety and warm, clear quick start, no vibrato, close microphone, dry quiet room" },
+    "euphonium": { "kind": "note", "secs": 5, "body": "clarinet", "prompt": "A euphonium holds one single long low steady note, broad, round and gentle, clear quick start, no vibrato, close microphone, dry quiet room" },
+    "glock": { "kind": "note", "secs": 3, "body": "musicbox", "prompt": "One long low steel bar of a marching band glockenspiel tapped once with a soft rubber mallet, one single low warm round note, steady pitch, short ring, close microphone, dry quiet room" },
+    "piccolo": { "kind": "note", "secs": 3, "body": "flute", "prompt": "A small wooden piccolo holds one single steady note in its lowest register, soft, round and a little breathy, clear start, no vibrato, close microphone, dry quiet room" },
+    "foil": { "kind": "hit", "secs": 2, "prompt": "A small sheet of thin shiny foil from a party balloon crumpled once quickly in one hand, one single short light crisp crinkle, close microphone, dry quiet room" },
+    "bump": { "kind": "hit", "secs": 2, "prompt": "A big round foil balloon full of air patted once with soft fingertips, one single short soft hollow round thump, close microphone, dry quiet room" },
+    "streamer": { "kind": "hit", "secs": 2, "prompt": "A long paper streamer pulled tight once between two hands with one quick tug, one single short light papery zip, close microphone, dry quiet room" },
+    "roll": { "kind": "texture", "secs": 5, "prompt": "Two light sticks play one long quiet roll on a small marching snare drum, continuous even soft rattle without accents or pauses, close microphone, dry quiet room" },
+    "street": { "kind": "phrase", "secs": 4, "prompt": "A dozen neighbours on the balconies of a narrow old street give one short warm happy cheer all together, joyful and soft, a little way off, calm evening" }
+  },
+  "pick": {
+    "flugel": { "file": "flugel_1.wav", "at": 0.23, "hz": 116.5 },
+    "euphonium": { "file": "euphonium_1.wav", "at": 0.06 },
+    "piccolo": { "file": "piccolo_1.wav", "at": 0.165 },
+    "glock": { "file": "glock_1.wav", "hz": 932.3 },
+    "bump": { "file": "bump_3.wav" },
+    "foil": { "file": "foil_3.wav", "at": 1.09 },
+    "streamer": { "file": "streamer_1.wav", "at": 1.03 },
+    "roll": { "file": "roll_1.wav", "at": 2.4405 },
+    "street": { "file": "street_1.wav", "at": 0.49 }
+  },
+  "sounds": {
+    "1": { "name": "Pop", "secs": 0.24, "db": -2, "layers": [
+      { "src": "bump", "t": 0, "speed": 1.3, "g": 0.5, "len": 0.1, "rel": 0.07, "hp": 180, "lp": 3000 },
+      { "src": "cork", "t": 0, "from": 1.315, "speed": 1.34, "g": 0.42, "len": 0.04, "rel": 0.026, "lp": 5000 },
+      { "src": "marimba", "t": 0, "midi": 72, "g": 0.42, "len": 0.17, "rel": 0.13, "lp": 3000 },
+      { "src": "foil", "t": 0, "speed": 0.9, "g": 0.75, "len": 0.17, "rel": 0.13, "hp": 700, "lp": 6000 }
+    ] },
+    "2": { "name": "Pair", "secs": 0.32, "db": -4, "layers": [
+      { "src": "bump", "t": 0, "speed": 1.5, "g": 0.5, "len": 0.085, "rel": 0.055, "hp": 200, "lp": 3000 },
+      { "src": "cork", "t": 0, "from": 1.315, "speed": 1.28, "g": 0.36, "len": 0.04, "rel": 0.028, "lp": 5000 },
+      { "src": "foil", "t": 0, "speed": 0.95, "g": 0.7, "len": 0.17, "rel": 0.13, "hp": 700, "lp": 4000 },
+      { "src": "foil", "t": 0.03, "from": 0.37, "speed": 1, "g": 0.38, "len": 0.22, "rel": 0.19, "hp": 800, "lp": 4000 }
+    ] },
+    "3": { "name": "Note", "secs": 0.5, "db": 2, "layers": [
+      { "src": "euphonium", "t": 0, "midi": 65, "g": 0.34, "len": 0.2, "rel": 0.17, "att": 0.006, "lp": 1000 },
+      { "src": "euphonium", "t": 0, "midi": 65, "g": 0.26, "len": 0.48, "rel": 0.46, "att": 0.006, "lp": 900 },
+      { "src": "marimba", "t": 0, "midi": 65, "g": 0.46, "len": 0.36, "rel": 0.28, "lp": 2600 },
+      { "src": "musicbox", "t": 0, "midi": 77, "g": 0.24, "len": 0.36, "rel": 0.3, "lp": 2500 }
+    ] },
+    "4": { "name": "Snap", "secs": 0.16, "db": -3, "layers": [
+      { "src": "streamer", "t": 0, "speed": 1.1, "to": 1.5, "glide": 0.12, "g": 0.6, "len": 0.145, "rel": 0.1, "att": 0.006, "hp": 500, "lp": 2200 },
+      { "src": "claps", "t": 0, "from": 1.2, "speed": 0.9, "to": 2, "glide": 0.13, "g": 0.45, "len": 0.15, "rel": 0.08, "att": 0.02, "hp": 600, "lp": 4000 }
+    ] },
+    "5": { "name": "Knock", "secs": 0.24, "db": -4, "layers": [
+      { "src": "bump", "t": 0, "speed": 1, "g": 0.6, "len": 0.14, "rel": 0.1, "hp": 120, "lp": 2500 },
+      { "src": "marimba", "t": 0, "midi": 60, "g": 0.4, "len": 0.2, "rel": 0.15, "lp": 2200, "to": 0.667, "glide": 0.1 },
+      { "src": "marimba", "t": 0, "midi": 72, "g": 0.26, "len": 0.17, "rel": 0.13, "lp": 2600, "to": 0.667, "glide": 0.1 },
+      { "src": "foil", "t": 0, "speed": 0.8, "g": 0.25, "len": 0.12, "rel": 0.1, "hp": 500, "lp": 3500 }
+    ] },
+    "6": { "name": "Clear", "secs": 1, "db": 0.5, "room": 0.2, "layers": [
+      { "src": "marimba", "t": 0, "midi": 65, "g": 0.45, "len": 0.4, "rel": 0.3, "lp": 4000 },
+      { "src": "marimba", "t": 0.07, "midi": 69, "g": 0.43, "len": 0.4, "rel": 0.3, "lp": 4000 },
+      { "src": "marimba", "t": 0.14, "midi": 72, "g": 0.42, "len": 0.45, "rel": 0.34, "lp": 4000 },
+      { "src": "marimba", "t": 0.21, "midi": 77, "g": 0.45, "len": 0.6, "rel": 0.45, "lp": 4000 },
+      { "src": "musicbox", "t": 0, "midi": 77, "g": 0.24, "len": 0.5, "rel": 0.4, "lp": 3500 },
+      { "src": "musicbox", "t": 0.07, "midi": 81, "g": 0.23, "len": 0.5, "rel": 0.4, "lp": 3500 },
+      { "src": "musicbox", "t": 0.14, "midi": 84, "g": 0.22, "len": 0.55, "rel": 0.44, "lp": 3500 },
+      { "src": "glock", "t": 0.21, "midi": 89, "g": 0.26, "len": 0.76, "rel": 0.62, "lp": 3500 },
+      { "src": "euphonium", "t": 0.21, "midi": 65, "g": 0.34, "len": 0.6, "rel": 0.45, "att": 0.006, "lp": 1600 },
+      { "src": "flute", "t": 0.21, "midi": 77, "from": 0.1, "g": 0.28, "len": 0.6, "rel": 0.45, "att": 0.006, "lp": 2600 },
+      { "src": "flugel", "t": 0, "midi": 53, "g": 0.3, "len": 0.26, "rel": 0.18, "att": 0.006, "lp": 1800 },
+      { "src": "foil", "t": 0.21, "speed": 1.05, "g": 0.7, "len": 0.17, "rel": 0.13, "hp": 900, "lp": 5500 }
+    ] },
+    "7": { "name": "Party up", "secs": 1.4, "db": 0.5, "room": 0.25, "layers": [
+      { "src": "euphonium", "t": 0, "midi": 60, "g": 0.5, "len": 0.1, "rel": 0.05, "att": 0.006, "lp": 2400 },
+      { "src": "euphonium", "t": 0.07, "midi": 65, "g": 0.5, "len": 0.1, "rel": 0.05, "att": 0.006, "lp": 2400 },
+      { "src": "euphonium", "t": 0.14, "midi": 69, "g": 0.5, "len": 0.1, "rel": 0.05, "att": 0.006, "lp": 2400 },
+      { "src": "euphonium", "t": 0.21, "midi": 72, "g": 0.5, "len": 0.17, "rel": 0.08, "att": 0.006, "lp": 2400 },
+      { "src": "flute", "t": 0, "midi": 72, "from": 0.1, "g": 0.3, "len": 0.1, "rel": 0.05, "att": 0.006, "lp": 3000 },
+      { "src": "flute", "t": 0.07, "midi": 77, "from": 0.1, "g": 0.3, "len": 0.1, "rel": 0.05, "att": 0.006, "lp": 3000 },
+      { "src": "flute", "t": 0.14, "midi": 81, "from": 0.1, "g": 0.3, "len": 0.1, "rel": 0.05, "att": 0.006, "lp": 3000 },
+      { "src": "flute", "t": 0.21, "midi": 84, "from": 0.1, "g": 0.3, "len": 0.17, "rel": 0.08, "att": 0.006, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 72, "g": 0.28, "len": 0.2, "rel": 0.15, "lp": 3500 },
+      { "src": "marimba", "t": 0.07, "midi": 77, "g": 0.28, "len": 0.2, "rel": 0.15, "lp": 3500 },
+      { "src": "marimba", "t": 0.14, "midi": 81, "g": 0.28, "len": 0.2, "rel": 0.15, "lp": 3500 },
+      { "src": "marimba", "t": 0.21, "midi": 84, "g": 0.28, "len": 0.25, "rel": 0.19, "lp": 3500 },
+      { "src": "euphonium", "t": 0.42, "midi": 72, "g": 0.42, "len": 0.92, "rel": 0.65, "att": 0.006, "lp": 2200 },
+      { "src": "euphonium", "t": 0.42, "midi": 69, "g": 0.34, "len": 0.92, "rel": 0.65, "att": 0.006, "lp": 2000 },
+      { "src": "euphonium", "t": 0.42, "midi": 65, "g": 0.36, "len": 0.92, "rel": 0.65, "att": 0.006, "lp": 2000 },
+      { "src": "flute", "t": 0.42, "midi": 84, "from": 0.1, "g": 0.34, "len": 0.92, "rel": 0.65, "att": 0.006, "lp": 2800 },
+      { "src": "flugel", "t": 0, "midi": 48, "g": 0.4, "len": 0.2, "rel": 0.1, "att": 0.006, "lp": 1800 },
+      { "src": "flugel", "t": 0.42, "midi": 53, "g": 0.5, "len": 0.8, "rel": 0.55, "att": 0.006, "lp": 1800 },
+      { "src": "glock", "t": 0.42, "midi": 89, "g": 0.34, "len": 0.95, "rel": 0.75, "lp": 3500 },
+      { "src": "roll", "t": 0.28, "speed": 0.6, "g": 0.25, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "roll", "t": 0.327, "speed": 0.6, "g": 0.35, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "roll", "t": 0.373, "speed": 0.6, "g": 0.48, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "roll", "t": 0.42, "speed": 0.6, "g": 0.65, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "foil", "t": 0.42, "speed": 1, "g": 0.8, "len": 0.17, "rel": 0.13, "hp": 800, "lp": 5500 }
+    ] },
+    "8": { "name": "Party down", "secs": 0.75, "db": -0.5, "room": 0.12, "layers": [
+      { "src": "euphonium", "t": 0, "midi": 60, "g": 0.6, "len": 0.19, "rel": 0.08, "att": 0.006, "lp": 1800 },
+      { "src": "flugel", "t": 0, "midi": 48, "g": 0.35, "len": 0.19, "rel": 0.08, "att": 0.006, "lp": 1500 },
+      { "src": "euphonium", "t": 0.16, "midi": 56, "g": 0.6, "len": 0.56, "rel": 0.4, "att": 0.004, "lp": 1600, "to": 0.94, "glide": 0.35 },
+      { "src": "flugel", "t": 0.16, "midi": 44, "g": 0.35, "len": 0.52, "rel": 0.38, "att": 0.004, "lp": 1400, "to": 0.94, "glide": 0.35 },
+      { "src": "bump", "t": 0, "speed": 1, "g": 0.25, "len": 0.12, "rel": 0.08, "hp": 150, "lp": 2000 },
+      { "src": "marimba", "t": 0, "midi": 60, "g": 0.2, "len": 0.2, "rel": 0.15, "lp": 2000 },
+      { "src": "marimba", "t": 0.16, "midi": 56, "g": 0.22, "len": 0.3, "rel": 0.24, "lp": 2000, "to": 0.94, "glide": 0.35 }
+    ] },
+    "9": { "name": "Away", "secs": 0.75, "db": -1, "room": 0.2, "layers": [
+      { "src": "piccolo", "t": 0, "midi": 77, "to": 2, "glide": 0.6, "g": 0.55, "len": 0.72, "rel": 0.5, "att": 0.03, "lp": 2000 },
+      { "src": "cork", "t": 0, "from": 1.315, "speed": 0.894, "g": 0.14, "len": 0.05, "rel": 0.035, "lp": 4000 },
+      { "src": "foil", "t": 0, "speed": 0.9, "g": 0.3, "len": 0.2, "rel": 0.17, "hp": 700, "lp": 4500 }
+    ] },
+    "10": { "name": "Great garland", "secs": 2.1, "db": 0.5, "room": 0.3, "layers": [
+      { "src": "timpani", "t": 0, "speed": 1.16, "g": 0.22, "len": 0.5, "rel": 0.35 },
+      { "src": "flugel", "t": 0, "midi": 53, "g": 0.7, "len": 2.05, "rel": 1.05, "att": 0.006, "lp": 1800 },
+      { "src": "marimba", "t": 0, "midi": 53, "g": 0.4, "len": 0.5, "rel": 0.38, "lp": 2600 },
+      { "src": "euphonium", "t": 0.12, "midi": 60, "g": 0.4, "len": 1.93, "rel": 1.05, "att": 0.006, "lp": 2000 },
+      { "src": "euphonium", "t": 0.24, "midi": 65, "g": 0.4, "len": 1.81, "rel": 1.05, "att": 0.006, "lp": 2000 },
+      { "src": "euphonium", "t": 0.36, "midi": 69, "g": 0.38, "len": 1.69, "rel": 1.05, "att": 0.006, "lp": 2000 },
+      { "src": "euphonium", "t": 0.48, "midi": 72, "g": 0.38, "len": 1.57, "rel": 1.05, "att": 0.006, "lp": 2200 },
+      { "src": "flute", "t": 0.6, "midi": 77, "from": 0.1, "g": 0.42, "len": 1.45, "rel": 1.05, "att": 0.006, "lp": 2800 },
+      { "src": "marimba", "t": 0.6, "midi": 77, "g": 0.36, "len": 0.5, "rel": 0.38, "lp": 3500 },
+      { "src": "glock", "t": 0.6, "midi": 89, "g": 0.36, "len": 1, "rel": 0.8, "lp": 3500 },
+      { "src": "roll", "t": 0.1716, "speed": 0.6, "g": 0.2, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "roll", "t": 0.2192, "speed": 0.6, "g": 0.275, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "roll", "t": 0.2668, "speed": 0.6, "g": 0.35, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "roll", "t": 0.3144, "speed": 0.6, "g": 0.425, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "roll", "t": 0.362, "speed": 0.6, "g": 0.5, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "roll", "t": 0.4096, "speed": 0.6, "g": 0.575, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "roll", "t": 0.4572, "speed": 0.6, "g": 0.65, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "roll", "t": 0.5048, "speed": 0.6, "g": 0.725, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "roll", "t": 0.5524, "speed": 0.6, "g": 0.8, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "timpani", "t": 0.6, "speed": 1.16, "g": 0.26, "len": 0.8, "rel": 0.6 },
+      { "src": "foil", "t": 0.6, "speed": 0.95, "g": 0.9, "len": 0.17, "rel": 0.13, "hp": 700, "lp": 5500 },
+      { "src": "street", "t": 0.63, "speed": 0.89, "g": 0.32, "len": 0.55, "rel": 0.3, "att": 0.03, "hp": 250, "lp": 3500 }
+    ] },
+    "11": { "name": "Tick", "secs": 0.08, "db": 0, "layers": [
+      { "src": "musicbox", "t": 0, "midi": 89, "g": 0.35, "len": 0.075, "rel": 0.06, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 89, "g": 0.45, "len": 0.075, "rel": 0.06, "lp": 4000 },
+      { "src": "wood", "t": 0, "speed": 1.6, "g": 0.18, "len": 0.03, "rel": 0.02, "lp": 4000 }
+    ] },
+    "12": { "name": "End", "secs": 2.5, "db": 0, "room": 0.35, "layers": [
+      { "src": "euphonium", "t": 0, "midi": 65, "g": 0.6, "len": 0.115, "rel": 0.05, "att": 0.006, "lp": 2200 },
+      { "src": "marimba", "t": 0, "midi": 77, "g": 0.38, "len": 0.2, "rel": 0.15, "lp": 3000 },
+      { "src": "flugel", "t": 0, "midi": 53, "g": 0.36, "len": 0.115, "rel": 0.05, "att": 0.006, "lp": 1800 },
+      { "src": "roll", "t": 0, "speed": 0.6, "g": 0.4, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "euphonium", "t": 0.14, "midi": 65, "g": 0.6, "len": 0.115, "rel": 0.05, "att": 0.006, "lp": 2200 },
+      { "src": "marimba", "t": 0.14, "midi": 77, "g": 0.38, "len": 0.2, "rel": 0.15, "lp": 3000 },
+      { "src": "flugel", "t": 0.14, "midi": 53, "g": 0.36, "len": 0.115, "rel": 0.05, "att": 0.006, "lp": 1800 },
+      { "src": "roll", "t": 0.14, "speed": 0.6, "g": 0.4, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "euphonium", "t": 0.28, "midi": 65, "g": 0.6, "len": 0.115, "rel": 0.05, "att": 0.006, "lp": 2200 },
+      { "src": "marimba", "t": 0.28, "midi": 77, "g": 0.38, "len": 0.2, "rel": 0.15, "lp": 3000 },
+      { "src": "flugel", "t": 0.28, "midi": 53, "g": 0.36, "len": 0.115, "rel": 0.05, "att": 0.006, "lp": 1800 },
+      { "src": "roll", "t": 0.28, "speed": 0.6, "g": 0.45, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "euphonium", "t": 0.42, "midi": 65, "g": 0.42, "len": 2.03, "rel": 1.6, "att": 0.006, "lp": 2000 },
+      { "src": "euphonium", "t": 0.42, "midi": 69, "g": 0.36, "len": 2.03, "rel": 1.6, "att": 0.006, "lp": 2000 },
+      { "src": "euphonium", "t": 0.42, "midi": 72, "g": 0.36, "len": 2.03, "rel": 1.6, "att": 0.006, "lp": 2200 },
+      { "src": "flute", "t": 0.42, "midi": 77, "from": 0.1, "g": 0.42, "len": 1.88, "rel": 1.6, "att": 0.006, "lp": 2800 },
+      { "src": "flugel", "t": 0.42, "midi": 53, "g": 0.42, "len": 2.03, "rel": 1.6, "att": 0.006, "lp": 1800 },
+      { "src": "flugel", "t": 0.42, "midi": 41, "g": 0.3, "len": 2.03, "rel": 1.6, "att": 0.006, "lp": 1500 },
+      { "src": "glock", "t": 0.42, "midi": 89, "g": 0.36, "len": 1, "rel": 0.8, "lp": 3500 },
+      { "src": "roll", "t": 0.42, "speed": 0.6, "g": 0.65, "len": 0.07, "rel": 0.055, "hp": 300, "lp": 4000 },
+      { "src": "timpani", "t": 0.42, "speed": 1.16, "g": 0.26, "len": 0.85, "rel": 0.65 },
+      { "src": "foil", "t": 0.42, "speed": 0.95, "g": 0.9, "len": 0.17, "rel": 0.13, "hp": 700, "lp": 5500 },
+      { "src": "street", "t": 0.45, "speed": 0.89, "g": 0.34, "len": 0.55, "rel": 0.3, "att": 0.03, "hp": 250, "lp": 3500 }
+    ] },
+    "13": { "name": "Air", "secs": 0.15, "db": 0, "layers": [
+      { "src": "claps", "t": 0, "from": 1.4, "speed": 0.75, "g": 0.8, "len": 0.145, "rel": 0.09, "att": 0.035, "hp": 400, "lp": 2800 }
+    ] }
+  },
+  "music": { "bpm": 126, "key": "F major", "prompt": "Instrumental, sunny feast day in a small southern town: a little brass band strolling by, round tuba on one and three, short warm horn chords off the beat, light marching snare and soft tambourine, one simple joyful flugelhorn phrase that comes back every four bars, soft low brass chords held underneath from the first second to the last, smooth, full and even sound, light and dancing, 126 BPM, 4/4, F major" },
+  "why": "A town band on foot between the balconies. Of the two brass takes the euphonium (a B flat of 233 Hz) is the horn that sings, with a flute on top for the high notes; the flugelhorn take came out as a low B flat of 116 Hz whose third and fourth partials are the loudest, so it plays the bass, which even a phone gives back, and never the tune: pulled up two octaves it would buzz. Both swell in slowly, so they are cut where they already sound, and a soft marimba under them begins at once. The glockenspiel take is no single bar but F with its fifth, so it rings only on F; the music box takes the other notes. The balloons are real foil, a hollow pat, a small cork pop and a short crisp crinkle. Every tap is a soft pop on C, and the first pair answers on F, so each burst resolves; the crinkle of a pair has no tune of its own, because the game raises it by steps that are no half steps, and leaves the tune to the note (F, G, A, C, D, F), which dies away quickly so that a chain does not pile up. The pair is softer and darker than the computed crackle and the note a little louder: a chain is heard as a scale and not as noise. A cleared ribbon and a party step sound in the same instant, so both climb on one grid of 0.07 s through the F chord; two that do not match sink from C to F, once, without a second knock, and only the step down keeps its A flat, a comic sigh. A balloon that gets away is a low piccolo sliding up one octave. No take of the roll is a roll, only single strokes of a snare: the recipe drums them itself, nine quick strokes that grow towards the last chord of the great garland. The street gives one short shout, only there and at the end; nothing in the code follows the beat."
+}

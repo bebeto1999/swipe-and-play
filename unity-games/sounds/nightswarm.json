@@ -1,0 +1,174 @@
+{
+  "root": 2,
+  "mode": "minor",
+  "sources": {
+    "tube": { "kind": "note", "secs": 4, "prompt": "A single metal tube of a garden wind chime tapped once with a soft felt mallet, one clear warm ringing note, close microphone, quiet studio" },
+    "logdrum": { "kind": "note", "secs": 3, "prompt": "A hollow wooden log drum struck once with a soft rubber mallet, one round warm woody note with a clear steady pitch, close microphone, quiet studio" },
+    "bassflute": { "kind": "note", "secs": 5, "prompt": "A bass flute plays one single long low note, soft, breathy and calm, steady pitch without vibrato, close microphone, quiet room" },
+    "dew": { "kind": "hit", "secs": 2, "prompt": "One tiny dew drop lands on a broad green leaf, one very soft light round tick, close microphone, quiet garden" },
+    "leaves": { "kind": "hit", "secs": 2, "prompt": "A hand brushes once through soft green garden leaves, one short gentle rustle, close microphone, quiet studio" },
+    "bee": { "kind": "texture", "secs": 4, "prompt": "One small bumblebee hums steadily beside a flower, soft even friendly buzz, close microphone, quiet garden" },
+    "bird": { "kind": "phrase", "secs": 3, "prompt": "A small robin gives one short sweet rising chirp at dawn, clear and gentle, close microphone, quiet garden" }
+  },
+  "pick": {
+    "leaves": { "file": "leaves_2.wav", "at": 0.95 },
+    "bassflute": { "at": 1.15 }
+  },
+  "sounds": {
+    "1": { "name": "Spark", "secs": 0.22, "db": 0, "room": 0, "layers": [
+      { "src": "marimba", "t": 0, "midi": 86, "to": 0.5, "glide": 0.08, "g": 0.65, "len": 0.18, "rel": 0.14, "lp": 3500 },
+      { "src": "tube", "t": 0, "midi": 86, "to": 0.5, "glide": 0.08, "g": 0.35, "len": 0.18, "rel": 0.14, "lp": 1800 },
+      { "src": "dew", "t": 0, "speed": 1.4, "g": 0.03, "len": 0.03, "rel": 0.02, "hp": 500, "lp": 3500 }
+    ] },
+    "2": { "name": "Tap", "secs": 0.09, "db": 0, "room": 0, "layers": [
+      { "src": "logdrum", "t": 0, "midi": 69, "g": 0.8, "len": 0.09, "rel": 0.07 },
+      { "src": "leaves", "t": 0, "speed": 0.8, "g": 0.12, "len": 0.04, "rel": 0.03, "hp": 1200, "lp": 4500 }
+    ] },
+    "3": { "name": "Pop", "secs": 0.3, "db": 0, "room": 0.1, "layers": [
+      { "src": "logdrum", "t": 0, "midi": 62, "to": 2, "glide": 0.09, "g": 0.8, "len": 0.22, "rel": 0.15 },
+      { "src": "bubble", "t": 0, "speed": 0.7, "g": 0.3, "len": 0.07, "rel": 0.04 },
+      { "src": "leaves", "t": 0, "speed": 0.7, "g": 0.3, "len": 0.13, "rel": 0.1, "hp": 700, "lp": 3500 },
+      { "src": "tube", "t": 0.03, "midi": 86, "g": 0.2, "len": 0.24, "rel": 0.19, "lp": 2200 }
+    ] },
+    "4": { "name": "Sip", "secs": 0.4, "db": 0, "room": 0.1, "layers": [
+      { "src": "tube", "t": 0, "midi": 84, "g": 0.45, "len": 0.36, "rel": 0.27, "lp": 1800 },
+      { "src": "musicbox", "t": 0, "midi": 84, "g": 0.3, "len": 0.36, "rel": 0.26, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 72, "g": 0.3, "len": 0.24, "rel": 0.18 },
+      { "src": "bubble", "t": 0, "speed": 1.5, "g": 0.12, "len": 0.05, "rel": 0.03 }
+    ] },
+    "5": { "name": "Hurt", "secs": 0.75, "db": 0, "room": 0.15, "layers": [
+      { "src": "logdrum", "t": 0, "midi": 62, "to": 0.42, "glide": 0.28, "g": 0.9, "len": 0.6, "rel": 0.38 },
+      { "src": "timpani", "t": 0, "speed": 1.7, "g": 0.3, "len": 0.35, "rel": 0.24, "hp": 110 },
+      { "src": "bee", "t": 0, "speed": 0.82, "to": 0.5, "glide": 0.3, "g": 0.4, "len": 0.5, "rel": 0.4, "from": 0.8, "att": 0.004, "lp": 1500 },
+      { "src": "leaves", "t": 0, "speed": 0.5, "g": 0.3, "len": 0.26, "rel": 0.2, "hp": 500, "lp": 2500 },
+      { "src": "tube", "t": 0, "midi": 65, "g": 0.35, "len": 0.4, "rel": 0.3, "lp": 1800 },
+      { "src": "tube", "t": 0.1, "midi": 62, "g": 0.35, "len": 0.58, "rel": 0.42, "lp": 1800 }
+    ] },
+    "6": { "name": "Ring", "secs": 0.5, "db": 0, "room": 0.1, "layers": [
+      { "src": "leaves", "t": 0, "speed": 0.4, "g": 0.9, "len": 0.46, "rel": 0.36, "hp": 400, "lp": 2200 },
+      { "src": "hat", "t": 0, "speed": 0.25, "to": 0.6, "glide": 0.3, "g": 0.45, "len": 0.44, "rel": 0.3, "att": 0.02, "lp": 2500 },
+      { "src": "logdrum", "t": 0, "midi": 65, "to": 0.63, "glide": 0.15, "g": 0.35, "len": 0.3, "rel": 0.22 },
+      { "src": "tube", "t": 0, "midi": 77, "g": 0.16, "len": 0.4, "rel": 0.32, "lp": 2000 }
+    ] },
+    "7": { "name": "Seed pop", "secs": 0.5, "db": -1.5, "room": 0.1, "layers": [
+      { "src": "logdrum", "t": 0, "midi": 60, "to": 0.42, "glide": 0.14, "g": 0.9, "len": 0.34, "rel": 0.25 },
+      { "src": "timpani", "t": 0, "speed": 1.7, "g": 0.25, "len": 0.26, "rel": 0.18, "hp": 120 },
+      { "src": "leaves", "t": 0, "speed": 0.6, "g": 0.35, "len": 0.24, "rel": 0.19, "hp": 500, "lp": 3500 },
+      { "src": "bubble", "t": 0, "speed": 0.6, "g": 0.25, "len": 0.08, "rel": 0.05 },
+      { "src": "tube", "t": 0, "midi": 74, "g": 0.25, "len": 0.42, "rel": 0.34, "lp": 2000 }
+    ] },
+    "8": { "name": "Flowers open", "secs": 1.4, "db": 0, "room": 0.3, "layers": [
+      { "src": "tube", "t": 0, "midi": 74, "g": 0.4, "len": 1, "rel": 0.6, "lp": 2200 },
+      { "src": "musicbox", "t": 0, "midi": 74, "g": 0.28, "len": 1, "rel": 0.6, "lp": 4500 },
+      { "src": "tube", "t": 0.07, "midi": 77, "g": 0.38, "len": 1, "rel": 0.6, "lp": 2200 },
+      { "src": "musicbox", "t": 0.07, "midi": 77, "g": 0.26, "len": 1, "rel": 0.6, "lp": 4500 },
+      { "src": "tube", "t": 0.14, "midi": 81, "g": 0.37, "len": 1, "rel": 0.6, "lp": 2200 },
+      { "src": "glass", "t": 0.14, "midi": 81, "g": 0.25, "len": 1, "rel": 0.6, "lp": 4500 },
+      { "src": "tube", "t": 0.21, "midi": 84, "g": 0.35, "len": 1.05, "rel": 0.65, "lp": 2200 },
+      { "src": "glass", "t": 0.21, "midi": 84, "g": 0.24, "len": 1.05, "rel": 0.65, "lp": 4500 },
+      { "src": "tube", "t": 0.28, "midi": 89, "g": 0.34, "len": 1.1, "rel": 0.7, "lp": 2200 },
+      { "src": "glass", "t": 0.28, "midi": 89, "g": 0.23, "len": 1.1, "rel": 0.7, "lp": 4500 },
+      { "src": "bassflute", "t": 0, "midi": 62, "g": 0.08, "len": 1.35, "rel": 0.7, "att": 0.12 },
+      { "src": "bassflute", "t": 0.05, "midi": 69, "g": 0.07, "len": 1.3, "rel": 0.7, "att": 0.15 },
+      { "src": "leaves", "t": 0, "speed": 0.7, "g": 0.2, "len": 0.25, "rel": 0.17, "hp": 800, "lp": 4500 },
+      { "src": "chimes", "t": 0.2, "speed": 0.6, "g": 0.06, "len": 0.9, "rel": 0.6 }
+    ] },
+    "9": { "name": "Take gift", "secs": 1.1, "db": 0, "room": 0.25, "layers": [
+      { "src": "tube", "t": 0, "midi": 69, "g": 0.4, "len": 0.7, "rel": 0.45, "lp": 2200 },
+      { "src": "musicbox", "t": 0, "midi": 69, "g": 0.28, "len": 0.7, "rel": 0.45, "lp": 4500 },
+      { "src": "tube", "t": 0.045, "midi": 74, "g": 0.4, "len": 0.75, "rel": 0.5, "lp": 2200 },
+      { "src": "musicbox", "t": 0.045, "midi": 74, "g": 0.28, "len": 0.75, "rel": 0.5, "lp": 4500 },
+      { "src": "tube", "t": 0.09, "midi": 78, "g": 0.38, "len": 0.8, "rel": 0.5, "lp": 2200 },
+      { "src": "musicbox", "t": 0.09, "midi": 78, "g": 0.26, "len": 0.8, "rel": 0.5, "lp": 4500 },
+      { "src": "tube", "t": 0.135, "midi": 81, "g": 0.37, "len": 0.85, "rel": 0.55, "lp": 2200 },
+      { "src": "glass", "t": 0.135, "midi": 81, "g": 0.25, "len": 0.85, "rel": 0.55, "lp": 4500 },
+      { "src": "tube", "t": 0.18, "midi": 86, "g": 0.37, "len": 0.9, "rel": 0.6, "lp": 2200 },
+      { "src": "glass", "t": 0.18, "midi": 86, "g": 0.25, "len": 0.9, "rel": 0.6, "lp": 4500 },
+      { "src": "logdrum", "t": 0, "midi": 62, "g": 0.4, "len": 0.22, "rel": 0.14 },
+      { "src": "harp", "t": 0.045, "midi": 62, "g": 0.22, "len": 0.8, "rel": 0.5 },
+      { "src": "harp", "t": 0.09, "midi": 66, "g": 0.2, "len": 0.8, "rel": 0.5 },
+      { "src": "dew", "t": 0, "speed": 0.8, "g": 0.12, "len": 0.08, "rel": 0.05, "lp": 4000 },
+      { "src": "bassflute", "t": 0.12, "midi": 74, "g": 0.065, "len": 0.95, "rel": 0.6, "att": 0.1 }
+    ] },
+    "10": { "name": "Moth queen", "secs": 1.6, "db": -3.5, "room": 0.3, "layers": [
+      { "src": "logdrum", "t": 0, "midi": 50, "g": 0.6, "len": 0.6, "rel": 0.45 },
+      { "src": "bass", "t": 0, "midi": 38, "g": 0.3, "len": 1.2, "rel": 0.8 },
+      { "src": "bassflute", "t": 0, "midi": 50, "to": 1.05, "glide": 0.06, "g": 0.5, "len": 0.13, "rel": 0.075, "att": 0.03 },
+      { "src": "bassflute", "t": 0.115, "midi": 50, "to": 1.05, "glide": 0.06, "g": 0.47, "len": 0.13, "rel": 0.075, "att": 0.03 },
+      { "src": "bassflute", "t": 0.23, "midi": 50, "to": 1.05, "glide": 0.06, "g": 0.44, "len": 0.13, "rel": 0.075, "att": 0.03 },
+      { "src": "bassflute", "t": 0.345, "midi": 50, "to": 1.05, "glide": 0.06, "g": 0.41, "len": 0.13, "rel": 0.075, "att": 0.03 },
+      { "src": "bassflute", "t": 0.46, "midi": 50, "to": 1.05, "glide": 0.06, "g": 0.38, "len": 0.13, "rel": 0.075, "att": 0.03 },
+      { "src": "bassflute", "t": 0.575, "midi": 50, "to": 1.05, "glide": 0.06, "g": 0.35, "len": 0.13, "rel": 0.075, "att": 0.03 },
+      { "src": "bassflute", "t": 0.69, "midi": 50, "to": 1.05, "glide": 0.06, "g": 0.32, "len": 0.13, "rel": 0.075, "att": 0.03 },
+      { "src": "bassflute", "t": 0.805, "midi": 50, "to": 1.05, "glide": 0.06, "g": 0.29, "len": 0.13, "rel": 0.075, "att": 0.03 },
+      { "src": "bassflute", "t": 0.92, "midi": 50, "to": 1.05, "glide": 0.06, "g": 0.26, "len": 0.13, "rel": 0.075, "att": 0.03 },
+      { "src": "bassflute", "t": 1.035, "midi": 50, "to": 1.05, "glide": 0.06, "g": 0.23, "len": 0.13, "rel": 0.075, "att": 0.03 },
+      { "src": "bassflute", "t": 1.15, "midi": 50, "to": 1.05, "glide": 0.06, "g": 0.2, "len": 0.13, "rel": 0.075, "att": 0.03 },
+      { "src": "bassflute", "t": 1.265, "midi": 50, "to": 1.05, "glide": 0.06, "g": 0.17, "len": 0.13, "rel": 0.075, "att": 0.03 },
+      { "src": "bassflute", "t": 0, "midi": 57, "g": 0.16, "len": 1.5, "rel": 1, "att": 0.12 },
+      { "src": "bee", "t": 0, "speed": 0.41, "g": 0.2, "len": 1.3, "rel": 0.9, "from": 1.6, "att": 0.08, "lp": 1500 },
+      { "src": "leaves", "t": 0, "speed": 0.4, "g": 0.6, "len": 0.1, "rel": 0.075, "att": 0.015, "hp": 400, "lp": 2200 },
+      { "src": "leaves", "t": 0.23, "speed": 0.4, "g": 0.52, "len": 0.1, "rel": 0.075, "att": 0.015, "hp": 400, "lp": 2200 },
+      { "src": "leaves", "t": 0.46, "speed": 0.4, "g": 0.44, "len": 0.1, "rel": 0.075, "att": 0.015, "hp": 400, "lp": 2200 },
+      { "src": "leaves", "t": 0.69, "speed": 0.4, "g": 0.36, "len": 0.1, "rel": 0.075, "att": 0.015, "hp": 400, "lp": 2200 },
+      { "src": "leaves", "t": 0.92, "speed": 0.4, "g": 0.28, "len": 0.1, "rel": 0.075, "att": 0.015, "hp": 400, "lp": 2200 },
+      { "src": "leaves", "t": 1.15, "speed": 0.4, "g": 0.2, "len": 0.1, "rel": 0.075, "att": 0.015, "hp": 400, "lp": 2200 },
+      { "src": "tube", "t": 0.3, "midi": 62, "g": 0.26, "len": 1.2, "rel": 0.8, "lp": 1800 },
+      { "src": "tube", "t": 0.46, "midi": 69, "g": 0.22, "len": 1.1, "rel": 0.8, "lp": 1800 }
+    ] },
+    "11": { "name": "Dawn", "secs": 3.2, "db": 0, "room": 0.35, "layers": [
+      { "src": "tube", "t": 0, "midi": 62, "g": 0.4, "len": 2.2, "rel": 1.4, "lp": 2000 },
+      { "src": "musicbox", "t": 0, "midi": 62, "g": 0.28, "len": 2.2, "rel": 1.4, "lp": 4500 },
+      { "src": "tube", "t": 0.09, "midi": 66, "g": 0.38, "len": 2.2, "rel": 1.4, "lp": 2000 },
+      { "src": "musicbox", "t": 0.09, "midi": 66, "g": 0.26, "len": 2.2, "rel": 1.4, "lp": 4500 },
+      { "src": "tube", "t": 0.18, "midi": 69, "g": 0.38, "len": 2.2, "rel": 1.4, "lp": 2000 },
+      { "src": "musicbox", "t": 0.18, "midi": 69, "g": 0.26, "len": 2.2, "rel": 1.4, "lp": 4500 },
+      { "src": "tube", "t": 0.27, "midi": 74, "g": 0.37, "len": 2.2, "rel": 1.4, "lp": 2000 },
+      { "src": "musicbox", "t": 0.27, "midi": 74, "g": 0.25, "len": 2.2, "rel": 1.4, "lp": 4500 },
+      { "src": "tube", "t": 0.36, "midi": 78, "g": 0.35, "len": 2.2, "rel": 1.4, "lp": 2000 },
+      { "src": "musicbox", "t": 0.36, "midi": 78, "g": 0.24, "len": 2.2, "rel": 1.4, "lp": 4500 },
+      { "src": "tube", "t": 0.45, "midi": 81, "g": 0.34, "len": 2.2, "rel": 1.4, "lp": 2000 },
+      { "src": "glass", "t": 0.45, "midi": 81, "g": 0.23, "len": 2.2, "rel": 1.4, "lp": 4500 },
+      { "src": "tube", "t": 0.54, "midi": 86, "g": 0.34, "len": 2.3, "rel": 1.5, "lp": 2000 },
+      { "src": "glass", "t": 0.54, "midi": 86, "g": 0.23, "len": 2.3, "rel": 1.5, "lp": 4500 },
+      { "src": "harp", "t": 0, "midi": 50, "g": 0.35, "len": 2, "rel": 1.2 },
+      { "src": "bassflute", "t": 0, "midi": 62, "g": 0.065, "len": 3, "rel": 1.4, "att": 0.3 },
+      { "src": "bassflute", "t": 0.18, "midi": 69, "g": 0.065, "len": 2.4, "rel": 1.6, "att": 0.35 },
+      { "src": "chimes", "t": 0.5, "speed": 0.6, "g": 0.05, "len": 1.6, "rel": 1 },
+      { "src": "bird", "t": 0.7, "speed": 0.74, "g": 0.22, "len": 0.26, "rel": 0.1, "lp": 5000 },
+      { "src": "bird", "t": 1.09, "speed": 0.83, "g": 0.18, "len": 0.24, "rel": 0.1, "lp": 5000 },
+      { "src": "bird", "t": 1.32, "speed": 0.93, "g": 0.2, "len": 0.24, "rel": 0.1, "lp": 5000 },
+      { "src": "bird", "t": 1.71, "speed": 0.74, "g": 0.17, "len": 0.26, "rel": 0.1, "lp": 5000 },
+      { "src": "bird", "t": 1.94, "speed": 0.83, "g": 0.14, "len": 0.24, "rel": 0.1, "lp": 5000 },
+      { "src": "bird", "t": 2.33, "speed": 0.93, "g": 0.11, "len": 0.24, "rel": 0.1, "lp": 5000 }
+    ] },
+    "12": { "name": "Lantern out", "secs": 2.1, "db": 0, "room": 0.3, "layers": [
+      { "src": "tube", "t": 0, "midi": 74, "g": 0.4, "len": 0.9, "rel": 0.6, "lp": 1800 },
+      { "src": "musicbox", "t": 0, "midi": 74, "g": 0.2, "len": 0.9, "rel": 0.6, "lp": 4500 },
+      { "src": "tube", "t": 0.22, "midi": 70, "g": 0.4, "len": 0.9, "rel": 0.6, "lp": 1800 },
+      { "src": "musicbox", "t": 0.22, "midi": 70, "g": 0.2, "len": 0.9, "rel": 0.6, "lp": 4500 },
+      { "src": "tube", "t": 0.44, "midi": 67, "g": 0.4, "len": 1, "rel": 0.7, "lp": 1800 },
+      { "src": "musicbox", "t": 0.44, "midi": 67, "g": 0.2, "len": 1, "rel": 0.7, "lp": 4500 },
+      { "src": "tube", "t": 0.66, "midi": 62, "g": 0.44, "len": 1.4, "rel": 1, "lp": 1800 },
+      { "src": "musicbox", "t": 0.66, "midi": 62, "g": 0.22, "len": 1.4, "rel": 1, "lp": 4500 },
+      { "src": "logdrum", "t": 0, "midi": 62, "g": 0.4, "len": 0.35, "rel": 0.22 },
+      { "src": "logdrum", "t": 0.22, "midi": 58, "g": 0.4, "len": 0.35, "rel": 0.22 },
+      { "src": "logdrum", "t": 0.44, "midi": 55, "g": 0.4, "len": 0.35, "rel": 0.22 },
+      { "src": "logdrum", "t": 0.66, "midi": 50, "g": 0.45, "len": 0.6, "rel": 0.4 },
+      { "src": "leaves", "t": 0, "speed": 0.5, "g": 0.22, "len": 0.5, "rel": 0.35, "lp": 2500, "hp": 500 },
+      { "src": "bassflute", "t": 0.66, "midi": 62, "g": 0.07, "len": 1.4, "rel": 1, "att": 0.2 }
+    ] },
+    "13": { "name": "Rush warning", "secs": 0.5, "db": 0, "room": 0, "layers": [
+      { "src": "bee", "t": 0, "speed": 0.817, "to": 2, "glide": 0.42, "g": 0.75, "len": 0.48, "rel": 0.12, "from": 1.5, "att": 0.06, "lp": 3500 },
+      { "src": "bassflute", "t": 0, "midi": 53, "to": 2, "glide": 0.42, "g": 0.45, "len": 0.48, "rel": 0.12, "att": 0.05 },
+      { "src": "logdrum", "t": 0, "midi": 53, "g": 0.22, "len": 0.12, "rel": 0.09 },
+      { "src": "leaves", "t": 0, "speed": 0.4, "g": 0.12, "len": 0.4, "rel": 0.2, "att": 0.1, "hp": 500, "lp": 2500 }
+    ] },
+    "14": { "name": "Sting", "secs": 0.12, "db": 0, "room": 0, "layers": [
+      { "src": "bee", "t": 0, "speed": 1.24, "g": 0.6, "len": 0.1, "rel": 0.06, "from": 1.6, "lp": 2500 },
+      { "src": "logdrum", "t": 0, "midi": 62, "g": 0.4, "len": 0.08, "rel": 0.06 },
+      { "src": "marimba", "t": 0, "midi": 74, "g": 0.25, "len": 0.11, "rel": 0.08 }
+    ] }
+  },
+  "why": "A night garden heard from close by: a wind chime tube for light, dew and flowers, a hollow log drum for every knock, a soft bass flute for the dark, leaves, moth wings, a bumblebee and a robin at dawn. It keeps the fighting small and cosy, and nothing in the code follows the beat of the music."
+}

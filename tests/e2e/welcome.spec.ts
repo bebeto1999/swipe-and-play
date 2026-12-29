@@ -176,6 +176,8 @@ test('the Sign in screen (step 24) opens and closes, on the welcome and (step 30
   await sheet(page).getByRole('button', { name: 'Not now' }).click();
   await expect(sheet(page)).toHaveCount(0);
 
+  // Play as guest lies right under Not now: at once it would be the second half of a double tap, which goes nowhere (shell/ghostTap.ts, 400 ms).
+  await page.waitForTimeout(500);
   await playAsGuest(page).click();
   await expect(activeHost(page)).toHaveAttribute('data-state', 'playing', { timeout: READY_BUDGET_MS });
   await expect(page.getByRole('button', { name: 'Sign in' }), 'the feed carries Profile instead').toHaveCount(0);

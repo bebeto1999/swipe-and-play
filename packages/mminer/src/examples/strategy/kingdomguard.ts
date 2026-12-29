@@ -575,6 +575,8 @@ function moveGuards(st, game, dt) {
 // ---- the build ring ----
 function openMenu(st, game, s) {
   closeMenu(st);
+  // Whoever opens a ring has understood: the hint goes, so it never lies over the buttons.
+  if (!st.hinted) { st.hinted = true; const hint = game.find("Build hint"); if (hint) hint.hide(); }
   const cx = clamp(s.x, -2.75, 2.75), cy = clamp(s.y, -4.4, 5.6);
   const items = [];
   const add = (tpl, dx, dy, action, price, can) => {
@@ -703,7 +705,11 @@ behaviour("Kingdom", {
       // A feed run starts sooner (the player can still call the first wave at once).
       showFlag(st, game, st.feedRun || st.demo ? FEED_FIRST_WAIT : FIRST_WAIT);
       game.wait(0.3, () => game.popText(st.L.name, [0, 2.4, 4], { color: "#FFFFFF", size: 0.9, life: 1.5 }));
-      game.wait(1.6, () => { if (!st.over && st.waveNo === 0) say(game, "Tap a spot to build · tap the flag to start", [0, 1.2], "#FFE9A8", 0.32); });
+      const hint = game.find("Build hint");
+      if (hint && !st.demo) {
+        game.wait(1.6, () => { if (!st.over && st.waveNo === 0 && !st.hinted) hint.show(); });
+        game.wait(5, () => hint.hide());
+      }
     }
     // The HUD buttons; the preview card ignores the player's touches.
     me.callWave = () => (st.demo ? 0 : callWave(st, game));
@@ -1008,6 +1014,8 @@ function rock(name: string, pos: Vec3, s = 1): SceneObject[] {
 
 const POST: PostSettings = { enabled: true, bloom: 0.15, bloomThreshold: 0.85, vignette: 0.28, saturation: 1.12, contrast: 1.04, brightness: 1.02, fringing: 0, sharpen: 0.15 };
 const ORTHO = 8;
+/** The battle is seen from a little higher up, so the texts at the top stand clear of the road. */
+const PLAY_VIEW = { up: 0.5, half: 8.4 };
 const COLORS: ScreenColors = { text: '#FFFFFF', accent: '#FFE08A', dim: '#F1E6CF', panel: 'rgba(52,36,22,0.9)', gold: '#FFC93C' };
 
 /** The map scene: grass, castle, templates and the Kingdom controller (view 1 = the title's living map). */
@@ -1015,9 +1023,15 @@ function mapScene(art: Art, name: string, level: number, view: number, script: {
   const s = flatScene(name, C.grass, ORTHO, POST);
   s.about = view ? 'The title: a living map where towers hold back an endless parade of raiders.' : 'The battle: the Kingdom script draws the chosen map from the templates and runs the waves, the build ring, towers and guards.';
   s.hud = [hudId];
+  if (!view) {
+    const cam = s.objects.find((o) => o.kind === 'camera')!;
+    cam.position = [0, PLAY_VIEW.up, 10];
+    cam.camera!.orthoHeight = PLAY_VIEW.half;
+  }
   const objs: SceneObject[] = [
-    quad('Grass', [0, 0, -3], 8.2, 17, C.grass, { ignoreTaps: true, about: 'The meadow.' }),
-    quad('Grass shade top', [0, 7.2, -2.95], 8.2, 2.6, C.grassDark, { ignoreTaps: true }),
+    quad('Grass', [0, 0, -3], 14, 19, C.grass, { ignoreTaps: true, about: 'The meadow.' }),
+    quad('Grass shade top', [0, 7.8, -2.95], 14, 3, C.grassDark, { ignoreTaps: true }),
+    quad('Grass shade edge', [0, 6.15, -2.95], 14, 0.3, '#5CA741', { ignoreTaps: true }),
     ...castle(art),
   ];
   // ---- templates ----
@@ -1039,12 +1053,13 @@ function mapScene(art: Art, name: string, level: number, view: number, script: {
     quad('Build spot stone 1', [-0.36, 0.08, 0.02], 0.12, 0.08, '#9AA1A8'), quad('Build spot stone 2', [0.38, -0.06, 0.02], 0.1, 0.07, '#9AA1A8'),
     words('Build spot plus', '+', [0, -0.08, 0.03], 0.32, '#FFF3D6')]), 'an empty build spot: tap it to open the build ring.'));
   for (const t of TOWER_IDS) for (let l = 1; l <= 3; l++) objs.push(...towerTemplate(art, t, l));
+  // The pictures stand in front of the button's disc (its face ends at 0.03).
   const arrowIcon = (p: string) => [
-    quad('Opt archer shaft', [0, 0, 0.02], 0.42, 0.05, '#F2E2C0', { rot: 45, parent: p }),
-    quad('Opt archer head', [0.15, 0.15, 0.03], 0.12, 0.12, '#8D949C', { rot: 45, parent: p }),
-    quad('Opt archer fletch', [-0.15, -0.15, 0.03], 0.1, 0.1, '#D2483C', { rot: 45, parent: p }),
+    quad('Opt archer shaft', [0, 0, 0.06], 0.42, 0.05, '#F2E2C0', { rot: 45, parent: p }),
+    quad('Opt archer head', [0.15, 0.15, 0.07], 0.12, 0.12, '#8D949C', { rot: 45, parent: p }),
+    quad('Opt archer fletch', [-0.15, -0.15, 0.07], 0.1, 0.1, '#D2483C', { rot: 45, parent: p }),
   ];
-  const iconPic = (id: string, h: number) => (p: string) => [pic(`icon ${id}`, art.img(id), [0, 0, 0.02], h, { parent: p })];
+  const iconPic = (id: string, h: number) => (p: string) => [pic(`icon ${id}`, art.img(id), [0, 0, 0.06], h, { parent: p })];
   objs.push(
     ...optionTemplate(art, 'Opt archer', C.archer, arrowIcon),
     ...optionTemplate(art, 'Opt cannon', '#6B7280', iconPic('items-bomb', 0.46)),
@@ -1054,8 +1069,8 @@ function mapScene(art: Art, name: string, level: number, view: number, script: {
     ...optionTemplate(art, 'Opt max', '#8A7A5A', iconPic('items-star', 0.36)),
     ...optionTemplate(art, 'Opt sell', '#C98A2B', iconPic('items-ruby', 0.38)),
   );
-  const price = words('Opt price', '', [0, 0, 0], 0.26, '#FFFFFF');
-  objs.push(...tpl([price], 'the price under a build-ring button.'));
+  const price = words('Opt price', '', [0, 0, 0], 0.46, '#FFFFFF');
+  objs.push(...tpl([price, quad('Opt price plate', [0, 0, -0.02], 0.9, 0.4, '#2A1E1A', { parent: price.id })], 'the price under a build-ring button.'));
   objs.push(...tpl([disc('Range ring', [0, 0, 0], 1, '#FFFFFF', { opacity: 0.16 })], 'how far the chosen tower reaches.'));
   // Raiders, guards and shots.
   objs.push(
@@ -1080,7 +1095,13 @@ function mapScene(art: Art, name: string, level: number, view: number, script: {
     quad('Wave flag cloth', [0.26, 0.76, 0.02], 0.48, 0.32, '#D2483C'),
     words('Wave flag mark', '!', [0.26, 0.7, 0.03], 0.3, '#FFFFFF'),
   ]), 'the war flag at the road\'s entrance: tap it to call the next wave early for bonus gold.'));
-  objs.push(...tpl([words('Flag timer', '', [0, 0, 0], 0.32, '#FFFFFF')], 'the countdown under the war flag.'));
+  const timer = words('Flag timer', '', [0, 0, 0], 0.5, '#FFFFFF');
+  objs.push(...tpl([timer, quad('Flag timer plate', [0, 0, -0.02], 0.62, 0.42, '#2A1E1A', { parent: timer.id })], 'the countdown under the war flag.'));
+
+  if (!view) {
+    const hint = quad('Build hint', [0, -0.95, 5], 5.6, 1.44, '#2A1E1A', { visible: false, ignoreTaps: true, about: 'How to begin: the script shows it for a few seconds before the first wave.' });
+    objs.push(hint, words('Build hint line 1', 'Tap a spot to build ·', [0, 0.32, 0.02], 0.64, '#FFE9A8', hint.id), words('Build hint line 2', 'tap the flag to start', [0, -0.32, 0.02], 0.64, '#FFE9A8', hint.id));
+  }
 
   const ctrl = newObject('group', 'Kingdom', [0, 0, 0]);
   ctrl.about = view ? 'Runs the title\'s living map.' : 'Runs the battle: the Kingdom script. The HUD buttons call its callWave and toggleSpeed.';
@@ -1126,10 +1147,11 @@ export function kingdomGuardProject(): Project {
   const hud = newScreen('Guard HUD', 'hud');
   hud.elements = [
     el({ type: 'text', text: '❤ {lives}   🪙 {gold}', anchor: 'top', align: 'left', size: 'normal', color: '#FFFFFF' }),
-    el({ type: 'text', text: 'Wave {wave}/{waves}', anchor: 'top', align: 'center', size: 'normal', color: '#FFE08A' }),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
-    el({ type: 'button', text: '▶▶ ×{speed}', anchor: 'bottom', align: 'left', style: 'ghost', actions: [act('callScript', { target: 'Kingdom', method: 'toggleSpeed' })] }),
-    el({ type: 'button', text: '⚑ Wave now +{bonus}', anchor: 'bottom', align: 'right', color: '#D2483C', showWhen: { name: 'flagUp', op: 'eq', value: true }, actions: [act('callScript', { target: 'Kingdom', method: 'callWave' })] }),
+    // At the right: the war flag stands near the middle.
+    el({ type: 'text', text: 'Wave {wave}/{waves}', anchor: 'top', align: 'right', size: 'normal', color: '#FFE08A' }),
+    el({ type: 'button', text: '▶▶ ×{speed}', anchor: 'bottom', align: 'left', style: 'ghost', size: 'small', actions: [act('callScript', { target: 'Kingdom', method: 'toggleSpeed' })] }),
+    el({ type: 'button', text: '⚑\u00A0Wave\u00A0now\u00A0+{bonus}', anchor: 'bottom', align: 'right', color: '#D2483C', size: 'small', showWhen: { name: 'flagUp', op: 'eq', value: true }, actions: [act('callScript', { target: 'Kingdom', method: 'callWave' })] }),
   ];
   const pause = pauseScreen(COLORS, [el({ type: 'text', text: 'Map {level} · {levelName}', anchor: 'center', color: '#FFE08A' })]);
   const results = resultsScreen(COLORS);

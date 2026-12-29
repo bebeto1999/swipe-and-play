@@ -484,9 +484,10 @@ behaviour("Cliff run", {
     game.set("score", 0); game.set("coins", 0); game.set("meters", 0); game.set("power", ""); game.set("hint", !feedMode(game)); game.set("newBest", false);
     game.wait(7, () => game.set("hint", false));
     setClip(this, "run-sprint", { loop: true });
-    game.popText("Run!", [0, 2.6, -6], { color: "#FFE2A8", size: 1.2, life: 1 });
+    game.popText("Run!", [0, 3.4, -15], { color: "#FFE2A8", size: 1.5, rise: 0.3, life: 1 });
     // In a feed the swipe hint stays off (vertical swipes are the feed's): taps do the jump and the slide.
-    if (feedMode(game) === "play") { game.popText("Swipe ← → at corners", [0, 2.0, -6], { color: "#FFFFFF", size: 0.5, life: 2.6 }); game.popText("Tap high: jump · low: slide", [0, 1.5, -6], { color: "#FFE2A8", size: 0.5, life: 2.6 }); }
+    // The feed's two lines are on the screen's foot, clear of the runner and of the feed's Skip tab.
+    game.set("tips", feedMode(game) === "play"); game.wait(2.6, () => game.set("tips", false));
     game.sound("whistle", 0.5);
     place(this, game, 1);
   },
@@ -588,9 +589,10 @@ function place(self, game, dt) {
   if (cam) {
     self.camYaw += wrap(self.yaw - self.camYaw) * Math.min(1, dt * 5);
     const yr = self.camYaw * Math.PI / 180, fx = Math.sin(yr), fz = Math.cos(yr);
-    const fy = st.falling ? Math.max(-3, y) : Math.max(0, y) * 0.35;
+    // In a fall the camera stays high and rises a little: lower down the corner stone would fill the picture.
+    const fy = st.falling ? Math.min(2.5, -y * 0.8) : Math.max(0, y) * 0.35;
     const cx = p[0] - fx * 6.4, cz = p[1] - fz * 6.4, cy = 5.2 + fy;
-    const lx = p[0] + fx * 5, lz = p[1] + fz * 5, ly = 0.6 + (st.falling ? y : 0);
+    const lx = p[0] + fx * 5, lz = p[1] + fz * 5, ly = 0.6 + (st.falling ? Math.max(-3, y) : 0);
     const pitch = Math.atan2(ly - cy, Math.hypot(lx - cx, lz - cz)) * 180 / Math.PI;
     cam.setPosition(cx, cy, cz);
     orient(cam, wrap(self.camYaw + 180), pitch, 0);
@@ -793,7 +795,7 @@ export function cliffDashProject(): Project {
   p.assets = [];
   p.settings.ui = { theme: 'arcade', primary: '#E8833A', accent: '#FFD34A', text: '#FFFFFF', panel: 'rgba(40,30,20,0.86)' };
   p.variables = [
-    newVariable('score', 0), newVariable('coins', 0), newVariable('meters', 0), newVariable('power', ''), newVariable('hint', true),
+    newVariable('score', 0), newVariable('coins', 0), newVariable('meters', 0), newVariable('power', ''), newVariable('hint', true), newVariable('tips', false),
     newVariable('best', 0, true), newVariable('bank', 0, true), newVariable('runs', 0, true),
     newVariable('medal', ''), newVariable('newBest', false), newVariable('resultTitle', ''), newVariable('resultStars', ''),
     newVariable('resultLine1', ''), newVariable('resultLine2', ''), newVariable('saveTick', 0),
@@ -823,6 +825,8 @@ export function cliffDashProject(): Project {
     el({ type: 'text', text: '{power}', anchor: 'top', align: 'right', size: 'small', color: '#5FE3FF', showWhen: { name: 'power', op: 'ne', value: '' } }),
     el({ type: 'text', text: 'Swipe ← → at corners · ↑ jump · ↓ slide', anchor: 'bottom', align: 'center', size: 'small', color: '#FFFFFF', showWhen: { name: 'hint', op: 'eq', value: true } }),
     el({ type: 'text', text: 'Drag sideways to lean for edge coins', anchor: 'bottom', align: 'center', size: 'small', color: '#FFE2A8', showWhen: { name: 'hint', op: 'eq', value: true } }),
+    el({ type: 'text', text: 'Swipe ← → at corners', anchor: 'bottom', align: 'center', size: 'normal', color: '#FFFFFF', showWhen: { name: 'tips', op: 'eq', value: true } }),
+    el({ type: 'text', text: 'Tap high: jump · low: slide', anchor: 'bottom', align: 'center', size: 'normal', color: '#FFE2A8', showWhen: { name: 'tips', op: 'eq', value: true } }),
   ];
   const pause = newScreen('Pause', 'overlay');
   pause.pausesGame = true;

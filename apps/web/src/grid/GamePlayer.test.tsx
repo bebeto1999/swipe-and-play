@@ -73,6 +73,7 @@ describe('GamePlayer (v1.1 step 2): the way out mid-run', () => {
     expect(within(player).queryByTestId('pause-corner'), 'not before the run').toBeNull();
     act(() => within(player).getByRole('button', { name: 'Play' }).click());
     expect(game.posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
+    game.say({ type: 'sap:event', name: 'first-frame', data: { mode: 'play' } });
     const card = within(player).getByTestId('game-card');
     expect(card.getAttribute('data-phase')).toBe('playing');
     expect(within(player).getByTestId('player-corner').getAttribute('data-hidden'), 'the Back fades in play').toBe('true');

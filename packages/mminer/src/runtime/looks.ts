@@ -110,15 +110,21 @@ export function createLookHandles(app: pc.AppBase, cameraEntity: () => pc.Entity
   };
 }
 
+/** What of the sun depends on the quality: its shadows. A quality step in the middle of a run changes this and nothing else of it (its angle is the scene's own). */
+export function applySunQuality(light: pc.Entity, look: LookSettings, quality: QualityProfile) {
+  if (!light.light) return;
+  light.light.castShadows = look.shadows && quality.shadows;
+  light.light.shadowResolution = quality.shadowResolution;
+  light.light.shadowDistance = quality.shadowDistance;
+}
+
 /** Applies the look's sun settings to a directional light entity. */
 export function applySunToLight(light: pc.Entity, look: LookSettings, quality: QualityProfile) {
   if (!light.light) return;
   const c = hexToColor(look.sun);
   light.light.color = c;
   light.light.intensity = look.sunIntensity;
-  light.light.castShadows = look.shadows && quality.shadows;
-  light.light.shadowResolution = quality.shadowResolution;
-  light.light.shadowDistance = quality.shadowDistance;
+  applySunQuality(light, look, quality);
   light.light.shadowBias = 0.2;
   light.light.normalOffsetBias = 0.05;
   light.setLocalEulerAngles(-look.sunAngle[0], look.sunAngle[1], 0);

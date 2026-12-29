@@ -127,7 +127,7 @@ export function PlayScreen() {
 
   const restart = (from: 'scene' | 'start') => {
     startFrom = from;
-    send({ type: 'goToScene', sceneId: from === 'start' ? p.start : sceneId.value });
+    send({ type: 'goToScene', sceneId: from === 'start' ? p.start : sceneId.value, fresh: true });
     setMenu(false);
     showToast(from === 'start' ? tr('Playing from the start') : tr('Playing this scene again'));
   };
@@ -141,7 +141,7 @@ export function PlayScreen() {
   return (
     <div style={{ position: 'relative', flex: 1, minHeight: 0, background: 'var(--bg)' }}>
       <div style={{ position: 'absolute', inset: 0 }}>
-        {src ? <iframe ref={frame} title={tr('Play test')} sandbox="allow-scripts allow-pointer-lock" src={src} style={{ width: '100%', height: '100%', border: 0, display: 'block', background: '#0E0A14' }} /> : null}
+        {src ? <iframe ref={frame} title={tr('Play test')} sandbox="allow-scripts allow-pointer-lock" allow="autoplay" src={src} style={{ width: '100%', height: '100%', border: 0, display: 'block', background: '#0E0A14' }} /> : null}
       </div>
       {status === 'loading' ? <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)', pointerEvents: 'none' }}>{tr('Starting the game…')}</div> : null}
 

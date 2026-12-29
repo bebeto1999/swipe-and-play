@@ -1,6 +1,7 @@
 import { t } from '@sap/shared/i18n';
 import { Fragment, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { loadCatalogIndex, type CatalogEntry } from '../catalog/catalog';
+import { CatalogFailed } from '../catalog/CatalogFailed';
 import type { StudioCatalog } from '../catalog/studioGames';
 import { appEvents, saveDataOn } from '../events/app';
 import type { Tracker } from '../events/track';
@@ -58,13 +59,20 @@ export const HOME_COPY = {
   search: SHELF_COPY.search,
   finding: t('Finding the games'),
   empty: t('No games yet.'),
-  failed: (message: string) => t`The games could not be read: ${message}`,
   more: t('Show more'),
   end: t('You are all caught up.'),
   news: t('New from Swipe And Play'),
   following: t('From people you follow'),
   forYou: t('More for you'),
 } as const;
+
+/** How long the server's first page and the shelves may be waited for (2026-12-28), as the Feed does (`RANKED_WAIT_MS`). */
+export const HOME_WAIT_MS = 2500;
+/** What `asked` answers, or null when it does not in time: the device's own order and shelves show, as without a server. */
+const inTime = <T,>(asked: Promise<T>): Promise<T | null> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([asked, new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), HOME_WAIT_MS)))]).finally(() => clearTimeout(timer));
+};
 
 /** The history state key of the screen open over Home (`HomeOver`: the search, This week's crowns, Trending's See all). */
 export const HOME_SEARCH_STATE = 'sapHomeSearch';
@@ -157,6 +165,7 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
   const hidden = reports.hiddenIds();
 
   // The catalog.
+  const [tries, setTries] = useState(0);
   const [lookup, setLookup] = useState<Lookup>(() => (games ? { status: 'found', games } : restored?.games ? { status: 'found', games: restored.games } : { status: 'loading' }));
   useEffect(() => {
     if (games) {
@@ -171,7 +180,7 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
         if (!controller.signal.aborted) setLookup({ status: 'failed', message: reason instanceof Error ? reason.message : String(reason) });
       });
     return () => controller.abort();
-  }, [games, restored]);
+  }, [games, restored, tries]);
   const listed = lookup.status === 'found' ? lookup.games : null;
   const visible = useVisibleGames(listed, reports);
   // The session's order (the feed's plan), for the device's own order and the leftovers.
@@ -200,7 +209,9 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
       // A page whose games the app cannot show brings nothing: the next one is asked at once (a few at most).
       for (let tries = 0; next.length === 0 && tries < 5; tries += 1) {
         if (state.mode === 'server' && !state.serverDone && source) {
-          const page = await source.page(state.cursor, HOME_PAGE_SIZE);
+          // Only the first page holds the screen back; a session that must be renewed on a bad line took half a minute.
+          const asked = source.page(state.cursor, HOME_PAGE_SIZE);
+          const page = await (state.cursor === null ? inTime(asked) : asked);
           if (!page) {
             // No server answer: the device's own order from here (the posts already shown stay).
             state.mode = 'local';
@@ -279,7 +290,7 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
     void (async () => {
       let answer: ShelvesAnswer | null = null;
       try {
-        answer = (await from?.shelves?.()) ?? null;
+        answer = from?.shelves ? await inTime(from.shelves()) : null;
       } catch {
         answer = null;
       }
@@ -403,9 +414,13 @@ export function Home({ games, order, paused = false, events: eventsProp, reactio
   let body;
   if (lookup.status === 'failed') {
     body = (
-      <p className="feed__note" role="alert">
-        {HOME_COPY.failed(lookup.message)}
-      </p>
+      <CatalogFailed
+        message={lookup.message}
+        onAgain={() => {
+          setLookup({ status: 'loading' });
+          setTries((n) => n + 1);
+        }}
+      />
     );
   } else if (lookup.status === 'loading' || phase === 'waiting') {
     body = <p className="feed__note">{HOME_COPY.finding}</p>;

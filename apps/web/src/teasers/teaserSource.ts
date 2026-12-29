@@ -80,8 +80,13 @@ export const STORIES_OF_RPC = 'stories_of';
 /** The most handles one `stories_of` call reads (the database's limit too). */
 export const STORIES_OF_MAX = 50;
 export const MY_TEASER_STATUS_RPC = 'my_teaser_status';
-/** The upload waits this long (two pieces of a few MB on a phone's link). */
-export const TEASER_POST_TIMEOUT_MS = 180_000;
+/**
+ * The upload waits this long: just under the ten minutes the server gives one. A long run with a face is 20 MB, which three
+ * minutes cut every time on a weak line (2026-12-28); the maker can be closed meanwhile.
+ */
+export const TEASER_POST_TIMEOUT_MS = 570_000;
+/** A delete is one short answer. */
+export const TEASER_DELETE_TIMEOUT_MS = 20_000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -184,8 +189,9 @@ export function teasersSourceOf({ rpc, token, fetchImpl = (input, init) => fetch
       const bearer = await token().catch(() => null);
       if (!bearer) return false;
       try {
-        const response = await fetchImpl(teaserPath(id), { method: 'DELETE', headers: { authorization: `Bearer ${bearer}` }, ...timeoutSignal(TEASER_POST_TIMEOUT_MS) });
-        return response.ok;
+        const response = await fetchImpl(teaserPath(id), { method: 'DELETE', headers: { authorization: `Bearer ${bearer}` }, ...timeoutSignal(TEASER_DELETE_TIMEOUT_MS) });
+        // Not there any more: a try before this one did delete it, and its answer was lost.
+        return response.ok || response.status === 404;
       } catch {
         return false;
       }

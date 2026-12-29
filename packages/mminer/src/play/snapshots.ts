@@ -11,6 +11,8 @@ import { playSceneOf, resultsSceneOf, scoreVariable } from './play-check';
 import { waitReal } from './yield';
 
 const W = 390, H = 844;
+/** What the feed keeps for itself at the top: a game's texts begin under it there and in the studio's play test, so here too. */
+const STRIP = 64;
 
 export interface Shot { label: string; scene: string; dataUrl: string }
 export interface ShotReport { shots: Shot[]; findings: string[] }
@@ -216,7 +218,7 @@ async function shootScene(project: Project, scene: Scene, moments: Array<{ at: n
   const host = document.createElement('div');
   host.style.cssText = `position:fixed;left:-10000px;top:0;width:${W}px;height:${H}px;pointer-events:none`;
   document.body.appendChild(host);
-  const game: Gm = new Game(host, project, { headless: true, sceneId: scene.id, blobs: opts.blobs });
+  const game: Gm = new Game(host, project, { headless: true, sceneId: scene.id, blobs: opts.blobs, insetTop: STRIP });
   const shots: Shot[] = [];
   const findings = new Set<string>();
   const key = `mminer:save:${project.id}`;

@@ -1,0 +1,109 @@
+{
+  "root": 7,
+  "mode": "major",
+  "sources": {
+    "bowl": { "kind": "note", "secs": 5, "body": "musicbox", "prompt": "A wide heavy gilded singing bowl on a silk cushion struck once with the soft side of a fist, one single low warm round note, steady pitch, ringing out long and evenly, close microphone, dry quiet room" },
+    "concert": { "kind": "note", "secs": 4, "body": "harp", "prompt": "One middle gut string of a big gilded concert harp plucked once with a soft fingertip, one single clear warm round note, steady pitch, ringing out long and gently, close microphone, dry quiet room" },
+    "jade": { "kind": "note", "secs": 3, "body": "marimba", "prompt": "One hanging slab of polished green jade, an old Chinese stone chime, tapped once with a small wooden mallet, one single low clear round note, steady pitch, short ring, close microphone, dry quiet room" },
+    "strings": { "kind": "note", "secs": 7, "body": "clarinet", "prompt": "Three cellos hold one single long middle note together with slow soft bows, warm, smooth and even, clear quick start, steady pitch without vibrato, close microphone, dry quiet room" },
+    "slab": { "kind": "hit", "secs": 2, "prompt": "A thick slab of polished marble set down once flat on another marble slab, one single short full round stone clack, close microphone, dry quiet workshop" },
+    "chip": { "kind": "hit", "secs": 2, "prompt": "The edge of a marble block is tapped once with a stonemason's small chisel, one single tiny light dry stony tick, close microphone, dry quiet workshop" },
+    "polish": { "kind": "texture", "secs": 5, "prompt": "A smooth marble slab is pushed slowly and steadily across another polished marble slab, continuous even soft dry stony glide without a stop, close microphone, dry quiet workshop" },
+    "heights": { "kind": "texture", "secs": 6, "prompt": "Air flows slowly and evenly up through a wide tall stone stairwell that is open to the sky, continuous even soft airy breath without gusts, medium distance, nothing else" },
+    "tumble": { "kind": "phrase", "secs": 4, "prompt": "One heavy round marble column lies on its side and rolls slowly away over a wide stone floor, one single soft low even rumble that fades into the distance, big quiet hall" }
+  },
+  "pick": { "bowl": { "hz": 250 }, "jade": { "hz": 1474, "at": 0.0155 }, "slab": { "at": 0.0115 }, "concert": { "at": 0.02 }, "strings": { "hz": 332 } },
+  "sounds": {
+    "1": { "name": "Cut", "secs": 0.24, "db": -3.5, "layers": [
+      { "src": "slab", "t": 0, "speed": 1.1, "g": 1.3, "len": 0.2, "rel": 0.14, "hp": 150, "lp": 4500 },
+      { "src": "slab", "t": 0, "speed": 1.9, "g": 0.35, "len": 0.09, "rel": 0.06, "hp": 250, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 67, "to": 0.6, "glide": 0.08, "g": 0.36, "len": 0.17, "rel": 0.13, "lp": 1800 },
+      { "src": "polish", "t": 0, "from": 0.8, "speed": 1, "g": 0.3, "len": 0.13, "rel": 0.1, "hp": 1200, "lp": 3500 }
+    ] },
+    "2": { "name": "Perfect", "secs": 1.4, "db": -2.5, "room": 0.15, "layers": [
+      { "src": "bowl", "t": 0, "midi": 67, "g": 0.2, "len": 1.3, "rel": 1.1, "att": 0.004, "lp": 500 },
+      { "src": "musicbox", "t": 0, "midi": 67, "g": 0.85, "len": 1.3, "rel": 1.1, "lp": 1500 },
+      { "src": "marimba", "t": 0, "midi": 67, "g": 0.36, "len": 0.7, "rel": 0.55, "lp": 2500 },
+      { "src": "harp", "t": 0, "from": 0.008, "midi": 55, "g": 0.15, "len": 0.9, "rel": 0.7, "lp": 2500 },
+      { "src": "slab", "t": 0, "speed": 1.2, "g": 0.4, "len": 0.05, "rel": 0.035, "hp": 200, "lp": 1800 }
+    ] },
+    "3": { "name": "Grow", "secs": 0.9, "db": 2, "room": 0.2, "layers": [
+      { "src": "concert", "t": 0, "midi": 79, "g": 0.24, "len": 0.85, "rel": 0.66, "lp": 4500 },
+      { "src": "concert", "t": 0.09, "midi": 86, "g": 0.22, "len": 0.79, "rel": 0.62, "lp": 4500 },
+      { "src": "glass", "t": 0.09, "midi": 86, "g": 0.12, "len": 0.6, "rel": 0.48, "lp": 3500 },
+      { "src": "strings", "t": 0, "from": 0.4, "midi": 67, "g": 0.14, "len": 0.88, "rel": 0.5, "att": 0.12, "lp": 1200 },
+      { "src": "heights", "t": 0, "from": 1, "speed": 0.45, "to": 1.6, "glide": 0.7, "g": 0.18, "len": 0.88, "rel": 0.6, "att": 0.12, "hp": 700, "lp": 3500 },
+      { "src": "polish", "t": 0, "from": 2.7, "speed": 0.8, "to": 1.3, "glide": 0.7, "g": 0.5, "len": 0.88, "rel": 0.6, "att": 0.1, "hp": 1500, "lp": 3000 }
+    ] },
+    "4": { "name": "Key", "secs": 2.6, "db": 0, "room": 0.35, "layers": [
+      { "src": "slab", "t": 0, "speed": 0.85, "g": 1, "len": 0.3, "rel": 0.22, "hp": 120, "lp": 3500 },
+      { "src": "timpani", "t": 0, "speed": 1.293, "g": 0.35, "len": 0.8, "rel": 0.6, "hp": 90 },
+      { "src": "marimba", "t": 0, "midi": 55, "g": 0.32, "len": 0.8, "rel": 0.6, "lp": 2200 },
+      { "src": "bowl", "t": 0, "midi": 55, "g": 0.14, "len": 2.5, "rel": 1.9, "att": 0.004, "lp": 500 },
+      { "src": "bowl", "t": 0.08, "midi": 67, "g": 0.16, "len": 2.4, "rel": 1.8, "att": 0.004, "lp": 1500 },
+      { "src": "concert", "t": 0, "midi": 55, "g": 0.38, "len": 2.2, "rel": 1.7, "lp": 4000 },
+      { "src": "concert", "t": 0.04, "midi": 62, "g": 0.35, "len": 2.2, "rel": 1.7, "lp": 4000 },
+      { "src": "concert", "t": 0.08, "midi": 67, "g": 0.36, "len": 2.2, "rel": 1.7, "lp": 4500 },
+      { "src": "concert", "t": 0.12, "midi": 71, "g": 0.36, "len": 2.2, "rel": 1.7, "lp": 4500 },
+      { "src": "concert", "t": 0.16, "midi": 74, "g": 0.36, "len": 2.2, "rel": 1.7, "lp": 4500 },
+      { "src": "concert", "t": 0.2, "midi": 79, "g": 0.42, "len": 2.2, "rel": 1.7, "lp": 4500 },
+      { "src": "harp", "t": 0, "from": 0.008, "midi": 55, "g": 0.22, "len": 2.2, "rel": 1.7 },
+      { "src": "strings", "t": 0, "from": 0.3, "midi": 55, "g": 0.18, "len": 2.55, "rel": 1.4, "att": 0.12, "lp": 1200 },
+      { "src": "strings", "t": 0, "from": 0.3, "midi": 62, "g": 0.15, "len": 2.5, "rel": 1.4, "att": 0.16, "lp": 1200 },
+      { "src": "strings", "t": 0, "from": 0.3, "midi": 71, "g": 0.1, "len": 1.5, "rel": 1.1, "att": 0.2, "lp": 1200 },
+      { "src": "glass", "t": 0.2, "midi": 79, "g": 0.14, "len": 1.8, "rel": 1.4, "lp": 4500 }
+    ] },
+    "5": { "name": "Miss", "secs": 0.9, "db": -0.5, "room": 0.15, "layers": [
+      { "src": "polish", "t": 0, "from": 3.6, "speed": 1.2, "to": 0.5, "glide": 0.45, "g": 1, "len": 0.45, "rel": 0.34, "att": 0.008, "hp": 1200, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 62, "to": 0.5, "glide": 0.5, "g": 0.34, "len": 0.4, "rel": 0.3, "lp": 2000 },
+      { "src": "bowl", "t": 0, "midi": 74, "to": 0.5, "glide": 0.7, "g": 0.28, "len": 0.88, "rel": 0.5, "att": 0.004, "lp": 1500 },
+      { "src": "heights", "t": 0, "from": 2, "speed": 0.6, "to": 0.42, "glide": 0.8, "g": 0.45, "len": 0.88, "rel": 0.6, "att": 0.03, "hp": 400, "lp": 3000 }
+    ] },
+    "6": { "name": "Back", "secs": 1.3, "db": -1, "room": 0.25, "layers": [
+      { "src": "concert", "t": 0, "midi": 74, "g": 0.46, "len": 0.9, "rel": 0.7, "lp": 4500 },
+      { "src": "concert", "t": 0.12, "midi": 79, "g": 0.46, "len": 0.95, "rel": 0.74, "lp": 4500 },
+      { "src": "concert", "t": 0.24, "midi": 83, "g": 0.48, "len": 1, "rel": 0.78, "lp": 4500 },
+      { "src": "concert", "t": 0.36, "midi": 86, "g": 0.52, "len": 0.93, "rel": 0.74, "lp": 4500 },
+      { "src": "jade", "t": 0, "midi": 74, "g": 0.28, "len": 0.5, "rel": 0.4, "lp": 3000 },
+      { "src": "jade", "t": 0.12, "midi": 79, "g": 0.22, "len": 0.5, "rel": 0.4, "lp": 3000 },
+      { "src": "jade", "t": 0.24, "midi": 83, "g": 0.2, "len": 0.55, "rel": 0.44, "lp": 3000 },
+      { "src": "jade", "t": 0.36, "midi": 86, "g": 0.2, "len": 0.7, "rel": 0.56, "lp": 3000 },
+      { "src": "strings", "t": 0, "from": 0.3, "midi": 67, "g": 0.12, "len": 1.28, "rel": 0.8, "att": 0.15, "lp": 1200 }
+    ] },
+    "7": { "name": "Wait", "secs": 0.3, "db": 0, "layers": [
+      { "src": "jade", "t": 0, "midi": 74, "g": 0.34, "len": 0.28, "rel": 0.22, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 74, "g": 0.4, "len": 0.2, "rel": 0.16, "lp": 3000 },
+      { "src": "chip", "t": 0, "speed": 0.8, "g": 0.12, "len": 0.035, "rel": 0.025, "lp": 4000 }
+    ] },
+    "8": { "name": "End", "secs": 3, "db": -0.5, "room": 0.4, "layers": [
+      { "src": "slab", "t": 0, "speed": 0.85, "g": 1.35, "len": 0.3, "rel": 0.22, "hp": 130, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 55, "to": 0.7, "glide": 0.15, "g": 0.45, "len": 0.3, "rel": 0.22, "lp": 1600 },
+      { "src": "slab", "t": 0.13, "speed": 1, "g": 0.85, "len": 0.26, "rel": 0.19, "hp": 150, "lp": 2600 },
+      { "src": "slab", "t": 0.31, "speed": 0.78, "g": 0.8, "len": 0.28, "rel": 0.2, "hp": 130, "lp": 2300 },
+      { "src": "slab", "t": 0.52, "speed": 1.1, "g": 0.65, "len": 0.24, "rel": 0.18, "hp": 150, "lp": 2000 },
+      { "src": "slab", "t": 0.7, "speed": 0.9, "g": 0.55, "len": 0.26, "rel": 0.19, "hp": 130, "lp": 1800 },
+      { "src": "slab", "t": 1.02, "speed": 1.05, "g": 0.42, "len": 0.24, "rel": 0.18, "hp": 130, "lp": 1600 },
+      { "src": "slab", "t": 1.3, "speed": 0.8, "g": 0.32, "len": 0.26, "rel": 0.19, "hp": 130, "lp": 1400 },
+      { "src": "slab", "t": 1.75, "speed": 0.95, "g": 0.22, "len": 0.24, "rel": 0.18, "hp": 130, "lp": 1200 },
+      { "src": "tumble", "t": 0, "from": 0.219, "speed": 0.6, "g": 0.45, "len": 1.8, "rel": 1.5, "hp": 150, "lp": 1400 },
+      { "src": "heights", "t": 0, "from": 0.5, "speed": 0.35, "to": 0.75, "glide": 2.5, "g": 0.3, "len": 2.98, "rel": 1.8, "att": 0.3, "hp": 250, "lp": 1800 },
+      { "src": "bowl", "t": 0, "midi": 55, "g": 0.12, "len": 2.95, "rel": 2, "att": 0.004, "lp": 500 },
+      { "src": "strings", "t": 0, "from": 0.3, "midi": 55, "g": 0.14, "len": 2.9, "rel": 1.6, "att": 0.4, "lp": 1200 },
+      { "src": "strings", "t": 0, "from": 0.3, "midi": 62, "g": 0.1, "len": 2.8, "rel": 1.6, "att": 0.6, "lp": 1200 },
+      { "src": "concert", "t": 0.78, "midi": 74, "g": 0.31, "len": 1.6, "rel": 1.25, "lp": 4000 },
+      { "src": "concert", "t": 1, "midi": 71, "g": 0.3, "len": 1.6, "rel": 1.25, "lp": 4000 },
+      { "src": "concert", "t": 1.24, "midi": 67, "g": 0.3, "len": 1.7, "rel": 1.35, "lp": 4000 },
+      { "src": "concert", "t": 1.52, "midi": 62, "g": 0.3, "len": 1.46, "rel": 1.15, "lp": 4000 },
+      { "src": "harp", "t": 1.52, "from": 0.008, "midi": 55, "g": 0.2, "len": 1.46, "rel": 1.15 }
+    ] },
+    "9": { "name": "Comes", "secs": 0.9, "db": 1, "room": 0.2, "layers": [
+      { "src": "jade", "t": 0, "midi": 62, "g": 0.36, "len": 0.7, "rel": 0.55, "lp": 3500 },
+      { "src": "jade", "t": 0.09, "midi": 69, "g": 0.34, "len": 0.78, "rel": 0.6, "lp": 3500 },
+      { "src": "marimba", "t": 0, "midi": 62, "g": 0.32, "len": 0.6, "rel": 0.46, "lp": 3000 },
+      { "src": "marimba", "t": 0.09, "midi": 69, "g": 0.3, "len": 0.65, "rel": 0.5, "lp": 3000 },
+      { "src": "bowl", "t": 0, "midi": 62, "g": 0.14, "len": 0.88, "rel": 0.68, "att": 0.004, "lp": 1500 },
+      { "src": "strings", "t": 0, "from": 0.3, "midi": 62, "g": 0.1, "len": 0.88, "rel": 0.45, "att": 0.15, "lp": 1200 }
+    ] }
+  },
+  "music": { "bpm": 80, "key": "G major", "prompt": "Instrumental, a marble tower growing out of a sea of clouds in the first light: a big concert harp in a slow steady flowing eighth note figure over warm long strings that are held underneath from the first second to the last, one round deep plucked double bass note at the start of every bar, a singing bowl far back, a soft violin line in long calm phrases, spacious, noble and serene, smooth, full and even sound, no drums, no busy lead melody, no voice, no fade, no ending, 80 BPM, 4/4, G major" },
+  "why": "A tower of polished stone above the clouds, so there is stone (a marble slab set down, the tap of a chisel, one slab pushed over another, a column that rolls away, a hanging slab of jade that sings), a gilded singing bowl for the gold in the joints, struck with the fist and not with a mallet because the game plays it up to four times as high and the hum of its rim would turn shrill there, air that rises through a stairwell, and the harp and long strings of the game's own tune. The two sounds that come with nearly every stone are kept soft (3.5 and 2.5 dB under today): a cut stone is one full clack with a round thump that slides down from 390 to 240 Hz, where a phone still plays it, and so has no note that could rub (the game moves it by up to three half steps); the two falling chips after it are left out, one stone is one event; a perfect one is a single G4 with G3 under it, because eleven in a row climb two octaves, to G6, and the low octave keeps the top warm; a marimba gives the stroke, and a music box shares the note with the bowl, whose take also sings a second tone (2.2 times its own, near A) that would be sour alone, so the bowl is kept dark (lp 500) and that tone lies 13 dB under the note and sinks away. The gold that widens the tower sounds only together with a perfect stone from the third in a row on: a held G, two light harp strings G and D, a faint even glide of stone and a breath of air, which fit every step from B to G; it is 2 dB louder than today, where it lay 10 dB under everything else. The keystone is announced by the open fifth D and A on jade and answered by the full G chord as one slow harp roll from G3 to G5. The lost chance comes back only in the same instant as a keystone, so its four strings (D, G, B and a new D6 on top) carry the roll on upwards. The last stone past the tower sounds the miss and the end in the same instant too: the bowl of the miss sinks an octave, D5 to D4, and the harp of the end waits until it has arrived (0.78 s), then walks down D, B, G, D onto G3; the B flat of the computed end is gone, because the music goes on in G major under it. The knocks of the end keep today's eight places, each darker and softer; the rolling column came out as several knocks, so it is started at its loudest one, together with the first slab, and slowed down to a far clatter that dies away. The quiet tick stood on 420 Hz, between two notes, and is now a D. Set by hand after measuring the takes: the bowl stands on 250 Hz (read as 260 it lay two thirds of a half step flat and beat against the harp), the jade on 1474 Hz, the strings on 332 Hz; harp, jade and slab start at the real stroke, 9 to 18 ms into the take, after the noise of the finger or the hand; the slab is only its first knock (a second, louder one comes at 0.46 s, which is why its gains are high), and the glide of stone is even once its rumble is taken away (hp 1200). The long strings are a take of 7 s, because the B of the keystone reads it up to four times as fast. Nothing in the code follows the beat." }

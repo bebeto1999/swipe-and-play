@@ -1,0 +1,148 @@
+{
+  "root": 7,
+  "mode": "major",
+  "sources": {
+    "mandolin": { "kind": "note", "secs": 3, "prompt": "One pair of strings on a big old round-backed Italian mandolin plucked once with the bare thumb, one single full warm round note, steady pitch, ringing out long, close microphone, dry quiet room", "body": "harp" },
+    "china": { "kind": "note", "secs": 2, "prompt": "A thick white porcelain dinner plate tapped once on its edge with a wooden spoon, one single low warm round note, steady pitch, short ring, close microphone, dry quiet room", "body": "glass" },
+    "tillbell": { "kind": "note", "secs": 3, "prompt": "The round brass bell inside an old shop cash register struck once by its small hammer, one single low warm round note, steady pitch, soft ring, close microphone, dry quiet room", "body": "musicbox" },
+    "coin": { "kind": "hit", "secs": 2, "prompt": "One thick old coin dropped once onto a small pile of coins in a wooden drawer, one single short soft low clink, close microphone, dry quiet room" },
+    "dough": { "kind": "hit", "secs": 2, "prompt": "A round flat piece of soft pizza dough drops once flat onto a marble counter, one single short soft dull pat, close microphone, dry quiet room" },
+    "peel": { "kind": "hit", "secs": 2, "prompt": "A flat wooden pizza paddle slides once a short way over a smooth warm stone, one single quick soft dry scrape, close microphone, dry quiet room" },
+    "oven": { "kind": "texture", "secs": 8, "prompt": "A small wood fire burns evenly inside a stone pizza oven, continuous steady soft low rumble with tiny gentle crackles, close microphone, quiet room" },
+    "guests": { "kind": "texture", "secs": 8, "prompt": "Many guests murmur softly together in a small full restaurant in the evening, continuous even low murmur of far voices, no clear words, warm wooden room" },
+    "rain": { "kind": "texture", "secs": 8, "prompt": "Light steady rain falls evenly on a stone street, continuous soft fine even patter, calm evening, medium distance, quiet street" }
+  },
+  "pick": {
+    "china": { "file": "china_1.wav", "hz": 459 },
+    "tillbell": { "file": "tillbell_1.wav", "hz": 741 },
+    "peel": { "file": "peel_1.wav", "at": 0.183 }
+  },
+  "sounds": {
+    "1": { "name": "Take", "secs": 0.22, "db": -2, "layers": [
+      { "src": "peel", "t": 0, "speed": 1.15, "g": 0.55, "len": 0.13, "rel": 0.11, "hp": 500, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 66, "g": 0.3, "len": 0.13, "rel": 0.09 },
+      { "src": "dough", "t": 0.03, "speed": 1.35, "g": 0.3, "len": 0.065, "rel": 0.04, "lp": 2800 },
+      { "src": "china", "t": 0.02, "midi": 78, "g": 0.2, "len": 0.17, "rel": 0.12, "lp": 4000 }
+    ] },
+    "2": { "name": "Drop", "secs": 0.28, "db": 0, "layers": [
+      { "src": "dough", "t": 0, "speed": 1, "g": 0.7, "len": 0.095, "rel": 0.05, "lp": 3000 },
+      { "src": "brush", "t": 0, "speed": 1, "g": 0.35, "len": 0.1, "rel": 0.06 },
+      { "src": "marimba", "t": 0, "midi": 62, "g": 0.32, "len": 0.2, "rel": 0.14 },
+      { "src": "china", "t": 0.008, "midi": 74, "g": 0.3, "len": 0.25, "rel": 0.18, "lp": 4000 },
+      { "src": "glass", "t": 0.008, "midi": 74, "g": 0.12, "len": 0.25, "rel": 0.18, "lp": 4000 }
+    ] },
+    "3": { "keep": "the game does not play this number any more" },
+    "4": { "name": "Coin", "secs": 0.7, "db": -0.5, "room": 0.12, "layers": [
+      { "src": "coin", "t": 0, "speed": 0.95, "g": 0.3, "len": 0.05, "rel": 0.035, "lp": 3000 },
+      { "src": "tillbell", "t": 0, "midi": 83, "g": 0.45, "len": 0.3, "rel": 0.22, "lp": 2000 },
+      { "src": "musicbox", "t": 0, "midi": 83, "g": 0.35, "len": 0.3, "rel": 0.22, "lp": 5000 },
+      { "src": "coin", "t": 0.07, "speed": 1.1, "g": 0.25, "len": 0.06, "rel": 0.045, "lp": 3000 },
+      { "src": "tillbell", "t": 0.07, "midi": 88, "g": 0.55, "len": 0.6, "rel": 0.45, "lp": 2000 },
+      { "src": "musicbox", "t": 0.07, "midi": 88, "g": 0.45, "len": 0.6, "rel": 0.45, "lp": 5000 }
+    ] },
+    "5": { "name": "Pay", "secs": 0.1, "db": -2, "layers": [
+      { "src": "claps", "t": 0, "from": 1.2, "speed": 1.7, "g": 0.6, "len": 0.035, "rel": 0.028, "hp": 1200, "lp": 5000 },
+      { "src": "mandolin", "t": 0, "midi": 79, "g": 0.5, "len": 0.095, "rel": 0.065, "lp": 4000 }
+    ] },
+    "6": { "name": "Cheer", "secs": 2.2, "db": -0.5, "room": 0.3, "layers": [
+      { "src": "mandolin", "t": 0, "midi": 67, "g": 0.42, "len": 0.55, "rel": 0.35 },
+      { "src": "musicbox", "t": 0, "midi": 67, "g": 0.3, "len": 0.55, "rel": 0.35 },
+      { "src": "mandolin", "t": 0.07, "midi": 71, "g": 0.42, "len": 0.55, "rel": 0.35 },
+      { "src": "musicbox", "t": 0.07, "midi": 71, "g": 0.3, "len": 0.55, "rel": 0.35 },
+      { "src": "mandolin", "t": 0.14, "midi": 74, "g": 0.42, "len": 0.55, "rel": 0.35 },
+      { "src": "musicbox", "t": 0.14, "midi": 74, "g": 0.3, "len": 0.55, "rel": 0.35 },
+      { "src": "mandolin", "t": 0.23, "midi": 79, "g": 0.42, "len": 0.55, "rel": 0.35 },
+      { "src": "glass", "t": 0.23, "midi": 79, "g": 0.4, "len": 0.9, "rel": 0.6, "lp": 4000 },
+      { "src": "mandolin", "t": 0.34, "midi": 83, "g": 0.5, "len": 0.8, "rel": 0.55 },
+      { "src": "glass", "t": 0.34, "midi": 83, "g": 0.4, "len": 0.9, "rel": 0.6, "lp": 4000 },
+      { "src": "harp", "t": 0, "midi": 55, "g": 0.4, "len": 1.1, "rel": 0.55 },
+      { "src": "harp", "t": 0.23, "midi": 67, "g": 0.6, "len": 0.9, "rel": 0.5 },
+      { "src": "tillbell", "t": 0.42, "midi": 91, "g": 0.4, "len": 1.2, "rel": 0.85, "lp": 1800 },
+            { "src": "harp", "t": 0.5, "midi": 55, "g": 0.35, "len": 1.65, "rel": 1.1 },
+      { "src": "mandolin", "t": 0.5, "midi": 55, "g": 0.42, "len": 1.65, "rel": 1.1 },
+      { "src": "mandolin", "t": 0.512, "midi": 62, "g": 0.42, "len": 1.6, "rel": 1.1 },
+      { "src": "mandolin", "t": 0.524, "midi": 67, "g": 0.42, "len": 1.6, "rel": 1.1 },
+      { "src": "mandolin", "t": 0.536, "midi": 71, "g": 0.42, "len": 1.6, "rel": 1.1 },
+      { "src": "mandolin", "t": 0.548, "midi": 79, "g": 0.42, "len": 0.3, "rel": 0.2 },
+      { "src": "mandolin", "t": 0.65, "midi": 79, "g": 0.36, "len": 0.3, "rel": 0.2 },
+      { "src": "mandolin", "t": 0.75, "midi": 79, "g": 0.33, "len": 0.3, "rel": 0.2 },
+      { "src": "mandolin", "t": 0.85, "midi": 79, "g": 0.29, "len": 0.3, "rel": 0.2 },
+      { "src": "mandolin", "t": 0.95, "midi": 79, "g": 0.25, "len": 0.3, "rel": 0.2 },
+      { "src": "mandolin", "t": 1.05, "midi": 79, "g": 0.22, "len": 1.1, "rel": 0.8 }
+    ] },
+    "7": { "name": "Fail", "secs": 0.62, "db": 0, "room": 0.15, "layers": [
+      { "src": "mandolin", "t": 0, "midi": 54, "g": 0.6, "len": 0.32, "rel": 0.2, "from": 0.007 },
+      { "src": "harp", "t": 0, "midi": 54, "g": 0.4, "len": 0.32, "rel": 0.2, "from": 0.007 },
+      { "src": "mandolin", "t": 0, "midi": 66, "g": 0.32, "len": 0.3, "rel": 0.2 },
+      { "src": "mandolin", "t": 0.16, "midi": 50, "g": 0.65, "len": 0.46, "rel": 0.32, "to": 0.891, "glide": 0.4, "from": 0.007 },
+      { "src": "harp", "t": 0.16, "midi": 50, "g": 0.45, "len": 0.46, "rel": 0.32, "to": 0.891, "glide": 0.4, "from": 0.007 },
+      { "src": "mandolin", "t": 0.16, "midi": 62, "g": 0.34, "len": 0.44, "rel": 0.3, "to": 0.891, "glide": 0.4 }
+    ] },
+    "8": { "name": "Car", "secs": 1.5, "db": -1, "layers": [
+      { "src": "rain", "t": 0, "from": 0.5, "speed": 1, "to": 0.75, "glide": 1.4, "att": 0.35, "g": 1, "len": 1.5, "rel": 0.8, "hp": 250, "lp": 900 },
+      { "src": "rain", "t": 0, "from": 2.6, "speed": 1.05, "to": 0.8, "glide": 1.4, "att": 0.6, "g": 0.55, "len": 1.45, "rel": 0.75, "hp": 300, "lp": 2400 },
+      { "src": "rain", "t": 0, "from": 4.6, "speed": 0.4, "to": 0.8, "glide": 1.4, "att": 0.35, "g": 1.6, "len": 1.5, "rel": 0.75, "hp": 250, "lp": 500 },
+      { "src": "oven", "t": 0, "from": 2.2, "speed": 2, "to": 0.8, "glide": 1.4, "att": 0.35, "g": 0.1, "len": 1.5, "rel": 0.75, "hp": 200, "lp": 600 }
+    ] },
+    "9": { "name": "Bell", "secs": 1.1, "db": 0, "room": 0.3, "layers": [
+      { "src": "tillbell", "t": 0, "midi": 83, "g": 0.55, "len": 0.8, "rel": 0.6, "lp": 2200 },
+      { "src": "musicbox", "t": 0, "midi": 83, "g": 0.42, "len": 0.7, "rel": 0.5, "lp": 5000 },
+      { "src": "tillbell", "t": 0.16, "midi": 79, "g": 0.55, "len": 0.92, "rel": 0.7, "lp": 2200 },
+      { "src": "musicbox", "t": 0.16, "midi": 79, "g": 0.42, "len": 0.9, "rel": 0.65, "lp": 5000 },
+      { "src": "tillbell", "t": 0.36, "midi": 83, "g": 0.1, "len": 0.5, "rel": 0.38, "lp": 2200 },
+      { "src": "tillbell", "t": 0.5, "midi": 79, "g": 0.07, "len": 0.55, "rel": 0.42, "lp": 2200 }
+    ] },
+    "10": { "name": "Plate", "secs": 0.5, "db": 1, "room": 0.12, "layers": [
+      { "src": "brush", "t": 0, "speed": 1.4, "g": 0.15, "len": 0.05, "rel": 0.03 },
+      { "src": "china", "t": 0, "midi": 79, "g": 0.35, "len": 0.36, "rel": 0.26, "lp": 4000 },
+      { "src": "glass", "t": 0, "midi": 79, "g": 0.45, "len": 0.4, "rel": 0.3, "lp": 3500 },
+      { "src": "china", "t": 0.06, "midi": 86, "g": 0.22, "len": 0.36, "rel": 0.27, "lp": 4000 },
+      { "src": "glass", "t": 0.06, "midi": 86, "g": 0.28, "len": 0.4, "rel": 0.3, "lp": 3000 },
+      { "src": "china", "t": 0.17, "midi": 83, "g": 0.08, "len": 0.3, "rel": 0.23, "lp": 4000 }
+    ] },
+    "11": { "name": "Bake", "secs": 0.6, "db": -2, "layers": [
+      { "src": "rain", "t": 0, "from": 1.4, "speed": 0.9, "att": 0.04, "g": 0.9, "len": 0.6, "rel": 0.45, "hp": 600, "lp": 2500 },
+      { "src": "rain", "t": 0, "from": 3.6, "speed": 0.5, "att": 0.03, "g": 1.2, "len": 0.55, "rel": 0.4, "hp": 300, "lp": 1000 },
+      { "src": "oven", "t": 0, "from": 2.2, "speed": 2.6, "att": 0.02, "g": 0.1, "len": 0.5, "rel": 0.36, "hp": 200, "lp": 600 }
+    ] },
+    "12": { "name": "Over", "secs": 3, "db": 0.5, "room": 0.35, "layers": [
+      { "src": "tillbell", "t": 0, "midi": 86, "g": 1, "len": 0.5, "rel": 0.35, "lp": 2000 },
+      { "src": "musicbox", "t": 0, "midi": 74, "g": 0.9, "len": 0.5, "rel": 0.35 },
+      { "src": "musicbox", "t": 0, "midi": 86, "g": 0.35, "len": 0.5, "rel": 0.35 },
+      { "src": "tillbell", "t": 0.26, "midi": 86, "g": 1, "len": 1.2, "rel": 0.9, "lp": 2000 },
+      { "src": "musicbox", "t": 0.26, "midi": 74, "g": 0.8, "len": 1.1, "rel": 0.8 },
+      { "src": "musicbox", "t": 0.26, "midi": 86, "g": 0.35, "len": 1.1, "rel": 0.8 },
+      { "src": "harp", "t": 0.5, "midi": 43, "g": 0.2, "len": 2.4, "rel": 1.6 },
+      { "src": "harp", "t": 0.5, "midi": 55, "g": 0.4, "len": 2.4, "rel": 1.6 },
+      { "src": "harp", "t": 0.6, "midi": 62, "g": 0.3, "len": 2.3, "rel": 1.5 },
+      { "src": "mandolin", "t": 0.5, "midi": 55, "g": 0.4, "len": 2.4, "rel": 1.6 },
+      { "src": "mandolin", "t": 0.6, "midi": 62, "g": 0.42, "len": 2.3, "rel": 1.6 },
+      { "src": "mandolin", "t": 0.7, "midi": 67, "g": 0.48, "len": 2.2, "rel": 1.5 },
+      { "src": "mandolin", "t": 0.8, "midi": 71, "g": 0.48, "len": 2.1, "rel": 1.5 },
+      { "src": "mandolin", "t": 0.9, "midi": 74, "g": 0.48, "len": 2, "rel": 1.4 },
+      { "src": "harp", "t": 0.9, "midi": 74, "g": 0.22, "len": 2, "rel": 1.4 },
+      { "src": "mandolin", "t": 1, "midi": 79, "g": 0.5, "len": 1.95, "rel": 1.4 },
+      { "src": "harp", "t": 1, "midi": 79, "g": 0.25, "len": 1.95, "rel": 1.4 },
+      { "src": "musicbox", "t": 1, "midi": 67, "g": 0.25, "len": 1.95, "rel": 1.4 },
+      { "src": "musicbox", "t": 1, "midi": 79, "g": 0.3, "len": 1.95, "rel": 1.4 }
+    ] },
+    "13": { "name": "Fire", "secs": 5, "db": -3, "loop": true, "layers": [
+      { "src": "rain", "t": 0, "from": 0.905, "speed": 0.25, "g": 1.6, "len": 5.3, "rel": 0.005, "hp": 400, "lp": 500 },
+      { "src": "rain", "t": 0, "from": 3.2, "speed": 0.32, "g": 1.4, "len": 5.3, "rel": 0.005, "hp": 400, "lp": 450 },
+      { "src": "oven", "t": 0, "from": 2.1, "speed": 1.1, "g": 0.3, "len": 5.3, "rel": 0.005, "hp": 500, "lp": 1200 },
+      { "src": "oven", "t": 0, "from": 2.1, "speed": 1, "g": 1.2, "len": 5.3, "rel": 0.005, "hp": 4000, "lp": 6000 }
+    ] },
+    "14": { "name": "Voices", "secs": 6, "db": -1.5, "loop": true, "layers": [
+      { "src": "guests", "t": 0, "from": 0.4, "speed": 0.96, "g": 0.8, "len": 6.4, "rel": 0.005, "hp": 700, "lp": 2600 },
+      { "src": "guests", "t": 0, "from": 1.7, "speed": 0.88, "g": 0.6, "len": 6.4, "rel": 0.005, "hp": 600, "lp": 2000 },
+      { "src": "guests", "t": 0, "from": 2.6, "speed": 0.78, "g": 0.5, "len": 6.4, "rel": 0.005, "hp": 500, "lp": 1600 }
+    ] },
+    "15": { "name": "Rain", "secs": 3.2, "db": -1.5, "loop": true, "layers": [
+      { "src": "rain", "t": 0, "from": 1.3, "speed": 0.85, "g": 0.7, "len": 3.6, "rel": 0.005, "hp": 350, "lp": 2400 },
+      { "src": "rain", "t": 0, "from": 3.4, "speed": 0.7, "g": 0.7, "len": 3.6, "rel": 0.005, "hp": 300, "lp": 1800 },
+      { "src": "rain", "t": 0, "from": 0.2, "speed": 0.55, "g": 0.6, "len": 3.6, "rel": 0.005, "hp": 300, "lp": 1500 }
+    ] }
+  },
+  "music": { "bpm": 138, "key": "G major", "prompt": "Instrumental, cosy Italian trattoria waltz on a rainy evening: light nylon guitar playing bass note and two soft chords in every bar, gentle mandolin with short tremolo phrases far back, warm upright bass, a little quiet accordion, unhurried, warm and candle-lit, sparse, quiet background, steady swaying groove, no busy lead melody, 138 BPM, 3/4 waltz time, G major" },
+  "why": "A small trattoria speaks with its own things: a wooden peel scrapes over the oven's stone, dough pats onto marble, a thick china plate is set down, coins ring the brass bell of the old till, which is also the bell of opening and closing time. The mandolin pays: counting out money is its tremolo climbing from G to D, and what was bought opens the G chord it was climbing to. The coins move from C and F to B and E, so that they stand in G and answer D and G when a guest pays; the fire, the murmur and the rain are real takes; the rain is also the wet street under a car and the hiss of a baked pizza, and slowed down it is the breath of the fire, whose own take gives the crackle (its rumble lies below what a phone plays); nothing in the code follows the beat."
+}

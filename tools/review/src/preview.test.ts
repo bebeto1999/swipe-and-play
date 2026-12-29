@@ -4,7 +4,7 @@
  * teen's face, a review not published, a piece that does not unseal and a wrong music copy are refused or end in error;
  * the raw pieces are deleted every time; the services send what Supabase and Workers AI expect.
  */
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -249,6 +249,44 @@ describe('the review job makes a preview (part 5b)', () => {
     expect(pulled.puts).toHaveLength(2);
     for (const put of pulled.puts) expect(pulled.objects.has(put.key)).toBe(false);
   }, 120_000);
+
+  it('2026-12-28, the last finish\'s ANSWER is lost: the preview is on its game, the database refuses the second end, and its files stay; refused for good or gone, they go; a wait takes them back only once it is taken', async () => {
+    // ffmpeg played (the lengths read for real, each file it is asked for a few bytes): only the end of the job is looked at.
+    const played: PreviewDeps['ffmpeg'] = async (args) => {
+      const out = args.at(-1)!;
+      if (out === '-') return ffmpeg(args);
+      writeFileSync(out.replace('%03d', '001'), 'made');
+      return '';
+    };
+    const up = (f: Awaited<ReturnType<typeof fakes>>) => [...f.objects.keys()].filter((key) => key.startsWith('creator/'));
+    for (const how of ['lost', 'refused', 'gone'] as const) {
+      const f = await fakes();
+      f.deps.ffmpeg = played;
+      // finish_preview as the SQL is: it closes a preview once, and refuses any other end.
+      let row = 'making';
+      f.deps.jobs.finish = async (id, verdict, reason, media) => {
+        f.finished.push({ id, verdict, reason, media });
+        if (how === 'gone') throw new Error(`finish_preview answered 404: {"code":"P0002","message":"finish_preview: no preview ${id}"}`);
+        if (row !== 'making') throw new Error(`finish_preview answered 400: {"code":"22023","message":"finish_preview: ${id} is ${row}, not making"}`);
+        if (verdict === 'ready' && how === 'refused') throw new Error('finish_preview answered 400: {"code":"22023","message":"finish_preview: media"}');
+        row = verdict;
+        if (verdict === 'ready') throw new TypeError('fetch failed');
+        return { status: verdict, reason, was: { video: null, poster: null } };
+      };
+      expect(await previewOne(f.deps), how).toEqual({ idle: false, id: JOB, verdict: 'error', reason: 'check' });
+      expect(f.finished.map((x) => x.verdict), how).toEqual(['ready', 'error']);
+      expect(up(f), how).toHaveLength(how === 'lost' ? 2 : 0);
+    }
+    for (const taken of [true, false]) {
+      const f = await fakes();
+      f.deps.ffmpeg = played;
+      const put = f.deps.bucket.put;
+      f.deps.bucket.put = async (...args) => { await put(...args); throw new TemporaryError('R2 PUT did not answer'); };
+      if (!taken) f.deps.jobs.finish = async () => { throw new TypeError('fetch failed'); };
+      expect(await previewOne(f.deps)).toMatchObject({ verdict: 'waiting' });
+      expect(up(f)).toHaveLength(taken ? 0 : 1);
+    }
+  }, 60_000);
 
   it('the loop makes previews only once the review queue is empty, and a previews queue it cannot read never stops the reviews', async () => {
     const order: string[] = [];

@@ -1,0 +1,126 @@
+{
+  "root": 5,
+  "mode": "major",
+  "sources": {
+    "icicle": { "kind": "note", "secs": 2, "prompt": "A thin glass icicle ornament tapped once with a small metal spoon, one tiny pure glassy high note with a steady pitch, close microphone, quiet studio", "body": "glass" },
+    "sleighbell": { "kind": "hit", "secs": 2, "prompt": "A small leather strap of sleigh bells shaken once, one short light silvery jingle, close microphone, quiet studio" },
+    "reedbass": { "kind": "note", "secs": 2, "prompt": "One low bass button of an accordion pressed once, one short round warm reed note with a clear start and a steady pitch, close microphone, quiet studio" },
+    "alphorn": { "kind": "note", "secs": 3, "prompt": "A long wooden alphorn plays one single steady medium note, mellow, warm and round with a clear quick start, close microphone, quiet studio" },
+    "crunch": { "kind": "hit", "secs": 2, "prompt": "A boot steps once into fresh dry snow, one short soft crisp crunch, close microphone, quiet winter air" },
+    "snowdrop": { "kind": "hit", "secs": 2, "prompt": "A big ball of wet snow drops once into deep soft snow, one short heavy muffled plump, close microphone, quiet winter air" },
+    "snowroll": { "kind": "texture", "secs": 7, "prompt": "A large snowball rolls steadily over fresh powder snow, soft even continuous crunching, close microphone, quiet winter air" },
+    "steam": { "kind": "texture", "secs": 3, "prompt": "Snow melts on warm embers, one soft steady hiss of steam, gentle and airy, close microphone, quiet evening air" }
+  },
+  "pick": {
+    "icicle": { "hz": 2726 },
+    "reedbass": { "at": 0.27, "hz": 130.7 },
+    "alphorn": { "at": 0.07, "hz": 523.5 },
+    "steam": { "at": 0 },
+    "snowroll": { "at": 0 }
+  },
+  "sounds": {
+    "1": { "name": "Pick", "secs": 0.36, "db": -1, "room": 0.12, "layers": [
+      { "src": "icicle", "t": 0, "midi": 91, "g": 0.7, "len": 0.32, "rel": 0.24, "lp": 3500 },
+      { "src": "icicle", "t": 0.03, "midi": 96, "g": 0.36, "len": 0.28, "rel": 0.21, "lp": 3500 },
+      { "src": "icicle", "t": 0.06, "midi": 100, "g": 0.18, "len": 0.24, "rel": 0.18, "lp": 3500 },
+      { "src": "marimba", "t": 0, "midi": 79, "g": 0.3, "len": 0.2, "rel": 0.14 },
+      { "src": "sleighbell", "t": 0, "speed": 0.9, "g": 0.1, "len": 0.14, "rel": 0.1, "hp": 1500, "lp": 5000 }
+    ] },
+    "2": { "name": "Knock", "secs": 0.4, "db": -2, "layers": [
+      { "src": "marimba", "t": 0, "midi": 56, "to": 0.42, "glide": 0.12, "g": 0.8, "len": 0.34, "rel": 0.33 },
+      { "src": "kick", "t": 0, "speed": 1.4, "g": 0.35, "len": 0.12, "rel": 0.1 },
+      { "src": "crunch", "t": 0, "from": 0.09, "speed": 1.1, "g": 0.7, "len": 0.12, "rel": 0.09, "lp": 5000 },
+      { "src": "wood", "t": 0, "speed": 0.8, "g": 0.35, "len": 0.09, "rel": 0.05 },
+      { "src": "clarinet", "t": 0, "midi": 56, "to": 0.42, "glide": 0.12, "att": 0.004, "from": 0.03, "g": 0.25, "len": 0.18, "rel": 0.17, "lp": 1500 }
+    ] },
+    "3": { "name": "Hiss", "secs": 0.9, "db": -1.5, "room": 0.08, "layers": [
+      { "src": "steam", "t": 0, "from": 0.3, "speed": 0.55, "g": 0.7, "len": 0.6, "rel": 0.58, "hp": 1500, "lp": 6000 },
+      { "src": "steam", "t": 0, "from": 1.1, "speed": 0.47, "g": 0.5, "len": 0.88, "rel": 0.86, "hp": 1500, "lp": 6000 },
+      { "src": "steam", "t": 0, "from": 0.7, "speed": 0.63, "g": 0.6, "len": 0.7, "rel": 0.68, "hp": 1500, "lp": 6000 },
+      { "src": "claps", "t": 0, "from": 2.1, "speed": 0.8, "g": 0.4, "len": 0.6, "rel": 0.58, "hp": 1500, "lp": 6000 },
+      { "src": "icicle", "t": 0, "midi": 89, "to": 0.5, "glide": 0.5, "g": 0.22, "len": 0.5, "rel": 0.4, "lp": 4000 },
+      { "src": "bubble", "t": 0.1, "speed": 1.3, "g": 0.2, "len": 0.08, "rel": 0.04 },
+      { "src": "bubble", "t": 0.24, "speed": 1, "g": 0.16, "len": 0.08, "rel": 0.04 }
+    ] },
+    "4": { "name": "Plop", "secs": 1, "db": -2, "room": 0.12, "layers": [
+      { "src": "snowdrop", "t": 0, "from": 0.012, "speed": 0.95, "g": 0.9, "len": 0.45, "rel": 0.35 },
+      { "src": "marimba", "t": 0, "midi": 48, "to": 0.5, "glide": 0.25, "g": 0.7, "len": 0.55, "rel": 0.53 },
+      { "src": "clarinet", "t": 0, "midi": 48, "to": 0.5, "glide": 0.25, "att": 0.006, "g": 0.35, "len": 0.45, "rel": 0.32, "lp": 1500 },
+      { "src": "timpani", "t": 0, "speed": 0.8, "g": 0.25, "len": 0.5, "rel": 0.38 },
+      { "src": "crunch", "t": 0.01, "from": 0.08, "speed": 0.8, "g": 0.45, "len": 0.18, "rel": 0.13, "lp": 4000 },
+      { "src": "sleighbell", "t": 0.08, "speed": 0.8, "g": 0.05, "len": 0.5, "rel": 0.4, "hp": 1200, "lp": 4000 }
+    ] },
+    "5": { "name": "Fly", "secs": 0.9, "db": 0, "room": 0.15, "layers": [
+      { "src": "alphorn", "t": 0, "midi": 64, "to": 2.667, "glide": 0.75, "att": 0.006, "g": 0.4, "len": 0.88, "rel": 0.5, "lp": 1400 },
+      { "src": "flute", "t": 0, "from": 0.12, "midi": 64, "to": 2.667, "glide": 0.75, "att": 0.008, "g": 0.45, "len": 0.88, "rel": 0.5 },
+      { "src": "kalimba", "t": 0, "midi": 64, "to": 2.667, "glide": 0.75, "g": 0.4, "len": 0.5, "rel": 0.36 },
+      { "src": "steam", "t": 0, "from": 0.4, "speed": 0.4, "to": 1.7, "glide": 0.6, "att": 0.05, "g": 0.1, "len": 0.8, "rel": 0.6, "hp": 1000, "lp": 4000 },
+      { "src": "sleighbell", "t": 0, "speed": 0.8, "g": 0.05, "len": 0.4, "rel": 0.3, "hp": 1200, "lp": 4000 }
+    ] },
+    "6": { "name": "Gold", "secs": 1.2, "db": 0, "room": 0.3, "layers": [
+      { "src": "icicle", "t": 0, "midi": 77, "g": 0.5, "len": 0.8, "rel": 0.6, "lp": 4500 },
+      { "src": "icicle", "t": 0.07, "midi": 81, "g": 0.5, "len": 0.8, "rel": 0.6, "lp": 4500 },
+      { "src": "icicle", "t": 0.14, "midi": 84, "g": 0.5, "len": 0.8, "rel": 0.6, "lp": 4500 },
+      { "src": "icicle", "t": 0.21, "midi": 89, "g": 0.6, "len": 0.95, "rel": 0.75, "lp": 4500 },
+      { "src": "musicbox", "t": 0, "midi": 77, "g": 0.3, "len": 0.8, "rel": 0.6, "lp": 4500 },
+      { "src": "musicbox", "t": 0.07, "midi": 81, "g": 0.3, "len": 0.8, "rel": 0.6, "lp": 4500 },
+      { "src": "musicbox", "t": 0.14, "midi": 84, "g": 0.3, "len": 0.8, "rel": 0.6, "lp": 4500 },
+      { "src": "musicbox", "t": 0.21, "midi": 89, "g": 0.3, "len": 0.95, "rel": 0.75, "lp": 4500 },
+      { "src": "harp", "t": 0, "midi": 65, "g": 0.35, "len": 0.9, "rel": 0.65 },
+      { "src": "sleighbell", "t": 0, "speed": 0.9, "g": 0.06, "len": 0.35, "rel": 0.26, "hp": 1200, "lp": 5000 },
+      { "src": "sleighbell", "t": 0.21, "speed": 1, "g": 0.09, "len": 0.6, "rel": 0.48, "hp": 1200, "lp": 5000 }
+    ] },
+    "7": { "name": "Wake", "secs": 0.36, "db": -1, "layers": [
+      { "src": "alphorn", "t": 0, "midi": 62, "to": 3, "glide": 0.1, "att": 0.004, "g": 0.35, "len": 0.13, "rel": 0.06, "lp": 1200 },
+      { "src": "alphorn", "t": 0.12, "midi": 68, "to": 2.857, "glide": 0.1, "att": 0.004, "g": 0.3, "len": 0.22, "rel": 0.16, "lp": 1200 },
+      { "src": "marimba", "t": 0, "midi": 62, "to": 3, "glide": 0.1, "g": 0.7, "len": 0.13, "rel": 0.06 },
+      { "src": "marimba", "t": 0.12, "midi": 68, "to": 2.857, "glide": 0.1, "g": 0.6, "len": 0.22, "rel": 0.15 },
+      { "src": "bubble", "t": 0, "speed": 1.2, "g": 0.2, "len": 0.07, "rel": 0.04 }
+    ] },
+    "8": { "name": "Tune", "secs": 2.6, "db": 0, "room": 0.15, "layers": [
+      { "src": "alphorn", "t": 0, "att": 0.008, "midi": 60, "g": 0.55, "len": 0.18, "rel": 0.05, "lp": 1200 },
+      { "src": "alphorn", "t": 0.18, "att": 0.008, "midi": 60, "g": 0.5, "len": 0.18, "rel": 0.05, "lp": 1200 },
+      { "src": "alphorn", "t": 0.36, "att": 0.008, "midi": 64, "g": 0.55, "len": 0.18, "rel": 0.05, "lp": 1200 },
+      { "src": "alphorn", "t": 0.54, "att": 0.008, "midi": 67, "g": 0.6, "len": 0.38, "rel": 0.12, "lp": 1200 },
+      { "src": "alphorn", "t": 0.9, "att": 0.008, "midi": 64, "g": 0.55, "len": 0.18, "rel": 0.05, "lp": 1200 },
+      { "src": "alphorn", "t": 1.08, "att": 0.008, "midi": 67, "g": 0.55, "len": 0.18, "rel": 0.05, "lp": 1200 },
+      { "src": "alphorn", "t": 1.26, "att": 0.008, "midi": 72, "g": 0.6, "len": 1.15, "rel": 0.5, "lp": 1200 },
+      { "src": "alphorn", "t": 1.26, "att": 0.008, "midi": 67, "g": 0.3, "len": 1.1, "rel": 0.5, "lp": 1200 },
+      { "src": "alphorn", "t": 1.26, "att": 0.008, "midi": 64, "g": 0.3, "len": 1.1, "rel": 0.5, "lp": 1200 },
+      { "src": "marimba", "t": 0, "midi": 60, "g": 0.5, "len": 0.3, "rel": 0.2 },
+      { "src": "marimba", "t": 1.26, "midi": 72, "g": 0.5, "len": 0.8, "rel": 0.5 },
+      { "src": "timpani", "t": 1.26, "speed": 1, "g": 0.3, "len": 0.7, "rel": 0.45 },
+      { "src": "reedbass", "t": 0, "att": 0.012, "midi": 48, "g": 0.35, "len": 0.18, "rel": 0.05 },
+      { "src": "reedbass", "t": 0.18, "att": 0.012, "midi": 48, "g": 0.32, "len": 0.18, "rel": 0.05 },
+      { "src": "reedbass", "t": 0.36, "att": 0.012, "midi": 52, "g": 0.35, "len": 0.18, "rel": 0.05 },
+      { "src": "reedbass", "t": 0.54, "att": 0.012, "midi": 55, "g": 0.35, "len": 0.38, "rel": 0.12 },
+      { "src": "reedbass", "t": 0.9, "att": 0.012, "midi": 52, "g": 0.35, "len": 0.18, "rel": 0.05 },
+      { "src": "reedbass", "t": 1.08, "att": 0.012, "midi": 55, "g": 0.35, "len": 0.18, "rel": 0.05 },
+      { "src": "reedbass", "t": 1.26, "att": 0.012, "midi": 60, "g": 0.35, "len": 0.84, "rel": 0.4 },
+      { "src": "marimba", "t": 0.36, "midi": 64, "g": 0.4, "len": 0.25, "rel": 0.18 },
+      { "src": "marimba", "t": 0.54, "midi": 67, "g": 0.4, "len": 0.25, "rel": 0.18 },
+      { "src": "marimba", "t": 0.9, "midi": 64, "g": 0.4, "len": 0.25, "rel": 0.18 },
+      { "src": "marimba", "t": 1.08, "midi": 67, "g": 0.4, "len": 0.25, "rel": 0.18 },
+      { "src": "sleighbell", "t": 1.26, "speed": 0.9, "g": 0.08, "len": 0.8, "rel": 0.6, "hp": 1200, "lp": 5000 }
+    ] },
+    "9": { "name": "Pop", "secs": 0.18, "db": -1, "layers": [
+      { "src": "marimba", "t": 0, "midi": 81, "to": 0.298, "glide": 0.07, "g": 0.8, "len": 0.17, "rel": 0.165 },
+      { "src": "cork", "t": 0, "from": 1.318, "speed": 1, "g": 0.35, "len": 0.07, "rel": 0.05, "lp": 4000 },
+      { "src": "bubble", "t": 0, "speed": 1, "g": 0.2, "len": 0.07, "rel": 0.04 }
+    ] },
+    "10": { "name": "Thud", "secs": 0.4, "db": -2, "layers": [
+      { "src": "snowdrop", "t": 0, "speed": 1.2, "g": 0.75, "len": 0.34, "rel": 0.22 },
+      { "src": "marimba", "t": 0, "midi": 50, "to": 0.45, "glide": 0.12, "g": 0.8, "len": 0.34, "rel": 0.33 },
+      { "src": "crunch", "t": 0, "from": 0.09, "speed": 1.2, "g": 0.4, "len": 0.11, "rel": 0.08, "lp": 4500 }
+    ] },
+    "20": { "name": "Roll", "secs": 4, "db": -2.5, "loop": true, "layers": [
+      { "src": "snowroll", "t": 0, "from": 2.75, "speed": 0.6, "g": 0.8, "len": 4.4, "rel": 0.005, "hp": 140, "lp": 650 },
+      { "src": "snowroll", "t": 0, "from": 2.72, "speed": 0.41, "g": 1, "len": 4.4, "rel": 0.005, "hp": 140, "lp": 650 },
+      { "src": "snowroll", "t": 0, "from": 4.28, "speed": 0.35, "g": 1.1, "len": 4.4, "rel": 0.005, "hp": 140, "lp": 650 },
+      { "src": "snowroll", "t": 0, "from": 3.05, "speed": 0.31, "g": 0.9, "len": 4.4, "rel": 0.005, "hp": 140, "lp": 650 },
+      { "src": "snowroll", "t": 0, "from": 3.3, "speed": 0.5, "g": 0.9, "len": 4.4, "rel": 0.005, "hp": 140, "lp": 650 }
+    ] }
+  },
+  "music": { "bpm": 138, "prompt": "Instrumental, cosy winter sleigh ride through the mountains, light sleigh bells on the eighth notes, soft accordion chords on the off-beats, warm plucked double bass, a mellow horn far back, a little celesta, soft brushed snare, merry snug trot, 138 BPM, 4/4, F major" },
+  "why": "Three snowballs roll down a hill at dusk, so what one picks up rings like a tapped icicle with a touch of sleigh bells, everything heavy is real snow with a tuned knock in it, and the finished snowman plays his old seven-note tune on a wooden alphorn with accordion basses. The picked-up things climb from G6 with an octave below for warmth, the rolling stays a loop that deepens as the ball grows, and nothing in the code follows the beat of the music."
+}

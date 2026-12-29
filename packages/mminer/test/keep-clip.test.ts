@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KEEP, KEEP_MIN_MS, KEEP_PACE, KEEP_SLOW_EVENT, Keeper, PaceWatch, installKeeper, pickKeepType, type KeepAnswer, type KeepSource, type Segment } from '../src/play/keep-clip';
+import { capsFrames, KEEP, KEEP_MIN_MS, KEEP_PACE, KEEP_SLOW_EVENT, Keeper, PaceWatch, installKeeper, openPageSource, pickKeepType, type KeepAnswer, type KeepSource, type Segment } from '../src/play/keep-clip';
 
 // Swipe And Play part 6 ("Share my run"): the game origin's rolling recorder, its two staggered recorders driven over a
 // fake clock with fake segments (the page's MediaRecorder is a browser's: the feed's e2e run covers it).
@@ -155,6 +155,39 @@ describe('the rolling recorder keeps the last 30 seconds with two staggered reco
     expect(await keeper.clip(9)).toMatchObject({ ms: 3_000 });
   });
 
+  it('Play again while the file still closes: the first run’s clip comes, and the next run is recorded and gives its own (2026-12-28)', async () => {
+    let t = 0;
+    let runs = 0;
+    const keeper = new Keeper({
+      now: () => t,
+      open: () => {
+        runs += 1;
+        const run = runs;
+        return {
+          width: 480,
+          height: 854,
+          close: () => undefined,
+          segment: () => ({ sound: true, pause() {}, resume() {}, drop() {}, finish: () => new Promise<Blob>((resolve) => setTimeout(() => resolve(new Blob([`run-${run}`], { type: 'video/webm' })), 30)) }),
+        };
+      },
+    });
+    const play = (ms: number) => { for (let left = ms; left > 0; left -= 250) { t += 250; keeper.tick(); } };
+    keeper.arm(true);
+    keeper.startRun();
+    play(5_000);
+    const first = keeper.clip(1);
+    keeper.startRun();
+    const one = (await first) as Extract<KeepAnswer, { clip: Blob }>;
+    expect(await one.clip.text()).toBe('run-1');
+    expect(keeper.recording, 'the next run is still recorded').toBe(true);
+    expect(keeper.segmentCount).toBe(1);
+    play(4_000);
+    const two = (await keeper.clip(2)) as Extract<KeepAnswer, { clip: Blob }>;
+    expect(two).toMatchObject({ id: 2, ms: 4_000 });
+    expect(await two.clip.text()).toBe('run-2');
+    expect(keeper.recording).toBe(false);
+  });
+
   it('prefers VP8 (two encoders at once), with or without sound, then MP4', () => {
     expect(pickKeepType(() => true, true)).toBe('video/webm;codecs=vp8,opus');
     expect(pickKeepType((t) => t.startsWith('video/mp4'), false)).toBe('video/mp4;codecs=avc1.42E01E');
@@ -199,6 +232,25 @@ describe('the adaptive stop: the game’s pace while a run is kept', () => {
       expect(run(watch, t, 1_000, 1000 / 60)).toBeNull();
       t += 1_000;
     }
+  });
+
+  it('Safari holds a frame nobody touched yet at an even 30 a second: a cap, not a struggle', () => {
+    const capped = new PaceWatch(true);
+    capped.reset(0);
+    expect(run(capped, 0, 30_000, 1000 / 30)).toBeNull();
+    // With a late frame now and then, as every game has them, it is still the cap.
+    const lively = new PaceWatch(true);
+    lively.reset(0);
+    for (let t = 0, i = 0; t < 60_000; t += i++ % 20 === 19 ? 50 : 1000 / 30) expect(lively.frame(t)).toBe(false);
+    // A real struggle there still trips: frames of 20 to 70 ms by turns.
+    let at: number | null = null;
+    for (let t = 31_000, i = 0; t < 45_000 && at === null; t += [20, 70, 45][i++ % 3]!) if (capped.frame(t)) at = t;
+    expect(at).not.toBeNull();
+    // Elsewhere an even 30 is a phone that cannot keep up.
+    const other = new PaceWatch();
+    other.reset(0);
+    expect(run(other, 0, 10_000, 1000 / 30)).not.toBeNull();
+    expect([capsFrames({ vendor: 'Apple Computer, Inc.' }), capsFrames({ vendor: 'Google Inc.' }), capsFrames({}), capsFrames(null)]).toEqual([true, false, false, false]);
   });
 
   it('trips on a streak of long tasks, not on a few', () => {
@@ -251,6 +303,54 @@ describe('the adaptive stop: the game’s pace while a run is kept', () => {
     for (const end = t + 3_000; t < end; t += 1000 / 60) frame!(t);
     expect(keeper.slow).toBe(false);
     expect(keeper.recording).toBe(true);
+  });
+});
+
+describe('the page’s own recorder', () => {
+  /** A page with one canvas and a recorder that hands over its last piece only once it has stopped, as a browser's does. */
+  function page() {
+    const track = { requestFrame: () => undefined, stop: () => undefined };
+    const context = { fillRect: () => undefined, drawImage: () => undefined, getImageData: () => undefined };
+    const canvas = () => ({ width: 0, height: 0, getContext: () => context, getBoundingClientRect: () => ({ width: 360, height: 640 }), captureStream: () => ({ getVideoTracks: () => [track], getTracks: () => [track] }) });
+    const recorders: FakeRecorder[] = [];
+    class FakeRecorder {
+      static isTypeSupported = () => true;
+      state = 'inactive';
+      mimeType = 'video/webm';
+      ondataavailable: ((ev: { data: Blob }) => void) | null = null;
+      onstop: (() => void) | null = null;
+      constructor() { recorders.push(this); }
+      start() { this.state = 'recording'; }
+      requestData() { this.ondataavailable?.({ data: new Blob(['first']) }); }
+      stop() { this.state = 'inactive'; }
+      closed() { this.ondataavailable?.({ data: new Blob([' last']) }); this.onstop?.(); }
+    }
+    class Canvas { captureStream() { return null; } }
+    const win = {
+      document: { createElement: canvas },
+      MediaRecorder: FakeRecorder,
+      MediaStream: class {},
+      HTMLCanvasElement: Canvas,
+      navigator: {},
+      performance,
+      mminer: { game: { canvas: canvas(), app: { on: () => undefined, off: () => undefined } } },
+    } as unknown as Parameters<typeof openPageSource>[0];
+    return { win, recorders };
+  }
+
+  it('dropped while its file still closes, it hands the whole file over all the same; dropped before, none', async () => {
+    const { win, recorders } = page();
+    const source = openPageSource(win);
+    if ('problem' in source) throw new Error(source.problem);
+    const asked = source.segment()!;
+    const file = asked.finish();
+    asked.drop(); // Play again: the next run drops what it finds
+    recorders[0]!.closed();
+    expect(await (await file)?.text()).toBe('first last');
+    const left = source.segment()!;
+    recorders[1]!.requestData();
+    left.drop();
+    expect(await left.finish()).toBeNull();
   });
 });
 

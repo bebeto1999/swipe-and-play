@@ -36,7 +36,8 @@ How to read it: **[S]** a study, **[F]** first-hand from developers or platforms
 - **Every tile is a note you can hear.** Repeated phrases get repeated patterns [ours, close to F13].
 - **Tempo:** one action every 400 to 600 ms is comfortable (100 to 150 beats per minute) [S8]. One thumb over four lanes: about 4 taps a second at most, in short bursts [ours].
 - **Difficulty:** first more notes and patterns, then speed. First 10 to 15 s one action per beat, then groups of up to three quick ones with a rest every two bars [based on F13].
-- **Music:** the tune and its recording are separate works, and a modern arrangement can be protected too [F14]. We write the notes ourselves from an old original and play them with our own synth. Composers dead for well over 70 years only.
+- **Music:** the tune and its recording are separate works, and a modern arrangement can be protected too [F14]. We write the notes ourselves from an old original and play them with recorded instruments (our own synth until 2026-12-27). Composers dead for well over 70 years only.
+- **In the game maker:** a beat game chooses one of our songs and leaves the timing to the engine. Rules: "On the beat" makes things come and move (twice a beat, every 1, 2, 4 or 16 beats), "Right on the beat" judges a tap (Easy, Normal, Strict). Scripts read `game.music.beat`, which already follows what the player hears; never count seconds next to it.
 
 ## After the run
 

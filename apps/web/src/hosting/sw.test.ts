@@ -1,7 +1,18 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MEDIA_CACHE_MAX_AGE_SECONDS, MEDIA_CACHE_MAX_ENTRIES, MEDIA_CACHE_NAME, mediaRoutePattern, mediaRuntimeCaching, wholeFile } from './sw';
 
 const MEDIA = 'https://pub-0123456789abcdef0123456789abcdef.r2.dev';
+
+describe('a new release (2026-12-28)', () => {
+  it('waits for the app to take it (src/shell/quietUpdate.ts), and the first install still takes charge of the open page', () => {
+    const config = readFileSync(join(__dirname, '../../vite.config.ts'), 'utf8');
+    expect(config).toMatch(/^\s*registerType: 'prompt',$/m);
+    expect(config).toMatch(/^\s*clientsClaim: true,$/m);
+    expect(config).not.toMatch(/skipWaiting:/);
+  });
+});
 
 describe('the service worker’s media route (step 28)', () => {
   it('caches the bucket CacheFirst, capped, readable 200s only, ranges cut from the cache', () => {

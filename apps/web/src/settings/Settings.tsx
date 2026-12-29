@@ -27,7 +27,7 @@ import { useSettings } from './useSettings';
  * - Sound: game sound on or off, sent to every game (a running one included);
  * - Motion: "Reduce motion", the app's own animations end at once; when the device already asks for
  *   less motion the switch shows on and says so;
- * - Offline (v1.1 step 1): "Works offline: ready" or "not yet" (the shell's service worker; the
+ * - Offline (v1.1 step 1): "Opens offline: ready" or "not yet" (the shell's service worker; the
  *   one-time note says it once, this line keeps saying it);
  * - Hidden games: the games reported on this device, each with Unhide (its report stays queued);
  * - Your data: "Clear everything on this device", asked first (a tilted paper sticker, Keep it focused);
@@ -54,7 +54,8 @@ export const SETTINGS_HREF = `/?${SETTINGS_PARAM}=1`;
 /** The profile's entry. */
 export const SETTINGS_ENTRY = t('Settings');
 export const SETTINGS_TITLE = t('Settings');
-export const SETTINGS_LINE = t('Kept on this device. Nothing here is sent anywhere.');
+/** True of every switch: where it is kept. Never "nothing is sent": a flip is one of the app's events (`settings {key, value}`). */
+export const SETTINGS_LINE = t('Kept on this device.');
 export const BACK_TO_PROFILE_FROM_SETTINGS = t('Back to your profile');
 
 /** One switch's words: its name and the line under it. */
@@ -122,8 +123,8 @@ export const SETTINGS_SEARCH = t('Search settings');
 export const SETTINGS_SEARCH_CLEAR = t('Clear the search');
 export const settingsNoMatch = (query: string): string => t`No settings match “${query}”.`;
 
-/** Words compared without case or curly quotes. */
-const fold = (text: string): string => text.toLocaleLowerCase().replace(/[’‘]/g, "'");
+/** Words compared without case, accents or curly quotes: on a phone "reduire" is typed for "Réduire". */
+const fold = (text: string): string => text.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘]/g, "'");
 
 export interface SettingsProps {
   /** The bar's way back ("Back to your profile"). */

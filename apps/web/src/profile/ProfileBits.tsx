@@ -1,7 +1,7 @@
-import { t, tn } from '@sap/shared/i18n';
+import { language, t, tn } from '@sap/shared/i18n';
+import { linkAddress } from '@sap/shared/links';
 import { APP_NAME, HOUSE_HANDLE, type PlayerTrophies } from '@sap/shared';
 import { CalendarIcon, CrownIcon, StarIcon, TrophyIcon } from '../feed/icons';
-import { creatorHref } from '../social/CreatorLine';
 import { formatCount } from '../social/creators';
 
 /**
@@ -14,11 +14,16 @@ export const CREATOR_TAG = t('Creator');
 export { VERIFIED } from '../identity/VerifiedBadge';
 export const TROPHIES_LABEL = t('Trophies');
 export const SHARE_PROFILE = t('Share profile');
+/** English says "following" for one as for many; French counts it ("1 abonnement"), so its singular has a line of its own. */
+export const followingLabel = (n: number): string => (language() === 'en' ? t('following') : tn(n, 'following (one)', 'following'));
 
-/** What Share profile hands on: a player's page link (`/?creator=<handle>`), the house account's under its name. */
+/** The link to a player's page as it is shared (`/?creator=<handle>`, and the sharer's language: `social/share.ts`). */
+export const pageShareUrl = (handle: string, origin: string = window.location.origin): string => linkAddress({ kind: 'creator', handle }, origin, language());
+
+/** What Share profile hands on: a player's page link, the house account's under its name. */
 export function pageShareData(handle: string, origin: string = window.location.origin): { title: string; text: string; url: string } {
   const who = handle === HOUSE_HANDLE ? APP_NAME : `@${handle}`;
-  return { title: handle === HOUSE_HANDLE ? APP_NAME : t`${who} on ${APP_NAME}`, text: t`See ${who}’s games on ${APP_NAME}`, url: new URL(creatorHref(handle), origin).href };
+  return { title: handle === HOUSE_HANDLE ? APP_NAME : t`${who} on ${APP_NAME}`, text: t`See ${who}’s games on ${APP_NAME}`, url: pageShareUrl(handle, origin) };
 }
 
 /** The badge lives in `identity/VerifiedBadge.tsx` since part 4b (the card, the comments and the records show it too). */

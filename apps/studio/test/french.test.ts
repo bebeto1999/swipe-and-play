@@ -52,11 +52,12 @@ describe('the studio in French: the lists', () => {
   });
 
   it('keeps no line that neither the studio nor the engine says', () => {
-    const said = [...files(join(ROOT, 'apps/studio/src')), ...files(join(ROOT, 'packages/mminer/src')), ...files(join(ROOT, 'packages/shared/src')), join(ROOT, 'apps/api/src/ai.ts')]
+    const said = [...files(join(ROOT, 'apps/studio/src')), ...files(join(ROOT, 'packages/mminer/src')), ...files(join(ROOT, 'packages/shared/src')), join(ROOT, 'apps/api/src/ai.ts'),
+      ...['review.ts', 'worker.ts'].map((name) => join(ROOT, 'tools/review/src', name))]
       .map((file) => readFileSync(file, 'utf8')).join('\n').replace(/\\(['"`])/g, '$1');
     const gone = Object.keys(FR).filter((key) => !(key in FR_SHARED) && !used.has(key) && plain(key).split(/\{(?:\d+|n)\}/).some((piece) => /[A-Za-z]{3}/.test(piece) && !said.includes(piece.trim())));
-    // Put together from pieces: a light's kind and the test play's findings (runtime/test.ts).
-    const pieced = ['spot light⟨kind⟩', 'no errors, {0} play problems', 'never ended ({0})'];
+    // Put together from pieces: a light's kind, the test play's findings (runtime/test.ts) and the review's too long sound.
+    const pieced = ['spot light⟨kind⟩', 'no errors, {0} play problems', 'never ended ({0})', 'A recorded sound is longer than 2 seconds ({0})'];
     expect(gone.filter((key) => !pieced.includes(key))).toEqual([]);
   });
 

@@ -9,7 +9,8 @@ import type { CreatorActivityRow, SocialSource } from '../social/creators';
 import { createReactionsStore } from '../social/reactions';
 import { named, testTracker } from '../test/events';
 import { ACTIVITY_MILESTONES, ACTIVITY_MILESTONES_LINE, Activity, milestoneItems } from './Activity';
-import { MILESTONE_SHARE_COPY, milestoneShareText, whatsappHref } from './MilestoneShare';
+import { SheetBackContext, type SheetBack } from '../shell/sheetBack';
+import { MILESTONE_SHARE_COPY, MilestoneShareSheet, milestoneShareText, whatsappHref } from './MilestoneShare';
 
 // Part 4b (creator milestones): Activity's "Milestones" group, its Share (a picture for 16 and over, the plain link under 16).
 
@@ -106,9 +107,25 @@ describe('Activity: milestones (part 4b)', () => {
     expect(save.getAttribute('download')).toBe('swipe-and-play-1000-plays.png');
     const { text, url } = milestoneShareText({ kind: 'plays', step: 1000, game: 'hoop', title: 'Hoop Hero', at: NOW }, 'mia_plays');
     expect(within(sheet).getByTestId('milestone-whatsapp').getAttribute('href')).toBe(whatsappHref(text, url));
-    expect(url).toContain('g=hoop');
+    expect(url).toBe(`${window.location.origin}/?g=hoop&s=share`);
+    expect(milestoneShareText({ kind: 'followers', step: 100, game: null, title: null, at: NOW }, 'mia_plays').url).toBe(`${window.location.origin}/?creator=mia_plays`);
     act(() => within(sheet).getByTestId('milestone-cancel').click());
     expect(screen.queryByTestId('milestone-sheet')).toBeNull();
+  });
+
+  it('the phone’s Back closes the sheet, as every sheet’s (2026-12-28)', async () => {
+    const closers: Array<() => void> = [];
+    const back: SheetBack = { add: (close) => (closers.push(close), () => undefined), open: () => closers.length > 0, settle: () => undefined, hold: () => () => undefined, tookPop: () => false, leave: (go) => go() };
+    const onClose = vi.fn();
+    render(
+      <SheetBackContext.Provider value={back}>
+        <MilestoneShareSheet data={{ milestone: { kind: 'plays', step: 1000, game: 'hoop', title: 'Hoop Hero', at: NOW }, handle: 'mia_plays', verified: true }} onClose={onClose} make={async () => new Blob([])} />
+      </SheetBackContext.Provider>,
+    );
+    await screen.findByTestId('milestone-save');
+    expect(closers).toHaveLength(1);
+    closers[0]!();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('under 16: the row shows, but Share hands on the plain game link, never a picture with numbers', async () => {

@@ -718,7 +718,7 @@ export function wheelRushProject(): Project {
   // ---- screens ----
   const hud = newScreen('Race HUD', 'hud');
   hud.elements = [
-    el({ type: 'text', text: '{trackName}', anchor: 'top', align: 'left', size: 'normal', color: '#FFFFFF' }),
+    el({ type: 'text', text: '{trackName}', anchor: 'top', align: 'left', size: 'small', color: '#FFFFFF' }),
     el({ type: 'text', text: 'CP {cp}/{cpTotal}', anchor: 'top', align: 'left', size: 'small', color: '#7CFF6B' }),
     el({ type: 'text', text: '⏱ {timeLeft}', anchor: 'top', align: 'center', size: 'huge', color: '#FFFFFF' }),
     el({ type: 'bar', bind: 'progressPct', max: 100, anchor: 'top', align: 'center', color: '#FFD23C' }),

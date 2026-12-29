@@ -13,10 +13,11 @@ import { GameTile, gameHref } from '../grid/GameTile';
 import { useOpenGame } from '../grid/openGame';
 import { Face } from '../identity/Face';
 import { ProfileFace } from '../teasers/StoryRing';
-import { CREATOR_TAG, SHARE_PROFILE, Trophies, VerifiedBadge, pageShareData } from '../profile/ProfileBits';
+import { CREATOR_TAG, SHARE_PROFILE, Trophies, VerifiedBadge, followingLabel, pageShareData } from '../profile/ProfileBits';
 import { appReports, creatorReportTarget, type ReportsStore } from '../moderation/reports';
 import { useReports, useVisibleGames } from '../moderation/useReports';
 import { perf as appPerf, type Perf } from '../perf/perf';
+import { MenuBack } from '../shell/sheetBack';
 import { SubBack } from '../shell/SubBack';
 import { FollowPill, creatorLabel, type CreatorActions } from '../social/CreatorLine';
 import { appSocial, formatCount, localCreatorPage, type CreatorPageData, type SocialSource } from '../social/creators';
@@ -66,9 +67,10 @@ export const CREATOR_TABS: readonly { id: CreatorTab; label: string }[] = [
 ];
 /** Part 6: a player's moments, the third tab where moments are on (`MomentsContext`); never on the house's page. */
 export const CREATOR_MOMENTS_TAB: { id: CreatorTab; label: string } = { id: 'moments', label: MOMENTS_TAB };
-export const followingLabel = (): string => t('following');
 export const gamesLabel = (n: number): string => tn(n, 'game', 'games');
 export const CREATOR_MISSING = { title: t('No creator here'), line: t('This page isn’t there, or it’s waiting for a review.') } as const;
+/** The page was asked for and no answer came (the connection dropped): not the same as no such page (2026-12-28). */
+export const CREATOR_FAILED = { title: t('This page didn’t load'), line: t('Check your connection and try again.'), again: t('Try again') } as const;
 export const CREATOR_HIDDEN = { title: t('Hidden on this device'), line: t('You reported this creator. Settings can show them again.') } as const;
 export const CREATOR_FINDING = t('Finding the creator');
 /** v2.0 step 30, dev and design-lint builds only: `?creator=<handle>&creatorseed=seed` gives the device's page its figures (the lint renders them; the Studio tag, the remix line and the remixes figure went with the old engine). */
@@ -108,7 +110,7 @@ export interface CreatorPageProps {
 }
 
 /** The page and its games as catalog entries: its own, and the games whose best it holds (anyone's). */
-type PageState = { status: 'finding' } | { status: 'missing' } | { status: 'shown'; page: CreatorPageData; games: CatalogEntry[]; held: CatalogEntry[] };
+type PageState = { status: 'finding' } | { status: 'missing' } | { status: 'failed' } | { status: 'shown'; page: CreatorPageData; games: CatalogEntry[]; held: CatalogEntry[] };
 
 export function CreatorPage({ handle, games: given, actions = null, social: socialProp, onBack, backLabel = BACK_FROM_CREATOR, onReport, reports: reportsProp, reactions: reactionsProp, events: eventsProp, perf = appPerf, gamesOrigin, paused = false, seed = false, studio: studioProp, onPlay, share }: CreatorPageProps) {
   const social = socialProp === undefined ? appSocial() : socialProp;
@@ -120,6 +122,8 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
   const title = useRef<HTMLHeadingElement>(null);
   const [catalog, setCatalog] = useState<CatalogEntry[] | undefined>(given);
   const [state, setState] = useState<PageState>({ status: 'finding' });
+  // Try again, after an answer that did not come.
+  const [tries, setTries] = useState(0);
   const [tab, setTab] = useState<CreatorTab>('games');
   const momentActions = useContext(MomentsContext);
   const [menu, setMenu] = useState(false);
@@ -145,7 +149,7 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
         if (!controller.signal.aborted) setCatalog([]);
       });
     return () => controller.abort();
-  }, [given]);
+  }, [given, tries]);
 
   // The page: the server's, else what the device knows; its games as catalog entries. Branch app-without-engine
   // (2026-12-07): a published creator game this device has not loaded (an engine game) is no longer fetched. The merge
@@ -166,7 +170,7 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
         }
       }
       if (!asked) page = localCreatorPage(handle, catalog);
-      if (!page) return { status: 'missing' };
+      if (!page) return { status: social && !asked ? 'failed' : 'missing' };
       const byId = new Map(catalog.map((game) => [game.id, game]));
       // 2026-12-09: the bests held may be on anyone's games (a player with no game of their own holds them on others').
       const ids = [...page.games.map((game) => game.id), ...(page.records ?? []).map((record) => record.game)];
@@ -206,7 +210,7 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
     };
     // (The reports store is read once, when the page comes.)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalog, handle, social, seed, studio]);
+  }, [catalog, handle, social, seed, studio, tries]);
 
   const shownGames = state.status === 'shown' ? state.games : null;
   const visible = useVisibleGames(shownGames, reports) ?? [];
@@ -317,6 +321,7 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
                   </button>
                   {menu ? (
                     <div ref={menuBox} className="creator__menu" role="menu" id={menuId} aria-label={CREATOR_MORE} data-testid="creator-menu" onKeyDown={onMenuKey}>
+                      <MenuBack close={() => setMenu(false)} />
                       <button type="button" role="menuitem" className="creator__menu-item" data-testid="creator-share" onClick={sharePage}>
                         <ShareIcon width={20} height={20} />
                         {CREATOR_SHARE}
@@ -360,7 +365,7 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
                   </div>
                   {pageCounts.following !== null ? (
                     <div className="creator__stat" data-stat="following">
-                      <dt>{followingLabel()}</dt>
+                      <dt>{followingLabel(pageCounts.following)}</dt>
                       <dd>{formatCount(pageCounts.following)}</dd>
                     </div>
                   ) : null}
@@ -398,7 +403,7 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
                   <p className="creator__bio" data-testid="creator-bio">
                     {page.bio}
                   </p>
-                ) : (
+                ) : state.status === 'failed' ? null : (
                   <p className="grid__line creator__line" data-testid="creator-line-text">
                     {page ? creatorLine(page) : state.status === 'finding' ? CREATOR_FINDING : CREATOR_MISSING.line}
                   </p>
@@ -427,6 +432,14 @@ export function CreatorPage({ handle, games: given, actions = null, social: soci
               <div className="creator__empty diecut" data-testid="creator-empty">
                 <h3 className="creator__empty-title">{hiddenHere ? CREATOR_HIDDEN.title : CREATOR_MISSING.title}</h3>
                 <p className="creator__empty-line">{hiddenHere ? CREATOR_HIDDEN.line : CREATOR_MISSING.line}</p>
+              </div>
+            ) : state.status === 'failed' ? (
+              <div className="creator__empty diecut" role="alert" data-testid="creator-failed">
+                <h3 className="creator__empty-title">{CREATOR_FAILED.title}</h3>
+                <p className="creator__empty-line">{CREATOR_FAILED.line}</p>
+                <button type="button" className="btn btn--ghost" onClick={() => setTries((n) => n + 1)}>
+                  {CREATOR_FAILED.again}
+                </button>
               </div>
             ) : page ? (
               <>

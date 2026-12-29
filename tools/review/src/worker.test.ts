@@ -164,6 +164,37 @@ describe('the review job', () => {
     expect(failing.finished.map((f) => f.verdict)).toEqual(['published', 'error']);
   }, 60_000);
 
+  it('2026-12-28, the last finish\'s ANSWER is lost: the game is live, the database refuses the second end, and every file stays; an unreachable database leaves them too; a review that is gone does not', async () => {
+    const { zip } = exampleZip();
+    const lost = fakes({}, zip);
+    // finish_review as the SQL is: it closes a review once, and refuses any other end.
+    let row = 'reviewing';
+    lost.deps.jobs.finish = async (id, verdict, reasons, game) => {
+      lost.finished.push({ id, verdict, reasons, game });
+      if (row !== 'reviewing') throw new Error(`finish_review answered 400: {"code":"22023","details":null,"hint":null,"message":"finish_review: ${id} is ${row}, not reviewing"}`);
+      row = verdict;
+      throw new TypeError('fetch failed');
+    };
+    expect(await reviewOne(lost.deps)).toEqual({ idle: false, id: REVIEW, verdict: 'error' });
+    expect(lost.finished.map((f) => f.verdict)).toEqual(['published', 'error']);
+    expect(row).toBe('published');
+    expect(lost.puts.length).toBeGreaterThan(5);
+    expect(lost.deleted).toEqual([]);
+    expect(lost.logs.at(-1)).toContain('its files stay under games/');
+
+    // No answer to either: the review may be live or still open (then it is made again under the same keys).
+    const away = fakes({}, zip);
+    away.deps.jobs.finish = async () => { throw new TypeError('fetch failed'); };
+    await reviewOne(away.deps);
+    expect(away.deleted).toEqual([]);
+
+    // The review went meanwhile (Delete my data): nothing of it is left.
+    const gone = fakes({}, zip);
+    gone.deps.jobs.finish = async (id) => { throw new Error(`finish_review answered 404: {"code":"P0002","details":null,"hint":null,"message":"finish_review: no review ${id}"}`); };
+    await reviewOne(gone.deps);
+    expect(gone.deleted.sort()).toEqual(gone.puts.map((p) => p.key).sort());
+  }, 60_000);
+
   it('game updates (2026-12-14): an update\'s build goes under its own review\'s folder, the game it updates is the one logged, and the earlier builds finish_review names are cleared (never the new one)', async () => {
     const { zip } = exampleZip();
     const update = fakes({}, zip, undefined, undefined, { game: 'u-0123456789ab', updated: true, stale: ['u-aaaaaaaaaaaa', 'u-8f1e2d3c4b5a', 'u-aaaaaaaaaaaa'] });

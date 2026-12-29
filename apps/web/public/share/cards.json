@@ -1,0 +1,658 @@
+{
+  "app": {
+    "file": "/share/app.9c337847.jpg",
+    "width": 1200,
+    "height": 630,
+    "title": "Swipe And Play",
+    "stills": {
+      "beatcube": "4a1f4175",
+      "whooshfish": "2f9576aa",
+      "hillclimber": "7d2af237",
+      "foilfiesta": "5eee01c6",
+      "crownswap": "d9d8642a",
+      "glowcoil": "6e8ec052",
+      "ropetroop": "6cb9da1f",
+      "octogoal": "252f680a",
+      "zestyloop": "4f401afe"
+    }
+  },
+  "games": {
+    "armymerge": {
+      "file": "/share/armymerge.d2daf36e.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "62c48125",
+      "title": "Army Merge"
+    },
+    "arrowhero": {
+      "file": "/share/arrowhero.79d4f531.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "8dee3e96",
+      "title": "Arrow Hero"
+    },
+    "badminton": {
+      "file": "/share/badminton.1b1fd173.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "60a4ac2d",
+      "title": "Shuttle Rush"
+    },
+    "beatcube": {
+      "file": "/share/beatcube.844bf2d5.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "4a1f4175",
+      "title": "Beat Cube"
+    },
+    "blockburst": {
+      "file": "/share/blockburst.5905b457.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "c900ca8d",
+      "title": "Block Burst"
+    },
+    "blockdrop": {
+      "file": "/share/blockdrop.1c9607ba.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "db60e2ac",
+      "title": "Block Drop"
+    },
+    "bopalong": {
+      "file": "/share/bopalong.952a1d9b.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "4ef78940",
+      "title": "Bopalong"
+    },
+    "brainbits": {
+      "file": "/share/brainbits.928daa84.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "92279485",
+      "title": "Brain Bits"
+    },
+    "brickblitz": {
+      "file": "/share/brickblitz.7b8669aa.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "a8c2e25c",
+      "title": "Brick Blitz"
+    },
+    "bullrun": {
+      "file": "/share/bullrun.d9a05e60.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "206cab0c",
+      "title": "Bull Run"
+    },
+    "burgerstack": {
+      "file": "/share/burgerstack.73e3c2a2.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "d8ec0724",
+      "title": "Burger Stack"
+    },
+    "cardclash": {
+      "file": "/share/cardclash.194b84ae.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "80d2ed40",
+      "title": "Card Clash"
+    },
+    "carjam": {
+      "file": "/share/carjam.f8b065e3.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "b4960e45",
+      "title": "Car Jam"
+    },
+    "chessclub": {
+      "file": "/share/chessclub.2dcebdc0.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "c6aec491",
+      "title": "Chess Club"
+    },
+    "chophop": {
+      "file": "/share/chophop.8edc8b32.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "7bb74e9a",
+      "title": "Chop Hop"
+    },
+    "clatterline": {
+      "file": "/share/clatterline.7675b416.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "ed8c7b76",
+      "title": "Clatterline"
+    },
+    "cleanshine": {
+      "file": "/share/cleanshine.8f0ba934.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "4e6f9ad3",
+      "title": "Clean & Shine"
+    },
+    "cliffdash": {
+      "file": "/share/cliffdash.a8a89c8c.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "fb480941",
+      "title": "Cliff Dash"
+    },
+    "crownswap": {
+      "file": "/share/crownswap.b17d5fd8.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "d9d8642a",
+      "title": "Crown Swap"
+    },
+    "doubleup": {
+      "file": "/share/doubleup.546b3713.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "5fca2310",
+      "title": "Double Up"
+    },
+    "driftline": {
+      "file": "/share/driftline.6c48b54b.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "6bbd799c",
+      "title": "Drift Line"
+    },
+    "driveover": {
+      "file": "/share/driveover.921be8b1.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "12a61763",
+      "title": "Drive Over"
+    },
+    "eggbasket": {
+      "file": "/share/eggbasket.a7e41bdd.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "3ccca499",
+      "title": "Egg Basket"
+    },
+    "firecatch": {
+      "file": "/share/firecatch.08c8a1e5.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "ecf8bb4c",
+      "title": "Fire Catch"
+    },
+    "fiveletters": {
+      "file": "/share/fiveletters.71ed4efa.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "1d37b764",
+      "title": "Five Letters"
+    },
+    "foilfiesta": {
+      "file": "/share/foilfiesta.8e211ef2.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "5eee01c6",
+      "title": "Foil Fiesta"
+    },
+    "followme": {
+      "file": "/share/followme.dbb36df3.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "65ba2a41",
+      "title": "Follow Me"
+    },
+    "fruitdrop": {
+      "file": "/share/fruitdrop.0fb5ca3c.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "1e45297e",
+      "title": "Fruit Drop"
+    },
+    "glowcoil": {
+      "file": "/share/glowcoil.fcf131cd.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "6e8ec052",
+      "title": "Glowcoil"
+    },
+    "grainsort": {
+      "file": "/share/grainsort.2f78113f.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "97b4523f",
+      "title": "Grain Sort"
+    },
+    "gridiron": {
+      "file": "/share/gridiron.1aba8b04.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "88997c57",
+      "title": "Gridiron Drive"
+    },
+    "hauntedkeep": {
+      "file": "/share/hauntedkeep.bf0fdf2b.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "4300420d",
+      "title": "Haunted Keep"
+    },
+    "heartmaze": {
+      "file": "/share/heartmaze.2ec4f77b.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "87857c60",
+      "title": "Heart Maze"
+    },
+    "helixfall": {
+      "file": "/share/helixfall.5eb452c0.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "b75fb7ea",
+      "title": "Helix Fall"
+    },
+    "hillclimber": {
+      "file": "/share/hillclimber.78f05255.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "7d2af237",
+      "title": "Hill Climber"
+    },
+    "holemuncher": {
+      "file": "/share/holemuncher.7afe6e37.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "dfba9cdb",
+      "title": "Hole Muncher"
+    },
+    "hoopflick": {
+      "file": "/share/hoopflick.12fcc5f6.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "9ad3c9cc",
+      "title": "Hoop Flick"
+    },
+    "hoproad": {
+      "file": "/share/hoproad.9c32767b.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "9419641a",
+      "title": "Hop Road"
+    },
+    "idlemine": {
+      "file": "/share/idlemine.01f90f88.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "065f4d67",
+      "title": "Idle Mine"
+    },
+    "kingdomguard": {
+      "file": "/share/kingdomguard.feb03247.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "c2230aaf",
+      "title": "Kingdom Guard"
+    },
+    "lastsquad": {
+      "file": "/share/lastsquad.c240708a.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "057ce55c",
+      "title": "Last Squad"
+    },
+    "ludorace": {
+      "file": "/share/ludorace.1ef37ece.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "3549cdcf",
+      "title": "Ludo Race"
+    },
+    "mahjongmatch": {
+      "file": "/share/mahjongmatch.01879f79.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "bc99ceb4",
+      "title": "Mahjong Match"
+    },
+    "meldrop": {
+      "file": "/share/meldrop.bb4b4d19.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "054220b7",
+      "title": "Meldrop"
+    },
+    "mergecafe": {
+      "file": "/share/mergecafe.40f6e1d8.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "fbe0b897",
+      "title": "Merge Café"
+    },
+    "mergekeep": {
+      "file": "/share/mergekeep.afac3b45.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "0220a377",
+      "title": "Merge Keep"
+    },
+    "minigolf": {
+      "file": "/share/minigolf.4782778a.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "82dd4867",
+      "title": "Mini Golf"
+    },
+    "neonwave": {
+      "file": "/share/neonwave.849b8241.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "5e3a01b0",
+      "title": "Neon Wave"
+    },
+    "nightswarm": {
+      "file": "/share/nightswarm.bf1fb466.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "2989d35f",
+      "title": "Night Swarm"
+    },
+    "noodlepup": {
+      "file": "/share/noodlepup.bddb9e98.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "6504359b",
+      "title": "Noodle Pup"
+    },
+    "numberplace": {
+      "file": "/share/numberplace.3fad4341.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "ba31d585",
+      "title": "Number Place"
+    },
+    "octogoal": {
+      "file": "/share/octogoal.6a84fa7f.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "252f680a",
+      "title": "Octogoal"
+    },
+    "paintgrab": {
+      "file": "/share/paintgrab.2f1d4681.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "f28b96de",
+      "title": "Paint Grab"
+    },
+    "patience": {
+      "file": "/share/patience.03e5b589.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "1dbca4d0",
+      "title": "Patience"
+    },
+    "pinpull": {
+      "file": "/share/pinpull.4ead856d.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "04d94e50",
+      "title": "Pin Pull"
+    },
+    "pizzarush": {
+      "file": "/share/pizzarush.d1bb8fd1.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "ed6f644c",
+      "title": "Pizza Rush"
+    },
+    "poolbreak": {
+      "file": "/share/poolbreak.b68fe861.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "0d534e41",
+      "title": "Pool Break"
+    },
+    "pop-parade": {
+      "file": "/share/pop-parade.acbe3d80.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "9337eec5",
+      "title": "Pop Parade"
+    },
+    "poursort": {
+      "file": "/share/poursort.50e9fa89.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "20870e27",
+      "title": "Pour Sort"
+    },
+    "puzzle": {
+      "file": "/share/puzzle.2052a49c.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "0e70049a",
+      "title": "Colour Match"
+    },
+    "quartetto": {
+      "file": "/share/quartetto.18528108.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "692e19ca",
+      "title": "Quartetto"
+    },
+    "quizduel": {
+      "file": "/share/quizduel.4cc683fb.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "78c8a340",
+      "title": "Quiz Duel"
+    },
+    "railrush": {
+      "file": "/share/railrush.a6e51c17.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "f43d5caf",
+      "title": "Rail Rush"
+    },
+    "roadsweeper": {
+      "file": "/share/roadsweeper.ddb6f096.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "9b042db5",
+      "title": "Road Sweeper"
+    },
+    "ropetroop": {
+      "file": "/share/ropetroop.72f57a35.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "6cb9da1f",
+      "title": "Rope Troop"
+    },
+    "runner": {
+      "file": "/share/runner.91fa2034.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "109e60a3",
+      "title": "Sky Runner"
+    },
+    "shelfsort": {
+      "file": "/share/shelfsort.8f7f2c33.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "2e7ddf0e",
+      "title": "Shelf Sort"
+    },
+    "skydip": {
+      "file": "/share/skydip.c5afb954.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "ebb95211",
+      "title": "Skydip"
+    },
+    "skysweep": {
+      "file": "/share/skysweep.515e73bc.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "a0709a27",
+      "title": "Sky Sweep"
+    },
+    "slippyderby": {
+      "file": "/share/slippyderby.064fd9f6.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "b570407f",
+      "title": "Slippy Derby"
+    },
+    "snakearena": {
+      "file": "/share/snakearena.81e68ffa.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "44c5c434",
+      "title": "Snake Arena"
+    },
+    "sneakylevel": {
+      "file": "/share/sneakylevel.b912fa5f.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "846be943",
+      "title": "Sneaky Level"
+    },
+    "snowoutpost": {
+      "file": "/share/snowoutpost.5098ff8e.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "9bb82e86",
+      "title": "Snow Outpost"
+    },
+    "snowplop": {
+      "file": "/share/snowplop.0e0e2d66.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "e154e50e",
+      "title": "Snowplop"
+    },
+    "snugpot": {
+      "file": "/share/snugpot.26bedd74.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "c58eab38",
+      "title": "Snug Pot"
+    },
+    "spicespill": {
+      "file": "/share/spicespill.95f6f628.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "0205e0d8",
+      "title": "Spice Spill"
+    },
+    "stacktower": {
+      "file": "/share/stacktower.6f3b995a.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "9697977d",
+      "title": "Stack Tower"
+    },
+    "stuntbike": {
+      "file": "/share/stuntbike.0f1f9625.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "d9643702",
+      "title": "Stunt Bike"
+    },
+    "sunnyfarm": {
+      "file": "/share/sunnyfarm.350e3d5e.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "95211304",
+      "title": "Sunny Farm"
+    },
+    "swinghook": {
+      "file": "/share/swinghook.cff20db2.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "4439e7a2",
+      "title": "Swing Hook"
+    },
+    "tankbrawl": {
+      "file": "/share/tankbrawl.8b6936bb.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "453daf3a",
+      "title": "Tank Brawl"
+    },
+    "ticktrot": {
+      "file": "/share/ticktrot.b2d9f766.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "bbad3664",
+      "title": "Tick Trot"
+    },
+    "tiletrio": {
+      "file": "/share/tiletrio.39303c8b.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "7e7ccff7",
+      "title": "Tile Trio"
+    },
+    "toppletrain": {
+      "file": "/share/toppletrain.235f0a6a.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "d0d21438",
+      "title": "Topple Train"
+    },
+    "trafficrush": {
+      "file": "/share/trafficrush.8677f19a.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "fd278f7e",
+      "title": "Traffic Rush"
+    },
+    "tunnelglide": {
+      "file": "/share/tunnelglide.5f900268.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "0e71e5ec",
+      "title": "Tunnel Glide"
+    },
+    "unscrew": {
+      "file": "/share/unscrew.b396e0a4.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "c86c641a",
+      "title": "Unscrew"
+    },
+    "wheelrush": {
+      "file": "/share/wheelrush.88670f98.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "befd07d5",
+      "title": "Wheel Rush"
+    },
+    "whooshfish": {
+      "file": "/share/whooshfish.4a91656f.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "2f9576aa",
+      "title": "Whooshfish"
+    },
+    "wordwheel": {
+      "file": "/share/wordwheel.d7f6bdcd.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "8402bafa",
+      "title": "Word Wheel"
+    },
+    "zestyloop": {
+      "file": "/share/zestyloop.bbf523fb.jpg",
+      "width": 1200,
+      "height": 630,
+      "still": "4f401afe",
+      "title": "Zesty Loop"
+    }
+  }
+}

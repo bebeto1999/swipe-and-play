@@ -33,7 +33,7 @@ export const OPPONENTS = [
 export const QUIZ_RULES = { rounds: 3, perRound: 3, seconds: 10, offer: 3, base: 10 };
 /** Question card text: characters per line and lines. */
 export const CARD_TEXT = { perLine: 24, lines: 5, size: 0.56, gap: 0.5 };
-export const QUIZ_LAYOUT = { avatarY: 6.15, timerY: 5.05, catY: 4.5, cardY: 2.85, cardW: 7.4, cardH: 2.85, answerY: [0.6, -0.8, -2.2, -3.6], answerW: 7.2, answerH: 1.2 };
+export const QUIZ_LAYOUT = { avatarY: 6.28, timerY: 5.05, catY: 4.5, cardY: 2.85, cardW: 7.4, cardH: 2.85, answerY: [0.6, -0.8, -2.2, -3.6], answerW: 7.2, answerH: 1.2 };
 
 // ---------- the script ----------
 
@@ -62,6 +62,7 @@ function setAnswer(game, i, text, color, textColor) {
   if (b) b.setColor(color);
   if (l) { l.setText(text); l.setColor(textColor || "#FFFFFF"); }
 }
+function showAnswer(game, i, on) { const b = game.find("Answer " + (i + 1)); if (b) { if (on) b.show(); else b.hide(); } }
 function marks(game, i, you, bot) {
   const y = game.find("Answer " + (i + 1) + " you"), b = game.find("Answer " + (i + 1) + " bot");
   if (y) { if (you) y.show(); else y.hide(); }
@@ -91,6 +92,7 @@ function startPick(st, game) {
   const cat = game.find("Category"); if (cat) cat.setColor("#FFFFFF");
   for (let i = 0; i < 4; i++) {
     marks(game, i, false, false);
+    showAnswer(game, i, i < st.offer.length);
     if (i < st.offer.length) { const c = BANK[st.offer[i]]; setAnswer(game, i, c.icon + "  " + c.name, c.color, "#FFFFFF"); }
     else setAnswer(game, i, "", "#2A3350", "#FFFFFF");
   }
@@ -127,7 +129,7 @@ function ask(st, game) {
   st.double = st.qNo === RULES.rounds * RULES.perRound;
   game.set("qNo", st.qNo);
   setCard(game, st.q.text, "#22283A");
-  for (let i = 0; i < 4; i++) { setAnswer(game, i, st.q.answers[i], "#2F3B63", "#FFFFFF"); marks(game, i, false, false); const b = game.find("Answer " + (i + 1)); if (b) { b.setScale(0.9, 0.9, 1); game.wait(i * 0.05, () => game.tween(b, { scale: [1, 1, 1] }, 0.2, { ease: "back" })); } }
+  for (let i = 0; i < 4; i++) { showAnswer(game, i, true); setAnswer(game, i, st.q.answers[i], "#3A4A80", "#FFFFFF"); marks(game, i, false, false); const b = game.find("Answer " + (i + 1)); if (b) { b.setScale(0.9, 0.9, 1); game.wait(i * 0.05, () => game.tween(b, { scale: [1, 1, 1] }, 0.2, { ease: "back" })); } }
   // The bot decides now: right with its accuracy, after its own time.
   const right = st.rnd() < st.B.acc;
   const wrongs = [0, 1, 2, 3].filter((i) => i !== st.q.rightIndex);
@@ -167,18 +169,20 @@ function reveal(st, game) {
     marks(game, i, i === st.youPick, i === st.botPick);
   }
   const you = game.find("You avatar"), bot = game.find("Bot avatar");
+  // The points stand under the score they go to, clear of its digits and of the faces.
+  const popY = LAY.avatarY - 0.82;
   if (youRight) {
-    game.popText("+" + youPts, [-2.1, LAY.avatarY + 0.6, 3], { color: "#4CD07D", size: 0.6 });
+    game.popText("+" + youPts, [-1.4, popY, 3], { color: "#4CD07D", size: 0.56, rise: 0.22 });
     game.sound("coin", 0.6);
     game.burst([0, LAY.answerY[q.rightIndex], 1], { color: "#4CD07D", color2: "#FFFFFF", count: 20, speed: 3, shape: "star" });
     if (you) you.flash("#FFFFFF", 0.15);
   } else {
-    game.popText(st.youPick < 0 ? "Time's up!" : "Wrong", [-2.1, LAY.avatarY + 0.6, 3], { color: "#FF7A7A", size: 0.5 });
+    game.popText(st.youPick < 0 ? "Time's up!" : "Wrong", [-1.4, popY, 3], { color: "#FF7A7A", size: 0.5, rise: 0.22 });
     game.sound("fail", 0.4);
     game.vibrate(30);
     game.shake(0.08, 0.2);
   }
-  if (botPts) { game.popText("+" + botPts, [2.1, LAY.avatarY + 0.6, 3], { color: "#7FB2FF", size: 0.6 }); if (bot) bot.flash("#FFFFFF", 0.15); }
+  if (botPts) { game.popText("+" + botPts, [1.4, popY, 3], { color: "#7FB2FF", size: 0.56, rise: 0.22 }); if (bot) bot.flash("#FFFFFF", 0.15); }
   game.wait(1.9, () => {
     if (st.qNo >= RULES.rounds * RULES.perRound) return finish(st, game);
     if (st.inRound >= RULES.perRound) return startPick(st, game);
@@ -244,10 +248,11 @@ behaviour("Quiz duel", {
     const face = game.find("Bot face"); if (face) face.setText(st.B.face);
     const name = game.find("Bot name"); if (name) name.setText(st.B.name);
     setCard(game, "You  vs  " + st.B.name + " · " + st.B.title, "#22283A");
-    for (let i = 0; i < 4; i++) { setAnswer(game, i, "", "#2A3350", "#FFFFFF"); marks(game, i, false, false); }
+    for (let i = 0; i < 4; i++) { setAnswer(game, i, "", "#2A3350", "#FFFFFF"); marks(game, i, false, false); showAnswer(game, i, false); }
+    frameScene(game, 7.8, LAY.avatarY + 0.62, LAY.answerY[3] - LAY.answerH / 2 - 0.1, 44, game.screen && game.screen.width < 345 ? 58 : 40);
     game.set("catName", "Get ready!");
     timerBar(st, game, 1);
-    game.wait(0.3, () => game.popText("VS", [0, LAY.avatarY, 3], { color: "#FFD166", size: 1.1, life: 1 }));
+    game.wait(0.3, () => game.popText("VS", [0, LAY.avatarY - 0.35, 3], { color: "#FFD166", size: 1.1, life: 1, rise: 0.4 }));
     game.wait(1.5, () => startPick(st, game));
     st.core = {
       phase: () => st.phase, pick: (i) => choose(st, game, i), answer: (i) => answer(st, game, i),
@@ -294,7 +299,7 @@ function shuffleList(list, rnd) {
 // ---------- the project ----------
 
 const C = { bg: '#1B1F3B', band: '#252B52', card: '#FFF8EC', cardEdge: '#C9B48A', answer: '#2F3B63', you: '#FF8A3D', bot: '#5B8CFF' };
-const POST: PostSettings = { enabled: true, bloom: 0.2, bloomThreshold: 0.8, vignette: 0.3, saturation: 1.1, contrast: 1.05, brightness: 1.02, fringing: 0, sharpen: 0.15 };
+const POST: PostSettings = { enabled: true, bloom: 0.2, bloomThreshold: 0.8, vignette: 0.3, saturation: 1.1, contrast: 1, brightness: 1.02, fringing: 0, sharpen: 0.15 };
 const COLORS: ScreenColors = { text: '#FFFFFF', accent: '#FFD9A0', dim: '#C9CFF0', panel: 'rgba(22,26,56,0.92)', gold: '#FFD166' };
 
 function backdrop(prefix: string): SceneObject[] {

@@ -21,10 +21,11 @@ beforeAll(() => {
   write('about.html', '<p>about</p>');
   write('docs/index.html', '<p>docs</p>');
   write('studio/index.html', '<p>studio</p>');
+  write('studio/assets/boot-1a2b3c.js', 'studio');
   write('catalog/index.json', '{"games":[]}');
   write('clips/a.mp4', VIDEO);
   write('sp ace/file name.txt', 'spaced');
-  write('_headers', ['/*', '  X-Robots-Tag: noindex', '  ! Access-Control-Allow-Origin', '/', '  Cache-Control: no-cache', '/assets/*', '  Cache-Control: public, max-age=31536000, immutable'].join('\n'));
+  write('_headers', ['/*', '  X-Robots-Tag: noindex', '  ! Access-Control-Allow-Origin', '/', '  Cache-Control: no-cache', '/assets/*', '  Cache-Control: public, max-age=31536000, immutable', '/studio/assets/*', '  Cache-Control: public, max-age=31536000, immutable'].join('\n'));
   write('_redirects', '/old /new 301');
   site = loadSite(dir);
 });
@@ -58,6 +59,26 @@ describe('the built app served as Pages serves it', () => {
     }
     // /index.html's no-cache rule is not this path's: Pages' default caching.
     expect(get('/some/route').headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
+  });
+
+  it('2026-12-28: answers 404, never kept, for a part of the bundle that is not in this release (never the app as if it were that script)', async () => {
+    for (const url of ['/assets/none.js', '/assets/Create-OLDHASH1.js?v=1', '/studio/assets/gone.css']) {
+      const response = get(url);
+      expect(response.status, url).toBe(404);
+      expect(response.headers.get('cache-control'), url).toBe('no-store');
+      expect(response.headers.get('x-robots-tag'), url).toBe('noindex');
+      expect(await response.text(), url).not.toContain('<title>');
+    }
+    expect(get('/studio/assets/boot-1a2b3c.js').status).toBe(200);
+    expect(get('/some/page').status).toBe(200);
+  });
+
+  it('2026-12-28: a redirect always stays on this site, however many slashes the path starts with', () => {
+    for (const url of ['//evil.example/index', '//evil.example/index/', '/%2Fevil.example/index', '///evil.example/index']) {
+      const response = get(url);
+      expect(response.status, url).toBe(308);
+      expect(new URL(response.headers.get('location') ?? '', 'https://play.test').origin, url).toBe('https://play.test');
+    }
   });
 
   it('uses pretty URLs and redirects as Pages does (308, the query kept)', () => {

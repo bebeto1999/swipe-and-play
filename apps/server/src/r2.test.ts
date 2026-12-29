@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
-import { deleteErrors, parseListObjects, r2Media } from './r2';
+import { describe, expect, it, vi } from 'vitest';
+import { R2_PUT_WAIT_MS, R2_WAIT_MS, deleteErrors, parseListObjects, r2Media } from './r2';
 
 const ENDPOINT = 'https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com';
 const KEY_ID = 'AKIDEXAMPLEKEYID';
@@ -34,6 +34,24 @@ function expectSigned(request: Request, mustSign: string[] = []) {
 }
 
 describe('MEDIA over R2\'s S3 API', () => {
+  it('2026-12-28: gives up on a bucket that does not answer, later for the bytes going up', async () => {
+    const limit = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+    const media = r2Media({
+      endpoint: ENDPOINT,
+      bucket: 'swipeandplay-media',
+      accessKeyId: KEY_ID,
+      secretAccessKey: 'secret-access-key-for-tests',
+      fetch: (_request, init) => new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('timed out')))),
+    });
+    const waiting = Promise.all([media.put('a.png', new Uint8Array([1])), media.head('a.png'), media.list({ prefix: 'a' }), media.delete('a.png')].map((call) => call.then(() => 'answered', (e: Error) => e.message)));
+    await vi.waitFor(() => expect(timeout).toHaveBeenCalledTimes(4));
+    limit.abort();
+    expect(await waiting).toEqual(['timed out', 'timed out', 'timed out', 'timed out']);
+    expect(timeout.mock.calls.map(([ms]) => ms).sort((a, b) => b - a)).toEqual([R2_PUT_WAIT_MS, R2_WAIT_MS, R2_WAIT_MS, R2_WAIT_MS]);
+    timeout.mockRestore();
+  });
+
   it('puts an object with its type, caching, disposition and metadata, its SHA-256 signed', async () => {
     const { media, calls } = bucket();
     const bytes = new TextEncoder().encode('PK zip bytes');

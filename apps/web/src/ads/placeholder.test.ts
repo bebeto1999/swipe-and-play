@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { STATUS_COPY } from '../create/reactions';
+import { CHALLENGE_COPY } from '../create/WeeklyChallenge';
+import { FR } from '../i18n/fr';
 import { AD_LABEL, CLOSE_AD, HOUSE_CARDS, HOUSE_FROM, INTERSTITIAL_SKIP_SECONDS, NEXT_GAME, PLACEHOLDER_INTERSTITIAL_SECONDS, REWARDED_SECONDS, REWARD_READY, SKIP_AD, createPlaceholderProvider, rewardIn, skipIn } from './placeholder';
 import { noAdsProvider, type AdContext, type AdResult } from './provider';
 
@@ -28,6 +31,12 @@ function watch(promise: Promise<AdResult>) {
   void promise.then((result) => void (box.result = result));
   return box;
 }
+
+it('says nothing the app has left behind (2026-12-28): the game maker is there, Saved is on the profile, no Discover', () => {
+  const lines = [...HOUSE_CARDS.map((card) => card.line), ...Object.values(STATUS_COPY).map((copy) => copy.line), CHALLENGE_COPY.judges];
+  expect(lines.filter((line) => /on the way|Discover|top of the screen/.test(line))).toEqual([]);
+  expect(lines.filter((line) => !FR[line])).toEqual([]);
+});
 
 const flush = () => Promise.resolve().then(() => Promise.resolve());
 

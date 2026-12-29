@@ -517,10 +517,12 @@ function lotScene(art: Art, name: string, view: number, script: { id: string; na
   objs.push(gate,
     Object.assign(shape('Gate post L', 'box', [-1.6, 0.7, 0], [0.3, 1.4, 0.3], '#F2F4F7', { shadows: true }), { parent: gate.id }),
     Object.assign(shape('Gate post R', 'box', [1.6, 0.7, 0], [0.3, 1.4, 0.3], '#F2F4F7', { shadows: true }), { parent: gate.id }),
-    Object.assign(shape('Gate sign', 'box', [0, 1.6, 0], [3.6, 0.6, 0.15], '#1FA34A', { shadows: true }), { parent: gate.id }),
+    // The sign leans back so the camera, high above, sees the word.
+    Object.assign(shape('Gate sign', 'box', [0, 1.75, 0], [3.6, 1.0, 0.15], '#1FA34A', { shadows: true }), { parent: gate.id, rotation: [-40, 0, 0] }),
   );
-  const label = newObject('text', 'Gate label', [0, 1.6, 0.1]);
-  label.text = { text: 'EXIT', size: 0.45, color: '#FFFFFF', align: 'center' };
+  const label = newObject('text', 'Gate label', [0, 1.83, 0.09]);
+  label.rotation = [-40, 0, 0];
+  label.text = { text: 'EXIT', size: 0.95, color: '#FFFFFF', align: 'center' };
   label.parent = gate.id;
   objs.push(label);
   const cars: Array<[string, string, number]> = [['Red car', 'veh-car-red-3d', 2.9], ['Blue car', 'veh-car-blue-3d', 2.9], ['Taxi', 'veh-taxi-3d', 2.85], ['Police car', 'veh-police-3d', 2.9], ['Race car', 'veh-race-car-3d', 2.95], ['Lorry', 'veh-truck-3d', 4.45], ['Bus', 'veh-bus-3d', 4.45]];
@@ -570,7 +572,8 @@ export function carJamProject(): Project {
   hud.elements = [
     el({ type: 'text', text: 'Level {level}', anchor: 'top', align: 'left', size: 'normal', color: '#FFFFFF' }),
     el({ type: 'text', text: '{levelName}', anchor: 'top', align: 'left', size: 'small', color: '#FFD23C' }),
-    el({ type: 'text', text: '🚗 {carsLeft}', anchor: 'top', align: 'center', size: 'big', color: '#FFFFFF' }),
+    // At the right: the way out is in the middle.
+    el({ type: 'text', text: '🚗 {carsLeft}', anchor: 'top', align: 'right', size: 'big', color: '#FFFFFF' }),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
     el({ type: 'text', text: '⏱ {timeLeft}', anchor: 'bottom', align: 'left', size: 'big', color: '#FFFFFF' }),
     el({ type: 'text', text: '{starsNow}', anchor: 'bottom', align: 'center', size: 'big', color: '#FFD23C' }),

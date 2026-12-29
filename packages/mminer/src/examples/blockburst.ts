@@ -326,7 +326,12 @@ behaviour("Block Burst", {
       const target = [0, 0, -0.6];
       const d = Math.hypot(this.camPos[0] - target[0], this.camPos[1] - target[1], this.camPos[2] - target[2]);
       const aspect = Math.max(0.3, game.screen.width / Math.max(1, game.screen.height));
-      const half = Math.atan(VIEW_HALF_WIDTH / d);
+      // In a feed the Skip tab (52 px) lies on the right edge beside the board's lower corner: the board gets the
+      // width left of it, so no cell is under the tab.
+      const w = game.screen.width, beside = game.feed.mode === "play" && aspect < 0.8;
+      const view = beside ? VIEW_HALF_WIDTH * 0.88 * w / (w - 64) : VIEW_HALF_WIDTH;
+      if (beside) cam.setPosition(this.camPos[0] + 26 * 2 * 1.06 * view / w, this.camPos[1], this.camPos[2]);
+      const half = Math.atan(view / d);
       const vfov = 2 * Math.atan(Math.tan(half) / aspect) * 180 / Math.PI;
       cam.entity.camera.fov = Math.max(34, Math.min(64, vfov));
     }
@@ -350,7 +355,7 @@ behaviour("Block Burst", {
     game.set("score", 0); game.set("combo", 0); game.set("lines", 0); game.set("newBest", false);
     game.wait(0.55, () => deal(this, game));
     this.bot = null; this.botWait = 0.4; this.press = null;
-    if (game.feed.mode === "play") game.wait(1.1, () => game.popText("Tap a piece, then tap the board", [0, 1.6, TRAY_Z - 1.6], { color: "#FFFFFF", size: 0.6, life: 2.4 }));
+    if (game.feed.mode === "play") game.wait(1.1, () => game.popText("Tap a piece, then tap the board", [0, 1.2, 0], { color: "#FFFFFF", size: 0.44, life: 2.4 }));
   },
   update(me, game, dt) {
     this.t += dt;
@@ -436,7 +441,7 @@ const CAMERA_PITCH = -58;
 
 /** Bloom, vignette and a little grading: the glowing-arcade look. */
 export const BLOCK_BURST_POST: PostSettings = {
-  enabled: true, bloom: 0.6, bloomThreshold: 0.55, vignette: 0.5, saturation: 1.08, contrast: 1.12,
+  enabled: true, bloom: 0.6, bloomThreshold: 0.55, vignette: 0.5, saturation: 1.08, contrast: 1,
   brightness: 1.02, fringing: 0.04, sharpen: 0.15, tonemap: 'aces',
 };
 
@@ -578,7 +583,7 @@ export function blockBurstProject(): Project {
   block.visible = false;
   block.about = 'Template: one block of a piece. The script spawns and colours copies.';
   play.objects.push(...pieces, cell, block, ...floaters(tile.id, [
-    [-6.2, -2.5, -9], [6.4, -1.5, -10.5], [-3.5, -4, -14], [3.8, -3, -13], [0, -5.5, -17], [-3.4, -5, 8.6], [3.7, -4.5, 9.4],
+    [-6.2, -2.5, -9], [6.4, -1.5, -10.5], [-3.5, -4, -14], [5, -3.5, -15.5], [-7.4, -5.5, -16.5], [-3.4, -5, 8.6], [3.7, -4.5, 9.4],
   ]));
   play.hud = [hud.id];
   play.rules = [rule('Start sound', 'scene', [when('sceneStart')], [act('playSound', { preset: 'select', volume: 0.5 })])];

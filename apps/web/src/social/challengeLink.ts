@@ -1,8 +1,8 @@
-import { num, t } from '@sap/shared/i18n';
+import { language, num, t } from '@sap/shared/i18n';
+import { LINK_CHALLENGE_PARAM, linkAddress } from '@sap/shared/links';
 import {
   createChallenge,
   decodeChallenge,
-  encodeChallenge,
   isChallengeTarget,
   type Challenge,
   type ChallengeOutcome,
@@ -13,7 +13,7 @@ import { isThirdParty, type CatalogEntry } from '../catalog/catalog';
 import type { Tracker } from '../events/track';
 import { GAME_PARAM } from '../feed/session';
 import type { ChallengesStore } from './challenges';
-import { ARRIVAL_PARAM, CHALLENGE_ARRIVAL, shareLink, shareNoteFor, type ShareEnv, type ShareNote, type ShareOutcome, type ShareResult } from './share';
+import { shareLink, shareNoteFor, type ShareEnv, type ShareNote, type ShareOutcome, type ShareResult } from './share';
 
 /**
  * Friend challenges (step 31) in the web app: the link, its text, reading it on arrival, and the words
@@ -22,7 +22,8 @@ import { ARRIVAL_PARAM, CHALLENGE_ARRIVAL, shareLink, shareNoteFor, type ShareEn
  *
  * The link is `/?g=<game>&c=<token>&s=challenge` on the feed's origin: `g` opens that game first and
  * skips the welcome (any game link does), `c` carries the challenge, `s` says how the visit came
- * (`app-open.from: 'challenge'`). The app reads `c` and `s` once and drops both from the address bar.
+ * (`app-open.from: 'challenge'`); from an app in French also `l=fr` (`social/share.ts`). The app reads `c` and `s` once and
+ * drops them all from the address bar.
  * A token that does not read (malformed, edited, another game's, a version this build does not know)
  * is ignored without a word: the game opens with no target, and `challenge {act: 'invalid'}` is logged.
  *
@@ -30,7 +31,7 @@ import { ARRIVAL_PARAM, CHALLENGE_ARRIVAL, shareLink, shareNoteFor, type ShareEn
  * reported a live score (`sap:score`) on this device (the history's `scored`); a build that only ever
  * sends the bridge's required `sap:over {score}` never offers one.
  */
-export const CHALLENGE_PARAM = 'c';
+export const CHALLENGE_PARAM = LINK_CHALLENGE_PARAM;
 /** Dev and design-lint builds only: `?g=<id>&c=seed` stands for a valid challenge of `SEED_TARGET` on that game. */
 export const CHALLENGE_SEED = 'seed';
 export const SEED_TARGET = 1240;
@@ -62,11 +63,7 @@ export const challengeBestLabel = (title: string, best: number): string => t`${C
 
 /** The link that carries `challenge` (absolute, on the feed's own origin). */
 export function challengeUrl(challenge: Challenge, origin: string = window.location.origin): string {
-  const url = new URL('/', origin);
-  url.searchParams.set(GAME_PARAM, challenge.game);
-  url.searchParams.set(CHALLENGE_PARAM, encodeChallenge(challenge));
-  url.searchParams.set(ARRIVAL_PARAM, CHALLENGE_ARRIVAL);
-  return url.toString();
+  return linkAddress({ kind: 'challenge', challenge }, origin, language());
 }
 
 /** What a page's address says about a challenge: none, one that reads, or one to ignore. */

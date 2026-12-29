@@ -1,12 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
 import { badmintonProject } from '../src/examples/badminton';
-import { newProject, newObject } from '../src/core/defaults';
-import { assembleHtml, escapeScriptText, exportOptions, jsonForScript, projectForExport } from '../src/export/bundle';
+import { newAsset, newProject, newObject, newScreen } from '../src/core/defaults';
+import type { Project } from '../src/core/schema';
+import { assembleHtml, buildHtml, escapeScriptText, exportOptions, jsonForScript, projectForExport } from '../src/export/bundle';
 import { runChecks, loadProblems, networkUses } from '../src/export/checks';
+import { SONGS_IN_DOWNLOADS } from '../src/export/song-files';
 import { computeSizes, formatMB, inlineBytes, slugify } from '../src/export/sizes';
 import { appIdFor, buildStorePackage, capacitorConfig, storePackageJson } from '../src/export/store-package';
 import { applyScriptFiles, assetFileNames, scriptFileNames, scriptHeader, scriptIdOf, stripScriptHeader } from '../src/export/sync';
+import { songInfo } from '../src/library/song-info';
+import { songById, songPath, SONGS } from '../src/library/songs';
+import type { AudioEngine } from '../src/runtime/audio';
+import { Music, type MusicOptions } from '../src/runtime/music';
 
 const FAKE_RUNTIME = 'window.mminer={boot(){}};/* a string with </script> inside */console.log("<\\/script>");';
 
@@ -140,6 +146,127 @@ describe('sizes', () => {
   });
 });
 
+describe('the music of a game in a file somebody downloads', () => {
+  const [own, other] = SONGS.map((s) => s.id);
+  const BYTES: Record<string, Uint8Array> = Object.fromEntries(SONGS.map((s, i) => [songPath(s), new Uint8Array([0x49, 0x44, 0x33, i, 250, 251])]));
+  const dataUrl = (id: string) => `data:audio/mpeg;base64,${Buffer.from(BYTES[songPath(songById(id)!)]).toString('base64')}`;
+
+  /** A game whose own song is `own`, and a rule that changes to `other`. */
+  function musical(): Project {
+    const p = newProject('Tune Town', '2d');
+    p.settings.music = { song: own };
+    p.scenes[0].rules.push({ id: 'r', on: true, when: [{ type: 'sceneStart', params: {} }], then: [{ type: 'playMusic', params: { song: other } }] });
+    return p;
+  }
+
+  /** Builds the file as Export does, against a stand-in for the network; `asked` holds every song file it asked for. */
+  async function download(p: Project, inside?: boolean, answer: (path: string) => Response = (path) => new Response(BYTES[path] as Uint8Array<ArrayBuffer>, { headers: { 'content-type': 'audio/mpeg' } })) {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.endsWith('mminer-runtime.js')) return new Response(FAKE_RUNTIME);
+      const path = new URL(url).pathname;
+      asked.push(path);
+      return answer(path);
+    });
+    const built = await buildHtml(p, inside);
+    const options = JSON.parse(/window\.__MMINER_OPTIONS__=(.*?);window\.__MMINER_BLOBS__/s.exec(built.html)![1]) as { songs?: Record<string, string> };
+    return { ...built, asked, options };
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('holds the bytes of every song the game names, by song id and apart from the creator\'s files', async () => {
+    const p = musical();
+    // An imported sound that calls itself one of our songs stays among the blobs, whatever its id.
+    const forged = { ...newAsset('Not ours', 'audio', 'import', 9), id: own };
+    p.assets.push(forged);
+    const r = await download(p, true);
+    expect(r.options.songs).toEqual({ [own]: dataUrl(own), [other]: dataUrl(other) });
+    expect(r.asked.sort()).toEqual([own, other].map((id) => songPath(songById(id)!)).sort());
+    expect(r.warnings).toEqual([]);
+  });
+
+  it('a song that cannot be read is left out and said: a page instead of the file, an error, no connection', async () => {
+    const answers: Array<(path: string) => Response> = [
+      () => new Response('<!doctype html>', { headers: { 'content-type': 'text/html; charset=utf-8' } }),
+      () => new Response('', { status: 404 }),
+      () => { throw new TypeError('Failed to fetch'); },
+    ];
+    for (const answer of answers) {
+      const r = await download(musical(), true, answer);
+      expect(r.options.songs).toEqual({});
+      expect(r.warnings).toEqual([expect.stringMatching(/plays only in Swipe And Play/)]);
+    }
+  });
+
+  it('switched off, the file is the one without songs, and the checks say so once', async () => {
+    expect(SONGS_IN_DOWNLOADS).toBe(false); // on only after the licence of the music model is read (scripts/songs/README.md)
+    const p = musical();
+    const r = await download(p);
+    expect(r.options).not.toHaveProperty('songs');
+    expect(r.asked).toEqual([]);
+    expect(r.warnings).toEqual([]);
+
+    const said = (q: Project, songsInside?: boolean) => runChecks(q, true, { songsInside }).items.filter((i) => /Swipe And Play/.test(i.title));
+    expect(said(p)).toEqual([expect.objectContaining({ kind: 'warn', title: 'The music plays only in Swipe And Play.' })]);
+    expect(said(p, true)).toEqual([]);
+    expect(said(newProject('Quiet', '2d'))).toEqual([]);
+    expect(runChecks(p, true).items.some((i) => i.kind === 'ok' && i.title === 'Works offline, no network calls inside')).toBe(true);
+  });
+
+  it('played outside the app, a file asks the network for no song: with its songs inside, without one of them, without any', async () => {
+    const p = musical();
+    const files = [await download(p), await download(p, true, () => new Response('', { status: 404 }))];
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => { asked.push(url); return new Response('', { status: 404 }); });
+    const sound = { ctx: { state: 'running', currentTime: 0 }, master: {}, muted: false, output() { return this; } } as unknown as AudioEngine;
+    const play = async (options: MusicOptions) => {
+      const music = new Music(sound, p, options);
+      music.begin('play');
+      for (let i = 0; i < 10; i++) music.tick(1 / 60, false);
+      await new Promise((r) => setTimeout(r, 20));
+    };
+    for (const { options } of files) await play(options);
+    expect(asked).toEqual([]);
+    const { options } = await download(p, true);
+    vi.stubGlobal('fetch', async (url: string) => { asked.push(url); return new Response('', { status: 404 }); });
+    await play(options);
+    expect(asked).toEqual([dataUrl(own)]);
+  });
+
+  it('a game without music makes the file it made before', async () => {
+    const p = newProject('Quiet', '2d');
+    for (const inside of [false, true]) {
+      const r = await download(p, inside);
+      expect(r.asked).toEqual([]);
+      const shipped = projectForExport(p);
+      expect(r.html).toBe(assembleHtml(shipped, { runtime: FAKE_RUNTIME, blobs: {}, options: exportOptions(shipped) }));
+    }
+  });
+
+  it('the size list counts the songs under Sounds when they are in the file, and adds up', () => {
+    const p = musical();
+    const outside = computeSizes(p, 2_000_000, false);
+    expect(outside.segments.some((s) => s.key === 'sounds')).toBe(false);
+    const inside = computeSizes(p, 2_000_000, true);
+    const songs = inlineBytes(songInfo(own)!.bytes) + inlineBytes(songInfo(other)!.bytes);
+    expect(inside.segments.find((s) => s.key === 'sounds')?.bytes).toBe(songs);
+    expect(inside.total).toBe(outside.total + songs);
+    expect(inside.total).toBe(inside.segments.reduce((n, s) => n + s.bytes, 0));
+    p.settings.music = { song: 'no-such-song' };
+    p.scenes[0].rules = [];
+    expect(computeSizes(p, 2_000_000, true).segments.some((s) => s.key === 'sounds')).toBe(false);
+  });
+
+  it('a rule or a button that names a song we do not have is a problem', () => {
+    const p = musical();
+    p.screens.push({ ...newScreen('Pause'), elements: [{ id: 'b', type: 'button', anchor: 'center', actions: [{ type: 'playMusic', params: { song: own } }, { type: 'playMusic', params: { song: '' } }] }] });
+    expect(loadProblems(p)).toEqual([]);
+    p.scenes[0].rules[0].then[0].params.song = 'kite-whether';
+    p.screens[0].elements[0].actions![0].params.song = 'my-own-song';
+    expect(loadProblems(p)).toEqual([expect.stringMatching(/: no song called kite-whether\.$/), 'Pause: a button plays a song that does not exist (my-own-song).']);
+  });
+});
+
 describe('store package', () => {
   it('zips the Capacitor scaffold with the listed files', () => {
     const p = badmintonProject();
@@ -179,7 +306,7 @@ describe('sync files', () => {
   it('names script and asset files stably and round-trips the header', () => {
     const p = badmintonProject();
     const names = scriptFileNames(p);
-    expect([...names.values()].map((n) => n.source)).toEqual(['scripts/return-the-shuttle.js', 'scripts/stamina.js', 'scripts/wear-the-chosen-character.js', 'scripts/slow-camera-orbit.js', 'scripts/feed-swing.js']);
+    expect([...names.values()].map((n) => n.source)).toEqual(['scripts/return-the-shuttle.js', 'scripts/stamina.js', 'scripts/wear-the-chosen-character.js', 'scripts/slow-camera-orbit.js', 'scripts/feed-swing.js', 'scripts/court-view.js']);
     const s = p.scripts[0];
     const text = scriptHeader(s) + s.source;
     expect(scriptIdOf(text)).toBe(s.id);

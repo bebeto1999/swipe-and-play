@@ -89,6 +89,12 @@ export const FR_SHARED: Words = {
   '{0} is the name of {1}: pick your own name.': '{0} est le nom d’{1} : choisis ton propre nom.',
   '“{0}” comes from {1}, {2}: pick your own name.': '« {0} » vient de {1}, {2} : choisis ton propre nom.',
 
+  // The preview of a shared link (linkCard.ts), written by the server.
+  'Beat {0} on {1}': 'Bats le score de {0} sur {1}',
+  'Best score: {0} by {1}.': 'Record : {0}, par {1}.',
+  'A picture from the game {0}': 'Une image du jeu {0}',
+  'A few of the games on {0}': 'Quelques jeux de {0}',
+
   // The end of a run, best scores, the week.
   'You finished it!': 'Tu l’as fini !',
   'you': 'toi',

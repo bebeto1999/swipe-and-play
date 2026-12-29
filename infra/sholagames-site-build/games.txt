@@ -78,6 +78,93 @@ The first plate is worth 40 points, and each later plate 10 more than the one be
 - When water and lava are both there, let them meet before you release the gold.
 - After a ruined casting the plate is exactly the same, so change the order of your pins.
 
+=== shelfsort | puzzle | Shelf Sort
+short: Put three bottles alike on one shelf and sell them before sunset.
+desc: How to play Shelf Sort: put three perfume bottles alike on one shelf before the sun has set. Quick threes, the red card, light, scoring and tips.
+alt: Shelf Sort: orange, yellow, green, pink and purple perfume bottles on wooden shelves in a window, with a pale sun, dark roofs and a small red card
+lead: You have one evening in a small perfume shop, and the sinking sun is your clock. Put three bottles alike on one shelf to sell them, and the sun climbs a little again.
+fact: Controls | Drag a bottle to a free place, or tap both
+fact: A run ends | When the sun has set
+fact: Score | 30 a three, up to 5 times in a streak
+more: puzzle, spicespill, crownswap
+## How to play Shelf Sort
+Drag a bottle to a free place on another shelf, or tap the bottle and then the place. Three alike on one shelf are sold at once. A post cuts each board in two, and each half is a shelf of its own with three places.
+The dark bottles stand in the row behind. You can't take them yet, but the place in front of them may be free. When the front row of a shelf is empty, the next row comes forward. Gold dots under a shelf show how many rows still wait.
+Sell every bottle, and the next wall of shelves comes. The first has 9 bottles of three kinds, the second 30 of four kinds. From the fifth on there are 66, three rows deep.
+## The sun
+You start with 42 seconds of light. The sun waits for your first move, but only for six seconds. The last ten seconds are counted down at the top right.
+Every three gives some light back: about six seconds at the start, three after 50 seconds, and less than one after two and a half minutes. An empty wall gives four. The most you can have is 45. Most runs last between one and three minutes.
+## How the score works
+A three pays 30 points. Sell the next one within four seconds and you have a streak: 60, then 90, 120 and 150 for every one after that. If you take longer, you begin again at 30.
+From the second wall on, a red card at the top right shows a bottle that somebody asks for. Three of that kind pay double and give half as much light again. All three stand in front or in the dark row right behind. Once they are sold, a new card comes.
+An empty wall pays 50 points times its number.
+## When no place is free
+If every place in front is taken, the shop makes room. It brings three alike together and sells them. You get the points, but it takes four seconds of light.
+## Tips
+- Every new wall has a three that needs only one move. Look for two alike beside a free place. If you are quick, your streak goes on.
+- Think before you move the last bottle off a shelf with a dot. The next row fills it, and you lose three free places. From the second wall on, you begin with only six.
+- When it gets tight, sell on a shelf without a dot. All three places are free afterwards.
+- Don't slow down for the card. Alone, a three from it pays only 60. The fifth three of a streak pays 150, and 300 if it is from the card.
+- Each kind has its own shape and its own sign on the label, such as a heart or a moon. Go by the sign when two colours look alike.
+
+=== spicespill | puzzle | Spice Spill
+short: Sort spilled spices with one soft brush and three kinds of strokes.
+desc: How to play Spice Spill: sweep pepper, rice, anise and saffron to their sides with slow, firm and quick strokes. Rules, clock, scoring and tips.
+alt: Spice Spill: a soft brush over rice and saffron threads on a dark slate, with peppercorns above and the names Saffron, Rice and Pepper on the wooden frame
+lead: Pepper, rice, anise and saffron lie mixed up on a slate, and you have one soft brush to sort them. How fast you move it decides which spice comes along.
+fact: Controls | Drag to sweep: slowly, firmly or quickly
+fact: A run | Seven trays, up to 50 seconds each
+fact: Score | 2 to 6 a spice, plus a bonus for clean trays
+more: puzzle, pinpull, snugpot
+## How to play Spice Spill
+Drag to move the brush. It works a little above your finger, so you can see what you push. Sweep every spice to the side of the tray that shows its name and picture. A side without a name is just a wall.
+When only about a fifth of the spices are left, a second portion falls onto the slate. The last ones of each kind go home by themselves.
+## The three strokes
+- **Slow:** at least two and a half seconds from left to right, or three and a half from top to bottom. Only saffron comes along.
+- **Firm:** about one second from left to right. Everything under the brush moves, with the heavy anise a little behind.
+- **Flick:** about half a second. Pepper rolls away, but rice and anise mostly stay where they are.
+Saffron clings to the brush at any speed, until you lift it. If it lies on pepper, take it off with a slow stroke first.
+## The seven trays
+The first four trays have two spices each, always a different pair. On the fifth, a stone mortar stands in the middle and you have to sweep around it. The last two have three spices. The sides may be swapped in your next run, so read the names first.
+## How the score works
+Pepper and rice are worth 2 points each, saffron 4 and anise 6. A spice on the wrong side costs double its points.
+A tray is clean if you finish it in time with no more than three spices on the wrong side. That pays 40 points, plus 2 for every second left. With more mistakes you get only 1 point for each second.
+When a tray's time is up there is no bonus, but the next one still comes. The run only ends early if not one spice got home.
+## Tips
+- When pepper lies mixed with rice or anise, flick it out first. A short flick is enough, because pepper rolls on after the brush stops.
+- Put the brush down behind the saffron, not on top of it. Then more of the threads reach their side.
+- If pepper or rice trembles a lot under a slow brush, you are nearly too fast.
+- On the fourth tray you can flick the saffron too. The threads cling, the rice stays, and you save time.
+
+=== foilfiesta | puzzle | Foil Fiesta
+short: Pop the right balloon and matching pairs burst all along the ribbon.
+desc: How to play Foil Fiesta: pop one balloon, the ribbon snaps shut and matching pairs burst in a chain. Rules, the party, scoring and tips.
+alt: Foil Fiesta: shiny star, heart, diamond and round balloons on ribbons above a crowd in a street of orange houses, with five lamps under the score
+lead: Shiny balloons rise through a street full of people, tied together in rows. Popping one is easy. Knowing which one to pop first is the hard part.
+fact: Controls | Tap a balloon to pop it
+fact: A run | 94 seconds, with a great garland near the end
+fact: Score | 4 for a pair, more in a chain, times the party
+more: pinpull, crownswap, puzzle
+## How to play Foil Fiesta
+Tap a balloon and it pops. The ribbon snaps shut, and the two balloons beside the gap bump together. If they are of the same kind, they burst too. Then the next two meet, and so on.
+A ribbon carries three to eight balloons: stars, hearts, diamonds and round ones. Later there can be three ribbons at once. Only the clock ends the run.
+## Which balloon first?
+- **The middle:** pop a balloon with the same kind above and below it, best with more pairs beyond those.
+- **Twins side by side:** they don't burst on their own. Pop both. The second tap starts the chain.
+- **A stray:** one balloon doesn't fit the pattern. Inside a ribbon it stops the chain, so pop it first. At the end it can wait, but don't let it float away.
+## The party
+Five lamps hang under your score, and the first is always lit. Every further lamp raises the party, which multiplies your points up to five times.
+A ribbon helps to light the next lamp if at least half of it bursts in pairs and no balloon gets away. The second lamp takes one such ribbon, the third two more, the fourth three and the fifth four.
+Every balloon that floats away costs a lamp. So does a ribbon popped without a single pair.
+## How the score works
+A tap gives 1 point. The first pair of a chain gives 4, the second 8, the third 12 and so on. A ribbon cleared without a loss adds 1 for each balloon that burst in a pair. The party multiplies all but the tap. Seven balloons cleared with one tap give 31 points with one lamp and 151 with all five.
+## The great garland
+With 14 seconds left, a ring of 14 balloons comes up. Pop the stray in it, then the balloon at the top, and the other twelve burst in pairs. The bonus for clearing it is double. Clear the sky with more than five seconds left and another garland comes.
+## Tips
+- Wait for the loose bit of ribbon under the last balloon. Then you see the whole ribbon.
+- Even when a ribbon is almost out at the top, pop the middle. A chain needs only about half a second.
+- Don't tap another balloon of a ribbon while it snaps shut. The next pair would count as the first again.
+
 === puzzle | puzzle | Colour Match
 short: Slide paint from patch to patch until the whole monster is one colour.
 desc: How to play Colour Match: slide paint from patch to patch until the monster is one colour. Splashes, the clock, wishes, scoring and tips.
@@ -236,6 +323,38 @@ Your multiplier goes up by one every 300 metres, until it reaches 8. A coin is w
 - Rolling in the air brings you down fast, which helps when a high barrier follows a low one.
 - Don't change tracks into the side of a wagon. You bounce back and lose the moment you needed.
 
+=== runner | reflex | Sky Runner
+short: Jump through an old silent film and catch every star in a scene.
+desc: How to play Sky Runner: tap to jump, tap again for the umbrella and catch whole scenes of stars. Spikes, gaps, thunder clouds, spare hats and tips.
+alt: Sky Runner: an acrobat with a hat and a striped turquoise suit leaping over two red spikes towards two golden stars, with a big smiling sun behind
+lead: An acrobat runs through an old silent film that was coloured by hand. You only tell him when to jump, and golden stars show you where.
+fact: Controls | Tap to jump, tap again in the air
+fact: A run ends | When his last hat is gone
+fact: Score | 1 a star, plus 5 for a whole scene
+more: railrush, hoproad, beatcube
+## How to play Sky Runner
+The acrobat runs by himself, and your first tap starts the film. Tap anywhere and he jumps. Tap again in the air, and he opens an umbrella and jumps a second time. After that he has to land. Pressing longer doesn't make him jump higher, and the umbrella doesn't slow his fall.
+The film is made of short scenes, and the stars show you what to do. An arc of stars means jump. A flat row close to the ground means keep running. Stars that climb higher than one jump need the umbrella.
+## Spikes, gaps and clouds
+- **Red spikes:** just one at first, later up to six side by side. One jump clears them all.
+- **Gaps:** they come after about ten seconds.
+- **Thunder clouds:** they hang on ropes, with red lightning below. Run underneath and don't tap.
+- **High clouds:** the ground below them is full of spikes. Jump up, run along the top and simply run off the end.
+- **Wide gaps:** they come after about 24 seconds. Jump just before the edge, and tap again at the top of the jump.
+## Three hats
+He wears one hat and has two spare ones, at the top left. Spikes and thunder clouds knock a hat off. If he falls into a gap, a rope lifts him out, but that costs a hat too. After a mistake he flickers for about two seconds. Spikes and thunder clouds can't hurt him then, but a gap still can.
+LAST HAT! tells you that no spare one is left. You can't win a hat back.
+## How the score works
+Every star is worth 1 point. Catch all the stars of a scene, and you get 5 more. A scene has only four to ten stars, so those five count for a lot. Some scenes have two arcs, and you need both.
+## A new reel every 20 seconds
+A reel is a roll of film, and each one has its own colour and picture: a smiling sun, a sleeping moon, rain, a balloon over the roofs and a planet with a ring. Then the sun comes back. The big lightning behind the rain is only painted.
+He runs faster and faster for almost a minute. At first you have about 0.3 seconds to get a jump over spikes right, and after 75 seconds only about 0.1. From then on nothing gets harder.
+## Tips
+- Tap a moment before he reaches the first star of an arc.
+- At spikes, jump rather too early than too late. The umbrella can save an early jump, but not a late one.
+- If he runs off the edge of a normal gap, tap at once. He can still jump in the air and get across.
+- After about 36 seconds, a thunder cloud can hang close behind spikes. Jump once and then stay down, or the umbrella can carry you into the lightning.
+
 === neonwave | reflex | Neon Wave
 short: Hold and let go to steer a spark up a canyon of light.
 desc: How to play Neon Wave: hold to slant right, let go to slant left, and keep your light through six zones. Walls, shutters, forks, scoring and tips.
@@ -264,67 +383,92 @@ The first zone pays 200 points at its end, the second 400, and so on up to 1,200
 - Take the narrow side when your bar is full. When the bar blinks red, choose the wide one.
 
 === hoproad | reflex | Hop Road
-short: Help Mochi the cat across roads, rivers and railways.
-desc: How to play Hop Road: hop Mochi the cat across roads, rivers and railway lines. What appears when, medals at 25, 60 and 120 rows, and tips.
-alt: Hop Road: Mochi, a small yellow cat, on a green meadow beside two busy roads
-lead: Mochi wants to get to the other side, and there is always another side. Hop forward, keep moving, and see how many rows you can cross.
-fact: Controls | Tap to hop forward, swipe to hop sideways
-fact: A run ends | At a car, a train or the water, or if you wait too long
-fact: Medals | 25, 60 and 120 rows
-more: railrush, trafficrush, hauntedkeep
+short: Hop a chalk cat over roads, rivers and rails before the water comes.
+desc: How to play Hop Road: tap to hop, swipe to step aside and keep ahead of the water. Traffic, trains, spare lives, fish, non-stop rows, scoring and tips.
+alt: Hop Road: an orange chalk cat leaping towards logs on a river, with red cars, a railway and yellow fish further on and the words Non-stop +5
+lead: An orange cat hops through a world drawn in chalk, and water slowly washes it all away from below. Find the gaps, keep hopping, and cross as many rows as you can.
+fact: Controls | Tap to hop on, swipe to step aside
+fact: A run ends | At a mistake with no life to spare
+fact: Score | 1 a row, plus fish, close passes and non-stop rows
+more: railrush, trafficrush, ticktrot
 ## How to play Hop Road
-Tap anywhere to hop one row forward. Swipe left or right to hop sideways. Trees and rocks block the way, so sometimes you have to go round them.
-You can't stand still for long. A few seconds after the start the view begins to creep forward, and it keeps getting faster. Fall four rows behind and you are caught.
-## What you will meet
-- **Roads** are there from the start. Cars get faster the further you go, and there are more trucks.
-- **Rivers** come after the first ten rows. You can only cross on logs and lily pads. A log carries you along, so hop off before it takes you out of view.
-- **Railways** come after about eighteen rows. A signal warns you, and then the train comes very fast.
+Tap anywhere, and the cat hops one row on as you lift your finger. Swipe sideways to step left or right, or down to hop back. Trees and rocks block the way. If you tap while the cat is in the air, it hops again as soon as it lands.
+Nothing hurries you before the first hop. After that, water follows you from below. Stand still, and it catches you in about 15 seconds, or in less than six from row 150 on.
+## What you have to cross
+- **Roads:** every lane has its own direction and speed. By row 150 the cars are about twice as fast as at the start.
+- **Rivers:** they come after the first ten rows. Cross on logs and lily pads. A log carries you along, so don't let it take you off the screen.
+- **Railways:** they come after row 18. Red lights and a bell warn you more than a second before a train. When the lights stop, it has passed.
+## Lives and fish
+You start with two lives to spare, the paw prints at the top right. A car, a train, the river or the water from below costs you one. The cat then flies to a meadow close behind or to the next one ahead. LAST LIFE means that the next mistake ends the run.
+Every fish pays 1 point. Every sixth one also gives you a life, up to three to spare.
+## How the score works
+Every new row pays 1 point. Rows you cross again or fly over pay nothing.
+Hop on for ten rows without a stop and you get NON-STOP +5. The next ten bring 10 extra, then 15, then 20, and after that 25 each time. You have about 0.6 seconds for each row. If you take longer, step aside or hop back, the count starts again. The chalk line behind the cat turns gold after ten rows, then green, blue and pink.
+For CLOSE +1, land right in front of a car and hop on at once, with two very quick taps.
 ## Tips
-- Hop onto a road just behind a car, not in front of one. The gap behind is the one that stays open.
-- On a wide road, wait on the grass until you can see a way through two lanes at once.
-- On the river, look at the next row before you jump. The logs beside each other drift in opposite directions.
-- Coins are a bonus. Your score is the furthest row you reached, so never go back for one.
+- Let a car pass completely before you hop into its lane. It can hit the cat from the moment you take off.
+- Wait on the grass until you see a way through to the next meadow, then tap across without a stop.
+- Neighbouring rows of logs always drift in opposite directions. If one carries you too far out, the next can bring you back.
+- A fish on the grass marks a clear way. Straight on from it, no tree or rock stands on the next row of grass.
+- In a long non-stop run, don't step aside for a fish. It pays 1 point, and the next ten rows can pay 25 extra.
 
 === trafficrush | reflex | Traffic Rush
-short: Weave through motorway traffic and pass close for points.
-desc: How to play Traffic Rush: weave through four lanes of faster and faster traffic. How close passes build a combo, medal scores and tips.
-alt: Traffic Rush: a red sports car seen from behind on a wide road, with traffic ahead
-lead: Four lanes, no brakes, and more cars every minute. You can play it safe, but the points are in the gaps you only just fit through.
-fact: Controls | Drag left and right
-fact: A run ends | When you hit a car
-fact: Medals | 1,500, 4,000 and 8,000 points
-more: railrush, hillclimber, hoproad
+short: Slide a red car through traffic and pass close by to fill the turbo.
+desc: How to play Traffic Rush: slide through four lanes of traffic, pass cars closely and fill the turbo. Scoring, the one bump you may have, and tips.
+alt: Traffic Rush: a red car with white stripes on a wide road, with lorries, a yellow taxi and a white car ahead, the score 579 and a bar with two gold fields
+lead: You steer a red car with no brakes along a busy road, from daylight into the night. The other cars are in your way, but driving close past them is what pays best.
+fact: Controls | Slide your thumb left and right
+fact: A run ends | At the second crash
+fact: Score | 1 a metre, plus 50 to 250 for a close pass
+more: slippyderby, railrush, hoproad
 ## How to play Traffic Rush
-Drag left and right to move across the road. Your car speeds up by itself, from about 80 km/h to more than 160, while the traffic gets thicker. One touch and the run is over.
-A button in the corner switches between the view from behind and the view over the bonnet.
+Slide your thumb left or right, and the car goes with it. About a fifth of the screen's width takes you one lane across. Take your thumb away, and the car drives straight on. It gets faster by itself.
+The other cars all drive at the same speed and never change lanes. They never block more than two of the four lanes at the same spot. The barrier at the side of the road can't hurt you.
 ## Close passes
-You score for the distance you drive. On top of that, passing a car closely is worth 100 points. Make another close pass within two and a half seconds and the second is worth 200, then 300, up to 500 each. A good chain of passes is worth more than a long and careful drive.
+Overtake a car with only a small gap between you, and it counts as a close pass. The gap can be up to about three quarters of a car wide.
+The first one pays 50 points. Make another within three seconds, and it pays 100, then 150, then 200. From the fifth in a row on, each pays 250. A gold number beside the bar shows how far you are, up to x5. When it fades, the row is about to end.
+## The turbo
+Each close pass also turns one of the four fields under your score to gold. They stay gold when a row ends. With the fourth, the turbo starts by itself.
+For four seconds you drive almost half as fast again, and every metre pays double. A car you touch flies aside and pays 50 points. Close passes still pay too. Afterwards your car flickers for a second, and can still push others aside.
+## One bump is forgiven
+The first time you hit a car, your rear wing breaks off and you see LAST CHANCE! You keep your points, but lose speed, your row and the gold in the bar. For about two seconds your car flickers, and the others can't hurt you. The wing doesn't come back, and the next crash ends the run.
+## What gets harder
+A sign over the road marks every kilometre. Your car gets faster until a little after the 2 KM sign. By then your speed has doubled. The traffic gets thicker until a little after the 3 KM sign. After that, the road stays as hard as it is.
 ## Tips
-- Stay in one of the two middle lanes. You can move either way, and there are cars to pass on both sides.
-- Plan two cars ahead. The nearest one is rarely the problem. The one behind it is.
-- Make small moves. A long drag across several lanes is what usually ends a run.
-- Trucks are wider than cars. Leave them a little more room.
-- If you have just missed the chance to keep a combo, let it go and set up the next one.
+- From the middle of your lane, most cars beside you are too far away to count. Halfway between the middle and the white line is close enough, and still safe beside a lorry. On the line itself you hit lorries, buses and some cars.
+- The first car is always in the far right lane, the second in the far left one. For the first, go halfway to the line on your right. Then go one lane to the left, and halfway to its left line. That is 150 points in about six seconds.
+- In the turbo, don't aim at the cars. Pushing one aside pays 50 points, but passing it closely can pay 250.
+- Your row can't run out during the turbo. When it is over, you have three seconds for the next close pass.
+- With three gold fields, wait for an easy car. A bump now would empty the bar.
 
 === stacktower | reflex | Stack Tower
-short: Tap to drop each slab and build the tallest tower you can.
-desc: How to play Stack Tower: drop each sliding slab with one tap. How perfect drops make your tower wider again, medals at 15, 30 and 50, and tips.
-alt: Stack Tower: a tall block with thin blue slabs stacked on top, on a pale background
-lead: One tap, one slab. The game could not be simpler to explain, and yet the tower always seems to end one slab too early.
-fact: Controls | Tap anywhere to drop the slab
-fact: A run ends | When a slab misses the tower
-fact: Medals | 15, 30 and 50 slabs
-more: beatcube, blockburst, helixfall
+short: Tap to set sliding stones on a tower, and turn the joints to gold.
+desc: How to play Stack Tower: time your taps, lay the stones exactly and make a thin tower wide again. Gold joints, keystones, the spare, scoring and tips.
+alt: Stack Tower: a tower of white and pink marble with gold joints in a cloudy blue sky, a green stone sliding in, and the words Golden Keystone +12
+lead: High above the clouds you build a tower of polished stone. One tap sets a stone down, and if it lies exactly on the last one, gold runs in between them.
+fact: Controls | Tap anywhere to set the stone down
+fact: A run ends | When a stone misses and your spare is gone
+fact: Score | 1 to 6 a stone, up to 15 for a keystone
+more: burgerstack, chophop, beatcube
 ## How to play Stack Tower
-A slab slides in above the tower. Tap to drop it. Any part that hangs over the edge is cut off and falls, so the next slab is that much smaller. Miss completely and the run is over.
-The slabs come from two directions in turn, and each one is a little faster than the last. After sixty layers the speed stops rising. If you get that far, it is all about nerves.
-## Perfect drops win back space
-Drop a slab almost exactly on the one below and it snaps into place with a ripple, and nothing is cut off. From the third perfect drop in a row, each one also makes the slab a little wider again. That is the only way to recover from a mistake, and it is what separates a tower of 20 from a tower of 50.
+A stone slides in above the tower. Tap, and it comes down at once. Any part that hangs over the edge is cut off, so the next stone is that much smaller.
+The stones come from the left and the right in turn, a little faster with every one you lay. The first ones need about three seconds to slide across. After 60 stones it takes less than one and a half, and the speed stops rising.
+You don't have to tap at once. The stone slides back and forth, seven crossings in all. When it trembles, the last one has begun. Then it falls by itself, and that counts as a miss.
+## Gold joints
+Set a stone down almost exactly on the one below, and you see the word PERFECT. Nothing is cut off, and the joint between the two turns to gold. From the third in a row, each exact stone also makes the tower a little wider, until it is as wide as at the start.
+## Keystones
+Every tenth stone is a keystone, twice as thick as the others and a little faster. The word KEYSTONE appears under your score. Set it down exactly, and the tower wins back about a sixth of its first width at once, even if the stone before it was cut.
+## Your spare
+At the top right you see the word SPARE. If a stone misses the tower, the spare is gone, but the tower stays as wide as it was. If you miss again without it, the run ends.
+An exact keystone brings a lost spare back, but you never have more than one. If a keystone misses, the next stone is a keystone again.
+## How the score works
+A stone that is cut brings 1 point. The first exact stone brings 2, the next one in a row 3, and so on. From the fifth on, each brings 6. A cut or a miss ends the row.
+A keystone brings 3 points if it is cut. An exact one brings 9 more than a normal stone would, so 11 to 15. Ten exact stones at the start bring 59 points, ten cut ones only 12.
 ## Tips
-- Watch the edge of the tower, not the middle of the slab. It is easier to see two edges meet.
-- Tap with the rhythm. The slab crosses at a steady pace, so your ear can help your eye.
-- Take your time. A slab keeps sliding back and forth until you drop it, so you can let it pass once and take the next chance.
-- After a bad cut, aim for three clean drops in a row before you think about height.
+- The stone comes down when your finger touches the screen, not when you lift it.
+- Find a rhythm. The next stone sets off at once, and it needs almost the same time to reach the middle as the last one.
+- A keystone is quicker, so tap a little earlier. Or let it cross once first, to get used to its speed. Waiting costs no points.
+- On a thin tower, don't think about height. Try for three exact stones in a row, so that it starts to grow again.
 
 === beatcube | reflex | Beat Cube
 short: Tap to the song and run a cube through seven printed worlds.
@@ -377,6 +521,67 @@ Dark creatures come after your head. A touch costs a heart and some of your leng
 - When a hunter follows you, turn in a wide circle and close it behind the hunter.
 - Loop over dark ground. Ground that is already lit brings the bloom no closer.
 - If a hunter stops and backs off a little, turn aside. The dash comes next.
+
+=== snakearena | reflex | Snake Arena
+short: Grow a glass snake on a stone floor that falls away at the end.
+desc: How to play Snake Arena: eat glass cubes, cut off six rival snakes and stay on the floor for two minutes. Dashes, close rides, scoring and tips.
+alt: Snake Arena: a green and gold glass snake with a golden wreath near the red edge of a stone floor, with darkness below and a pink snake close by
+lead: Seven glass snakes share one round stone floor, and yours is the green one. Grow as long as you can in two minutes, before too much of the floor falls away.
+fact: Controls | Slide to steer, hold the button to dash
+fact: A run | Two minutes, with two lives
+fact: Score | The greatest length you reach
+more: glowcoil, nightswarm, tankbrawl
+## How to play Snake Arena
+Your snake moves by itself, and you steer it by sliding your finger. The two minutes begin when you first touch the screen.
+Eat the glass cubes on the floor to grow. A small one adds 1 to your length and a bigger one 2. A snake that breaks leaves most of its length behind as cubes.
+You can cross your own body, but you crash when your head hits another snake or goes over the edge. If two heads meet, the longer snake wins.
+The first crash costs half your length. Much of it lies around as cubes to eat back, and you are safe for almost two seconds. The second crash ends the run.
+## Dashes and close rides
+Hold the round button at the bottom right to dash, or tap twice and hold. You go almost twice as fast, but it costs 6 length a second, and you must be longer than 12.
+Ride close beside a rival and a gold ring fills around your head. Fill it, and you grow by 5 and get about two seconds of free dash, which waits until you use it.
+## The six rivals
+A rival that runs into your body breaks into cubes. A few seconds later it comes back somewhere else, but not near the end.
+After about 20 seconds, some rivals start to cut across in front of you. Those much shorter than you won't try that.
+## The last 40 seconds
+At 0:40 a horn sounds, and the floor drops away from the edge, stone by stone. Loose cubes slide inwards with it. With eight seconds left the floor is about a third as wide as before, and it stays that size.
+## How the score works
+The big number is the greatest length you have had in this run. It starts at 10 and never goes down. A dash or a crash makes your snake shorter, but not your score.
+## Tips
+- To catch a rival, dash past its head and turn across its way. Then go back for the cubes.
+- Ride along the back half of a long rival. Next to its head, it can turn into your way.
+- Turn early. A long snake turns more slowly, and a dash makes every curve wider.
+- Move towards the middle before 0:40. The floor falls fastest at the start.
+
+=== paintgrab | reflex | Paint Grab
+short: Draw loops with a tin of paint and get home before your line is cut.
+desc: How to play Paint Grab: drive a paint tin, draw a loop and come home to fill it. Three brushes, rivals, paint pots, golden hour, scoring and tips.
+alt: Paint Grab: a pink paint tin with big eyes on its own glossy pink paint on a wooden floor, with a blue, a yellow and a green tin close by
+lead: You have a tin of pink paint, a wooden floor and 90 seconds. Every loop you close fills with your colour, but until you are home, a rival can cut your line.
+fact: Controls | Slide your thumb to steer, or tap a place
+fact: A run | 90 seconds, with three brushes
+fact: Score | 10 for each percent of the floor you fill
+more: snakearena, glowcoil, tankbrawl
+## How to play Paint Grab
+Slide your thumb to turn the pink tin, or tap the place it should head for. Without your thumb it drives straight on. Until your first touch, everything stands still.
+Drive out of your paint and the tin draws an open line. Come back to any part of your paint, and the whole loop turns pink, even a rival's paint inside it.
+You lose a brush and the whole line when a rival drives over it or closes a loop around it, or when you cross it yourself. A second later you are back on your paint. Lose the third brush and the run ends early.
+## The rivals
+Three rivals start with you. A fourth joins after about 28 seconds and a fifth after about 52. They get faster, but never as fast as you.
+A red exclamation mark over a rival means that it is coming for your line. It gives up as soon as you are home, or after three seconds.
+Rivals leave open lines too. Drive over one, or close your loop around it, for 25 points. That rival loses all its paint and is gone for a few seconds.
+## Paint pots
+Now and then a pot appears, with golden rings around it. A pink dot near the edge of the screen shows the way to one you can't see. Reach it, and it bursts into a round pink patch worth about 26 points. Your line turns into paint too, so you are home at once.
+## How the score works
+Every percent of the floor you fill pays 10 points. From 3 percent in one go it is a BIG POUR and pays half as much again. From 6 percent it is a HUGE POUR and pays double. A square loop of two seconds brings about 10 points, one of five seconds about 125.
+Your score never goes down, even when rivals paint over your floor. The small map at the top left shows who holds what.
+## Golden hour
+In the last 15 seconds everything counts double. What matters is the moment you come home, so a loop you began earlier counts too. A line still open at zero pays nothing.
+## Tips
+- Make your first loop a big one. In the first six seconds no rival goes for your line.
+- Later, look for a place with no tin near. Rivals only go for lines close to them.
+- When you see the red mark, turn straight for home. The rival needs a moment to get going.
+- After a pot, drive home by another way. The floor between the two ways fills as well.
+- Come home from a big loop as soon as the clock shows 15. The 125 points are then 250.
 
 === slippyderby | reflex | Slippy Derby
 short: Race nine rivals down a water slide and fly over the bends.
@@ -592,6 +797,43 @@ A moth is worth 10 points, a frog 20, a beetle 30, a puffball 50 and the queen 5
 - Keep moving, and walk in wide curves so that the swarm stays behind you.
 - When a beetle stops, get ready to step to the side.
 - Go back for the dew once the way is clear. More dew means more gifts.
+
+=== arrowhero | reflex | Arrow Hero
+short: Walk to dodge, stand still to shoot, and fight your way to the king.
+desc: How to play Arrow Hero: drag to dodge, let go to shoot and choose skills between the rooms. Three chapters, enemies, bosses, scoring and tips.
+alt: Arrow Hero: a small archer in a yellow cloak on a green woven floor, shooting three arrows up at a grey golem with orange eyes
+lead: A small archer walks through rooms woven from thread, and something waits in every one of them. You can walk or you can shoot, but never both at once.
+fact: Controls | Drag to walk, let go to shoot
+fact: A run | Three chapters, 20 rooms in all
+fact: Score | One point an enemy, 106 at most
+more: nightswarm, tankbrawl, hauntedkeep
+## How to play Arrow Hero
+Drag anywhere to walk. Let go, and you stand still and shoot by yourself at the nearest enemy you can hit. Beat everyone in the room, choose one of three skills, and walk through the gate at the top. There is no clock.
+You start with 100 health. Shots and enemies that touch you take some, and it does not come back by itself. With none left, your run ends.
+The first two chapters have five rooms each, the last one has ten. A new chapter fills up your health, but it takes away your skills, and the enemies are tougher.
+## Who waits in the rooms
+- **Slimes:** they stop, then rush at you in a straight line.
+- **Mages:** they throw one pink shot in chapter one, and three at once after that.
+- **Orange blobs:** slow, but a beaten one splits into two small, faster ones.
+- **Bats:** from chapter three. They fly in a zigzag, even over the pools.
+- **The golem:** the grey boss in room five of every chapter. It sends out a ring of 12 shots, then rushes at you, and starts again.
+- **The king:** he waits in the very last room. He sends out rings of shots, then a fan of five, then calls two slimes.
+## Skills to choose from
+- **Multishot:** one more arrow with every shot, up to twice.
+- **Ricochet:** arrows bounce on to another enemy nearby.
+- **Piercing:** arrows fly through one enemy and can hit the next.
+- **Fire arrows:** an enemy you hit burns for two seconds.
+- **Quick draw:** you shoot 25 percent faster, up to three times.
+- **Heal:** 35 health back, but only offered once you have lost more than 15.
+## How the score works
+Every enemy is worth one point. An orange blob gives three, with its two small ones. The chapters hold 21, 25 and 60 points. The slimes that the king calls don't count.
+## Tips
+- An enemy that flashes red is about to attack. A slime then rushes in a straight line, so step to the side. The golem takes turns: first a ring of shots, then a rush.
+- The bow gets ready while you walk. A short step between two arrows costs almost no time.
+- Stay well away from the golem. The further its shots spread, the wider the gaps.
+- Ricochet and Piercing don't help against the golem, because it is alone. Multishot and Quick draw do.
+- Blocks stop arrows and shots, pools don't.
+- Every run has the same rooms and enemies, so remember what comes next.
 
 === tankbrawl | reflex | Tank Brawl
 short: Drive a wind-up tank around a table and bounce your shells into the others.
@@ -838,47 +1080,69 @@ The first jump is a plain one. From the second jump on, the crowd asks for a tri
 - With one life left, skip the trick and just land.
 
 === swinghook | physics | Swing Hook
-short: Swing from hook to hook and fly over the green goo.
-desc: How to play Swing Hook: hold to throw your rope, let go to fly. When to let go, how stars work, and the twelve levels of the game.
-alt: Swing Hook: a small figure hanging from a yellow hook on a long rope over a green valley
-lead: Hold to throw your rope, let go to fly. It feels wrong for the first minute, and then suddenly it feels like flying.
-fact: Controls | Hold to hook, let go to fly
-fact: A run ends | When you touch the goo
-fact: Score | Up to three stars for each level
-more: hillclimber, helixfall, beatcube
+short: Swing a frog from lantern to lantern and stay ahead of the great wave.
+desc: How to play Swing Hook: hold to swing, let go to fly. When to let go, the great wave, the carp that saves you, scoring and tips.
+alt: Swing Hook: a green frog with a red scarf swinging on a rope from an orange lantern above the sea, with a big red sun and a snowy mountain behind
+lead: A frog with a red scarf swings across the sea from lantern to lantern, and a great wave follows. The whole game is knowing when to let go.
+fact: Controls | Hold to swing, let go to fly
+fact: A run ends | When the wave gets you, or you fall without the carp
+fact: Score | 1 a metre, plus turns in the air and skims
+more: whooshfish, hillclimber, stuntbike
 ## How to play Swing Hook
-Hold anywhere on the screen and your rope catches the nearest hook above you. You swing like a pendulum, and each swing pushes you a little further forward. Let go and you fly on in the direction you were moving. Reach the gate at the end without touching the goo.
-Each level you finish leads to the next, so one good run can take you through several. A fall into the goo ends the run, and you keep the stars you won.
+Press and hold wherever you like, and the frog's rope catches a lantern. Let go, and you fly on. A ring marks the lantern that the rope will catch next.
+Every 50 metres or so you pass a red gate, and the scene changes: noon, evening, rain, night, snow and morning again.
 ## When to let go
-This is the whole game. Let go at the bottom of the swing and you go fast, but low. Let go at the very top and you hang in the air and drop. The best moment is in between: when you are moving forward and up, about halfway from the lowest point to the highest.
-## Stars and par times
-Every level has a par time, and most are around seven seconds. Beat it for three stars, come close for two, and finish at all for one. The first level, First Swing, is a straight row of hooks to practise on. Later you meet spring pads, bumpers, low roofs, moving hooks and a maze of walls.
+Think of the rope as the hand of a clock. Straight down is six. Let go when it has swung up to five, or a little further. Any earlier, and you fly too low. Much later, and you lose speed.
+On your first swing, LET GO! shows you the moment. If you miss it, you swing back and lose almost four seconds.
+## The wave and the carp
+The wave starts slowly, but after two minutes it is more than twice as fast, and few runs last much longer. It is never more than 20 metres behind you. When it is closer than seven, you hear a deep roll.
+The red fish at the top right is your carp. If you fall into the sea, it throws you back up once. Gates 3, 6, 9 and so on bring it back. It can't save you from the wave.
+## What else is on the way
+- **Drums:** they throw you up and forwards. No lantern hangs above them, so let yourself fall onto them.
+- **Umbrellas:** they do the same, but knock you off the rope.
+- **Roofs and posts:** you bounce off and lose speed.
+If an umbrella or the carp throws you while you hold, lift your finger before you hold again.
+## How the score works
+Each metre further on brings 1 point. The frog turns over in the air by itself, and whole turns pay: 5 points for the first, 10 for the second and so on, and 25 each from the fifth on. The count starts again when the rope catches a lantern, but goes on over drums and umbrellas. Three turns or more are common there.
+A skim pays 10 points: swing until your feet almost touch the water, and come up again on the rope.
 ## Tips
-- Throw the next rope early, while you still have some height. A late rope catches you just above the goo.
-- Don't hold on for a second swing unless you have to. One clean swing per hook is the fast way.
-- If you are low and slow, hook at once. Any swing is better than the goo.
+- Don't hold again at once. If the rope catches you while you still rise, you lose speed. Wait until you begin to fall, and you often get a whole turn too.
+- But don't fall too far. The rope keeps its length, and if it reaches from the lantern down to the water, you swing into the sea.
+- Try a skim while you have the carp. Without it, stay higher.
 
 === helixfall | physics | Helix Fall
-short: Turn the tower so the ball drops through the gaps.
-desc: How to play Helix Fall: turn the tower, drop through the gaps and stay off the red. How the fireball works, how stars are given, and tips.
-alt: Helix Fall: an orange ball on a yellow ring around a tall white tower
-lead: You don't move the ball. You move everything else. Turn the tower, find the gap, and fall as far as you dare.
-fact: Controls | Drag left and right to turn the tower
-fact: A run ends | When the ball lands on red
-fact: Score | The level times the floors you drop in a row
-more: stacktower, meldrop, swinghook
+short: Turn the plant so a drop of water falls from gap to gap before it runs dry.
+desc: How to play Helix Fall: turn the plant, fall through the gaps and save your water. Red leaves, beads, the golden glow, flowers, scoring and tips.
+alt: Helix Fall: a clear drop of water in front of a tall purple stem with rings of purple leaves, a red leaf with thorns and a big white flower below
+lead: A drop of water is on its way down a tall plant. You turn the plant, not the drop, and every bounce on a leaf makes the drop a little smaller.
+fact: Controls | Drag left and right to turn the plant
+fact: A run ends | When the drop has no water left
+fact: Score | Long falls pay most, and later plants pay more
+more: skydip, stacktower, swinghook
 ## How to play Helix Fall
-The ball bounces on the floor under it. Drag sideways to turn the tower until a gap comes under the ball, and it drops to the next floor. Red pieces end the run if the ball lands on them. They first appear on the third floor, and every level has more of them.
-The golden floor at the bottom clears the level. The first level has 12 floors, and each one after it has two more.
-## The fireball
-Fall through three floors without a bounce and the ball catches fire. The next floor it touches is smashed, even if it is red. This is the best trick in the game: a red piece that would have ended your run becomes a way through.
-## Stars
-You get three stars for bouncing very little: no more than about a third as many bounces as there are floors. Standing still and waiting is safe, but it costs you stars.
+Every floor is a ring of leaves around the stem, with a gap in it. The drop only bounces up and down. Drag, and the plant turns with your thumb. When a gap comes under the drop, it falls to the next floor.
+The first plant has 8 floors. Each one after it has two more, up to 24. At the bottom you fall through a big flower, and the next plant begins.
+## Watch your water
+The WATER bar is at the top right. Below 30 percent it blinks red, and at zero the run is over.
+- **A bounce** costs 6 percent. A full drop lasts for 16 bounces.
+- **A red leaf** costs 50 percent. With half a bar or less, it ends the run. If not, it is a normal leaf from then on.
+- **A floor** you fall through gives back 3 percent.
+- **A bead** gives 22 percent. It is a small ball of water in a gap only one leaf wide.
+- **A flower** gives 50 percent.
+## The golden glow
+Fall through three floors without a bounce, and the drop glows like gold. The glow stays until you land on a leaf, even through a flower. That leaf then breaks, even a red one. It costs no water, and you fall straight on.
+## What gets harder
+The first red leaf comes on the fourth floor at the earliest, and later plants have more. From the third plant on, some floors turn slowly by themselves. The wide gaps are three leaves wide at first. From the fourth plant some are only two, and from the ninth all are.
+## How the score works
+The first floor of a fall pays 1 point, the second 2, the third 3 and so on. When you land on a leaf, the count starts again. A leaf you break counts as one more floor and pays 2 extra. A bead pays 2 and a flower 10.
+Later plants pay more: double on the second, triple on the third, and so on. On the third plant, four floors in one fall pay 30 points, but one at a time only 12.
 ## Tips
-- While the ball bounces, look for the gap two floors down. If you can line them both up, you fall twice.
-- Turn the short way round. The ball can't cross a red piece that you drag under it at the wrong moment.
-- Drops in a row are worth more and more points, so a long fall is better than several short ones.
-- When you are not sure, wait. There is no clock.
+- Before your first touch, bounces cost nothing. Drag left by about a third of the screen, and the first gap is there every time.
+- Two floors pay for one bounce, so try to fall through two at a time.
+- Keep turning while you fall. On the first two plants, the next wide gap is never right under the last one.
+- Only the leaf the drop lands on counts. While it is in the air, you can turn a red leaf past it.
+- If red is close to the gap, wait for one more bounce. Red costs more than eight bounces.
+- A bead hangs about opposite the wide gap. When your bar is low, it is worth the longer way.
 
 === snowplop | physics | Snowplop
 short: Roll three snowballs downhill and build the tallest snowman you can.
@@ -1038,30 +1302,35 @@ Hit the wrong ball first or pot the cue ball, and it is a foul. The other player
 - When there is nothing to pot, play a soft shot that leaves Pip nothing either.
 
 === hoopflick | sport | Hoop Flick
-short: Flick the ball at the hoop and set it on fire.
-desc: How to play Hoop Flick: swipe up to shoot, score swishes and catch fire. Targets and times for all six stages, and tips to hit more shots.
-alt: Hoop Flick: a basketball waiting in front of the hoop in a full arena
-lead: Forty seconds, one hoop, and as many balls as you can throw. A calm start and three good shots in a row will take you further than fast hands.
-fact: Controls | Swipe up to shoot
-fact: A run | Up to six stages, one after another
-fact: Score | 2 for a basket, 3 for a swish, double when on fire
-more: minigolf, octogoal, poolbreak
+short: Flick balls at a hoop that rolls on each time you fill its frame.
+desc: How to play Hoop Flick: flick up to shoot, fill the frame of the backboard for more seconds, catch fire and use the gold balls. Rules, scoring and tips.
+alt: Hoop Flick: a basketball waiting in front of a hoop on a rolling stand, in a court between brightly painted walls, with the score at the top
+lead: You start with 32 seconds and one hoop. Good shots win you more time, but each time they do, the hoop rolls on to a new place.
+fact: Controls | Flick up to shoot
+fact: A run ends | When the clock runs out
+fact: Score | 2 a basket, 3 a swish, double when on fire
+more: octogoal, gridiron, minigolf
 ## How to play Hoop Flick
-Swipe up from the ball. The direction of your swipe aims the shot, and its speed at the end decides how far the ball flies. You don't have to wait for it to land: up to three balls can be in the air at once.
-A basket is worth 2 points. A swish, where the ball touches nothing but the net, is worth 3. Make three in a row and the ball catches fire, and every basket counts double until you miss.
-## The six stages
-Reach the target before the buzzer and you go on to the next one.
-- **Warm Up:** 24 points in 40 seconds.
-- **Long Range:** 26 points in 40 seconds, from further away.
-- **Side Step:** 24 points in 40 seconds, and the hoop starts to move.
-- **Swing Shift:** 22 points in 40 seconds.
-- **Elevator:** 22 points in 40 seconds.
-- **Showtime:** 20 points in 45 seconds.
+Put your finger on the lower half of the screen and flick up. The direction of the swipe aims the ball, and its speed at the very end decides how far the ball flies. The clock starts with your first throw.
+Up to three balls can be in the air at once. After two misses in a row, the game helps your aim a little more until you score again.
+## How to win more time
+Your points also fill the frame of the backboard with gold. The first frame needs 12 points, the second 16, and so on, always 4 more. A full frame gives you extra seconds: 9 for each of the first five, then a little less each time, down to 4. The clock holds 45 at most.
+## Where the hoop goes
+- **First place:** close to you and still.
+- **Second place:** still, but further away.
+- **Third place:** it slides slowly from side to side.
+- **Fourth place:** it slides further and faster.
+- **Fifth and sixth place:** it moves up and down as well.
+Then the movements of places three to six come round again, quicker each time.
+## How the score works
+A basket is worth 2 points. A swish, where the ball touches nothing but the net, is worth 3. After three in a row the ball catches fire, and every basket counts double until you miss.
+Balls you throw in the last five seconds are gold and count three times. A gold swish is worth 9 points, or 18 on fire. A ball still in the air when the clock reaches zero can score too.
 ## Tips
-- Find one swipe that works and repeat it. Changing your speed after every miss makes things worse.
-- Once you are on fire, slow down. A miss costs you the double, and that is worth more than one quick shot.
-- When the hoop moves, aim where it will be, not where it is. Shoot just as it turns back.
-- Keep your thumb close to the ball. Short, straight swipes are more exact than long ones.
+- A ball needs a little over one second to reach the hoop. When the hoop moves, throw to where it is going.
+- If you are not sure, flick a little harder. The backboard can save a hard shot, but a soft one falls short.
+- When the hoop is far out to one side, slant your swipe a bit more than the straight line to it.
+- When the frame is almost full, wait before you throw again. A ball in the air when the hoop rolls on usually misses. It doesn't put out your fire, but the throw is wasted.
+- Keep throwing to the end. A few gold baskets can fill the frame and bring the clock back up.
 
 === octogoal | sport | Octogoal
 short: Swipe penalties past an octopus who grows more arms as you score.
@@ -1109,6 +1378,67 @@ The first yellow line is 18 yards up the field. Cross it and you get a try back,
 - Don't weave all the time. Running sideways slows you down, and defenders behind you can catch up.
 - On your last try, take a safe catch that gets you over the yellow line.
 
+=== pizzarush | plan | Pizza Rush
+short: Carry pizzas from the oven to the counter and serve every guest in time.
+desc: How to play Pizza Rush: carry pizzas to the counter, serve hungry guests and buy more for your pizzeria. Rules, prices, the goal and tips for day one.
+alt: Pizza Rush: a chef in red with a tall white hat in a small restaurant at night, with two glowing brick ovens at the back and guests waiting at a marble counter
+lead: It is the first day in your small pizzeria, and you are the cook and the waiter. Carry, serve and pick up the money before the place closes.
+fact: Controls | Drag to walk, or tap where to go
+fact: A run | One day, 150 seconds long
+fact: Score | One point a guest, with a goal of 8
+more: mergecafe, sunnyfarm, burgerstack
+## How to play Pizza Rush
+Drag your thumb and the chef walks that way, or tap the floor and he goes there. The oven bakes a pizza about every three seconds. Walk up to it and he takes them by himself, up to four at a time. Carry them to the round mat behind the counter and he puts them down.
+Every guest wants one or two pizzas. The bar at the top fills up as the day goes by. Once it is full, the pizzeria closes and your run ends.
+## How guests are served
+- **Be there:** guests only get their pizzas while the chef stands behind the counter.
+- **Watch the numbers:** the number over a guest shows how many pizzas are still missing. It turns gold after 25 seconds, and later red.
+- **Too slow:** a guest waits 50 seconds, counted from the door, and then leaves.
+## What to do with the money
+A guest pays $5 a pizza. The money lies on the floor to the right of the counter until you walk over it. The slate on the floor shows what you can buy next. Stand on it to pay. You can pay in parts.
+- **Oven 2 ($30):** a second oven, as fast as the first.
+- **A table ($40):** a guest can sit down to eat, and leaves a tip of $2 a pizza beside it.
+- **Bigger tray ($60):** the chef carries six pizzas instead of four.
+One day rarely brings in enough for more. Every run is day one again, and you start with no money.
+## How the score works
+Every guest who gets all their pizzas is worth one point. Money doesn't count. The goal is 8 guests, but the day goes on after that. On most days 17 to 19 guests come in, so a top score means that you hardly missed one.
+## Tips
+- Put a few pizzas on the counter before you need them. It holds ten.
+- An oven stops baking when five pizzas wait on it, so don't leave them there too long.
+- Nothing you can buy on this day brings in more guests. Fetch money and go shopping when nobody is waiting.
+- A good pace is eight guests by the time the bar is half full.
+- When the bar turns red, about 22 seconds are left. Stay near the counter until the end.
+
+=== armymerge | plan | Army Merge
+short: Drag twin fighters together and lead your army across a Greek vase.
+desc: How to play Army Merge: buy soldiers and archers, drag twins together, blow the horn and send reserves. Ranks, coins, the giant, scoring and tips.
+alt: Army Merge: black soldiers and archers with red, yellow and blue shields on orange clay, facing orange fighters and a bull-headed giant with a red club
+lead: Two small armies face each other on an old Greek vase, and you lead the black one. Merge your fighters into stronger ones, because the enemy grows with every battle.
+fact: Controls | Drag fighters, tap the buttons below
+fact: A run ends | With the first battle you lose
+fact: Score | 10 an enemy, 100 a battle, more for speed
+more: mergecafe, kingdomguard, arrowhero
+## How to play Army Merge
+Two soldiers stand ready. Drag one onto the other, and they become one stronger soldier. The buttons at the bottom buy more, soldiers on the left and archers on the right. Then tap the horn between them, and your army marches off and fights by itself.
+The ring around the horn is a clock. It gives you 16 seconds from your first touch, 10 before the second battle, and later as little as 6.5. When it runs out, the horn blows by itself.
+After a victory your whole army comes back, even the fallen.
+## Twins and ranks
+Twins are two fighters of one kind and rank. Together they make one of the next rank, a little stronger than the two were. The dots on the shield show the rank. Rank 3 takes four fighters, rank 4 takes eight, and rank 8 is the highest.
+- **Soldiers:** strong and tough, but they have to get close. They cost 10 coins, then 14, then 18 and so on.
+- **Archers:** they shoot from a distance, but fall sooner. They cost 14 coins, then 19, then 24 and so on.
+You can have 15 fighters at most, so merge to make room.
+## While they fight
+You can go on buying during a battle. New fighters wait on the tiles as reserves, and you can merge them there. Tap the horn again to send them. If your last fighter in the battle falls, they march by themselves.
+Every enemy that falls pays coins, and the victory pays a little less than all of them together. One of the beaten soldiers or archers also joins you, if a tile is free.
+Every fifth battle brings a giant with a bull's head. He is slow, but his club hits everyone near the fighter he aims at.
+## How the score works
+Every enemy that falls is worth 10 points. A victory pays 100, plus 10 for every second under 12. Win in five seconds, and that is 70 extra. Coins and ranks don't count.
+## Tips
+- Buy two soldiers with your first 30 coins. With the two you have, they make one of rank 3 before the first battle.
+- The merged fighter stands where you let go. Drag soldiers forwards and archers back, because enemies go for whoever is nearest.
+- Blow the horn as soon as you have no twins left and can't buy another fighter. After 25 seconds of play the enemy also grows with time, so waiting only helps the other side.
+- Two numbers at the patterned border show how strong the armies are, yours on the left. While yours is black, merge your reserves. When it turns red, send them.
+
 === kingdomguard | plan | Kingdom Guard
 short: Build towers along the road and keep the raiders out.
 desc: How to play Kingdom Guard: spend 260 gold on four kinds of tower and hold Meadow Road for six waves. Tower prices, scoring and tips.
@@ -1133,31 +1463,79 @@ Meadow Road only sends bog slimes and the small, quick dashlings, and neither of
 - Tap the war flag to call the next wave early and earn extra gold, but only when the road is empty.
 - There are 52 raiders in all. Stop every one and you finish on 1,020 points.
 
-=== sunnyfarm | plan | Sunny Farm
-short: One busy day on the farm: sow, harvest, feed and deliver.
-desc: How to play Sunny Farm: a two-minute farm day scored in XP. Growing times, what each level opens, and how to fill orders faster.
-alt: Sunny Farm: fields, hens, cows, a bakery and an order board, with a blue delivery truck
-lead: In the feed, a whole farm day takes two minutes. There is always something ready somewhere, and the trick is to be there when it is.
-fact: Controls | Pick a seed, then swipe across the field
-fact: A run | One farm day, two minutes long
-fact: Score | The experience (XP) you earn
-more: mergecafe, kingdomguard, meldrop
-## How to play Sunny Farm
-Choose a seed and swipe across the empty plots to sow them. When the crop is ripe, swipe again to harvest it, and each plot gives you two. On your first day you have 20 coins, six wheat seeds and eight plots.
-Tap the hen house to feed the hens some wheat, and come back for the eggs. Later there are cows that eat corn and give milk, and a bakery that turns what you grow into bread, cookies, pizza and cake.
-When you have everything on an order card, the card turns green. Tap it and the truck takes the goods away, then comes back with coins and XP.
-## What opens when
-- **Level 1:** wheat and hens.
-- **Level 2 (15 XP):** corn, and bread from the bakery.
-- **Level 3 (60 XP):** carrots, cows, cookies and four more plots.
-- **Level 4 (180 XP):** tomatoes and pizza.
-## Growing times
-The clock runs four times faster in the feed. Wheat is ready in about 11 seconds, corn in 23 and carrots in 38. The hens need 10 seconds for their eggs.
+=== snowoutpost | plan | Snow Outpost
+short: Send people for wood, coal and fish, and keep a camp warm for seven nights.
+desc: How to play Snow Outpost: fetch wood, coal and fish, enlarge the furnace and find people lost in the snow. Seven storms, scoring and tips.
+alt: Snow Outpost: a snowy camp in dark violet, seen through a heat camera, with red glowing people around a hot furnace, two huts, and the words Storm -55°
+lead: You see a small camp in the snow through a heat camera, and everything warm glows. Seven nights are coming, each colder than the last. After that comes the thaw.
+fact: Controls | Tap a place to send somebody there
+fact: A run | Seven nights, 168 seconds in all
+fact: Score | 5 a person every morning, 5 a rescue or building
+more: kingdomguard, sunnyfarm, hauntedkeep
+## How to play Snow Outpost
+Four people stand around a furnace. Tap the trees, the mine or the ice hole, and one of them goes there. They bring home wood, coal or fish and go back for more. If nobody is free, somebody comes over from another place.
+The furnace burns coal all the time. Without coal it burns wood, and twice as much of it. Without fish, your people grow weaker.
+## Day and night
+A day lasts 24 seconds, and near its end comes a storm. A line at the top tells you how cold it will be and whether your camp is warm enough. The first storm brings minus 30 degrees, and each one after it is 12 or 13 degrees colder.
+When the camp falls below minus 10, frost grows over the picture and your people lose warmth. Tap the furnace then: 3 coal give 7 degrees more, which fade within five seconds.
+Somebody who has lost half of their warmth stops working and walks home to the fire. The run ends early if nobody is left, or if the fire stays out for 12 seconds.
+## What you can build
+Tap a sign with an arrow to build. Most signs only appear once you can pay the price.
+- **A hut:** three more beds and a little warmth. The first costs 18 wood, and you can build four.
+- **A bigger workplace:** once four people work at a place, you can enlarge it for 24 wood. Then six fit there, and each brings home more.
+- **A bigger furnace:** 12 degrees more, up to four times. The first time costs 28 wood, later you need coal too.
+## People lost in the snow
+A warm spot with a ring around it is somebody who got lost. Tap it within ten seconds, and one of your people runs to fetch them. The new one then waits by the fire until you tap a place.
+You start with seven beds. While all are taken, nobody new shows up.
+## How the score works
+Every morning brings 5 points for each person. Every rescue and everything you build brings 5 as well. After the seventh night, each person pays another 10. With four huts and 19 people, that last morning is worth 285.
 ## Tips
-- Never leave a plot empty. Sow again in the same moment that you harvest.
-- Wheat first, and lots of it. The hens, the bread and most of the early orders need it.
-- Send the truck as soon as a card is green. Orders give you XP on top of what the harvest already gave.
-- In the last ten seconds, stop sowing. Collect, deliver and feed instead.
+- Fetch everybody you can. With only four people, your camp will hardly get past the fourth night.
+- Build a hut first, then a bigger furnace, then enlarge the trees. Wood pays for almost everything.
+- Each night needs a furnace one size bigger than the last. With two huts as well, you are WARM ENOUGH for the first five nights.
+- One person at the ice hole feeds five or six.
+- WARM ENOUGH doesn't count your coal. Look at it before every storm, because a bigger furnace burns more.
+- The last two storms are too cold even for the biggest furnace and four huts. Have 20 coal ready, and tap the furnace whenever you read TOO COLD.
+
+=== sunnyfarm | plan | Sunny Farm
+short: Sow, pick and bake for one sunny day, and fill the orders in time.
+desc: How to play Sunny Farm: sow and pick in long sweeps, feed the hens and the cow, bake and fill orders. Growing times, recipes, scoring and tips.
+alt: Sunny Farm: a farm seen from above, with ripe corn and carrots, hens, a blue bakery and a spotted cow, two order cards at the top and five seed bags below
+lead: A day on this farm is only 100 seconds long. You sow and pick, feed the animals and bake, and long sweeps over the field and quick orders pay best.
+fact: Controls | Sweep over the field, tap everything else
+fact: A run | One day, 100 seconds long
+fact: Score | 2 to 12 a plot, up to 8 times in a sweep, plus orders
+more: pizzarush, mergecafe, snowoutpost
+## How to play Sunny Farm
+Sweep your thumb over ripe plots to pick them, then sweep again to sow the empty ones. Tap a bag at the bottom to choose what you sow. Seeds are free, and the number on a bag is what you have in store.
+A ripe plot gives you two of its crop. The day begins with a row of ripe wheat, and the clock waits for your first touch.
+When the bubble at the hens, the cow or the bakery hops, tap there. That takes what is ready and starts the next round, if you have what it needs.
+## One long sweep
+The first ripe plot of a sweep pays its normal points, the second twice as much, the third three times. From the eighth plot on, each one pays eight times. The count starts again when you lift your thumb. Eight plots of wheat bring 72 points in one sweep, but only 16 one at a time.
+## What opens when
+Your points open new things. In brackets you see how long a crop grows and what each plot pays.
+- **From the start:** wheat (5 seconds, 2 points) and the hens.
+- **60 points:** corn (8 seconds, 4 points) and the bakery, which begins with bread.
+- **220 points:** carrots (11 seconds, 6 points), the cow, cookies and four more plots.
+- **520 points:** tomatoes (14 seconds, 9 points) and pizza.
+- **1,000 points:** strawberries (18 seconds, 12 points) and cake.
+## Eggs, milk and baking
+The hens turn one wheat into three eggs in 7 seconds. The cow turns one corn into two bottles of milk in 10 seconds. The bakery needs 7 to 15 seconds. It chooses by itself what to bake, and what an order needs comes first.
+- **Bread:** three wheat.
+- **Cookies:** two wheat and two eggs.
+- **Pizza:** two wheat, two tomatoes and one milk.
+- **Cake:** two wheat, two eggs, one milk and two strawberries.
+Taking things out pays too, from 5 points for the eggs to 30 for a cake.
+## Orders
+A white number on an order card shows how many are still missing. When the card gets a green frame, tap it, and the truck takes the goods away.
+The golden number is what the order pays right now, and it sinks all the time. An order for just one cake begins at 240 points and ends at 120. After 27 to 45 seconds the card is gone, and you get nothing for it.
+## Tips
+- The first order always asks for three wheat. One sweep over the ripe row is enough to fill it at once, for 25 points.
+- Sow one crop over many plots, so that they get ripe together. If no order is in a hurry, let ripe plots wait and pick the whole field in one sweep.
+- In a mixed field, pick the wheat first and the best crop last, when each plot pays more.
+- Fill your orders before you tap the bakery. It may use up the wheat or the eggs that an order needs.
+- Try two thumbs: one picks, and the other sows right behind it.
+- In the last ten seconds the clock turns red. It is too late for carrots then, and nearly too late for corn, so sow wheat. What is left on the field or in your store at the end pays nothing.
 
 === hauntedkeep | plan | Haunted Keep
 short: Melt ghosts with one warm light and let the little king sleep.
@@ -1209,3 +1587,35 @@ You have 40 energy, and one point comes back every 15 seconds. A strawberry take
 - Merge next to a wooden crate to open it. That gives you more room, and there is a free item inside.
 - Keep the middle of the board clear. New items land in the nearest free place.
 - Sell what nobody wants. Drag it to the bin for a few coins.
+
+=== fruitdrop | physics | Fruit Drop
+short: Drop fruit into a glass jar and land each one straight on its twin.
+desc: How to play Fruit Drop: drop fruit into a glass jar, merge twins, aim well and keep the golden fruit going. Rules, points for every fruit and tips.
+alt: Fruit Drop: oranges, plums, limes and a big red apple in a glass jar under a leafy branch, one lime with a golden rim, and the score 2672
+lead: Fruit hangs from a branch above a glass jar, and you decide where it falls. Two of a kind become one bigger fruit, and good aim pays three times as much.
+fact: Controls | Drag along the branch, let go to drop
+fact: A run ends | When fruit stays over the line for about two seconds
+fact: Score | 3 to 120 a merge, more for aim and gold
+more: meldrop, mergecafe, crownswap
+## How to play Fruit Drop
+The fruit follows your thumb along the branch and falls when you let go. A tap drops it right there. When two fruits of a kind touch, they turn into one of the next kind, a little bigger.
+NEXT, at the right end of the branch, shows what comes after this one. The first fruit waits for you. Later ones fall by themselves after six seconds, unless your thumb stays on the screen.
+A dashed line crosses the jar near the top. If a fruit stays over it, the line turns red and a red clock runs down. After about two seconds the run is over.
+## Eleven fruits
+The order is cherry, blueberry, apricot, lime, plum, orange, apple, coconut, yellow melon, net melon and watermelon. Only the first five hang from the branch, and at the start only the first three.
+A watermelon is about half as wide as the jar. It takes 64 plums to make one, so it is a rare sight.
+## Good aim
+If the first thing your fruit touches is its twin, the merge pays three times. You see golden sparks, and the first few times also the words GOOD AIM x3. A fruit that lands somewhere else and then rolls to its twin brings only the normal points.
+Only good aim can start a row. When the new fruit touches its own twin within about a second, that merge pays a quarter more, the next one half more, and so on. From the third merge you see x3, then x4. That is how long the row is, not what it pays.
+## The golden fruit
+The sixth fruit of every run has a golden rim. Once you let go, it stays golden for six seconds. Each merge gives the new fruit six seconds again and pays more: double the first time, then triple, up to nine times. When the rim blinks, the time is nearly up.
+The next one comes nine fruits later, but never while there is still gold in the jar.
+## How the score works
+Only merges pay. Two cherries bring 3 points, blueberries 6, apricots 10, limes 15, plums 21, oranges 28, apples 36, coconuts 45, yellow melons 55 and net melons 66. Two watermelons burst and pay 120.
+Good aim and gold multiply each other. A plum dropped straight onto a plum pays 63. If one of the two is golden, it pays at least 126.
+## Tips
+- Look for the twin before you let go. A touch on its side counts as good aim too, if nothing else comes first.
+- Not sure where to drop? Keep your thumb on the screen, and the fruit hangs there as long as you like.
+- The golden seconds start when you let go, so find the twin first. If there is none but NEXT shows the same kind, put the golden fruit where you can hit it.
+- Keep small fruit free on top. Under a big one, you can't hit it any more.
+- When the line turns red, look for a merge near the top. As soon as the heap is below the line again, the red clock runs back.

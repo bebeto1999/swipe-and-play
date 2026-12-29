@@ -337,6 +337,16 @@
   outline-offset: -2px;
 }
 
+.moments-grid__failed {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-sm);
+}
+
+.moments-grid__failed p {
+  margin: 0;
+}
+
 .moments-grid__poster {
   width: 100%;
   height: 100%;

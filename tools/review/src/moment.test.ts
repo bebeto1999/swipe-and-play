@@ -236,6 +236,44 @@ describe('the review job makes a moment (part 6)', () => {
     expect([...f.objects.keys()]).toEqual([]);
   }, 180_000);
 
+  it('2026-12-28, the last finish\'s ANSWER is lost: the moment is live, the database refuses the second end, and its files stay; refused for good, they go; a wait takes them back only once it is taken', async () => {
+    // ffmpeg played (the lengths read for real, each file it is asked for a few bytes): only the end of the job is looked at.
+    const played: MomentDeps['ffmpeg'] = async (args) => {
+      const out = args.at(-1)!;
+      if (out === '-') return ffmpeg(args);
+      writeFileSync(out.replace('%03d', '001'), 'made');
+      return '';
+    };
+    const up = (f: Awaited<ReturnType<typeof fakes>>) => [...f.objects.keys()].filter((key) => key.startsWith('moments/'));
+    for (const lost of [true, false]) {
+      const f = await fakes();
+      f.deps.ffmpeg = played;
+      // finish_moment as the SQL is: it closes a moment once, and refuses any other end.
+      let row = 'making';
+      f.deps.jobs.finish = async (id, verdict, reason, media) => {
+        f.finished.push({ id, verdict, reason, media, detail: null });
+        if (row !== 'making') throw new Error(`finish_moment answered 400: {"code":"22023","message":"finish_moment: ${id} is ${row}, not making"}`);
+        if (verdict === 'live' && !lost) throw new Error('finish_moment answered 400: {"code":"22023","message":"finish_moment: media"}');
+        row = verdict;
+        if (verdict === 'live') throw new TypeError('fetch failed');
+        return { status: verdict, reason };
+      };
+      expect(await momentOne(f.deps)).toEqual({ idle: false, id: MOMENT, verdict: 'error', reason: 'check' });
+      expect(f.finished.map((x) => x.verdict)).toEqual(['live', 'error']);
+      expect(row).toBe(lost ? 'live' : 'error');
+      expect(up(f)).toHaveLength(lost ? 2 : 0);
+    }
+    for (const taken of [true, false]) {
+      const f = await fakes();
+      f.deps.ffmpeg = played;
+      const put = f.deps.bucket.put;
+      f.deps.bucket.put = async (...args) => { await put(...args); throw new TemporaryError('R2 PUT did not answer'); };
+      if (!taken) f.deps.jobs.finish = async () => { throw new TypeError('fetch failed'); };
+      expect(await momentOne(f.deps)).toMatchObject({ verdict: 'waiting' });
+      expect(up(f)).toHaveLength(taken ? 0 : 1);
+    }
+  }, 60_000);
+
   it('a job claimed 3 times and lost only ends, its pieces cleared', async () => {
     const f = await fakes({ ending: 'check' });
     expect(await momentOne(f.deps)).toMatchObject({ verdict: 'error', reason: 'check' });

@@ -72,6 +72,8 @@ function mount(props: Partial<GameCardProps> & { records: RecordSource | null },
   const start = () => {
     fromGame({ type: 'sap:ready', needsVerticalInput: false });
     press('Play');
+    // Drawn: the run counts as play from here.
+    fromGame({ type: 'sap:event', name: 'first-frame', data: { mode: 'play' } });
   };
   // `seconds` is the game's own word; `playedMs` the time the card's clock sees pass before the over (the app's measure).
   const over = async (score: number, seconds = 10, playedMs = 3000) => {
@@ -98,7 +100,7 @@ describe('GameCard: the best score (v2.0 step 23, global best scores)', () => {
     const avatar = tag.querySelector('.record-tag__avatar');
     expect(avatar?.getAttribute('data-avatar')).toBe('star-pink');
     expect(avatar?.getAttribute('aria-hidden'), 'decorative: the words name the holder').toBe('true');
-    expect(avatar?.nextSibling?.textContent, 'drawn just before the handle').toBe('@sam · 1,300');
+    expect(avatar?.nextSibling?.textContent, 'drawn just before the handle').toBe('@sam');
     expect(tag.classList.contains('tag'), 'lime marks a state').toBe(true);
     expect(tag.getAttribute('aria-expanded')).toBe('false');
     expect(card.querySelectorAll('.btn--primary'), 'no pink added').toHaveLength(1);
@@ -203,21 +205,36 @@ describe('GameCard: the best score (v2.0 step 23, global best scores)', () => {
     expect(within(card).getByTestId('record-result').getAttribute('data-own')).toBe('true');
   });
 
-  it('a run the server would not show (no play-start it knew of, offline): Game over again, a calm line, the old best stays', async () => {
-    for (const claim of [async (): Promise<RecordClaimAnswer> => ({ ok: false, reason: 'no-run' }), async (): Promise<RecordClaimAnswer> => Promise.reject(new Error('offline'))]) {
-      resetAppRecords();
-      const { src } = source(SAM, { claim });
-      const { card, start, over, unmount } = mount({ records: src });
-      await within(card).findByTestId('record-tag-button');
-      start();
-      await over(1500);
-      await waitFor(() => expect(within(card).getByTestId('record-result').getAttribute('data-outcome')).toBe('refused'));
-      expect(within(card).getByTestId('result-title').textContent).toBe('Game over');
-      expect(within(card).queryByTestId('new-record')).toBeNull();
-      expect(within(card).getByTestId('record-result').textContent).toContain('This run wasn’t kept, so the best score stays as it was.');
-      expect(within(card).getByTestId('result-record-tag-button').textContent).toBe('Best · @sam · 1,300');
-      unmount();
-    }
+  it('a run the server would not show (no play-start it knew of): Game over again, a calm line, the old best stays', async () => {
+    const { src } = source(SAM, { claim: async () => ({ ok: false, reason: 'no-run' }) });
+    const { card, start, over } = mount({ records: src });
+    await within(card).findByTestId('record-tag-button');
+    start();
+    await over(1500);
+    await waitFor(() => expect(within(card).getByTestId('record-result').getAttribute('data-outcome')).toBe('refused'));
+    expect(within(card).getByTestId('result-title').textContent).toBe('Game over');
+    expect(within(card).queryByTestId('new-record')).toBeNull();
+    expect(within(card).getByTestId('record-result').textContent).toContain('This run wasn’t kept, so the best score stays as it was.');
+    expect(within(card).getByTestId('result-record-tag-button').textContent).toBe('Best · @sam · 1,300');
+  });
+
+  it('a claim that did not get through (offline): the run is not called lost, the line says when it goes; back online it is kept', async () => {
+    let online = false;
+    const { src, claims } = source(SAM, {
+      claim: async (game, score) => (online ? { ok: true, record: { game, score, holder: { handle: 'robin_r', house: false }, mine: true } } : Promise.reject(new Error('offline'))),
+    });
+    const { card, start, over } = mount({ records: src });
+    await within(card).findByTestId('record-tag-button');
+    start();
+    await over(1500);
+    const lines = () => [...within(card).getByTestId('record-result').querySelectorAll('.card__record-line')].map((p) => p.textContent);
+    await waitFor(() => expect(lines()).toEqual(['You beat @sam’s 1,300.', 'We’ll send your score as soon as we can.']));
+    expect(within(card).getByTestId('result-title').textContent).toBe('You did it!');
+    online = true;
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(lines()).toEqual(['You beat @sam’s 1,300.']));
+    expect(claims.map((claim) => claim.score)).toEqual([1500, 1500]);
+    expect(within(card).getByTestId('result-record-tag-button').textContent).toBe('Best · you · 1,500');
   });
 
   it('a wild jump held for a look: Game over, the held line (never "verified"), the old best stays', async () => {

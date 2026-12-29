@@ -9,7 +9,8 @@
 // 2. Assembles the release in apps/server/dist/release (git-ignored): compose.yml and activate.sh (infra/server), a
 //    `.env` of public values (the stamp, the port, the origins, the Supabase URL from apps/api/wrangler.toml, the bucket),
 //    release.json, web/ (the host's Dockerfile, dist/server.mjs, site/) and review/ (its Dockerfile and bundle).
-// 3. Without --dry-run only: streams the release as a tar over `ssh <server.host>` into
+// 3. Without --dry-run only: asks the game origin for the engine and the songs this app names, and stops when one is not there yet (the games go up
+//    first: a game published with an engine that is not hosted is refused), then streams the release as a tar over `ssh <server.host>` into
 //    <server.path>/releases/<stamp>, then runs its activate.sh there over `ssh -t` (sudo asks the owner's password):
 //    `current` -> the release, `sudo docker compose up -d --build`, curl /healthz until it names the stamp, else back to
 //    the previous release.
@@ -27,6 +28,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
+import { currentRuntime } from './engine-runtime.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const RELEASE_DIR = path.join(ROOT, 'apps', 'server', 'dist', 'release');
@@ -35,6 +37,22 @@ const NPM = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 // ---------------------------------------------------------------------------------------------
 // The settings.
 // ---------------------------------------------------------------------------------------------
+
+/**
+ * Which of `files` (each named after the first 8 hex of its sha256) the game origin does not have as they should be under /assets/. Asked for with
+ * `?check=`, so that no wrong answer is kept anywhere under the real address.
+ */
+export async function missingOnGames(origin, files, stamp, get = fetch) {
+  const missing = [], left = [...files];
+  const right = async (file) => {
+    const answer = await get(`${origin}/assets/${file}?check=${stamp}`);
+    if (!answer.ok) return false;
+    return createHash('sha256').update(Buffer.from(await answer.arrayBuffer())).digest('hex').startsWith(/-([0-9a-f]{8})\.\w+$/.exec(file)?.[1] ?? 'no hash');
+  };
+  const ask = async () => { for (let file = left.shift(); file; file = left.shift()) if (!(await right(file).catch(() => right(file)).catch(() => false))) missing.push(file); };
+  await Promise.all(Array.from({ length: 6 }, ask));
+  return files.filter((file) => missing.includes(file));
+}
 
 /** infra/deploy.json's `server` block, checked: `{settings}` or `{problems}`. A placeholder origin is a problem unless `dryRun`. */
 export function serverSettings(deploy, { dryRun = false } = {}) {
@@ -282,7 +300,7 @@ export function countFiles(dir) {
  * (its Dockerfile and bundle). Text files get Unix line ends. `webDist`, `serverBundle` and `reviewBundle` are the built
  * parts; the rest comes from the repository (`root`).
  */
-export function assembleRelease(target, { root = ROOT, stamp, commit = '', dirty = false, settings, gamesOrigin, supabaseUrl, bucket, webDist, serverBundle, reviewBundle }) {
+export function assembleRelease(target, { root = ROOT, stamp, commit = '', dirty = false, settings, gamesOrigin, mediaOrigin, supabaseUrl, bucket, webDist, serverBundle, reviewBundle }) {
   rmSync(target, { recursive: true, force: true });
   for (const folder of ['web/dist', 'review/dist', 'env']) mkdirSync(path.join(target, folder), { recursive: true });
   copyText(path.join(root, 'infra', 'server', 'compose.yml'), path.join(target, 'compose.yml'));
@@ -297,6 +315,7 @@ export function assembleRelease(target, { root = ROOT, stamp, commit = '', dirty
       SAP_KEEP: settings.keep,
       SAP_WEB_ORIGIN: settings.origin,
       SAP_GAMES_ORIGIN: gamesOrigin,
+      SAP_MEDIA_ORIGIN: mediaOrigin,
       SUPABASE_URL: supabaseUrl,
       R2_BUCKET: bucket,
     }),
@@ -341,6 +360,9 @@ async function main(argv) {
   const apiConfig = readFileSync(path.join(ROOT, 'apps', 'api', 'wrangler.toml'), 'utf8');
   const supabaseUrl = /^SUPABASE_URL\s*=\s*"(https:\/\/[^"/]+)\/?"/m.exec(apiConfig)?.[1];
   if (!supabaseUrl) fail('apps/api/wrangler.toml names no SUPABASE_URL under [vars]');
+  // Where the media bucket is read in public (the picture of a creator's game under a shared link): the game origin's config names it.
+  const mediaOrigin = /^MEDIA_ORIGIN\s*=\s*"(https:\/\/[^"/]+)\/?"/m.exec(readFileSync(path.join(ROOT, 'apps', 'games', 'wrangler.toml'), 'utf8'))?.[1];
+  if (!mediaOrigin) fail('apps/games/wrangler.toml names no MEDIA_ORIGIN under [vars]');
   const { commit, dirty } = gitCommit();
   const stamp = releaseStamp(new Date(), commit);
   console.log(`deploy-server: release ${stamp}${dirty ? ' (uncommitted changes included)' : ''} for ${settings.origin} on ${settings.host}:${settings.root}, port 127.0.0.1:${settings.port}`);
@@ -355,6 +377,7 @@ async function main(argv) {
   const naming = filesNaming(webDist, deploy.web.origin);
   if (naming.length) fail(`the built app names the Pages origin ${deploy.web.origin} (${naming.slice(0, 5).join(', ')}): it would not work at ${settings.origin}`);
   console.log(`deploy-server: the built app names no web origin of its own: it serves ${settings.origin} as it is`);
+  if (!readFileSync(path.join(webDist, '_headers'), 'utf8').includes(mediaOrigin)) console.warn(`deploy-server: WARNING the built app reads no media from ${mediaOrigin} (apps/games/wrangler.toml MEDIA_ORIGIN): a shared link of a creator's game would show no picture`);
   const gamesHeaders = path.join(ROOT, deploy.games.dist, '_headers');
   if (!existsSync(gamesHeaders) || !gamesAllowFraming(readFileSync(gamesHeaders, 'utf8'), settings.origin)) {
     console.warn(`deploy-server: WARNING the game origin's last build (${deploy.games.dist}/_headers) does not let ${settings.origin} frame its games: deploy the games with that origin first (docs/server.md "The address")`);
@@ -364,19 +387,26 @@ async function main(argv) {
   console.log('\ndeploy-server: npm run bundle -w @sap/server');
   if (!run(NPM, ['run', 'bundle', '-w', '@sap/server'])) fail('the host bundle failed');
   const serverBundle = path.join(ROOT, 'apps', 'server', 'dist', 'server.mjs');
-  if (!run(process.execPath, [serverBundle, '--check', `--site=${webDist}`], { env: { PATH: process.env.PATH ?? '', SYSTEMROOT: process.env.SYSTEMROOT ?? '' } })) fail('server.mjs --check refused the built app (above)');
+  // With the two public addresses of the release, so what a shared link shows is made ready here too (its log counts the pictures).
+  if (!run(process.execPath, [serverBundle, '--check', `--site=${webDist}`], { env: { PATH: process.env.PATH ?? '', SYSTEMROOT: process.env.SYSTEMROOT ?? '', ...(settings.placeholder ? {} : { SAP_WEB_ORIGIN: settings.origin, SAP_MEDIA_ORIGIN: mediaOrigin }) } })) fail('server.mjs --check refused the built app (above)');
   console.log('\ndeploy-server: npm run bundle -w @sap/review');
   if (!run(NPM, ['run', 'bundle', '-w', '@sap/review'])) fail('the review bundle failed');
   const reviewBundle = path.join(ROOT, 'tools', 'review', 'dist', 'review-worker.mjs');
 
   // 3. The release folder.
-  const size = assembleRelease(RELEASE_DIR, { stamp, commit, dirty, settings, gamesOrigin: deploy.games.origin, supabaseUrl, bucket: deploy.r2.bucket, webDist, serverBundle, reviewBundle });
+  const size = assembleRelease(RELEASE_DIR, { stamp, commit, dirty, settings, gamesOrigin: deploy.games.origin, mediaOrigin, supabaseUrl, bucket: deploy.r2.bucket, webDist, serverBundle, reviewBundle });
   const tar = tarSummary(RELEASE_DIR);
   console.log(`\ndeploy-server: the release is in ${path.relative(ROOT, RELEASE_DIR)}: ${size.files} files, ${mb(size.bytes)}; as a tar ${mb(tar.bytes)} (sha256 ${tar.sha256.slice(0, 16)}...)`);
   if (dryRun) {
     console.log('deploy-server: --dry-run, nothing uploaded, nothing changed on the server (the plan is above)');
     return;
   }
+
+  // The games go up first: a game sent with an engine the game origin does not have is refused, and a song that is not there is silence.
+  const songs = JSON.parse(readFileSync(path.join(ROOT, 'packages', 'mminer', 'src', 'library', 'songs.json'), 'utf8')).map((s) => s.file);
+  const missing = await missingOnGames(deploy.games.origin, [currentRuntime().name, ...songs], stamp);
+  if (missing.length) fail(`the game origin does not have ${missing.length} of the files this app needs (${missing.slice(0, 5).join(', ')}): deploy the games first (npm run deploy -- --only=games)`);
+  console.log(`deploy-server: the game origin has the engine and the ${songs.length} songs this app names`);
 
   // 4. The remote steps.
   console.log(`\ndeploy-server: uploading to ${settings.host}`);

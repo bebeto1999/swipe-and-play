@@ -22,6 +22,8 @@ export interface MomentActions {
   account(): MomentAccount | null;
   /** Opens the app's report sheet on a moment (`moment:<id>` in the device's report store); absent: no Report. */
   report?: (moment: MomentView) => void;
+  /** Says in the app's note line that a moment was not shared, when its sheet was closed while it was still sending. */
+  failed?: (line: string) => void;
 }
 
 /** The app's moments (App.tsx); null: no moments here (no server, tests). */

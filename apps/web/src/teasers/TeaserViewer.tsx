@@ -1,5 +1,5 @@
 import { t } from '@sap/shared/i18n';
-import { useCallback, useContext, useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { flag, HOUSE_NAME } from '@sap/shared';
 import { TEASER_PHOTO_SHOW_MS, type StoryCreator, type StoryRow } from '@sap/shared/teasers';
@@ -23,7 +23,7 @@ import { firstUnseen, useStoryViewerOpen, type TeaserSeenStore } from './teaserS
  *
  * - One segment per story of the person in the progress bars; a tap on the right two thirds moves on, on the left third
  *   back, across stories and then people (the circles row's order); a press holds it; swipe up plays the game (when one
- *   is tagged); swipe down, Escape or Close shut it. Each story shown is marked seen on this device (the ring goes quiet).
+ *   is tagged); swipe down, Escape or Close shut it. Each story shown (a photo once it has loaded) is marked seen on this device (the ring goes quiet).
  * - The person's line: the face (a photo for 16 and over only, else the drawn avatar), the handle, Rising when rising
  *   (Part 3: Suggested when suggested to a new player), the age ("3 h").
  * - The sticker drawn over the picture ("Beat my 1,535" with the creator's live best), and the caption under it: plain
@@ -53,6 +53,7 @@ export const TEASER_VIEW_COPY = {
   remove: t('Delete'),
   removeAsk: t('Delete this story? It goes for everyone, now.'),
   removeYes: t('Delete'),
+  removing: t('Deleting…'),
   removeNo: t('Keep'),
   removeFailed: t('It could not be deleted right now. Try again.'),
   newTeaser: t('New story'),
@@ -70,6 +71,8 @@ export const TEASER_VIEW_COPY = {
 export const TEASER_STILL_MS = 5000;
 /** A video that has shown nothing after this long (its file refused, a dead line) gives way to its cover: never an empty screen. */
 export const TEASER_STALL_MS = 8000;
+/** A picture that has not come after this long is said not to load, and the next story follows; it is not counted as seen. */
+export const TEASER_PICTURE_WAIT_MS = 10_000;
 /** A press longer than this holds the story instead of moving on. */
 const HOLD_MS = 250;
 /** A swipe this far (px) up plays the game, down closes. */
@@ -110,6 +113,8 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
   });
   const sound = usePreviewSound();
   const [held, setHeld] = useState(false);
+  // The app is out of sight: a still's clock waits (a video's own time does by itself).
+  const [away, setAway] = useState(false);
   const [menu, setMenu] = useState<'closed' | 'open' | 'ask'>('closed');
   const [note, setNote] = useState<ShareNote | string | null>(null);
   const [stillFailed, setStillFailed] = useState<string | null>(null);
@@ -122,10 +127,15 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
   const fill = useRef<HTMLSpanElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const press = useRef<{ x: number; y: number; at: number } | null>(null);
-  const shownAt = useRef(0);
+  // When the still on screen came up; null while its picture is on its way.
+  const shownAt = useRef<number | null>(null);
   const holdStart = useRef<number | null>(null);
   const heldFor = useRef(0);
   const sharing = useRef(false);
+  // A delete under way: a second tap would ask again for what is gone, and be told it failed.
+  const deleting = useRef(false);
+  const [removing, setRemoving] = useState(false);
+  const live = useRef(true);
   const close = useRef(onClose);
   close.current = onClose;
 
@@ -135,7 +145,7 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
   const photo = teaser?.kind === 'photo';
   const still = photo || saveData || stillFailed === teaser?.id;
   const stillMs = photo ? TEASER_PHOTO_SHOW_MS : TEASER_STILL_MS;
-  const paused = held || menu !== 'closed';
+  const paused = held || menu !== 'closed' || (still && away);
 
   const atRef = useRef(at);
   atRef.current = at;
@@ -160,7 +170,7 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
     if (before) return setAt({ c: was.c - 1, t: before.stories.length - 1 });
     // The first story of the first person: from its start again.
     if (video.current) video.current.currentTime = 0;
-    shownAt.current = performance.now();
+    if (shownAt.current !== null) shownAt.current = performance.now();
     heldFor.current = 0;
   }, []);
 
@@ -169,12 +179,45 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
     if (!creator || !teaser) close.current();
   }, [creator, teaser]);
 
-  // Seen on this device once shown.
-  useEffect(() => {
-    if (teaser) seen?.mark(teaser.id);
-    shownAt.current = performance.now();
+  // Seen on this device once shown. A still's clock starts when its picture is there (2026-12-28: on a slow line a photo was
+  // skipped, and counted as seen, before it had loaded); one that does not come says so and gives way to the next story.
+  // (A layout effect: the picture's own load event must not come before it.)
+  const startStill = useCallback(() => {
+    const from = performance.now();
+    shownAt.current = from;
     heldFor.current = 0;
-  }, [teaser, seen]);
+    if (holdStart.current !== null) holdStart.current = from;
+  }, []);
+  const id = teaser?.id;
+  useLayoutEffect(() => {
+    shownAt.current = null;
+    heldFor.current = 0;
+    if (!id) return;
+    if (!still) return seen?.mark(id);
+    const timer = setTimeout(() => {
+      if (shownAt.current !== null) return;
+      setLost(id);
+      startStill();
+    }, TEASER_PICTURE_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [id, still, seen, startStill]);
+  const pictureCame = (loaded: boolean) => {
+    if (!id) return;
+    setLost(loaded ? null : id);
+    if (loaded) seen?.mark(id);
+    startStill();
+  };
+  useEffect(() => {
+    const onVisibility = () => setAway(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
 
   // The progress: the video's own time, or the still's clock; at the end, the next one.
   useEffect(() => {
@@ -184,7 +227,7 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
       let progress = 0;
       const media = video.current;
       if (!still && media && Number.isFinite(media.duration) && media.duration > 0) progress = media.currentTime / media.duration;
-      else if (still) {
+      else if (still && shownAt.current !== null) {
         const pausedFor = holdStart.current !== null ? performance.now() - holdStart.current : 0;
         progress = (performance.now() - shownAt.current - heldFor.current - pausedFor) / stillMs;
         if (progress >= 1) {
@@ -250,8 +293,9 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
-        if (menu !== 'closed') setMenu('closed');
-        else close.current();
+        if (menu !== 'closed') {
+          if (!deleting.current) setMenu('closed');
+        } else close.current();
         return;
       }
       if (menu !== 'closed') return;
@@ -328,8 +372,14 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
       });
   };
   const remove = async () => {
-    if (!onDelete) return;
+    if (!onDelete || deleting.current) return;
+    deleting.current = true;
+    setRemoving(true);
     const gone = await onDelete(teaser).catch(() => false);
+    deleting.current = false;
+    // Closed meanwhile: whatever is open by now is not this one's to change.
+    if (!live.current) return;
+    setRemoving(false);
     if (!gone) {
       setNote(TEASER_VIEW_COPY.removeFailed);
       setMenu('closed');
@@ -363,9 +413,9 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
       <div className="teaser-view__media" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => ((press.current = null), setHeld(false))} data-testid="teaser-media">
         {photo ? (
           // A photo: whole, never cropped (the bands around it are the screen's own dark).
-          <img key={teaser.id} className="teaser-view__video teaser-view__video--photo" src={posterUrl} crossOrigin={mediaCrossOrigin(posterUrl)} alt={TEASER_VIEW_COPY.photo(who)} draggable={false} onError={() => setLost(teaser.id)} data-testid="teaser-photo" />
+          <img key={teaser.id} className="teaser-view__video teaser-view__video--photo" src={posterUrl} crossOrigin={mediaCrossOrigin(posterUrl)} alt={TEASER_VIEW_COPY.photo(who)} draggable={false} onLoad={() => pictureCame(true)} onError={() => pictureCame(false)} data-testid="teaser-photo" />
         ) : still ? (
-          <img key={teaser.id} className="teaser-view__video" src={posterUrl} crossOrigin={mediaCrossOrigin(posterUrl)} alt="" draggable={false} onError={() => setLost(teaser.id)} data-testid="teaser-poster" />
+          <img key={teaser.id} className="teaser-view__video" src={posterUrl} crossOrigin={mediaCrossOrigin(posterUrl)} alt="" draggable={false} onLoad={() => pictureCame(true)} onError={() => pictureCame(false)} data-testid="teaser-poster" />
         ) : (
           <video
             key={teaser.id}
@@ -471,7 +521,7 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
             </>
           ) : null}
           <div className="teaser-view__more">
-            <button type="button" className="teaser-view__icon teaser-view__icon--round" aria-label={TEASER_VIEW_COPY.more} aria-haspopup="menu" aria-expanded={menu !== 'closed'} onClick={() => setMenu((was) => (was === 'closed' ? 'open' : 'closed'))} data-testid="teaser-more">
+            <button type="button" className="teaser-view__icon teaser-view__icon--round" aria-label={TEASER_VIEW_COPY.more} aria-haspopup="menu" aria-expanded={menu !== 'closed'} disabled={removing} onClick={() => setMenu((was) => (was === 'closed' ? 'open' : 'closed'))} data-testid="teaser-more">
               <MoreIcon width={22} height={22} />
             </button>
             {menu === 'open' ? (
@@ -496,10 +546,10 @@ export function TeaserViewer({ creators: given, start, seen, reactions, events, 
           <div className="teaser-view__ask" role="alertdialog" aria-label={TEASER_VIEW_COPY.removeAsk} data-testid="teaser-delete-ask">
             <p className="teaser-view__ask-line">{TEASER_VIEW_COPY.removeAsk}</p>
             <div className="moment__row">
-              <button type="button" className="btn btn--ghost" onClick={() => void remove()} data-testid="teaser-delete-yes">
-                {TEASER_VIEW_COPY.removeYes}
+              <button type="button" className="btn btn--ghost" disabled={removing} onClick={() => void remove()} data-testid="teaser-delete-yes">
+                {removing ? TEASER_VIEW_COPY.removing : TEASER_VIEW_COPY.removeYes}
               </button>
-              <button type="button" className="btn btn--ghost" onClick={() => setMenu('closed')}>
+              <button type="button" className="btn btn--ghost" disabled={removing} onClick={() => setMenu('closed')}>
                 {TEASER_VIEW_COPY.removeNo}
               </button>
             </div>

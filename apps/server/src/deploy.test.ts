@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -24,6 +25,7 @@ interface Step {
 /** scripts/deploy-server.mjs, loaded as a module: its main runs only when node runs the file itself. */
 interface DeployServer {
   serverSettings(deploy: unknown, options?: { dryRun?: boolean }): { settings?: Settings; problems?: string[]; warnings: string[] };
+  missingOnGames(origin: string, files: string[], stamp: string, get?: (url: string) => Promise<Response>): Promise<string[]>;
   releaseStamp(date: Date, commit: string): string;
   releaseEnv(values: Record<string, string | number>): string;
   remotePlan(settings: Settings, stamp: string, options?: { tty?: boolean }): { upload: Step; activate: Step; health: string };
@@ -75,6 +77,38 @@ describe('infra/deploy.json\'s server block', () => {
   });
 });
 
+describe('the games go up first', () => {
+  const named = (text: string, name: string, kind: string) => `${name}-${createHash('sha256').update(text).digest('hex').slice(0, 8)}.${kind}`;
+  const engine = named('the engine', 'mminer-runtime', 'js');
+  const song = named('a song', 'song-hay-wagon', 'mp3');
+  const page = () => new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html' } });
+
+  it('names no file when the game origin has them all, and asks past every cache', async () => {
+    const asked: string[] = [];
+    const missing = await script.missingOnGames('https://games.example', [engine, song], '20261229-080000-abc', async (url) => {
+      asked.push(url);
+      return new Response(url.includes('song-') ? 'a song' : 'the engine');
+    });
+    expect(missing).toEqual([]);
+    expect(asked.sort()).toEqual([engine, song].map((f) => `https://games.example/assets/${f}?check=20261229-080000-abc`).sort());
+  });
+
+  it('names a file that is not there, one that is a web page in its place, and one with other bytes', async () => {
+    const other = named('another song', 'song-kite-weather', 'mp3');
+    const missing = await script.missingOnGames('https://games.example', [engine, song, other], 's', async (url) => (
+      url.includes(engine) ? new Response('gone', { status: 404 }) : url.includes(song) ? page() : new Response('not that song')
+    ));
+    expect(missing).toEqual([engine, song, other]);
+  });
+
+  it('asks once more when the line fails, and counts a file it cannot reach as missing', async () => {
+    let calls = 0;
+    const once = async () => { if (++calls === 1) throw new TypeError('fetch failed'); return new Response('a song'); };
+    expect(await script.missingOnGames('https://games.example', [song], 's', once)).toEqual([]);
+    expect(await script.missingOnGames('https://games.example', [song], 's', async () => { throw new TypeError('fetch failed'); })).toEqual([song]);
+  });
+});
+
 describe('the release', () => {
   it('is named by its time and commit, and its .env holds quoted public values only', () => {
     expect(script.releaseStamp(new Date('2026-12-08T15:30:12.345Z'), '22c5385aa1b2c3d4e5f6')).toBe('20261208-153012-22c5385');
@@ -89,7 +123,7 @@ describe('the release', () => {
   it('names in compose.yml and activate.sh only what the release writes', () => {
     const compose = readFileSync(path.join(ROOT, 'infra', 'server', 'compose.yml'), 'utf8');
     const activate = readFileSync(path.join(ROOT, 'infra', 'server', 'activate.sh'), 'utf8');
-    const written = ['SAP_RELEASE', 'SAP_PORT', 'SAP_ENV_DIR', 'SAP_KEEP', 'SAP_WEB_ORIGIN', 'SAP_GAMES_ORIGIN', 'SUPABASE_URL', 'R2_BUCKET'];
+    const written = ['SAP_RELEASE', 'SAP_PORT', 'SAP_ENV_DIR', 'SAP_KEEP', 'SAP_WEB_ORIGIN', 'SAP_GAMES_ORIGIN', 'SAP_MEDIA_ORIGIN', 'SUPABASE_URL', 'R2_BUCKET'];
     for (const name of new Set([...compose.matchAll(/\$\{([A-Z0-9_]+)/g)].map((m) => m[1]))) expect(written, `compose.yml ${name}`).toContain(name);
     for (const name of ['SAP_RELEASE', 'SAP_PORT', 'SAP_ENV_DIR', 'SAP_KEEP']) expect(activate).toContain(name);
     // The web container on the loopback only, the review with no port, both restarted, both locked down.
@@ -102,6 +136,8 @@ describe('the release', () => {
     // Its commands (not its comments) never reach the tunnel, the firewall or SSH.
     const commands = activate.split('\n').filter((line) => !line.trim().startsWith('#')).join('\n');
     expect(commands).not.toMatch(/cloudflared|ufw|sshd|\/etc\/ssh|systemctl/);
+    // 2026-12-28: both images built before anything stops, and web swapped alone, never waiting for the review's last job.
+    expect(commands).toMatch(/compose current build && compose current up -d web && compose current up -d --remove-orphans && answers/);
   });
 
   it('runs two remote steps: the upload into releases/<stamp>, then its activate.sh', () => {
@@ -141,6 +177,7 @@ describe('the release folder', () => {
         commit: '22c5385',
         settings,
         gamesOrigin: 'https://swipeandplay-games.pages.dev',
+        mediaOrigin: 'https://media.example',
         supabaseUrl: 'https://abcdefghijklmnopqrst.supabase.co',
         bucket: 'swipeandplay-media',
         webDist: path.join(work, 'site'),
@@ -151,7 +188,7 @@ describe('the release folder', () => {
       expect(size.files).toBe(files.length);
       for (const file of files) expect(readFileSync(path.join(target, ...file.split('/')), 'utf8').includes('\r\n'), file).toBe(false);
       const env = readFileSync(path.join(target, '.env'), 'utf8');
-      for (const line of ['SAP_RELEASE="20261208-153012-22c5385"', 'SAP_PORT="8081"', 'SAP_ENV_DIR="/etc/swipeandplay"', 'SAP_KEEP="5"', 'SAP_WEB_ORIGIN="https://play.sholagames.com"', 'SAP_GAMES_ORIGIN="https://swipeandplay-games.pages.dev"', 'SUPABASE_URL="https://abcdefghijklmnopqrst.supabase.co"', 'R2_BUCKET="swipeandplay-media"']) expect(env).toContain(line);
+      for (const line of ['SAP_RELEASE="20261208-153012-22c5385"', 'SAP_PORT="8081"', 'SAP_ENV_DIR="/etc/swipeandplay"', 'SAP_KEEP="5"', 'SAP_WEB_ORIGIN="https://play.sholagames.com"', 'SAP_GAMES_ORIGIN="https://swipeandplay-games.pages.dev"', 'SAP_MEDIA_ORIGIN="https://media.example"', 'SUPABASE_URL="https://abcdefghijklmnopqrst.supabase.co"', 'R2_BUCKET="swipeandplay-media"']) expect(env).toContain(line);
       // The two Dockerfiles copy what the release puts beside them.
       expect(readFileSync(path.join(target, 'web', 'Dockerfile'), 'utf8')).toMatch(/COPY dist\/server\.mjs .*\nCOPY site\/ /);
       expect(readFileSync(path.join(target, 'review', 'Dockerfile'), 'utf8')).toContain('COPY dist/review-worker.mjs ');

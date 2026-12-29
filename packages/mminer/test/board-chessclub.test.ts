@@ -290,6 +290,37 @@ describe('Chess match script, headless', () => {
     expect(most).toBeLessThan(60);
   }, 30000);
 
+  it('a tap on a lit square moves there, also where your own piece stands in front of it (2026-12-28)', () => {
+    // The finger's square on the board, and the piece drawn over it (a tall piece hides much of the square behind).
+    const tapAt = (g: G, square: string, over: string | null) => {
+      const sq = E.sqOf(square);
+      Object.assign(g.f.game, {
+        toPlane: () => [(sq & 7) - 3.5, 0, 3.5 - (sq >> 4)],
+        pickAt: () => (over ? { actor: g.st.core.piece(over) } : null),
+      });
+      g.s.on('pointerDown', { x: 200, y: 400 });
+    };
+    const fen = '4k3/8/R7/8/8/8/P7/4K3 w - - 0 1';
+    const g = start({ level: 1, fen });
+    tapAt(g, 'a6', 'a6');
+    expect(g.st.core.marks('select')).toEqual(['a6']);
+    tapAt(g, 'a7', 'a6');   // the lit square straight ahead, under the rook's top
+    expect(g.st.sans[0]).toBe('Ra7');
+
+    // A square that is not lit keeps what is drawn under the finger: your piece in front is picked.
+    const h = start({ level: 1, fen });
+    tapAt(h, 'a3', 'a2');
+    expect(h.st.core.marks('select')).toEqual(['a2']);
+    tapAt(h, 'b7', 'a6');
+    expect(h.st.core.marks('select')).toEqual(['a6']);
+
+    // An enemy piece you can take is taken wherever the finger touches it.
+    const t = start({ level: 1, fen: '7k/8/8/3p4/8/8/3Q4/4K3 w - - 0 1' });
+    tapAt(t, 'd2', 'd2');
+    tapAt(t, 'd6', 'd5');
+    expect(t.st.sans[0]).toBe('Qxd5');
+  });
+
   it('the menu showcase plays a game by itself', () => {
     const g = start({ view: 1 });
     for (let i = 0; i < 60 * 25; i++) g.frame();

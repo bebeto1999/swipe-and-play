@@ -1,0 +1,110 @@
+{
+  "root": 7,
+  "mode": "major",
+  "sources": {
+    "banjo": { "kind": "note", "secs": 3, "prompt": "One string of an old open-back banjo plucked once with a soft fingertip, one clear warm mellow note, close microphone, dry quiet studio" },
+    "jug": { "kind": "note", "secs": 3, "prompt": "A person blows once across the mouth of a small stoneware jug, one round hollow steady low note, close microphone, dry quiet studio" },
+    "horseshoe": { "kind": "note", "secs": 3, "prompt": "An iron horseshoe hung on a string tapped once with a nail, one clear bright sweet ringing note with a steady pitch, close microphone, quiet studio" },
+    "harmonica": { "kind": "note", "secs": 3, "prompt": "A harmonica plays one single soft steady note in the middle register, warm and simple, no bending, close microphone, dry quiet studio" },
+    "washtub": { "kind": "phrase", "secs": 2, "prompt": "The string of a homemade washtub bass plucked once, one short low rubbery wobbling twang, funny and round, close microphone, dry quiet studio" },
+    "tin": { "kind": "hit", "secs": 2, "prompt": "A small empty tin fuel can tapped once with a fingertip, one short light hollow tink, close microphone, dry quiet studio" },
+    "clay": { "kind": "hit", "secs": 2, "prompt": "A lump of soft clay dropped once on a wooden table, one short dull soft thud, close microphone, dry quiet studio" },
+    "putt": { "kind": "hit", "secs": 2, "prompt": "A tiny old engine coughs once, one short soft dry puff from a small exhaust pipe, close microphone, quiet yard" }
+  },
+  "pick": {
+    "horseshoe": { "file": "horseshoe_1.wav", "hz": 3625 },
+    "jug": { "file": "jug_2.wav", "hz": 174.6 },
+    "clay": { "file": "clay_2.wav", "at": 0.061 }
+  },
+  "sounds": {
+    "1": { "name": "Star", "secs": 0.36, "db": 0, "room": 0.2, "layers": [
+      { "src": "horseshoe", "t": 0, "midi": 88, "g": 0.65, "len": 0.2, "rel": 0.13, "lp": 4500 },
+      { "src": "banjo", "t": 0, "midi": 88, "g": 0.3, "len": 0.12, "rel": 0.07 },
+      { "src": "horseshoe", "t": 0.06, "midi": 95, "g": 0.65, "len": 0.3, "rel": 0.22, "lp": 4500 },
+      { "src": "banjo", "t": 0.06, "midi": 95, "g": 0.25, "len": 0.16, "rel": 0.1 }
+    ] },
+    "2": { "name": "Fuel can", "secs": 0.62, "db": 0, "room": 0.15, "layers": [
+      { "src": "tin", "t": 0, "speed": 1, "g": 0.3, "len": 0.12, "rel": 0.07 },
+      { "src": "jug", "t": 0, "midi": 60, "to": 2, "glide": 0.06, "g": 0.7, "len": 0.11, "rel": 0.06, "from": 0.08, "att": 0.004 },
+      { "src": "jug", "t": 0.085, "midi": 65, "to": 1.888, "glide": 0.06, "g": 0.72, "len": 0.11, "rel": 0.06, "from": 0.08, "att": 0.004 },
+      { "src": "jug", "t": 0.17, "midi": 69, "to": 1.782, "glide": 0.06, "g": 0.75, "len": 0.11, "rel": 0.06, "from": 0.08, "att": 0.004 },
+      { "src": "jug", "t": 0.255, "midi": 72, "to": 1.888, "glide": 0.06, "g": 0.78, "len": 0.2, "rel": 0.13, "from": 0.08, "att": 0.004 },
+      { "src": "bubble", "t": 0, "speed": 0.8, "g": 0.25, "len": 0.08, "rel": 0.04 },
+      { "src": "bubble", "t": 0.085, "speed": 1, "g": 0.25, "len": 0.08, "rel": 0.04 },
+      { "src": "bubble", "t": 0.17, "speed": 1.2, "g": 0.25, "len": 0.07, "rel": 0.04 },
+      { "src": "bubble", "t": 0.255, "speed": 1.45, "g": 0.25, "len": 0.06, "rel": 0.03 },
+      { "src": "horseshoe", "t": 0.3, "midi": 83, "g": 0.25, "len": 0.3, "rel": 0.22 }
+    ] },
+    "3": { "name": "Flip", "secs": 0.92, "db": 0, "room": 0.25, "layers": [
+      { "src": "banjo", "t": 0, "midi": 67, "g": 0.75, "len": 0.5, "rel": 0.3 },
+      { "src": "banjo", "t": 0.07, "midi": 71, "g": 0.75, "len": 0.5, "rel": 0.3 },
+      { "src": "banjo", "t": 0.14, "midi": 74, "g": 0.75, "len": 0.5, "rel": 0.3 },
+      { "src": "banjo", "t": 0.21, "midi": 79, "g": 0.78, "len": 0.55, "rel": 0.35 },
+      { "src": "banjo", "t": 0.28, "midi": 83, "g": 0.8, "len": 0.6, "rel": 0.4 },
+      { "src": "jug", "t": 0, "midi": 55, "g": 0.3, "len": 0.22, "rel": 0.12, "from": 0.08, "att": 0.006 },
+      { "src": "washtub", "t": 0, "speed": 1.4, "g": 0.22, "len": 0.35, "rel": 0.2 },
+      { "src": "horseshoe", "t": 0.21, "midi": 79, "g": 0.25, "len": 0.4, "rel": 0.28 },
+      { "src": "horseshoe", "t": 0.28, "midi": 83, "g": 0.35, "len": 0.6, "rel": 0.42 }
+    ] },
+    "4": { "name": "Soft landing", "secs": 0.42, "db": 0, "room": 0.18, "layers": [
+      { "src": "banjo", "t": 0, "midi": 79, "g": 0.7, "len": 0.22, "rel": 0.14 },
+      { "src": "banjo", "t": 0.07, "midi": 86, "g": 0.72, "len": 0.33, "rel": 0.22 },
+      { "src": "horseshoe", "t": 0.07, "midi": 86, "g": 0.28, "len": 0.3, "rel": 0.2 },
+      { "src": "clay", "t": 0, "speed": 1.15, "g": 0.4, "len": 0.12, "rel": 0.07 },
+      { "src": "jug", "t": 0, "midi": 50, "to": 0.5, "glide": 0.12, "g": 0.3, "len": 0.14, "rel": 0.08, "from": 0.08, "att": 0.005 }
+    ] },
+    "5": { "name": "Bump", "secs": 0.3, "db": 0, "layers": [
+      { "src": "clay", "t": 0, "speed": 0.9, "g": 0.8, "len": 0.2, "rel": 0.12, "lp": 4000, "hp": 90 },
+      { "src": "jug", "t": 0, "midi": 62, "to": 0.5, "glide": 0.12, "g": 0.55, "len": 0.2, "rel": 0.13, "from": 0.08, "att": 0.003 },
+      { "src": "kick", "t": 0, "speed": 1.8, "g": 0.3, "len": 0.16, "rel": 0.1, "hp": 120 }
+    ] },
+    "6": { "name": "Ouch", "secs": 0.72, "db": -0.5, "room": 0.15, "layers": [
+      { "src": "clay", "t": 0, "speed": 0.75, "g": 0.9, "len": 0.3, "rel": 0.18 },
+      { "src": "jug", "t": 0, "midi": 62, "to": 0.4, "glide": 0.3, "g": 0.5, "len": 0.36, "rel": 0.24, "from": 0.08, "att": 0.003 },
+      { "src": "washtub", "t": 0, "speed": 0.95, "g": 0.45, "len": 0.66, "rel": 0.45 },
+      { "src": "tin", "t": 0.03, "speed": 0.9, "g": 0.3, "len": 0.2, "rel": 0.12, "lp": 5000 },
+      { "src": "banjo", "t": 0.03, "midi": 72, "g": 0.3, "len": 0.25, "rel": 0.16 },
+      { "src": "banjo", "t": 0.16, "midi": 68, "g": 0.26, "len": 0.35, "rel": 0.24 }
+    ] },
+    "7": { "name": "Flag", "secs": 1.3, "db": 0, "room": 0.3, "layers": [
+      { "src": "harmonica", "t": 0, "midi": 67, "g": 0.42, "len": 0.75, "rel": 0.4, "from": 0.05, "att": 0.006, "lp": 4000 },
+      { "src": "harmonica", "t": 0.09, "midi": 71, "g": 0.4, "len": 0.75, "rel": 0.4, "from": 0.05, "att": 0.006, "lp": 4000 },
+      { "src": "harmonica", "t": 0.18, "midi": 74, "g": 0.4, "len": 0.8, "rel": 0.45, "from": 0.05, "att": 0.006, "lp": 4000 },
+      { "src": "harmonica", "t": 0.27, "midi": 79, "g": 0.42, "len": 0.85, "rel": 0.5, "from": 0.05, "att": 0.006, "lp": 4000 },
+      { "src": "harmonica", "t": 0.36, "midi": 83, "g": 0.42, "len": 0.9, "rel": 0.6, "from": 0.05, "att": 0.006, "lp": 4000 },
+      { "src": "banjo", "t": 0, "midi": 67, "g": 0.7, "len": 0.4, "rel": 0.25 },
+      { "src": "banjo", "t": 0.18, "midi": 74, "g": 0.6, "len": 0.4, "rel": 0.25 },
+      { "src": "banjo", "t": 0.36, "midi": 83, "g": 0.65, "len": 0.7, "rel": 0.45 },
+      { "src": "jug", "t": 0, "midi": 55, "g": 0.28, "len": 0.2, "rel": 0.1, "from": 0.08, "att": 0.006 },
+      { "src": "jug", "t": 0.18, "midi": 50, "g": 0.28, "len": 0.18, "rel": 0.1, "from": 0.08, "att": 0.006 },
+      { "src": "jug", "t": 0.36, "midi": 55, "g": 0.28, "len": 0.45, "rel": 0.3, "from": 0.08, "att": 0.006 },
+      { "src": "horseshoe", "t": 0.36, "midi": 91, "g": 0.2, "len": 0.8, "rel": 0.6 }
+    ] },
+    "8": { "name": "Tank empty", "secs": 0.9, "db": 0, "room": 0.12, "layers": [
+      { "src": "putt", "t": 0, "speed": 1, "g": 0.8, "len": 0.11, "rel": 0.06, "from": 0.012 },
+      { "src": "jug", "t": 0, "midi": 60, "g": 0.5, "len": 0.1, "rel": 0.05, "from": 0.08, "att": 0.005 },
+      { "src": "putt", "t": 0.119, "speed": 0.94, "g": 0.75, "len": 0.12, "rel": 0.07, "from": 0.012 },
+      { "src": "jug", "t": 0.119, "midi": 59, "g": 0.48, "len": 0.11, "rel": 0.06, "from": 0.08, "att": 0.005 },
+      { "src": "putt", "t": 0.26, "speed": 0.87, "g": 0.7, "len": 0.14, "rel": 0.08, "from": 0.012 },
+      { "src": "jug", "t": 0.26, "midi": 57, "g": 0.46, "len": 0.13, "rel": 0.08, "from": 0.08, "att": 0.005 },
+      { "src": "putt", "t": 0.442, "speed": 0.78, "g": 0.65, "len": 0.18, "rel": 0.11, "from": 0.012 },
+      { "src": "jug", "t": 0.442, "midi": 55, "to": 0.75, "glide": 0.3, "g": 0.45, "len": 0.38, "rel": 0.26, "from": 0.08, "att": 0.005 },
+      { "src": "harmonica", "t": 0.442, "midi": 62, "to": 0.75, "glide": 0.36, "g": 0.18, "len": 0.42, "rel": 0.28, "from": 0.05, "att": 0.03, "lp": 2200 }
+    ] },
+    "9": { "name": "End of the road", "secs": 1.35, "db": 0, "room": 0.28, "layers": [
+      { "src": "banjo", "t": 0, "midi": 67, "g": 0.75, "len": 0.5, "rel": 0.3 },
+      { "src": "banjo", "t": 0.22, "midi": 64, "g": 0.75, "len": 0.55, "rel": 0.35 },
+      { "src": "banjo", "t": 0.46, "midi": 60, "g": 0.8, "len": 0.88, "rel": 0.6 },
+      { "src": "harmonica", "t": 0, "midi": 67, "g": 0.25, "len": 0.24, "rel": 0.1, "from": 0.05, "att": 0.008, "lp": 3000 },
+      { "src": "harmonica", "t": 0.22, "midi": 64, "g": 0.25, "len": 0.26, "rel": 0.1, "from": 0.05, "att": 0.008, "lp": 3000 },
+      { "src": "harmonica", "t": 0.46, "midi": 60, "g": 0.28, "len": 0.84, "rel": 0.5, "from": 0.05, "att": 0.008, "lp": 2600 },
+      { "src": "jug", "t": 0.46, "midi": 48, "g": 0.24, "len": 0.6, "rel": 0.4, "from": 0.08, "att": 0.008 }
+    ] },
+    "10": { "name": "Fuel is low", "secs": 0.18, "db": 0, "layers": [
+      { "src": "horseshoe", "t": 0, "midi": 83, "g": 0.7, "len": 0.16, "rel": 0.12, "lp": 3500 },
+      { "src": "banjo", "t": 0, "midi": 83, "g": 0.2, "len": 0.12, "rel": 0.08 }
+    ] },
+    "20": { "keep": "The motor is one second of a low hum; the game bends its pitch all the time with the speed of the wheels (0.6 to 1.9 times). A recorded engine would only warble there and show its seam." }
+  },
+  "why": "A jug band on the back of a clay jeep: a mellow banjo for flips and landings, a blown stoneware jug for the fuel and the bumps, a tapped horseshoe for the stars, a washtub bass that twangs in the flips and a harmonica at the flags. It fits the country road the game drives on, and every bump is a soft lump of clay with a little hollow note; nothing outside the song follows the beat."
+}

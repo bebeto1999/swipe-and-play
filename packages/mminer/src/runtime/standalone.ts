@@ -120,7 +120,7 @@ function listen() {
       case 'colliders': if (current) current.showColliders = m.on; break;
       case 'quality': current?.setQuality(m.tier); break;
       case 'setting': current?.setSetting(m.objectId, m.behaviourId, m.key, m.value); break;
-      case 'goToScene': current?.goToScene(m.sceneId); break;
+      case 'goToScene': current?.goToScene(m.sceneId, m.fresh === true); break;
       case 'edit': current?.setEditMode(m.on); break;
     }
   });

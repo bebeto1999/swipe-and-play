@@ -1,5 +1,6 @@
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
+import { forgetIndex } from '../catalog/keptIndex';
 import { REPORTS_KEY_PREFIX, appReports } from '../moderation/reports';
 import { HISTORY_KEY_PREFIX, appHistory } from '../profile/history';
 import { REDUCE_MOTION_CLASS } from '../settings/motion';
@@ -26,7 +27,7 @@ afterEach(() => {
   // the settings (a game hidden or a sound turned off by one test never leaks into the next); v1.1 step 1:
   // the offline note's "told" mark.
   try {
-    for (const key of Object.keys(window.localStorage)) if (key.startsWith(HISTORY_KEY_PREFIX) || key.startsWith(CHALLENGES_KEY_PREFIX) || key.startsWith(REPORTS_KEY_PREFIX) || key === SETTINGS_KEY || key === OFFLINE_TOLD_KEY || key === TUTORIAL_KEY) window.localStorage.removeItem(key);
+    for (const key of Object.keys(window.localStorage)) if (key.startsWith(HISTORY_KEY_PREFIX) || key.startsWith(CHALLENGES_KEY_PREFIX) || key.startsWith(REPORTS_KEY_PREFIX) || key.startsWith('sap:waiting-runs:') || key === SETTINGS_KEY || key === OFFLINE_TOLD_KEY || key === TUTORIAL_KEY) window.localStorage.removeItem(key);
   } catch {
     // No storage: the history lived in memory, and the reload below forgets it.
   }
@@ -35,6 +36,8 @@ afterEach(() => {
   appChallenges().reload();
   appReports().reload();
   appSettings().reload();
+  // 2026-12-28: the game list one test's fetch answered is not the next one's.
+  forgetIndex();
   // v2.0 step 10+: the first-games tips (a game played by one test is never the next one's first).
   appTutorial().reload();
   document.documentElement.classList.remove(REDUCE_MOTION_CLASS);

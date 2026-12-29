@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { deeperState } from '../shell/history';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { deeperState, depthOf } from '../shell/history';
+import { SheetBackContext } from '../shell/sheetBack';
 
 /**
  * The open game of a list screen (step 18's grid, step 29's Saved screen): one at a time, a history
@@ -18,12 +19,15 @@ export interface OpenGame {
 }
 
 export function useOpenGame(stateKey: string, playSelector: string): OpenGame {
+  const sheetBack = useContext(SheetBackContext);
   const [openId, setOpenId] = useState<string | null>(null);
   const openRef = useRef(false);
   openRef.current = openId !== null;
   // The open game is a history entry of ours: Back pops it; the popstate that follows is ours to ignore.
   const pushed = useRef(false);
   const ignorePop = useRef(false);
+  // How deep that entry is: a pop that lands on it closed something over the game (a sheet), not the game.
+  const depth = useRef(Infinity);
   // The tile that opened the game gets focus back when the list returns.
   const opener = useRef<HTMLElement | null>(null);
   const focusWanted = useRef<'play' | 'tile' | null>(null);
@@ -37,8 +41,10 @@ export function useOpenGame(stateKey: string, playSelector: string): OpenGame {
         // v1.1 step 2: one entry deeper than the list's (`shell/history.ts`): a tab switch knows how far back it is.
         window.history.pushState(deeperState(window.history.state, { [stateKey]: id }), '');
         pushed.current = true;
+        depth.current = depthOf(window.history.state);
       } catch {
         pushed.current = false;
+        depth.current = Infinity;
       }
     },
     [stateKey],
@@ -50,10 +56,16 @@ export function useOpenGame(stateKey: string, playSelector: string): OpenGame {
     setOpenId(null);
     if (pushed.current) {
       pushed.current = false;
-      ignorePop.current = true;
-      window.history.back();
+      const step = () => {
+        ignorePop.current = true;
+        window.history.back();
+      };
+      // A game reported from its sheet closes with it: one step after the other (2026-12-28). Asked for at once, a browser may
+      // make one step of the two, and a Back that does nothing stays behind.
+      if (sheetBack) sheetBack.leave(step);
+      else step();
     }
-  }, []);
+  }, [sheetBack]);
 
   // The browser's Back (or a phone's back gesture) while a game is open closes it.
   useEffect(() => {
@@ -62,7 +74,7 @@ export function useOpenGame(stateKey: string, playSelector: string): OpenGame {
         ignorePop.current = false;
         return;
       }
-      if (!openRef.current) return;
+      if (!openRef.current || depthOf(window.history.state) >= depth.current) return;
       pushed.current = false;
       focusWanted.current = 'tile';
       setOpenId(null);

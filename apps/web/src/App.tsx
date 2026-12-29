@@ -1,4 +1,5 @@
 import { language, t } from '@sap/shared/i18n';
+import { LINK_LANGUAGE_PARAM } from '@sap/shared/links';
 import { deviceSays } from './i18n/start';
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
@@ -20,6 +21,7 @@ import { useSteering, type SteeringNow } from './feed/steer';
 import { PlayingContext } from './feed/playing';
 import { HostDemo } from './game/HostDemo';
 import { Home } from './home/Home';
+import { appHome } from './home/homeSource';
 import { ACCOUNT_NOTES, type Accounts } from './identity/account';
 import { CreatorIdentitySheet } from './identity/CreatorIdentitySheet';
 import { underAgeOnDevice } from './identity/age';
@@ -64,10 +66,16 @@ import { CommentSheet } from './social/CommentSheet';
 import { appReactions, type ReactionsStore } from './social/reactions';
 import { ARRIVAL_PARAM, arrivalOf } from './social/share';
 import { deeperState, depthOf, stateAt } from './shell/history';
+import { catchGhostTaps } from './shell/ghostTap';
 import { ImmersiveContext } from './shell/immersive';
+import { useLongAway } from './shell/longAway';
 import { OfflineToast } from './shell/OfflineToast';
 import { InstallOffer } from './shell/InstallOffer';
 import { useOfflineReady } from './shell/offline';
+import { PartBoundary } from './shell/PartBoundary';
+import { useQuietUpdate, writing } from './shell/quietUpdate';
+import { sending } from './shell/sending';
+import { SheetBackContext, createSheetBack, useSheetBack } from './shell/sheetBack';
 import { TabBar } from './shell/TabBar';
 import { landingTab, namesTab, routeOf, sameRoute, tabHref, tabUrl, type Tab, type TabRoute } from './shell/tabs';
 import { MOOD_CARD_AFTER, SKIPPED_ANSWER, TASTE_CARD_FLOW, TASTE_PARAM, readTaste, saveTaste, tasteOf, tasteWanted, type TasteAnswer } from './taste/answer';
@@ -99,7 +107,14 @@ const ResultsPage = lazy(() => import('./abtest/ResultsPage').then((module) => (
 // Step 35: the Create screens are their own chunk (branch app-without-engine: the root and Submit a game; the makers went with the engine).
 // Part 2, "Teasers" (stories since 2026-12-11): the maker and the viewer load when first opened.
 const StoryMaker = lazy(() => import('./teasers/StoryMaker').then((module) => ({ default: module.StoryMaker })));
-const TeaserViewer = lazy(() => import('./teasers/TeaserViewer').then((module) => ({ default: module.TeaserViewer })));
+const loadTeaserViewer = () => import('./teasers/TeaserViewer');
+const LazyTeaserViewer = lazy(() => loadTeaserViewer().then((module) => ({ default: module.TeaserViewer })));
+/**
+ * The viewer itself, loaded ahead once the app is quiet (2026-12-29): an iPhone gives the first story its sound only when its video
+ * starts inside the tap that opens it, and a viewer still on its way comes after that.
+ */
+let readyTeaserViewer: typeof LazyTeaserViewer | Awaited<ReturnType<typeof loadTeaserViewer>>['TeaserViewer'] = LazyTeaserViewer;
+const VIEWER_AHEAD_MS = 4_000;
 const CreatePage = lazy(() => import('./create/Create').then((module) => ({ default: module.Create })));
 
 export interface AppProps {
@@ -249,12 +264,15 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const settingsStore = settingsProp ?? appSettings();
   const settings = useSettings(settingsStore);
   const reports = reportsProp ?? appReports();
-  const { offlineReady } = useRegisterSW();
+  const { offlineReady, needRefresh, updateServiceWorker } = useRegisterSW();
   // v1.1 step 1: whether the app opens offline on this device (the first install now, or a worker already active).
   const offline = useOfflineReady(offlineReady[0]);
   // Step 32: the games being played right now (each card says so); v1.1: the overlay icons fade and the offline note waits meanwhile.
   const [playing, setPlaying] = useState<ReadonlySet<string>>(() => new Set());
+  // Whether a game was played since the screen on show opened: a run on pause, its result and what is made of it may be there still.
+  const played = useRef(false);
   const reportPlaying = useCallback((game: string, on: boolean) => {
+    if (on) played.current = true;
     setPlaying((now) => {
       if (now.has(game) === on) return now;
       const next = new Set(now);
@@ -382,6 +400,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const feedGame = useRef<string | null>(null);
   // A move the app asked of the history (`history.go`), settled when the browser lands there.
   const pending = useRef<PendingMove | null>(null);
+  // 2026-12-28: the phone's Back closes the sheet over the app (each one a history entry of its own).
+  const [sheetBack] = useState(() => createSheetBack());
   // Step 34: one provider and one frequency policy per app open, for both arms (none on the tool routes).
   const [ads] = useState<Ads | null>(() => (adsProp !== undefined ? adsProp : devRoute ? null : appAds(search)));
   // Step 34: the design lint's seeds (dev and lint builds): a break before the first card, or the first card on its result with the Continue offer.
@@ -408,11 +428,13 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     trackChallengeArrival(events, challengeLink, challenges);
     if (import.meta.env.DEV || debug) exposeEvents(window, events);
     // The share mark (and a challenge's token, step 31) have done their job: a reload, or a copy of the
-    // address bar, is not another shared arrival or another opened challenge.
-    if (arrival || challengeLink.status !== 'none') {
+    // address bar, is not another shared arrival or another opened challenge. So has the sharer's language (2026-12-29, `l=fr`):
+    // it was for the link's preview in a chat, this app speaks the player's own.
+    if (arrival || challengeLink.status !== 'none' || query.has(LINK_LANGUAGE_PARAM)) {
       const url = new URL(window.location.href);
       url.searchParams.delete(ARRIVAL_PARAM);
       url.searchParams.delete(CHALLENGE_PARAM);
+      url.searchParams.delete(LINK_LANGUAGE_PARAM);
       window.history.replaceState(window.history.state, '', url);
     }
     // Dev and design-lint builds: `?saved=1&seed=<id>` saves a game, so the screen shows a tile;
@@ -549,6 +571,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   // deeper in the history) is settled where it lands: the tab it was for is shown there, in place.
   const onPop = useRef<() => void>(() => undefined);
   onPop.current = () => {
+    // 2026-12-28: a sheet over the app takes the Back first (`shell/sheetBack.ts`); the screen under it stays.
+    if (sheetBack.tookPop()) return;
     const move = pending.current;
     if (move && depthOf(window.history.state) <= move.depth) {
       pending.current = null;
@@ -764,12 +788,16 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
 
   // v1.1 step 3: a creator's page over the tab, one history entry deeper (the phone's back and its way
   // back return to where it was opened: the feed keeps its card through `?g=`).
-  const openCreator = useCallback((handle: string) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set(CREATOR_PARAM, handle);
-    window.history.pushState(deeperState(window.history.state), '', url);
-    setCreator(handle);
-  }, []);
+  const openCreator = useCallback(
+    (handle: string) =>
+      sheetBack.leave(() => {
+        const url = new URL(window.location.href);
+        url.searchParams.set(CREATOR_PARAM, handle);
+        window.history.pushState(deeperState(window.history.state), '', url);
+        setCreator(handle);
+      }),
+    [sheetBack],
+  );
   const leaveCreator = () => {
     const root = route.tab === home ? 0 : 1;
     if (depthOf(window.history.state) > root) {
@@ -789,7 +817,8 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     goPlay(entry);
   };
   // Part 2: the same from a teaser's Play <game> (the viewer closes in the same breath, so `held` is not asked).
-  const goPlay = (entry: CatalogEntry) => {
+  const goPlay = (entry: CatalogEntry) => sheetBack.leave(() => showInFeed(entry));
+  const showInFeed = (entry: CatalogEntry) => {
     setCatalog((list) => (list && !list.some((game) => game.id === entry.id) ? [...list, entry] : list));
     const target: TabRoute = { tab: 'feed', sub: null };
     const url = tabUrl(target, window.location.href, home);
@@ -854,6 +883,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
             source: momentsSource,
             account: () => (signedIn && ownHandle ? { handle: ownHandle, adult: momentBand === 'adult' } : null),
             report: setReportingMoment,
+            failed: setReportNote,
           }
         : null,
     [momentsSource, signedIn, ownHandle, momentBand],
@@ -875,6 +905,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   const [teaserSeen] = useState(() => teaserSeenStore());
   const [teaserMake, setTeaserMake] = useState<TeaserMakeRequest | null>(null);
   const [teaserView, setTeaserView] = useState<TeaserViewRequest | null>(null);
+  const viewing = teaserView !== null;
+  // One kind of viewer for as long as it is open.
+  const TeaserViewer = useMemo(() => (viewing ? readyTeaserViewer : LazyTeaserViewer), [viewing]);
   const [reportingTeaser, setReportingTeaser] = useState<{ teaser: StoryRow; creator: StoryCreator } | null>(null);
   const [teasersVersion, setTeasersVersion] = useState(0);
   const ownAvatar = view.kind === 'account' ? view.avatar : undefined;
@@ -936,6 +969,19 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
         : null,
     [teasersSource, teaserAccount, teaserSeen, teasersVersion, storyRings],
   );
+  const storiesHere = teaserActions !== null;
+  useEffect(() => {
+    if (!storiesHere || settings.saveData) return;
+    const ahead = setTimeout(() => {
+      loadTeaserViewer().then(
+        (module) => {
+          readyTeaserViewer = module.TeaserViewer;
+        },
+        () => undefined, // offline or a new release: the tap asks for it again
+      );
+    }, VIEWER_AHEAD_MS);
+    return () => clearTimeout(ahead);
+  }, [storiesHere, settings.saveData]);
   const teaserWho = (creator: StoryCreator) => (creator.person.house ? HOUSE_NAME : `@${creator.person.handle}`);
   const submitTeaserReport = (reason: ReportReason, note: string) => {
     const reported = reportingTeaser;
@@ -1016,11 +1062,13 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   }, []);
 
   // v1.1 step 3: right after an account's first sign-in, the handle and avatar sheet (unless the server already has them).
+  // The sign-in ends after the first render (`boot.tsx`): its line (`accountNote`) is what says it did, so this waits for it.
+  const identityAsked = useRef(false);
   useEffect(() => {
-    if (devRoute) return;
+    if (devRoute || identityAsked.current) return;
     const account = accounts.view();
-    const note = accounts.note();
-    if (account.kind !== 'account' || account.handle || (note !== ACCOUNT_NOTES.linked && note !== ACCOUNT_NOTES.merged)) return;
+    if (account.kind !== 'account' || account.handle || (accountNote !== ACCOUNT_NOTES.linked && accountNote !== ACCOUNT_NOTES.merged)) return;
+    identityAsked.current = true;
     const social = appSocial();
     if (!social) {
       setIdentityOpen(true);
@@ -1033,9 +1081,9 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
         else setIdentityOpen(true);
       })
       .catch(() => setIdentityOpen(true));
-    // Once per page load (the sign-in's return is read before the first render).
+    // Once per page load (the ref), whatever else changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [accountNote]);
 
   // v1.1 step 3: Report and hide on a creator's page: their page and games hidden on this device at once,
   // the report queued (the server holds the page and games for review on the first report); back to where
@@ -1046,7 +1094,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
     reports.report(creatorReportTarget(handle), reason, note);
     setReportingCreator(null);
     setReportNote(reportedNote(creatorLabel(handle)));
-    leaveCreator();
+    sheetBack.leave(leaveCreator);
   };
 
   // Step 32: Report and hide. The game is hidden on this device at once (every list follows the
@@ -1082,7 +1130,40 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
   steerNow.current = { enabled: plan !== null && steerable(plan), onFeed: screen === 'feed', tasteApplied: plan?.tasteAt !== undefined };
   // A sheet is over the app (Sign in, step 32's report, v1.1 step 3's creator report and handle, comments, 2026-12-09's Share): the rest is inert and the game under it holds still.
   const newsShown = news.length > 0 && !onboarding && !devRoute;
+  // The phone's Back closes each of them. (What's new has no entry: it opens by itself, before any tap.)
+  useSheetBack(sheetBack, signIn, () => setSignIn(false));
+  useSheetBack(sheetBack, reporting !== null, () => setReporting(null));
+  useSheetBack(sheetBack, reportingCreator !== null, () => setReportingCreator(null));
+  useSheetBack(sheetBack, reportingMoment !== null, () => setReportingMoment(null));
+  useSheetBack(sheetBack, reportingTeaser !== null, () => setReportingTeaser(null));
+  useSheetBack(sheetBack, identityOpen, () => setIdentityOpen(false));
+  useSheetBack(sheetBack, commenting !== null, () => setCommenting(null));
+  useSheetBack(sheetBack, sharing !== null, () => setSharing(null));
+  useSheetBack(sheetBack, wall !== null, () => setWall(null));
+  useSheetBack(sheetBack, teaserMake !== null, () => setTeaserMake(null));
+  useSheetBack(sheetBack, teaserView !== null, () => setTeaserView(null));
   const held = newsShown || signIn || reporting !== null || reportingCreator !== null || reportingMoment !== null || identityOpen || commenting !== null || sharing !== null || wall !== null || teaserMake !== null || teaserView !== null || reportingTeaser !== null;
+  // 2026-12-28: a new release that waits is taken when nothing would be lost by loading the page again (shell/quietUpdate.ts):
+  // no sheet, no game on this screen, no friend's challenge (its token has left the address), nothing written, no upload and
+  // no sign-in under way.
+  useEffect(() => {
+    played.current = false;
+  }, [screen]);
+  useQuietUpdate({
+    waiting: needRefresh[0],
+    // `held` knows the app's own sheets; one that a screen draws itself (a milestone's picture, an open moment) is asked for here.
+    busy: () => held || sheetBack.open() || playing.size > 0 || played.current || immersed > 0 || screen === 'create' || challenge !== undefined || accounts.status() !== 'idle' || Boolean(accountNote) || sending() || writing(),
+    apply: () => void updateServiceWorker(true),
+  });
+  // 2026-12-28: Home starts over after an hour or more out of sight (shell/longAway.ts), as a tap on its tab does. Not under the
+  // player's finger, nor under a sheet or the search (each an entry above Home's own); another screen is not touched by it.
+  useLongAway({
+    reach: async () => Boolean(await appHome()?.shelves?.()),
+    busy: (touched) => screen === 'home' && (touched || held || depthOf(window.history.state) > (home === 'home' ? 0 : 1)),
+    startOver: () => setHomeKey((key) => key + 1),
+  });
+  // A tap never lands on what opened, or lay under what closed, in the same breath (shell/ghostTap.ts).
+  useEffect(() => catchGhostTaps(), []);
   // Step 24: who may be offered the prompt right now (read when a best or a save happens).
   promptEligible.current = () => accounts.view().kind === 'guest' && !underAgeOnDevice() && !onboarding && !devRoute && !held;
   // v1.1 step 2: the tab bar on every screen after onboarding (not on the tool routes).
@@ -1155,7 +1236,12 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
                         <MomentsContext.Provider value={momentActions}>
                           <TeasersContext.Provider value={teaserActions}>
                             <ShareContext.Provider value={devRoute ? null : setSharing}>
-                              <RemixWallContext.Provider value={devRoute ? null : setWall}>{stage}</RemixWallContext.Provider>
+                              <RemixWallContext.Provider value={devRoute ? null : setWall}>
+                                {/* A screen that breaks leaves the tab bar and the others standing; another screen starts afresh. */}
+                                <SheetBackContext.Provider value={devRoute ? null : sheetBack}>
+                                  <PartBoundary key={screen}>{stage}</PartBoundary>
+                                </SheetBackContext.Provider>
+                              </RemixWallContext.Provider>
                             </ShareContext.Provider>
                           </TeasersContext.Provider>
                         </MomentsContext.Provider>
@@ -1170,7 +1256,7 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       </main>
       {tabsShown ? (
         // v1.1 step 2: the bottom tab bar; over a game card translucent, faded and inert while a game plays.
-        <TabBar current={route.tab} hrefOf={(tab) => tabHref(tab, window.location.href, home)} onSelect={selectTab} variant={immersive ? 'overlay' : 'solid'} hidden={playing.size > 0} inert={held} avatar={view.kind === 'account' ? view.avatar : undefined} photo={view.kind === 'account' ? ownPhoto : null} />
+        <TabBar current={route.tab} hrefOf={(tab) => tabHref(tab, window.location.href, home)} onSelect={(tab) => sheetBack.leave(() => selectTab(tab))} variant={immersive ? 'overlay' : 'solid'} hidden={playing.size > 0} inert={held} avatar={view.kind === 'account' ? view.avatar : undefined} photo={view.kind === 'account' ? ownPhoto : null} />
 
       ) : null}
       {/* Step 32: the report's thanks, a white note under the top bar (a polite live region, empty at rest). */}
@@ -1193,19 +1279,24 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       {reportingMoment ? <ReportSheet target="moment" title={t`@${reportingMoment.player.handle}’s moment`} onReport={submitMomentReport} onCancel={() => setReportingMoment(null)} /> : null}
       {reportingTeaser ? <ReportSheet target="teaser" title={t`${teaserWho(reportingTeaser.creator)}’s story`} onReport={submitTeaserReport} onCancel={() => setReportingTeaser(null)} /> : null}
       {teaserMake && teaserActions && teaserAccount() ? (
-        <Suspense fallback={null}>
-          <StoryMaker
-            source={teaserActions.source}
-            account={teaserAccount() as TeaserAccount}
-            {...(teaserMake.game ? { game: teaserMake.game } : {})}
-            {...(teaserMake.title ? { title: teaserMake.title } : {})}
-            {...(teaserMake.clip ? { clip: teaserMake.clip } : {})}
-            // Tag a game searches the catalog the app holds (the index: in the HTTP cache once a screen read it).
-            games={() => (catalog ? Promise.resolve(catalog) : loadCatalogIndex().then((index) => index.games))}
-            onClose={() => setTeaserMake(null)}
-            onPosted={() => setTeasersVersion((n) => n + 1)}
-          />
-        </Suspense>
+        <PartBoundary onClose={() => setTeaserMake(null)}>
+          <Suspense fallback={null}>
+            <SheetBackContext.Provider value={sheetBack}>
+              <StoryMaker
+                source={teaserActions.source}
+                account={teaserAccount() as TeaserAccount}
+                {...(teaserMake.game ? { game: teaserMake.game } : {})}
+                {...(teaserMake.title ? { title: teaserMake.title } : {})}
+                {...(teaserMake.clip ? { clip: teaserMake.clip } : {})}
+                // Tag a game searches the catalog the app holds (the index: in the HTTP cache once a screen read it).
+                games={() => (catalog ? Promise.resolve(catalog) : loadCatalogIndex().then((index) => index.games))}
+                onClose={() => setTeaserMake(null)}
+                onPosted={() => setTeasersVersion((n) => n + 1)}
+                onFailed={setReportNote}
+              />
+            </SheetBackContext.Provider>
+          </Suspense>
+        </PartBoundary>
       ) : null}
       {identityOpen ? <CreatorIdentitySheet accounts={accounts} social={appSocial()} profile={devRoute ? null : appProfile()} onClose={() => setIdentityOpen(false)} /> : null}
       {commenting && commentActions ? (
@@ -1216,29 +1307,31 @@ export function App({ events: eventsProp, reactions: reactionsProp, history: his
       ) : null}
       {/* Stories everywhere (2026-12-16): the viewer after the comment sheet, so a commenter's story opens over the comments. */}
       {teaserView && teaserActions ? (
-        <Suspense fallback={null}>
-          <SettingsContext.Provider value={settingsStore}>
-            <TeaserViewer
-              creators={teaserView.creators}
-              start={teaserView.start}
-              seen={teaserSeen}
-              reactions={reactions}
-              events={events}
-              creatorActions={creatorActions}
-              onClose={() => setTeaserView(null)}
-              onPlay={playTeaserGame}
-              onReport={(teaser, creator) => {
-                setTeaserView(null);
-                setReportingTeaser({ teaser, creator });
-              }}
-              onDelete={removeTeaser}
-              onMake={() => {
-                setTeaserView(null);
-                setTeaserMake({});
-              }}
-            />
-          </SettingsContext.Provider>
-        </Suspense>
+        <PartBoundary onClose={() => setTeaserView(null)}>
+          <Suspense fallback={null}>
+            <SettingsContext.Provider value={settingsStore}>
+              <TeaserViewer
+                creators={teaserView.creators}
+                start={teaserView.start}
+                seen={teaserSeen}
+                reactions={reactions}
+                events={events}
+                creatorActions={creatorActions}
+                onClose={() => setTeaserView(null)}
+                onPlay={playTeaserGame}
+                onReport={(teaser, creator) => {
+                  setTeaserView(null);
+                  setReportingTeaser({ teaser, creator });
+                }}
+                onDelete={removeTeaser}
+                onMake={() => {
+                  setTeaserView(null);
+                  setTeaserMake({});
+                }}
+              />
+            </SettingsContext.Provider>
+          </Suspense>
+        </PartBoundary>
       ) : null}
       {sharing ? <ShareSheet request={sharing} onClose={() => setSharing(null)} /> : null}
       {wall ? (

@@ -59,7 +59,11 @@
 
 /* ---------- Home B's header (2026-12-10): two round glass buttons at the right of the wordmark row ---------- */
 .app--home .topbar .wordmark {
-  font-size: var(--text-lg);
+  min-width: 0;
+  overflow: hidden;
+  /* Large text or a zoomed page: the name shrinks before it pushes Search and the crown off the screen. */
+  font-size: min(var(--text-lg), 5vw);
+  text-overflow: ellipsis;
 }
 
 .app--home .topbar {
@@ -163,6 +167,7 @@
 
 .day__text {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2xs);
   min-width: 0;
   max-width: 100%;
@@ -184,6 +189,7 @@
 .day__best {
   display: flex;
   flex-wrap: wrap;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: var(--space-3xs);
   color: var(--color-text-2);
@@ -780,6 +786,11 @@
   outline-offset: -2px;
 }
 
+.post__menu-item:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
 .post__scrim {
   position: fixed;
   inset: 0;
@@ -1122,6 +1133,7 @@
   align-items: center;
   gap: var(--space-2xs);
   min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--text-base);
   font-weight: 800;
 }
@@ -1254,7 +1266,8 @@
   background: none;
   color: var(--color-text);
   font: inherit;
-  font-size: var(--text-base);
+  /* 16 px: an iPhone zooms the page into a smaller field. */
+  font-size: var(--text-md);
   font-weight: 600;
   outline: none;
 }

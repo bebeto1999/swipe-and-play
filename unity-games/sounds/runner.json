@@ -1,0 +1,116 @@
+{
+  "root": 0,
+  "mode": "major",
+  "sources": {
+    "tack": { "kind": "note", "secs": 3, "body": "piano", "prompt": "One middle key of a small old music hall piano with thin metal tips on its hammers pressed once, one single clear plucky round note, steady pitch, short ring, close microphone, dry quiet room" },
+    "swanee": { "kind": "note", "secs": 4, "body": "flute", "prompt": "An old wooden slide whistle blown gently with its slide held still, one single long steady low hollow note, warm and round, clear quick start, no vibrato, close microphone, dry quiet room" },
+    "boards": { "kind": "hit", "secs": 2, "prompt": "An acrobat in soft cloth slippers lands once on a hollow wooden stage platform, one single short soft light woody thump, close microphone, dry quiet room" },
+    "parasol": { "kind": "hit", "secs": 2, "prompt": "A small silk parasol springs open once, one single short soft round flap of light tight cloth, close microphone, dry quiet room" },
+    "pitdrum": { "kind": "hit", "secs": 2, "prompt": "A small old theatre bass drum struck once with a big soft felt beater, one single short deep round warm thump, close microphone, dry quiet room" },
+    "cymbal": { "kind": "hit", "secs": 3, "prompt": "A small thin old brass cymbal struck once with a soft felt stick, one single low warm round splash that dies away quickly, close microphone, dry quiet room" },
+    "projector": { "kind": "texture", "secs": 6, "prompt": "An old hand cranked film projector of wood and brass runs at one even speed, continuous fast even soft light dry rattle without a stop, close microphone, dry quiet room" }
+  },
+  "pick": {
+    "parasol": { "file": "parasol_1.wav", "at": 1.127 }
+  },
+  "sounds": {
+    "1": { "name": "Jump", "secs": 0.2, "db": -2.5, "layers": [
+      { "src": "boards", "t": 0, "speed": 1.5, "g": 0.35, "len": 0.07, "rel": 0.05, "hp": 200, "lp": 2200 },
+      { "src": "swanee", "t": 0, "from": 0.06, "midi": 67, "to": 2, "glide": 0.13, "g": 0.3, "len": 0.18, "rel": 0.1, "att": 0.006, "lp": 2000 },
+      { "src": "clarinet", "t": 0, "from": 0.05, "midi": 67, "to": 2, "glide": 0.13, "g": 0.13, "len": 0.18, "rel": 0.1, "att": 0.006, "hp": 1500, "lp": 3500 }
+    ] },
+    "2": { "name": "Again", "secs": 0.34, "db": -1.5, "layers": [
+      { "src": "parasol", "t": 0, "speed": 1.2, "g": 0.4, "len": 0.12, "rel": 0.09, "hp": 250, "lp": 4000 },
+      { "src": "swanee", "t": 0, "from": 0.06, "midi": 76, "to": 2, "glide": 0.18, "g": 0.26, "len": 0.25, "rel": 0.12, "att": 0.006, "lp": 2800 },
+      { "src": "clarinet", "t": 0, "from": 0.05, "midi": 76, "to": 2, "glide": 0.18, "g": 0.12, "len": 0.25, "rel": 0.12, "att": 0.006, "hp": 2000, "lp": 4500 },
+      { "src": "projector", "t": 0, "from": 1, "speed": 1.2, "to": 1.6, "glide": 0.2, "g": 0.2, "len": 0.33, "rel": 0.27, "att": 0.012, "hp": 1500, "lp": 4000 }
+    ] },
+    "3": { "name": "Land", "secs": 0.13, "db": -2, "layers": [
+      { "src": "boards", "t": 0, "speed": 1.2, "g": 0.6, "len": 0.11, "rel": 0.08, "hp": 180, "lp": 2200 },
+      { "src": "marimba", "t": 0, "midi": 57, "to": 0.7, "glide": 0.06, "g": 0.25, "len": 0.12, "rel": 0.09, "lp": 1500 }
+    ] },
+    "4": { "name": "Star", "secs": 0.36, "db": -1, "layers": [
+      { "src": "tack", "t": 0, "midi": 72, "hp": 300, "g": 0.4, "len": 0.35, "rel": 0.29, "lp": 4500 },
+      { "src": "tack", "t": 0, "midi": 72.07, "hp": 300, "g": 0.18, "len": 0.35, "rel": 0.29, "lp": 4500 },
+      { "src": "tack", "t": 0, "midi": 84, "hp": 300, "g": 0.44, "len": 0.3, "rel": 0.25, "lp": 5000 }
+    ] },
+    "5": { "name": "Scene", "secs": 0.85, "db": 0.5, "room": 0.12, "layers": [
+      { "src": "tack", "t": 0, "midi": 72, "hp": 300, "g": 0.38, "len": 0.3, "rel": 0.22, "lp": 4000 },
+      { "src": "tack", "t": 0.06, "midi": 76, "hp": 300, "g": 0.38, "len": 0.34, "rel": 0.25, "lp": 4000 },
+      { "src": "tack", "t": 0.12, "midi": 79, "hp": 300, "g": 0.4, "len": 0.4, "rel": 0.3, "lp": 4000 },
+      { "src": "tack", "t": 0.18, "midi": 84, "hp": 300, "g": 0.42, "len": 0.65, "rel": 0.52, "lp": 4000 },
+      { "src": "tack", "t": 0.18, "midi": 84.07, "hp": 300, "g": 0.2, "len": 0.65, "rel": 0.52, "lp": 4000 },
+      { "src": "tack", "t": 0.18, "midi": 72, "hp": 300, "g": 0.26, "len": 0.6, "rel": 0.48, "lp": 4000 },
+      { "src": "piano", "t": 0, "midi": 72, "g": 0.2, "len": 0.5, "rel": 0.38, "lp": 3500 },
+      { "src": "piano", "t": 0.18, "midi": 84, "g": 0.2, "len": 0.65, "rel": 0.5, "lp": 3500 },
+      { "src": "marimba", "t": 0, "midi": 60, "g": 0.24, "len": 0.6, "rel": 0.5, "lp": 2500 }
+    ] },
+    "6": { "name": "Spikes", "secs": 0.8, "db": 0, "room": 0.1, "layers": [
+      { "src": "pitdrum", "t": 0, "speed": 1.2, "g": 0.6, "len": 0.4, "rel": 0.3, "hp": 150, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 60, "to": 0.5, "glide": 0.1, "g": 0.42, "len": 0.2, "rel": 0.14, "lp": 1800 },
+      { "src": "cymbal", "t": 0, "speed": 1, "g": 0.55, "len": 0.75, "rel": 0.62, "hp": 350, "lp": 6000 },
+      { "src": "tack", "t": 0, "midi": 66, "hp": 200, "g": 0.32, "len": 0.09, "rel": 0.04, "lp": 3500 },
+      { "src": "bass", "t": 0.07, "from": 0.03, "midi": 55, "g": 0.34, "len": 0.42, "rel": 0.32, "att": 0.004, "hp": 130, "lp": 3000 },
+      { "src": "tack", "t": 0.07, "midi": 67, "hp": 200, "g": 0.36, "len": 0.42, "rel": 0.32, "lp": 3500 }
+    ] },
+    "7": { "name": "Fall", "secs": 0.92, "db": 0, "room": 0.08, "layers": [
+      { "src": "swanee", "t": 0, "from": 0.06, "midi": 84, "to": 0.25, "glide": 0.62, "g": 0.55, "len": 0.66, "rel": 0.07, "att": 0.008, "lp": 3200 },
+      { "src": "clarinet", "t": 0, "from": 0.05, "midi": 84, "to": 0.25, "glide": 0.62, "g": 0.24, "len": 0.66, "rel": 0.07, "att": 0.008, "hp": 2000, "lp": 4500 },
+      { "src": "pitdrum", "t": 0.63, "speed": 1.3, "g": 0.65, "len": 0.28, "rel": 0.2, "hp": 130, "lp": 2500 },
+      { "src": "marimba", "t": 0.63, "midi": 60, "to": 0.6, "glide": 0.08, "g": 0.6, "len": 0.18, "rel": 0.13, "lp": 1800 },
+      { "src": "parasol", "t": 0.63, "speed": 0.8, "g": 0.3, "len": 0.14, "rel": 0.1, "hp": 300, "lp": 2200 }
+    ] },
+    "8": { "name": "Back", "secs": 0.55, "db": 0.5, "layers": [
+      { "src": "swanee", "t": 0, "from": 0.06, "midi": 67, "to": 2, "glide": 0.19, "g": 0.38, "len": 0.23, "rel": 0.07, "att": 0.006, "lp": 2500 },
+      { "src": "clarinet", "t": 0, "from": 0.05, "midi": 67, "to": 2, "glide": 0.19, "g": 0.17, "len": 0.23, "rel": 0.07, "att": 0.006, "hp": 1500, "lp": 3500 },
+      { "src": "tack", "t": 0.2, "midi": 72, "hp": 300, "g": 0.38, "len": 0.35, "rel": 0.27, "lp": 4000 },
+      { "src": "tack", "t": 0.2, "midi": 72.07, "hp": 300, "g": 0.18, "len": 0.35, "rel": 0.27, "lp": 4000 },
+      { "src": "tack", "t": 0.2, "midi": 84, "hp": 300, "g": 0.36, "len": 0.32, "rel": 0.25, "lp": 4500 },
+      { "src": "piano", "t": 0.2, "midi": 72, "g": 0.14, "len": 0.34, "rel": 0.26, "lp": 3500 }
+    ] },
+    "9": { "name": "Reel", "secs": 1.2, "db": 2, "layers": [
+      { "src": "wood", "t": 0, "speed": 1.3, "g": 0.24, "len": 0.05, "rel": 0.03, "lp": 3500 },
+      { "src": "projector", "t": 0, "from": 1, "speed": 1, "g": 0.26, "len": 0.9, "rel": 0.5, "att": 0.02, "hp": 1500, "lp": 4000 },
+      { "src": "tack", "t": 0.08, "midi": 67, "hp": 200, "g": 0.28, "len": 0.13, "rel": 0.08, "lp": 4000 },
+      { "src": "tack", "t": 0.14, "midi": 69, "hp": 200, "g": 0.29, "len": 0.13, "rel": 0.08, "lp": 4000 },
+      { "src": "tack", "t": 0.2, "midi": 71, "hp": 300, "g": 0.29, "len": 0.13, "rel": 0.08, "lp": 4000 },
+      { "src": "tack", "t": 0.26, "midi": 72, "hp": 300, "g": 0.3, "len": 0.13, "rel": 0.08, "lp": 4000 },
+      { "src": "tack", "t": 0.32, "midi": 74, "hp": 300, "g": 0.31, "len": 0.13, "rel": 0.08, "lp": 4000 },
+      { "src": "tack", "t": 0.38, "midi": 76, "hp": 300, "g": 0.32, "len": 0.13, "rel": 0.08, "lp": 4000 },
+      { "src": "tack", "t": 0.44, "midi": 77, "hp": 300, "g": 0.32, "len": 0.13, "rel": 0.08, "lp": 4000 },
+      { "src": "tack", "t": 0.5, "midi": 79, "hp": 300, "g": 0.33, "len": 0.13, "rel": 0.08, "lp": 4000 },
+      { "src": "wood", "t": 0.14, "speed": 1.9, "g": 0.22, "len": 0.04, "rel": 0.025, "hp": 500, "lp": 6000 },
+      { "src": "wood", "t": 0.26, "speed": 1.9, "g": 0.22, "len": 0.04, "rel": 0.025, "hp": 500, "lp": 6000 },
+      { "src": "wood", "t": 0.38, "speed": 1.9, "g": 0.22, "len": 0.04, "rel": 0.025, "hp": 500, "lp": 6000 },
+      { "src": "wood", "t": 0.5, "speed": 1.9, "g": 0.22, "len": 0.04, "rel": 0.025, "hp": 500, "lp": 6000 },
+      { "src": "tack", "t": 0.56, "midi": 84, "hp": 300, "g": 0.36, "len": 0.6, "rel": 0.48, "lp": 4000 },
+      { "src": "tack", "t": 0.56, "midi": 72, "hp": 300, "g": 0.3, "len": 0.6, "rel": 0.48, "lp": 4000 },
+      { "src": "piano", "t": 0.56, "midi": 72, "g": 0.18, "len": 0.6, "rel": 0.46, "lp": 3500 },
+      { "src": "marimba", "t": 0.56, "midi": 60, "g": 0.24, "len": 0.55, "rel": 0.45, "lp": 2500 },
+      { "src": "wood", "t": 0.68, "speed": 1.9, "g": 0.2, "len": 0.04, "rel": 0.025, "hp": 500, "lp": 6000 },
+      { "src": "wood", "t": 0.8, "speed": 1.9, "g": 0.15, "len": 0.04, "rel": 0.025, "hp": 500, "lp": 6000 },
+      { "src": "wood", "t": 0.92, "speed": 1.9, "g": 0.1, "len": 0.04, "rel": 0.025, "hp": 500, "lp": 6000 }
+    ] },
+    "10": { "name": "The end", "secs": 2.8, "db": -2, "room": 0.2, "layers": [
+      { "src": "tack", "t": 0, "midi": 79, "hp": 300, "g": 0.36, "len": 0.4, "rel": 0.3, "lp": 4000 },
+      { "src": "tack", "t": 0.17, "midi": 76, "hp": 300, "g": 0.36, "len": 0.4, "rel": 0.3, "lp": 4000 },
+      { "src": "tack", "t": 0.34, "midi": 72, "hp": 300, "g": 0.37, "len": 0.42, "rel": 0.32, "lp": 4000 },
+      { "src": "tack", "t": 0.51, "midi": 67, "hp": 200, "g": 0.38, "len": 0.5, "rel": 0.38, "lp": 4000 },
+      { "src": "piano", "t": 0, "midi": 79, "g": 0.16, "len": 0.4, "rel": 0.3, "lp": 3500 },
+      { "src": "piano", "t": 0.17, "midi": 76, "g": 0.16, "len": 0.4, "rel": 0.3, "lp": 3500 },
+      { "src": "piano", "t": 0.34, "midi": 72, "g": 0.17, "len": 0.42, "rel": 0.32, "lp": 3500 },
+      { "src": "piano", "t": 0.51, "midi": 67, "g": 0.18, "len": 0.5, "rel": 0.38, "lp": 3500 },
+      { "src": "bass", "t": 0.95, "from": 0.03, "midi": 48, "g": 0.34, "len": 1.8, "rel": 1.35, "att": 0.004, "hp": 110, "lp": 3000 },
+      { "src": "bass", "t": 0.95, "from": 0.03, "midi": 55, "g": 0.16, "len": 1.7, "rel": 1.3, "att": 0.004, "hp": 130, "lp": 3000 },
+      { "src": "piano", "t": 0.95, "from": 0.01, "midi": 60, "g": 0.36, "len": 1.8, "rel": 1.35, "lp": 3500 },
+      { "src": "piano", "t": 0.95, "from": 0.008, "midi": 64, "g": 0.3, "len": 1.8, "rel": 1.35, "lp": 3500 },
+      { "src": "piano", "t": 0.95, "midi": 72, "g": 0.22, "len": 1.8, "rel": 1.35, "lp": 3500 },
+      { "src": "tack", "t": 0.95, "midi": 72, "hp": 300, "g": 0.38, "len": 1.8, "rel": 1.35, "lp": 4000 },
+      { "src": "tack", "t": 0.95, "midi": 72.06, "hp": 300, "g": 0.18, "len": 1.8, "rel": 1.35, "lp": 4000 },
+      { "src": "pitdrum", "t": 0.95, "speed": 1, "g": 0.38, "len": 0.6, "rel": 0.45, "hp": 100, "lp": 2500 },
+      { "src": "cymbal", "t": 0.95, "speed": 0.8, "g": 0.1, "len": 1.2, "rel": 1, "hp": 400, "lp": 4000 }
+    ] }
+  },
+  "music": { "bpm": 132, "key": "C major", "prompt": "Instrumental, a silent film of 1902 in a small picture house: one old upright piano, a little out of tune, plays easy bouncing ragtime with a steady striding left hand and a light simple syncopated right hand, over a soft warm harmonium chord that is held underneath from the first second to the last, a pit drummer with a soft bass drum on one and three and brushes on a snare drum on two and four, one short friendly tune that comes back every four bars, nimble, sunny and comic, smooth, full and even sound, no busy lead melody, no voice, no fade, no ending, 132 BPM, 4/4, C major" },
+  "why": "The pit of a picture house in 1902, so every sound is something a pianist, a drummer and the man at the projector could make: an old music hall piano with metal tips on its hammers, an old slide whistle, a small bass drum, a thin brass cymbal, the rattle of the projector, and from the stage itself the hollow boards and the acrobat's silk parasol. The slide whistle tells the way he goes: up an octave from G for a jump, up from E with the parasol snapping open for the second jump in the air, two octaves down from C to C for the fall, up again on the rope when he is back. A jump comes about once a second and a landing after each of them, so these two are the darkest and softest (2.5 and 2 dB under today), and because the game bends both by chance they hold no struck note, only a knock and a tone that slides. The star is C, but one octave lower than the computed one: the game climbs eleven steps from it, up to four times as high, and stays on the top step as long as no star is missed, up to seven a second; from C6 that would be C8, a squeak, from C5 it is C7, with a thin octave over it as in the right hand of a rag. The piano is a little out of tune because each note is played by two strings, the second 6 or 7 hundredths of a half step higher and softer; the takes themselves are asked for clean, or the pitch could not be measured. A whole scene is the C chord rolled up, C, E, G, C, over whatever star came last in the same instant (always C, D, E, G or A). Into the spikes is drum and cymbal in one blow and the pianist's finger that slips from F sharp to G; the computed F sharp, G and C sharp struck together growled, and G also fits the end, which begins in the same instant when it was the last hat. The fall is shorter than today's (0.63 s down to the drum instead of 0.78), so that its thump is over before he is back and does not lie between the notes of the end. The next reel is the click of the gate, the run G to G with a C on top, a small wooden tick on every second note, and three more, softer and softer, when the film runs on; the end walks down G, E, C, G and sets the full C chord with drum and a far cymbal where the card THE END comes (0.95 s). Measured on the real takes: the metal tips ring as one clean A6 (1774 Hz) with nothing below it, so the shared piano sounds an octave under every such note and is the note one hears first. The low key of the old piano came out as a cluster without a pitch and is gone; shared piano, marimba and double bass play the low notes. The slide whistle holds one steady, nearly bare tone (185 Hz); a shared clarinet with its own low tone taken out lies under it for the hollow, wooden colour. The parasol opens 57 ms after a first flick of the cloth, so its start is set by hand. The projector came out as a motor's hum with an even hiss, not a rattle: it is only the breath behind the second jump and the soft air of the reel, always without its hum, and the ticks are the shared wood. The shared applause is too rough for a breath of air and is not used. Nothing in the code follows the beat; the tune is C, C, G, G, F, C, D, G, one bar each."
+}

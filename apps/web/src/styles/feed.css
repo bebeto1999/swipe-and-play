@@ -30,6 +30,13 @@
   text-align: center;
 }
 
+/* A note with its Try again under it (no list of games, a screen that broke). */
+.feed__note--failed {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-md);
+}
+
 /* The scroller: the browser's own vertical scroll (touch, wheel, keys), snapping one card per
    screen and never skipping one; nothing in the app listens to touch. Overscroll stays inside it
    (no pull-to-refresh under a game), the scrollbar is hidden like a feed's, keyboard moves are
@@ -164,10 +171,35 @@
 }
 
 /* Part 5b: a Studio game's preview video (media/PreviewMedia.tsx, styles/preview-media.css). Its sound toggle (or Play preview)
-   sits on the rail's line at the right, under the shoulder's record and crown pills, clear of the chips and the rail. */
+   sits on the rail's line at the right, under the shoulder's record and crown pills, clear of the chips and the rail. The pills stand
+   a row lower where they do not fit beside the chips (every phone under about 400 px wide): the place counts on that (2026-12-28). */
 .card__preview {
-  --preview-media-top: calc(var(--space-md) + 36px + var(--space-2xs) + 28px + var(--space-sm) + env(safe-area-inset-top, 0px));
+  --preview-media-top: calc(var(--space-md) + 36px + var(--space-2xs) + 28px + var(--space-xl) + var(--space-2xs));
   --preview-media-right: calc(var(--space-sm) + var(--space-3xs) + env(safe-area-inset-right, 0px));
+}
+
+/* A short screen (2026-12-28: a small phone with its browser's bars up): the rail reaches up to that place, and the toggle lay on
+   Like. It stands beside the rail then; with Remix on it the rail is a button taller. */
+@media (max-height: 630px) {
+  .card__preview {
+    --preview-media-right: calc(var(--space-sm) + 48px + var(--space-sm) + env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (max-height: 710px) {
+  .card:has(.rail__btn--remix) .card__preview {
+    --preview-media-right: calc(var(--space-sm) + 48px + var(--space-sm) + env(safe-area-inset-right, 0px));
+  }
+
+  /* The best's menu is open there: the rail leaves its pills the place. */
+  .card__chrome:has(.record-tag[data-open="true"]) > .card__rail {
+    visibility: hidden;
+  }
+}
+
+/* So does the toggle, on every phone: it lay on "Report this score". */
+.card:has(.record-tag[data-open="true"]) .preview-media__controls {
+  visibility: hidden;
 }
 
 .card__screen > .game-host {
@@ -187,10 +219,24 @@
   inset: 0;
   display: grid;
   place-content: center;
+  justify-items: center;
+  gap: var(--space-md);
   padding: var(--space-lg);
   background: var(--color-bg);
   color: var(--color-text);
   pointer-events: none;
+}
+
+/* The error's Try again, the cover's one control. */
+.card__cover .btn {
+  pointer-events: auto;
+}
+
+/* An error's cover takes the finger, as Paused does (2026-12-28): the frame of a game played with drags is still under it and kept
+   the swipe, so a player whose game did not load, or lost its picture, could not move on. */
+.card--error .card__cover {
+  pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
 }
 
 /* A note over the game (loading, an error, the grace's cue, the share note, the app's toasts): the sheet's colour in a pill on
@@ -239,6 +285,34 @@
 .card__dim--paused {
   pointer-events: auto;
   touch-action: pan-y pinch-zoom;
+}
+
+/* Back from a call or a locked screen (2026-12-28): the run waits, darkened, for a tap anywhere. The tap lands on this cover, never
+   in the game; a swipe on it is the feed's. */
+.card__away {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: calc(var(--space-xs) + var(--space-3xs));
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--color-scrim);
+  cursor: pointer;
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card__away .card__cue-line {
+  color: var(--color-text);
+  font-size: var(--text-base);
+}
+
+.card__away:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -4px;
 }
 
 /* In the grace the chrome is out of the way too: the dimmed game and the cue are the whole card. */
@@ -571,8 +645,9 @@
   font-size: var(--text-sm);
 }
 
-/* Paused and the end state put their panel in the middle: the cue steps aside. */
+/* Paused, the end state and a game that did not load (its note and Try again) have the middle: the cue steps aside. */
 .card--over .card__chrome > .card__cue,
+.card--error .card__chrome > .card__cue,
 .card--paused .card__chrome > .card__cue {
   display: none;
 }
@@ -1265,7 +1340,8 @@
     margin-top: var(--space-sm);
   }
 
-  .card--over .card__result {
+  .card--over .card__result,
+  .card--paused .card__result {
     gap: var(--space-xs);
     padding: var(--space-md);
   }
@@ -1274,8 +1350,58 @@
     display: none;
   }
 
-  .card--over .card__figure {
-    font-size: var(--text-3xl);
+  .card .card__figure {
+    --figure-size: var(--text-3xl);
+  }
+}
+
+/* Shorter still: Paused has the room of the caption too, and its panel no longer lies on the record and the creator line. */
+@media (max-height: 600px) {
+  .card--paused .card__caption {
+    display: none;
+  }
+
+  /* "The game did not answer." and Try again: beside the rail, not under it. */
+  .card--error .card__cover {
+    padding-inline-end: calc(48px + var(--space-sm) + var(--space-xs));
+  }
+}
+
+/* The shortest (large text, a phone on its side): Paused and "Try again" free of the creator line, and the score in sight at the end. */
+@media (max-height: 500px) {
+  .card--paused .card__shoulder,
+  .card--paused .card__creator,
+  .card--error .card__creator,
+  .card--over .card__share-tip {
+    display: none;
+  }
+
+  /* The rail keeps all its buttons on the screen, without the numbers under them. */
+  .card__rail {
+    gap: var(--space-2xs);
+  }
+
+  .card__rail:has(.rail__btn--remix) {
+    gap: 0;
+  }
+
+  .card__rail .rail__count,
+  .card__rail .rail__word {
+    display: none;
+  }
+}
+
+/* Where the rail reaches up to the best and the crown (with Remix it is a button taller), they stand beside it: Like and its count lay
+   on the score to beat. */
+@media (max-height: 580px) {
+  .card__shoulder {
+    padding-inline-end: calc(48px + var(--space-sm));
+  }
+}
+
+@media (max-height: 660px) {
+  .card:has(.rail__btn--remix) .card__shoulder {
+    padding-inline-end: calc(48px + var(--space-sm));
   }
 }
 
@@ -1301,6 +1427,8 @@
    game's name small on top, the head in the display face, the score as the screen's one figure. */
 .card__result {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size; /* the figure is drawn to fit the panel, and the panel keeps to its column */
   gap: calc(var(--space-xs) + var(--space-3xs));
   padding: calc(var(--space-md) + var(--space-2xs));
   border-radius: var(--radius-panel);
@@ -1344,9 +1472,17 @@
   font-family: var(--font-display);
   font-weight: var(--display-weight);
   letter-spacing: var(--tracking-display);
-  font-size: var(--text-4xl);
+  --figure-size: var(--text-4xl);
+  font-size: var(--figure-size);
   line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+
+/* 2026-12-28: a score of seven figures was cut off, or ran under the rail: it is drawn as large as the panel is wide (GameCard.tsx figureFit). */
+@supports (width: 1cqi) {
+  .card__figure {
+    font-size: min(var(--figure-size), calc(100cqi / var(--figure-em, 1)));
+  }
 }
 
 /* v1.1 step 3: how many other players beat this score. */
@@ -1375,7 +1511,16 @@
 }
 
 .card__result-actions .btn {
+  min-width: 0;
   min-height: 52px;
+  line-height: 1.15;
+  white-space: normal; /* "Regarder une pub pour continuer" on a small phone: two lines, never cut off */
+}
+
+@media (max-width: 24rem) {
+  .card__result-actions .btn {
+    padding-inline: var(--space-xs);
+  }
 }
 
 /* Challenge a friend (or back) and the rewarded offer: across the row. */

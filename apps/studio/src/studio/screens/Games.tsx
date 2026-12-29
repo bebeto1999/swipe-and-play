@@ -1,11 +1,11 @@
 import { t } from '@sap/shared/i18n';
 import { useEffect, useState } from 'preact/hooks';
-import { EXAMPLES } from '@sap/mminer/examples';
 import { route, go } from '../router';
 import { Button, IconButton, TopBar } from '../components/ui';
 import { Icon } from '../components/icons';
 import { Picture, publicUrl } from './games/Picture';
 import { ExampleGallery } from './games/Gallery';
+import { EXAMPLE_LIST } from './games/examples';
 import { ProjectList } from './games/Projects';
 import { createEmpty, goCreateWithAI, loadProjectCards, openSaved, type ProjectCardData } from './games/actions';
 import { ago } from './games/model';
@@ -29,13 +29,13 @@ function Home() {
   const [busy, setBusy] = useState(false);
   useEffect(() => { void loadProjectCards().then(setList); }, []);
 
-  const withPics = EXAMPLES.filter((e) => e.image);
+  const withPics = EXAMPLE_LIST.filter((e) => e.image);
   // Newest examples with a picture first.
-  const mosaic = [...withPics.slice().reverse(), ...EXAMPLES.filter((e) => !e.image)].slice(0, 4);
+  const mosaic = [...withPics.slice().reverse(), ...EXAMPLE_LIST.filter((e) => !e.image)].slice(0, 4);
   const recent = list?.[0];
   // An unsaved draft still open (back here without leaving it, or after a reload): continue it first.
   const draft = project.value && !kept.value ? project.value : null;
-  const draftEx = draft?.example ? EXAMPLES.find((e) => e.id === draft.example) : undefined;
+  const draftEx = draft?.example ? EXAMPLE_LIST.find((e) => e.id === draft.example) : undefined;
   const create = async (mode: '3d' | '2d') => { setBusy(true); try { await createEmpty(mode); } finally { setBusy(false); } };
 
   return (
@@ -53,13 +53,13 @@ function Home() {
         </button>
 
         <div class="mm-boxes">
-          <button class="mm-box" onClick={() => go('games', 'examples')} aria-label={t`Examples: ${EXAMPLES.length} games to open and change`}>
+          <button class="mm-box" onClick={() => go('games', 'examples')} aria-label={t`Examples: ${EXAMPLE_LIST.length} games to open and change`}>
             <span class="mm-box-art" aria-hidden="true">
               {mosaic.map((e) => <Picture key={e.id} src={publicUrl(e.image)} color={e.color} name={e.name} mode={e.mode} size="sm" />)}
             </span>
             <span class="mm-box-text">
               <b>{t('Examples')} <Icon.chevron size={16} /></b>
-              <span>{t`${EXAMPLES.length} games to open and change`}</span>
+              <span>{t`${EXAMPLE_LIST.length} games to open and change`}</span>
             </span>
           </button>
           <button class="mm-box" onClick={() => go('games', 'projects')} aria-label={t`My projects: ${list ? t`${list.length} saved` : t('loading')}`}>

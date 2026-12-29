@@ -368,6 +368,31 @@ describe('loadCatalogIndex with the studio games', () => {
     await expect(loadCatalogIndex(undefined, { studio: fake([studioGame('u-aaaaaaaaaaaa')]) })).rejects.toThrow('503');
   });
 
+  it('2026-12-28: the list is asked for once in five minutes; a failure is not kept, and the players’ games join at every call', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      let status = 503;
+      const ask = vi.fn(async (_input: string) => new Response(JSON.stringify(published), { status }));
+      vi.stubGlobal('fetch', ask);
+      const asks = () => ask.mock.calls.filter(([url]) => String(url).endsWith('/catalog/index.json')).length;
+      await expect(loadCatalogIndex(undefined, { studio: null })).rejects.toThrow('503');
+      status = 200;
+      await loadCatalogIndex(undefined, { studio: null });
+      expect(asks()).toBe(2);
+      const linked = studioGame('u-0000000000aa');
+      vi.advanceTimersByTime(4 * 60_000);
+      const second = await loadCatalogIndex(undefined, { studio: fake([], [linked]), search: `?${GAME_PARAM}=${linked.id}` });
+      expect(second.games.map((g) => g.id)).toEqual(['pop-parade', 'meldrop', linked.id]);
+      expect(asks()).toBe(2);
+      expect((await loadCatalogIndex(undefined, { studio: null })).games.map((g) => g.id), 'the linked game is not kept').toEqual(['pop-parade', 'meldrop']);
+      vi.advanceTimersByTime(2 * 60_000);
+      await loadCatalogIndex(undefined, { studio: null });
+      expect(asks()).toBe(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('a deep link to a studio game that is not among the newest fetches it by id and adds it; a catalog game’s link asks nothing', async () => {
     serve();
     const old = studioGame('u-0000000000aa', 'Old But Gold');

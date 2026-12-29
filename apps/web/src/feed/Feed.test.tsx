@@ -2,9 +2,9 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { CatalogEntry } from '../catalog/catalog';
 import { createPerf } from '../perf/perf';
-import { AD_ANNOUNCEMENT, END_TITLE, FEED_FENCE_MS, FEED_MOVE_GRACE_MS, FEED_REST_MAX_MS, FEED_SETTLE_MS, FEED_WINDOW, Feed, PEEK_PAUSE_PX, PLAY_EXIT_FRACTION, exitTarget, fenceTop, indexAt, initialIndex, isAdBreakItem, isGameItem, isMoodCardItem, keyTarget, MOOD_CARD_ID, positionOf, prefetchTargets, supportsScrollEnd, warmIndexOf, windowAround, withAdBreak, withMoodCard, type FeedProps } from './Feed';
+import { AD_ANNOUNCEMENT, END_TITLE, FEED_END_LOST_MS, FEED_FENCE_MS, FEED_MOVE_GRACE_MS, FEED_REST_MAX_MS, FEED_SETTLE_MS, FEED_WINDOW, Feed, PEEK_PAUSE_PX, PLAY_EXIT_FRACTION, exitTarget, fenceTop, indexAt, initialIndex, isAdBreakItem, isGameItem, isMoodCardItem, keyTarget, MOOD_CARD_ID, positionOf, prefetchTargets, supportsScrollEnd, warmIndexOf, windowAround, withAdBreak, withMoodCard, type FeedProps } from './Feed';
 import { DEAL_ME_THESE, TASTE_TITLE } from '../taste/MoodCard';
-import { GRACE_MS, HANDLE_LABEL, PAUSED_CUE, WATCH_TO_CONTINUE } from './GameCard';
+import { GRACE_MS, HANDLE_LABEL, HOUSE_REVEAL_FALLBACK_MS, PAUSED_CUE, WATCH_TO_CONTINUE } from './GameCard';
 import { createAds } from '../ads/ads';
 import { INTERSTITIAL_SKIP_SECONDS, createPlaceholderProvider } from '../ads/placeholder';
 import { AD_POLICY, createAdPolicy } from '../ads/policy';
@@ -155,7 +155,7 @@ describe('Feed: the scroller', () => {
     expect(activeItems()).toHaveLength(1);
     expect(feed.querySelectorAll('[data-testid="game-card"][data-active="true"]')).toHaveLength(1);
     expect(activeCard()?.querySelector('h2')?.textContent).toBe('Game 1');
-    expect(document.querySelectorAll('iframe'), 'the active frame and the warm next one').toHaveLength(2);
+    expect(document.querySelectorAll('iframe'), 'the active frame alone while its game loads').toHaveLength(1);
     expect(items()[0]?.getAttribute('aria-current')).toBe('true');
     expect(items()[0]?.hasAttribute('inert')).toBe(false);
     expect(items().slice(1).every((li) => li.hasAttribute('inert'))).toBe(true);
@@ -170,7 +170,7 @@ describe('Feed: the scroller', () => {
     expect(activeTitle()).toBe('Game 4');
     expect(activeItems()).toHaveLength(1);
     expect(cards()).toHaveLength(10); // [2, 11]
-    expect(document.querySelectorAll('iframe')).toHaveLength(2);
+    expect(document.querySelectorAll('iframe')).toHaveLength(1);
     expect(document.querySelector('iframe')?.getAttribute('src')).toBe(`${GAMES}/builds/game-4/`);
     expect(live()).toBe('Game 4, 4 of 12');
     expect(param()).toBe('game-4');
@@ -277,7 +277,7 @@ describe('Feed: the scroller', () => {
     act(() => next.click());
     expect(activeTitle()).toBe('Game 2');
     expect(scrollTo).toHaveBeenLastCalledWith({ top: HEIGHT });
-    expect(document.querySelectorAll('iframe')).toHaveLength(2);
+    expect(document.querySelectorAll('iframe')).toHaveLength(1);
     // The card that left forgot its run: back to Play, no result.
     expect(within(card).getByRole('button', { name: 'Play' })).toBeDefined();
     expect(within(card).queryByTestId('over')).toBeNull();
@@ -287,6 +287,8 @@ describe('Feed: the scroller', () => {
 describe('Feed: the warm next card (step 11)', () => {
   it('holds the card after the active one loaded and ready, never running, and nothing else', () => {
     const { frameAt, hostAt, items } = mount();
+    const first = gameIn(frameAt(0));
+    first.ready();
     expect(document.querySelectorAll('iframe')).toHaveLength(2);
     expect(frameAt(0)?.getAttribute('loading')).toBe('eager');
     expect(frameAt(1)?.getAttribute('loading')).toBe('eager');
@@ -296,9 +298,7 @@ describe('Feed: the warm next card (step 11)', () => {
     expect(items()[1]?.querySelector('[data-testid="game-card"]')?.getAttribute('data-warm')).toBe('true');
     expect(items()[1]?.hasAttribute('inert'), 'the warm card stays off limits').toBe(true);
 
-    const first = gameIn(frameAt(0));
     const second = gameIn(frameAt(1));
-    first.ready();
     second.ready();
     expect(first.posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
     expect(second.posted, 'the held frame is told nothing').toEqual([]);
@@ -310,9 +310,9 @@ describe('Feed: the warm next card (step 11)', () => {
   it('starts the warm card on the same frame when the swipe settles, and warms the one after it', () => {
     const { frameAt, hostAt, settleAt, activeTitle, perf, clock } = mount();
     const first = gameIn(frameAt(0));
+    first.ready();
     const second = gameIn(frameAt(1));
     const warmFrame = frameAt(1);
-    first.ready();
     second.ready();
     expect(perf.last('warm-ready')).toMatchObject({ gameId: 'game-2', warm: true });
 
@@ -347,15 +347,77 @@ describe('Feed: the warm next card (step 11)', () => {
     expect(activeTitle()).toBe('Game 1');
     expect(frameAt(0), 'a fresh frame for the card coming back').not.toBeNull();
     expect(hostAt(0)?.getAttribute('data-state')).toBe('loading');
-    expect(frameAt(1), 'the card that left got a fresh held frame').not.toBe(ran);
-    expect(hostAt(1)?.getAttribute('data-held')).toBe('true');
-    expect(frameAt(2), 'only the next card is warm').toBeNull();
+    expect(frameAt(1), 'the card that left waits: the one on screen loads first').toBeNull();
     const back = gameIn(frameAt(0));
     back.ready();
+    expect(frameAt(1), 'then it gets a fresh held frame').not.toBeNull();
+    expect(frameAt(1)).not.toBe(ran);
+    expect(hostAt(1)?.getAttribute('data-held')).toBe('true');
+    expect(frameAt(2), 'only the next card is warm').toBeNull();
     expect(back.posted).toEqual([{ type: 'sap:mode', mode: 'preview' }]);
     clock.advance(400);
     back.firstFrame('preview');
     expect(perf.last('preview-ready')).toMatchObject({ gameId: 'game-1', ms: 400, warm: false });
+  });
+
+  it('starts no second game beside one that still loads (2026-12-28): the next card’s frame waits for the active game to come, to be drawn after a tap, or to fail; one that is there stays', () => {
+    const events = testTracker();
+    const { feed, frameAt, hostAt, activeCard, settleAt } = mount('/', { events });
+    const play = () => act(() => within(activeCard() as HTMLElement).getByRole('button', { name: 'Play' }).click());
+    expect(frameAt(1), 'the first card still loads').toBeNull();
+    play(); // tapped before it came
+    const first = gameIn(frameAt(0));
+    first.ready();
+    expect(hostAt(0)?.getAttribute('data-state')).toBe('playing');
+    expect(frameAt(1), 'ready is not drawn: a Unity page says it while it still downloads').toBeNull();
+    first.firstFrame('play');
+    const second = frameAt(1);
+    expect(second, 'drawn: now the next one').not.toBeNull();
+
+    // The next card is on screen before its game came: the one after it waits, and the impression does not call it preloaded.
+    settleAt(1);
+    expect(frameAt(1), 'the frame that had started goes on').toBe(second);
+    expect(frameAt(2)).toBeNull();
+    settleAt(2);
+    expect(named(events.recent(), 'impression').map((e) => e.data)).toEqual([{ position: 0 }, { position: 1, warm: true }, { position: 2 }]);
+    expect(frameAt(3)).toBeNull();
+    // Failed: the line is free.
+    gameIn(frameAt(2)).say({ type: 'sap:event', name: 'load-error', data: {} });
+    const fourth = frameAt(3);
+    expect(fourth).not.toBeNull();
+    // Another try on the active card: the frame that is there stays.
+    act(() => within(activeCard() as HTMLElement).getByRole('button', { name: 'Try again' }).click());
+    expect(hostAt(2)?.getAttribute('data-state')).toBe('loading');
+    expect(frameAt(3)).toBe(fourth);
+    expect(feed.querySelectorAll('[data-index="3"] [data-warm="true"]')).toHaveLength(1);
+  });
+
+  it('a big game keeps the line to itself until its files are there (2026-12-28), although its Unity page said ready early', () => {
+    const { frameAt } = mount();
+    const first = gameIn(frameAt(0));
+    const files = (coming: boolean) => first.say({ type: 'sap:event', name: 'files', data: { coming } });
+    files(true);
+    first.ready();
+    expect(frameAt(1)).toBeNull();
+    files(false);
+    expect(frameAt(1)).not.toBeNull();
+  });
+
+  it('and so does a house game shown by the fallback, its own loading page on the card: until it is drawn', () => {
+    vi.useFakeTimers();
+    try {
+      const { frameAt, activeCard } = mount('/', { games: CATALOG.map((game) => ({ ...game, creatorHandle: 'swipeandplay' })) });
+      act(() => within(activeCard() as HTMLElement).getByRole('button', { name: 'Play' }).click());
+      const first = gameIn(frameAt(0));
+      first.ready();
+      act(() => void vi.advanceTimersByTime(HOUSE_REVEAL_FALLBACK_MS));
+      expect(activeCard()?.getAttribute('data-revealed')).toBe('true');
+      expect(frameAt(1)).toBeNull();
+      first.firstFrame('play');
+      expect(frameAt(1)).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('prefetches the game JSON of the next and the previous card, through the prefetcher, as absolute URLs', () => {
@@ -401,11 +463,12 @@ describe('Feed: leaving a game (step 13)', () => {
   const playFirst = () => {
     const m = mount();
     const first = gameIn(m.frameAt(0));
-    const second = gameIn(m.frameAt(1));
     first.ready();
+    const second = gameIn(m.frameAt(1));
     second.ready();
     act(() => within(m.activeCard() as HTMLElement).getByRole('button', { name: 'Play' }).click());
     expect(first.posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
+    first.firstFrame('play');
     expect(m.feed.getAttribute('data-play'), 'the snap is off while the game plays').toBe('true');
     return { ...m, first, second };
   };
@@ -451,8 +514,8 @@ describe('Feed: leaving a game (step 13)', () => {
       const m = mount('/?g=game-4');
       expect(m.activeTitle()).toBe('Game 4');
       const fourth = gameIn(m.frameAt(3));
-      const fifth = gameIn(m.frameAt(4));
       fourth.ready();
+      const fifth = gameIn(m.frameAt(4));
       fifth.ready();
       act(() => within(m.activeCard() as HTMLElement).getByRole('button', { name: 'Play' }).click());
       expect(m.feed.getAttribute('data-play')).toBe('true');
@@ -597,6 +660,38 @@ describe('Feed: leaving a game (step 13)', () => {
     expect(running()).toBe(1);
   });
 
+  it('turning the phone during a run stays on the card (2026-12-28): the scroller is put back on it at its new height, and the game is not paused', () => {
+    let resized: () => void = () => undefined;
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private readonly run: () => void) {}
+      observe(node: Element) {
+        if (node.getAttribute('data-testid') === 'feed') resized = this.run;
+      }
+      disconnect() {}
+    });
+    const m = mount('/?g=game-4');
+    const game = gameIn(m.frameAt(3));
+    game.ready();
+    act(() => within(m.activeCard() as HTMLElement).getByRole('button', { name: 'Play' }).click());
+    game.firstFrame('play');
+    expect(m.feed.scrollTop).toBe(3 * HEIGHT);
+
+    // On its side: 360 px tall. During play the scroller ends at the next card, so the browser can keep only 4 x 360.
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(360);
+    m.feed.scrollTop = 4 * 360;
+    act(() => resized());
+    expect(m.feed.scrollTop).toBe(3 * 360);
+    act(() => void fireEvent.scroll(m.feed));
+    act(() => void m.feed.dispatchEvent(new Event('scrollend')));
+    expect(m.activeTitle()).toBe('Game 4');
+    expect(m.hostAt(3)?.getAttribute('data-state')).toBe('playing');
+    expect(game.posted).not.toContainEqual(PAUSE);
+    // The same height again (a report about nothing): the scroll is the player's.
+    m.feed.scrollTop = 3 * 360 + 20;
+    act(() => resized());
+    expect(m.feed.scrollTop).toBe(3 * 360 + 20);
+  });
+
   it('after the grace the card that left is gone from the game: no host, back in preview', () => {
     vi.useFakeTimers();
     try {
@@ -670,10 +765,11 @@ describe('Feed: the landing rule and the settle fallback (step 14)', () => {
   const playFirst = (props: Partial<FeedProps> = {}) => {
     const m = mount('/', props);
     const first = gameIn(m.frameAt(0));
-    const second = gameIn(m.frameAt(1));
     first.ready();
+    const second = gameIn(m.frameAt(1));
     second.ready();
     act(() => within(m.activeCard() as HTMLElement).getByRole('button', { name: 'Play' }).click());
+    first.firstFrame('play');
     expect(m.feed.getAttribute('data-play')).toBe('true');
     return { ...m, first, second };
   };
@@ -747,6 +843,7 @@ describe('Feed: the landing rule and the settle fallback (step 14)', () => {
       gameIn(frameAt(2)).ready();
       act(() => within(activeCard() as HTMLElement).getByRole('button', { name: 'Play' }).click());
       expect(second.posted.at(-1)).toEqual({ type: 'sap:mode', mode: 'play' });
+      second.firstFrame('play');
       clock.advance(1800);
       dragTo(feed, HEIGHT + 450);
       settleAtTop(feed, HEIGHT + 450);
@@ -790,6 +887,21 @@ describe('Feed: the landing rule and the settle fallback (step 14)', () => {
       act(() => void vi.advanceTimersByTime(GRACE_MS));
       expect(exits(perf)).toHaveLength(1);
       expect(perf.last('play-exit')).toMatchObject({ exit: { reason: 'swipe', secondsPlayed: 1, swipeOutUnder5s: true } });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('settles on a timer all the same when the browser has scrollend but never says it', () => {
+    vi.useFakeTimers();
+    try {
+      const { feed, activeTitle } = mount('/', { settle: 'scrollend' });
+      feed.scrollTop = HEIGHT;
+      act(() => void fireEvent.scroll(feed));
+      act(() => void vi.advanceTimersByTime(FEED_SETTLE_MS * 2));
+      expect(activeTitle(), 'the browser’s own word is waited for first').toBe('Game 1');
+      act(() => void vi.advanceTimersByTime(FEED_END_LOST_MS));
+      expect(activeTitle()).toBe('Game 2');
     } finally {
       vi.useRealTimers();
     }
@@ -853,7 +965,7 @@ describe('Feed: the catalog', () => {
   it('says so when the catalog is empty or cannot be read', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('nope', { status: 500 })));
     render(<Feed gamesOrigin={GAMES} />);
-    expect((await screen.findByRole('alert')).textContent).toMatch(/could not be read: The catalog index answered 500/);
+    expect((await screen.findByRole('alert')).textContent).toContain('No connection. Check your internet and try again.');
     const { unmount } = render(<Feed gamesOrigin={GAMES} games={[]} />);
     expect(screen.getAllByRole('alert').at(-1)?.textContent).toMatch(/no games yet/);
     unmount();
@@ -933,9 +1045,11 @@ describe('Feed: a game reported on this device leaves it (step 32)', () => {
   it('the reported card goes at once, the warm card after it takes its place (no load), counted as an impression there', () => {
     const reports = memoryReports();
     const events = testTracker();
-    const { feed, settleAt, activeTitle, param, hostAt } = mount('/', { reports, events });
+    const { feed, settleAt, activeTitle, param, hostAt, frameAt } = mount('/', { reports, events });
+    gameIn(frameAt(0)).ready();
     settleAt(1);
     expect(activeTitle()).toBe('Game 2');
+    gameIn(frameAt(1)).ready();
     expect(hostAt(2)?.getAttribute('data-held'), 'game 3 is the warm card').toBe('true');
     const warmFrame = feed.querySelector('[data-index="2"] iframe');
     act(() => void reports.report('game-2', 'broken', 'it froze'));

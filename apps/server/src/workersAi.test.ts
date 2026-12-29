@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { workersAi } from './workersAi';
+import { describe, expect, it, vi } from 'vitest';
+import { WORKERS_AI_WAIT_MS, workersAi } from './workersAi';
 
 const TOKEN = 'workers-ai-token-for-tests';
 
@@ -42,6 +42,28 @@ describe('AI over the Workers AI REST API', () => {
     expect((error as Error).message).not.toContain(TOKEN);
     await expect(ai(() => new Response('<html>bad gateway</html>', { status: 502 })).binding.run('@cf/a/b', {})).rejects.toThrow('Workers AI @cf/a/b answered 502');
     await expect(ai(() => Response.json({ success: false }, { status: 200 })).binding.run('@cf/a/b', {})).rejects.toThrow(/answered 200/);
+  });
+
+  it('2026-12-28: gives up on an answer that does not come; a stream has no limit', async () => {
+    const limit = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+    const signals: (AbortSignal | null | undefined)[] = [];
+    const binding = workersAi({
+      account: 'acc0123',
+      token: TOKEN,
+      fetch: (_input, init) => {
+        signals.push(init?.signal);
+        if (!init?.signal) return Promise.resolve(new Response('data: hi\n\n'));
+        return new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(new Error('timed out'))));
+      },
+    });
+    const waiting = binding.run('@cf/cloudflare/clef', {}).catch((e: Error) => e.message);
+    limit.abort();
+    expect(await waiting).toBe('timed out');
+    expect(timeout.mock.calls).toEqual([[WORKERS_AI_WAIT_MS]]);
+    await binding.run('@cf/meta/llama', { stream: true });
+    expect(signals).toEqual([limit.signal, undefined]);
+    timeout.mockRestore();
   });
 
   it('answers the stream when the input asks for one, and refuses a model name that is not one', async () => {

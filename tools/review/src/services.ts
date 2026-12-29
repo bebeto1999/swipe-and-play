@@ -87,6 +87,12 @@ export function readFinished(body: unknown): FinishedReview {
   return { status, game: typeof body.game === 'string' && body.game ? body.game : null, updated: body.updated === true, stale };
 }
 
+/**
+ * The database says the row is not there (any more): P0002 in the answer of `finish_review` or `finish_preview` (a moment's
+ * and a teaser's have errors of their own: MomentGone, TeaserGone).
+ */
+export const rowGone = (error: unknown): boolean => error instanceof Error && /"P0002"/.test(error.message);
+
 export function supabaseJobs(options: SupabaseJobsOptions): Jobs {
   const get = options.fetch ?? fetch;
   const base = options.url.replace(/\/+$/, '');

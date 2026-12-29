@@ -33,6 +33,12 @@ import { REMIX_LINE_MAX, REMIX_LOOKS, VOICE_SLOTS } from '@sap/shared/remix';
 const DIR = join(__dirname, '..', '..', '..', '..', 'supabase', 'migrations');
 const files = readdirSync(DIR).filter((name) => name.endsWith('.sql')).sort();
 const sql = files.map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n');
+/**
+ * Prepared for the owner's decision (2026-12-28), neither decided nor applied: it re-makes claim_best with another wild jump
+ * check. The claim in force is still the one before it, so the best score's tests read the migrations without this file.
+ */
+const FIRST_BESTS = '20261228010000_first_bests.sql';
+const decided = files.filter((name) => name !== FIRST_BESTS).map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n');
 
 /**
  * The size limits each migration was written with, before 20261215010000_picture_quality.sql raised them (the owner,
@@ -780,7 +786,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(file).toContain('returns table (game text, score double precision, handle text, avatar text, page boolean, house boolean, mine boolean)');
     expect(body(sql, 'create or replace function public.records_for(')).toContain('where private.record_gate(g.id) and r.hidden_at is null');
     // The claim: the first one with no other player's best above 0 is shown; every other check as before.
-    const claim = body(sql, 'create or replace function public.claim_best(');
+    const claim = body(decided, 'create or replace function public.claim_best(');
     // (Re-made by 20261210030000_weekly_crowns.sql, which keeps every rule below: the next test.)
     expect(claim).toContain('elsif exists (select 1 from public.game_bests b where b.game = p_game and b.user_id <> v_user and b.best > 0) then');
     expect(claim).toContain("if v_reference is not null and (v_reference <= 0 or p_score > v_reference * private.best_setting('jump_factor')) then");
@@ -870,7 +876,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     for (const line of forBody.split('\n').filter((l) => l.trim() && !l.startsWith('returns table'))) expect(body(sql, 'create or replace function public.records_for('), line).toContain(line);
     // The claim in force is this file's: every check of records_counts' claim, the week beside the best, the alerts after
     // the jump hold (a held claim returns before any board or alert is written).
-    const claim = body(sql, 'create or replace function public.claim_best(');
+    const claim = body(decided, 'create or replace function public.claim_best(');
     const previous = body(before, 'create or replace function public.claim_best(');
     expect(claim).toBe(body(file, 'create or replace function public.claim_best('));
     for (const kept of previous.match(/^ {2}(?:if|elsif) [^\n]*$/gm) ?? []) {
@@ -939,7 +945,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     // creator's hide and delete (2026-12-16) adds its own three functions and re-makes only the owner's restore_game and
     // publish_game (tested with that file below): nothing of the profile. Remix (2026-12-16) re-makes the reviews' reasons,
     // listing check and finish_review and the creator's activity (tested with that file below): nothing of the profile.
-    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql', '20261210130000_house_teasers.sql', '20261211010000_stories.sql', '20261211020000_house_account.sql', '20261214010000_game_updates.sql', '20261215010000_picture_quality.sql', '20261216010000_creator_hide_delete.sql', '20261216020000_remix.sql', '20261216030000_stories_of.sql', '20261222010000_game_looks.sql', '20261227010000_thirty_seconds.sql'].includes(name))).toEqual([]);
+    expect(files.filter((name) => name > '20261210050000_profiles_social.sql' && !['20261210060000_home.sql', '20261210070000_previews.sql', '20261210080000_milestones.sql', '20261210090000_moments.sql', '20261210100000_home_shelves.sql', '20261210110000_teasers.sql', '20261210120000_teasers_more.sql', '20261210130000_house_teasers.sql', '20261211010000_stories.sql', '20261211020000_house_account.sql', '20261214010000_game_updates.sql', '20261215010000_picture_quality.sql', '20261216010000_creator_hide_delete.sql', '20261216020000_remix.sql', '20261216030000_stories_of.sql', '20261222010000_game_looks.sql', '20261227010000_thirty_seconds.sql', FIRST_BESTS].includes(name))).toEqual([]);
     // The shapes: @sap/shared's numbers, in the columns and in the calls' check.
     for (const text of [file, body(file, 'create or replace function private.profile_texts_ok(')]) {
       expect(text).toMatch(new RegExp(`char_length\\((?:p_)?(?:display_)?name\\) between 1 and ${PROFILE_NAME_MAX}`));
@@ -1842,7 +1848,7 @@ describe('v1.2 step 3: template variants on the server', () => {
     // The last word on open_review and my_reviews (and on no other): picture quality and a creator's hide and delete, after
     // it, touch none of them. Remix (2026-12-16) re-makes finish_review, keeping every line of this one's but the new
     // game's insert (tested with that file below).
-    expect(files.filter((name) => name > '20261214010000_game_updates.sql')).toEqual(['20261215010000_picture_quality.sql', '20261216010000_creator_hide_delete.sql', '20261216020000_remix.sql', '20261216030000_stories_of.sql', '20261222010000_game_looks.sql', '20261227010000_thirty_seconds.sql']);
+    expect(files.filter((name) => name > '20261214010000_game_updates.sql')).toEqual(['20261215010000_picture_quality.sql', '20261216010000_creator_hide_delete.sql', '20261216020000_remix.sql', '20261216030000_stories_of.sql', '20261222010000_game_looks.sql', '20261227010000_thirty_seconds.sql', FIRST_BESTS]);
     expect(readFileSync(join(DIR, '20261215010000_picture_quality.sql'), 'utf8')).not.toMatch(/open_review|my_reviews|finish_review/);
     const later = files.filter((name) => name > '20261214010000_game_updates.sql').map((name) => readFileSync(join(DIR, name), 'utf8')).join('\n');
     for (const fn of ['public.open_review', 'public.my_reviews']) expect(later).not.toContain(`create or replace function ${fn}(`);
@@ -2315,6 +2321,39 @@ describe('v1.2 step 3: template variants on the server', () => {
     expect(MOMENT_MEDIA_RULES.clip.maxBytes).toBe(TEASER_MEDIA_RULES.clip.maxBytes);
     expect(MOMENT_MEDIA_RULES.clip.maxBytes).toBeGreaterThanOrEqual(BEFORE_QUALITY.clip);
     expect(TEASER_PHOTO_OUTPUT.maxBytes).toBeGreaterThanOrEqual(BEFORE_QUALITY.photo);
+  });
+
+  it('first bests (20261228010000_first_bests.sql, live since 2026-12-28): claim_best as weekly crowns left it but for the wild jump, which needs ten other players and the greater reference; its grants', () => {
+    const file = readFileSync(join(DIR, FIRST_BESTS), 'utf8');
+    const body = (text: string) => /^[\s\S]*?\n\$\$;/.exec(text.slice(text.lastIndexOf('create or replace function public.claim_best(')))?.[0] ?? '';
+    expect(file).toContain('APPLIED to production 2026-12-28');
+    // Nothing but that one function, its comment and its grants: no table, no other function, no row.
+    const code = file.replace(/--[^\n]*/g, '');
+    expect([...code.matchAll(/^create or replace function ([a-z_.]+)\(/gm)].map((m) => m[1])).toEqual(['public.claim_best']);
+    expect(code.replace(body(code), '')).not.toMatch(/\b(?:alter|drop|insert|update|delete|create)\b/);
+    expect(file).toContain('revoke all on function public.claim_best(text, double precision, double precision) from public, anon;');
+    expect(file).toContain('grant execute on function public.claim_best(text, double precision, double precision) to authenticated;');
+    // Check 5 alone differs: the lines before it and after it are the ones of the claim in force.
+    const parts = (text: string) => {
+      const start = text.indexOf('  -- 5. No wild jump');
+      const end = text.indexOf("    insert into private.record_claims (user_id, game, score, seconds, verdict)\n    values (v_user, p_game, p_score, p_seconds, 'held');");
+      expect(start).toBeGreaterThan(0);
+      expect(end).toBeGreaterThan(start);
+      return { before: text.slice(0, start), jump: text.slice(start, end), after: text.slice(end) };
+    };
+    const now = parts(body(decided));
+    const next = parts(body(file));
+    expect(next.before).toBe(now.before);
+    expect(next.after).toBe(now.after);
+    // The 10th-best OTHER player's best above 0, or nobody to compare with; then the greater of it and the shown best.
+    expect(next.jump).toContain('where b.game = p_game and b.user_id <> v_user and b.best > 0\n');
+    expect(next.jump).toContain("offset (private.best_setting('jump_rank')::integer - 1) limit 1;");
+    expect(next.jump).toContain("if v_reference is not null and p_score > greatest(v_reference, v_best) * private.best_setting('jump_factor') then");
+    // Its trial claims what the finding asks for: 13 over a first 4 kept, 1,000 over 100 with ten others still held.
+    const trial = readFileSync(join(DIR, '..', 'tests', 'first_bests.sql'), 'utf8');
+    expect(trial).toContain("v_result := pg_temp.claim(v_admin, b, 'sqlfb-new', 13);");
+    expect(trial).toContain("v_result := pg_temp.claim(v_admin, b, 'sqlfb-ten', 1000);");
+    expect(trial.trimEnd().endsWith('end;\n$test$;')).toBe(true);
   });
 
   it('thirty seconds (20261227010000_thirty_seconds.sql): each limit raised from the picture quality\'s number to @sap/shared\'s of today', () => {

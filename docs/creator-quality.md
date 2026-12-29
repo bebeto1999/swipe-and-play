@@ -35,9 +35,9 @@ where everyone can see it.
 ## 3. "Ready to publish?"
 
 Seven checks, written once (`packages/mminer/src/export/readiness.ts`) and used by the Studio and the review:
-- light: at most 5 MB without the shared engine;
+- light: at most 5 MB without the shared engine (its song counts, though the build does not hold it);
 - made for a phone held upright;
-- has sound;
+- has sound (one of our songs counts, wherever the game names it);
 - a run ends and keeps a score;
 - says what to do (an action phrase like "Tap to …" at the start);
 - a real title;
@@ -66,8 +66,8 @@ larger than chance at that sample size.
 ## 5. Rewarding quality
 
 - **Players' pick** (`feed/picks.ts`). A player's game past its trial whose hold rate (kept playing past 20 seconds) is at
-  least 1.5 times the catalog's mean wears a coral "Players' pick" chip on its card and has a place on Discover's Players'
-  picks shelf, after New this week (`grid/shelves.ts`). Every device reads the same records the same way; nothing is
+  least 1.5 times the catalog's mean wears a coral "Players' pick" chip on its card (its shelf went with
+  Discover on 2026-12-09). Every device reads the same records the same way; nothing is
   stored.
 - **Weekly challenge** (`create/WeeklyChallenge.tsx`). One of 8 themes a week (Monday to Sunday, UTC), each a polish lesson:
   one tap to play, clear in 5 seconds, make it juicy, one more try, chase the score, getting faster, tiny puzzle, calm game.

@@ -48,14 +48,14 @@ Without the server (tests, the seeded dev build), the device fills the shelves f
 
 ## Part 2: Teasers (stories for creators)
 
-A **teaser** is a creator's short video about one of their own published games. It lasts up to 15 s, shows for 24 hours
-in the circles row, and opens the game.
+A **teaser** is a creator's short video about one of their own published games. It lasts up to 30 s (15 until
+2026-12-27; a video from the phone still 15), shows for 24 hours in the circles row, and opens the game.
 
 - **Who:** a signed-in account with at least one published game that is visible (not held, not reported down). At most
   3 teasers a day (a deleted one still counts).
 - **What it is made of:**
-  - the creator's play of that game (the keeper's last run, `game/clip.ts`; up to 10 s from the keeper, or up to 15 s
-    if it records more);
+  - the creator's play of that game (the keeper's last run, `game/clip.ts`; its last 30 s at most, 15 until
+    2026-12-27);
   - for 16 and over, with a yes, the creator's face in a bubble and their voice (as moments do);
   - one of our 6 music tracks, or none (the preview library, `apps/studio/public/preview-music/`);
   - one sticker from a fixed set: New game, Beat my score, Update, Coming soon. A sticker is data drawn by the viewer,
@@ -73,8 +73,8 @@ in the circles row, and opens the game.
   pattern to reuse.
 - **The checks:** the same as moments. The upload goes to `POST /api/teasers`, sealed (AES-256-GCM, a key per upload kept
   only in a private jobs table). The review container on the owner's server puts it together with ffmpeg (9:16, at most
-  15 s, the music mixed under the voice) and screens it:
-  - frames once a second, the face part and the poster through the photo check;
+  30 s, the music mixed under the voice) and screens it:
+  - frames once a second (every 2 s in a video over 20 s), the face part and the poster through the photo check;
   - Whisper, then the word filter.
   It is refused or passed, Activity says why when refused, and the sealed pieces are deleted when the check ends.
   - Temporary failures retry like moments.

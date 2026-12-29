@@ -10,8 +10,10 @@ import { MOMENT_UPLOAD_MAX_BYTES } from '@sap/shared/moments';
 import { TEASER_UPLOAD_MAX_BYTES } from '@sap/shared/teasers';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { compileRoutes, listFunctionFiles, type FunctionFile, type FunctionModule } from './routes';
-import { MAX_BODY_BYTES, PREVIEW_BODY_BYTES, bodyLimitFor, createWebServer, type RunningServer } from './server';
-import { loadSite, type Site } from './static';
+import { createLinkPages } from './linkPage';
+import { BIG_BODY_BYTES } from './nodeHttp';
+import { MAX_BODY_BYTES, PREVIEW_BODY_BYTES, UPLOADS_AT_ONCE, bodyLimitFor, createWebServer, type RunningServer } from './server';
+import { loadSite, type AppPage, type Site } from './static';
 
 let dir = '';
 let site: Site;
@@ -30,9 +32,9 @@ afterEach(async () => {
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-async function start(files: FunctionFile[], options: { maxBodyBytes?: number } = {}) {
+async function start(files: FunctionFile[], options: { maxBodyBytes?: number; page?: AppPage } = {}) {
   const lines: string[] = [];
-  const server = createWebServer({ site, routes: compileRoutes(files), env: {}, release: 'test-1', log: (line) => lines.push(line), ...(options.maxBodyBytes ? { maxBodyBytes: options.maxBodyBytes } : {}) });
+  const server = createWebServer({ site, routes: compileRoutes(files), env: {}, release: 'test-1', log: (line) => lines.push(line), page: options.page ?? null, ...(options.maxBodyBytes ? { maxBodyBytes: options.maxBodyBytes } : {}) });
   running.push(server);
   await new Promise<void>((resolve) => server.server.listen(0, '127.0.0.1', () => resolve()));
   const port = (server.server.address() as AddressInfo).port;
@@ -229,6 +231,68 @@ describe('the server', () => {
     expect(server.pending()).toBe(0);
   });
 
+  it('2026-12-28: a visitor who left before the answer began is not waited for: a release never holds the site for them', async () => {
+    let cancelled = false;
+    const { server, port } = await start([
+      fn('api/slow.ts', {
+        onRequest: async () => {
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          // More than the socket takes in one go, and never finished: only a visitor who is there reads on.
+          return new Response(new ReadableStream<Uint8Array>({ start: (c) => c.enqueue(new Uint8Array(256 * 1024)), cancel: () => void (cancelled = true) }));
+        },
+      }),
+    ]);
+    const req = httpRequest({ host: '127.0.0.1', port, path: '/api/slow' });
+    req.on('error', () => undefined);
+    req.end();
+    setTimeout(() => req.destroy(), 50);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(server.active()).toBe(1);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(server.active()).toBe(0);
+    expect(cancelled).toBe(true);
+    const from = Date.now();
+    await server.stop(5000);
+    expect(Date.now() - from).toBeLessThan(500);
+  });
+
+  it('2026-12-28: takes so many big uploads at once; the next is told to try again before it is read, and small calls go on', async () => {
+    const held: (() => void)[] = [];
+    const { port, base, server } = await start([
+      fn('api/teasers/index.ts', { onRequestPost: () => new Promise<Response>((resolve) => held.push(() => resolve(new Response('stored')))) }),
+      fn('api/small.ts', { onRequestPost: async ({ request }: { request: Request }) => new Response(await request.text()) }),
+    ]);
+    const upload = () => {
+      const req = httpRequest({ host: '127.0.0.1', port, path: '/api/teasers', method: 'POST', headers: { 'content-length': String(BIG_BODY_BYTES + 1) } });
+      const status = new Promise<{ status: number; body: string }>((resolve) =>
+        req.on('response', (res) => {
+          let body = '';
+          res.on('data', (chunk: Buffer) => (body += chunk.toString('utf8')));
+          res.on('end', () => resolve({ status: res.statusCode ?? 0, body }));
+        }),
+      );
+      req.on('error', () => undefined);
+      // Only its beginning: the server must answer on what the upload says of itself.
+      req.write(Buffer.alloc(1000));
+      return { req, status };
+    };
+    const first = Array.from({ length: UPLOADS_AT_ONCE }, upload);
+    while (held.length < UPLOADS_AT_ONCE) await new Promise((resolve) => setTimeout(resolve, 10));
+    const refused = await upload().status;
+    expect(refused).toEqual({ status: 503, body: '{"error":"unavailable"}' });
+    expect(held).toHaveLength(UPLOADS_AT_ONCE);
+    expect(await (await fetch(`${base}/api/small`, { method: 'POST', body: 'hi' })).text()).toBe('hi');
+    // One done: there is room again.
+    held[0]?.();
+    expect((await first[0]?.status)?.status).toBe(200);
+    while (server.active() >= UPLOADS_AT_ONCE) await new Promise((resolve) => setTimeout(resolve, 10));
+    const next = upload();
+    while (held.length <= UPLOADS_AT_ONCE) await new Promise((resolve) => setTimeout(resolve, 10));
+    for (const done of held) done();
+    expect((await next.status).status).toBe(200);
+    for (const { req } of [...first, next]) req.destroy();
+  });
+
   it('serves the built app around the functions, with _headers', async () => {
     const { base } = await start([]);
     const home = await fetch(`${base}/anything/at/all`);
@@ -239,6 +303,23 @@ describe('the server', () => {
     const asset = await fetch(`${base}/assets/a-1.js`, { method: 'HEAD' });
     expect(asset.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
     expect(asset.headers.get('content-length')).toBe('1');
+  });
+
+  it('says in the app\'s page what a shared link shows: GET, HEAD and 304 as they go over the wire (2026-12-29)', async () => {
+    const { port } = await start([], { page: createLinkPages({ site, origin: 'https://play.example' }).page });
+    const ask = (method: string, headers: Record<string, string> = {}) => raw(port, { method, path: '/?creator=swipeandplay&l=fr&x=%22%3E%3Cb%3E', headers: { host: 'evil.example', 'user-agent': 'WhatsApp/2.23.20.0', ...headers } });
+    const page = await ask('GET');
+    expect(page.status).toBe(200);
+    expect(page.body).toContain('<meta property="og:url" content="https://play.example/?creator=swipeandplay&amp;l=fr" />');
+    expect(page.body).toContain('Découvre les jeux de Swipe And Play');
+    expect(page.body).not.toMatch(/evil\.example|<b>/);
+    expect(page.headers['content-length']).toBe(String(Buffer.byteLength(page.body)));
+    expect(page.headers['x-robots-tag']).toBe('noindex');
+    const head = await ask('HEAD');
+    const same = ({ date: _date, ...headers }: IncomingHttpHeaders) => headers;
+    expect([head.status, head.body, same(head.headers)]).toEqual([200, '', same(page.headers)]);
+    const kept = await ask('GET', { 'if-none-match': String(page.headers.etag) });
+    expect([kept.status, kept.body, kept.headers.etag]).toEqual([304, '', page.headers.etag]);
   });
 
   it('runs apps/api\'s real functions with the env it is given', async () => {

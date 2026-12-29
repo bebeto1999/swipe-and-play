@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BEST_MIN_SECONDS, takesRecord, takesWeek, weekTopPlace, type BestReportAnswer, type GameRecord, type RecordReason } from '@sap/shared';
 import { readRecord, rememberRecord, type RecordSource } from './source';
+import { appWaitingRuns, type WaitingRun } from './waitingRuns';
 
 /**
  * What a card knows of its game's best score, and what a run did to it (global best scores, 2026-12-08; v2.0 step 23's
@@ -14,14 +15,16 @@ import { readRecord, rememberRecord, type RecordSource } from './source';
  *   included, and the heading is Game over again), `guest` (a guest's run would have: the best is an account's), `stands` (the
  *   best still stands: the next rung). Weekly crowns (2026-12-10): a run under the best that beats the account's own best of
  *   the week (and lasted `BEST_MIN_SECONDS`) goes to `claim_best` too; `stands.week` says how (`sending`, `kept`: the card's
- *   record carries the new board, `refused`), or `guest`: a guest's run would have made this week's top 3;
+ *   record carries the new board, `refused`), or `guest`: a guest's run would have made this week's top 3. Since 2026-12-28 a
+ *   claim that does not get through is `waiting` (`waitingRuns.ts`: kept on the device and sent again), and a `guest`'s run is
+ *   kept the same way, for the sign-in its line asks for;
  * - `report`: reports the shown best (`report_best`), offered only to a signed-in account on someone else's best, and only
  *   where the source can take a report (absent otherwise: the tag offers no Report).
  */
 export type RecordOutcome =
-  | { kind: 'fell'; was: GameRecord; score: number; claim: 'sending' | 'kept' | 'refused'; reason?: RecordReason }
+  | { kind: 'fell'; was: GameRecord; score: number; claim: 'sending' | 'waiting' | 'kept' | 'refused'; reason?: RecordReason }
   | { kind: 'guest'; was: GameRecord; score: number }
-  | { kind: 'stands'; record: GameRecord; score: number; week?: 'sending' | 'kept' | 'refused' | 'guest' };
+  | { kind: 'stands'; record: GameRecord; score: number; week?: 'sending' | 'waiting' | 'kept' | 'refused' | 'guest' };
 
 export interface CardRecord {
   record: GameRecord | null;
@@ -43,6 +46,13 @@ export function useCardRecord(game: string, source: RecordSource | null, active:
   const live = useRef(true);
   const latest = useRef(record);
   latest.current = record;
+  /** The run whose result is on show: raised when one ends and when the next starts, so a late answer never speaks over it. */
+  const turn = useRef(0);
+  /** The best could not be read (offline as the card opened): asked again at every chance, one more `ask` each time. */
+  const unread = useRef(false);
+  const [ask, setAsk] = useState(0);
+  /** The server has said what the best is (or that there is none): until then no best on the card means "not known yet". */
+  const answered = useRef(false);
 
   useEffect(() => {
     live.current = true;
@@ -57,80 +67,153 @@ export function useCardRecord(game: string, source: RecordSource | null, active:
     let on = true;
     readRecord(source, game)
       .then((next) => {
-        if (on) setRecord(next);
+        // The server answers: what waited for it can go too.
+        void appWaitingRuns().send(source);
+        if (!on) return;
+        unread.current = false;
+        answered.current = true;
+        setRecord(next);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (on) unread.current = true;
+      });
     return () => {
       on = false;
     };
-  }, [source, game, active]);
+  }, [source, game, active, ask]);
+
+  /** Another chance, when a run starts and when the internet is back: the best that could not be read, the runs that wait. */
+  const again = useCallback(() => {
+    if (unread.current) setAsk((n) => n + 1);
+    if (source) void appWaitingRuns().send(source);
+  }, [source]);
+  useEffect(() => {
+    if (!active) return;
+    // Back from another app or a locked phone: a new week may have begun, or the best moved (a quick look away asks nothing: the
+    // source's cache). Until 2026-12-28 the card kept last week's board, and a run was measured against last week's own best.
+    const back = () => {
+      if (document.visibilityState === 'visible') setAsk((n) => n + 1);
+    };
+    window.addEventListener('online', again);
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      window.removeEventListener('online', again);
+      document.removeEventListener('visibilitychange', back);
+    };
+  }, [active, again]);
+
+  /** What an answer says of the best. One that comes after a better one (two claims on a slow line) never takes it back down. */
+  const learn = useCallback((next: GameRecord) => {
+    const known = latest.current;
+    if (known && known.score !== null && next.score !== null && next.score < known.score) return;
+    rememberRecord(next);
+    if (live.current) setRecord(next);
+  }, []);
+
+  // A run that had to wait has its answer: the best as it now stands, and the words under that run if they are still on show.
+  useEffect(
+    () =>
+      appWaitingRuns().subscribe((run, answer, best) => {
+        if (run.game !== game) return;
+        if (best) learn(best);
+        setOutcome((shown) => {
+          // (Of two runs on a game the better one waits: a lesser one on show is answered by it.)
+          if (!shown || shown.kind === 'guest' || shown.score > run.score) return shown;
+          const own = shown.score === run.score;
+          if (shown.kind === 'stands') return shown.week === 'waiting' ? { ...shown, week: answer.ok && own ? 'kept' : 'refused' } : shown;
+          if (shown.claim !== 'waiting') return shown;
+          if (!answer.ok) return { ...shown, claim: 'refused', ...(own ? { reason: answer.reason } : {}) };
+          if (answer.record && own) return { ...shown, claim: 'kept' };
+          return { kind: 'stands', record: best ?? shown.was, score: shown.score, ...(own ? { week: 'kept' } : {}) };
+        });
+      }),
+    [game, learn],
+  );
 
   const onOver = useCallback(
     (score: number, seconds: number) => {
-      const was = latest.current;
+      const own = (turn.current += 1);
+      const show = (next: RecordOutcome | null) => {
+        if (live.current && turn.current === own) setOutcome(next);
+      };
+      const run: WaitingRun = { game, score, seconds, at: Date.now() };
       setArmed(false);
-      if (!was || !source) return setOutcome(null);
-      if (!takesRecord(was, score)) {
-        if (was.score === null) return setOutcome(null);
-        const stands: RecordOutcome & { kind: 'stands' } = { kind: 'stands', record: was, score };
-        setOutcome(stands);
-        // Weekly crowns: a run that beats the account's own best of the week is claimed for the week's board.
-        if (!takesWeek(was.week, score) || !(seconds >= BEST_MIN_SECONDS)) return;
-        void source.account().then((account) => {
-          if (!live.current) return;
-          if (!account) return setOutcome(weekTopPlace(was.week, score) === null ? stands : { ...stands, week: 'guest' });
-          setOutcome({ ...stands, week: 'sending' });
+      if (!source) return show(null);
+      const judge = (was: GameRecord | null) => {
+        if (!was) return show(null);
+        if (!takesRecord(was, score)) {
+          if (was.score === null) return show(null);
+          const stands: RecordOutcome & { kind: 'stands' } = { kind: 'stands', record: was, score };
+          show(stands);
+          // Weekly crowns: a run that beats the account's own best of the week is claimed for the week's board.
+          if (!takesWeek(was.week, score) || !(seconds >= BEST_MIN_SECONDS)) return;
           source
-            .claim(game, score, seconds)
-            .then((answer) => {
-              if (!live.current) return;
-              if (!answer.ok) return setOutcome({ ...stands, week: 'refused' });
-              // Kept for the week (or, if the best had moved meanwhile, as the best: the server knows better).
-              const next = answer.record ?? { ...(latest.current ?? was), week: answer.week };
-              rememberRecord(next);
-              setRecord(next);
-              setOutcome(answer.record ? { kind: 'fell', was, score, claim: 'kept' } : { ...stands, week: 'kept' });
+            .account()
+            .then((account) => {
+              if (!account) {
+                if (weekTopPlace(was.week, score) === null) return;
+                appWaitingRuns().keep(run);
+                return show({ ...stands, week: 'guest' });
+              }
+              show({ ...stands, week: 'sending' });
+              appWaitingRuns()
+                .claim(source, run)
+                .then((answer) => {
+                  if (!answer.ok) return show({ ...stands, week: 'refused' });
+                  // Kept for the week (or, if the best had moved meanwhile, as the best: the server knows better).
+                  learn(answer.record ?? { ...(latest.current ?? was), week: answer.week });
+                  show(answer.record ? { kind: 'fell', was, score, claim: 'kept' } : { ...stands, week: 'kept' });
+                })
+                .catch(() => show({ ...stands, week: 'waiting' }));
             })
-            .catch(() => {
-              if (live.current) setOutcome({ ...stands, week: 'refused' });
-            });
-        });
-        return;
-      }
-      void source.account().then((account) => {
-        if (!live.current) return;
-        if (!account) return setOutcome({ kind: 'guest', was, score });
-        setOutcome({ kind: 'fell', was, score, claim: 'sending' });
+            .catch(() => appWaitingRuns().keep(run));
+          return;
+        }
         source
-          .claim(game, score, seconds)
-          .then((answer) => {
-            if (!live.current) return;
-            if (answer.ok && answer.record) {
-              rememberRecord(answer.record);
-              setRecord(answer.record);
-              setOutcome({ kind: 'fell', was, score, claim: 'kept' });
-            } else if (answer.ok) {
-              // Someone got past the best first; the run still counted for the week.
-              const next = { ...(latest.current ?? was), week: answer.week };
-              rememberRecord(next);
-              setRecord(next);
-              setOutcome({ kind: 'stands', record: was, score, week: 'kept' });
-            } else {
-              setOutcome({ kind: 'fell', was, score, claim: 'refused', reason: answer.reason });
+          .account()
+          .then((account) => {
+            if (!account) {
+              // Its line says to sign in to hold the best: the run is there for the account that does.
+              appWaitingRuns().keep(run);
+              return show({ kind: 'guest', was, score });
             }
+            show({ kind: 'fell', was, score, claim: 'sending' });
+            appWaitingRuns()
+              .claim(source, run)
+              .then((answer) => {
+                if (!answer.ok) return show({ kind: 'fell', was, score, claim: 'refused', reason: answer.reason });
+                // (No best in it: someone got past the best first; the run still counted for the week.)
+                learn(answer.record ?? { ...(latest.current ?? was), week: answer.week });
+                show(answer.record ? { kind: 'fell', was, score, claim: 'kept' } : { kind: 'stands', record: was, score, week: 'kept' });
+              })
+              // Offline or the server out of reach: the run waits and is sent again.
+              .catch(() => show({ kind: 'fell', was, score, claim: 'waiting' }));
           })
-          .catch(() => {
-            // Offline or the server out of reach: the run is not kept (nothing waits to send it again).
-            if (live.current) setOutcome({ kind: 'fell', was, score, claim: 'refused' });
-          });
-      });
+          .catch(() => appWaitingRuns().keep(run));
+      };
+      if (latest.current || (answered.current && !unread.current)) return judge(latest.current);
+      // The best is not known because it could not be read, or a very slow line has not brought it yet: asked once more before
+      // the run is judged. Still out of reach, the run waits, and the server is asked about it once it can be.
+      show(null);
+      readRecord(source, game)
+        .then((now) => {
+          unread.current = false;
+          answered.current = true;
+          if (live.current) setRecord(now);
+          judge(now);
+        })
+        .catch(() => {
+          if (score > 0 && seconds >= BEST_MIN_SECONDS) appWaitingRuns().keep(run);
+        });
     },
-    [game, source],
+    [game, source, learn],
   );
 
   const reset = useCallback(() => {
+    turn.current += 1;
     setOutcome(null);
-  }, []);
+    again();
+  }, [again]);
 
   const arm = useCallback(() => setArmed(true), []);
 

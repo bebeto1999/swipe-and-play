@@ -5,16 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0E0A14">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Unbounded:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <title>mMiner Studio</title>
+<!-- 2026-12-28: what a creator on a slow line looks at until the studio's files have come, as in apps/web/index.html: the
+     name and a ring on the dark ground. The studio takes its place (src/boot.tsx); src/i18n/start.ts writes here when a
+     file does not come. -->
+<style>
+html { background: #0E0A14; }
+.start { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 24px; padding: 24px; background: #0E0A14; color: #F6F1FF; font: 700 18px/1.4 system-ui, sans-serif; text-align: center; animation: start-in .2s .3s both; }
+.start p { margin: 0; }
+.start__ring { width: 40px; height: 40px; border: 4px solid rgba(255, 255, 255, .45); border-top-color: #FF6A4D; border-right-color: #FF6A4D; border-radius: 50%; animation: start-turn .9s linear infinite; }
+.start button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 24px; background: #FF6A4D; color: #1A0B07; font: inherit; }
+@keyframes start-in { from { opacity: 0; } }
+@keyframes start-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .start__ring { animation: none; } }
+</style>
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><div class="start"><p>mMiner</p><span class="start__ring" aria-hidden="true"></span></div></div>
+<!-- After the name: in the head, the page would stay empty until another site has answered. -->
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Unbounded:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

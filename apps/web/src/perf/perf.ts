@@ -21,7 +21,8 @@
  *   against (the clip's length; `WATCH_CAP_SECONDS` for the others), the `ratio` ms / seconds
  *   capped at 1, `skipped` when the visit lasted under `SKIP_UNDER_MS`, and how it `ended`.
  * - `play-start` (step 14): a play session opened: Play, or Play again (then a `replay` sample
- *   precedes it). A point event: `ms` is 0.
+ *   precedes it). A point event: `ms` is 0. The card stops the clock at once and starts it with the
+ *   game's first picture (2026-12-28): a wait for a slow line is not play, and earns no hold.
  * - `replay` (step 14): Play again was used (the yes signal). A point event, `ms` 0.
  * - `play-exit` (step 14): the play session closed, once and only once. `ms` is the time played with
  *   every pause excluded (the peek, the grace, Escape and the handle, a hidden tab); `exit` says
@@ -135,6 +136,8 @@ export interface Perf {
    * call, or one without a session, records nothing). Returns the exit, or undefined when nothing was open.
    */
   playExited(gameId: string, reason: ExitReason, options?: { score?: number; replayed?: boolean }): PlayExit | undefined;
+  /** The play session of `gameId` came to nothing (the player never saw the game, or it failed): closed unrecorded, no hold, no exit. */
+  playDropped(gameId: string): void;
   /** Play again was used on `gameId`: records `replay`. */
   replay(gameId: string): void;
   samples(): readonly PerfSample[];
@@ -321,6 +324,12 @@ export function createPerf(options: PerfOptions = {}): Perf {
       const exit = playExit(played, reason, options);
       record('play-exit', gameId, at - played, false, { exit });
       return exit;
+    },
+    playDropped(gameId) {
+      const session = sessions.get(gameId);
+      if (!session) return;
+      disarm(session);
+      sessions.delete(gameId);
     },
     replay(gameId) {
       record('replay', gameId, now(), false);

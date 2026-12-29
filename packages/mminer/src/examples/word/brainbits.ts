@@ -54,9 +54,10 @@ function todayGames(day) {
   return ids.slice(0, 3);
 }
 function sessionList(game) { return String(game.get("session") || "").split(",").filter((x) => gameOf(x)); }
-function countdown(st, game, text) {
+function countdown(st, game, text, y) {
   st.t = -1.6;
-  game.popText(text, [0, 4.2, 3], { color: "#FFFFFF", size: 0.5, life: 1.5 });
+  frameScene(game, 7.5, 5.9, -4.7, 54, 14);
+  game.popText(text, [0, y === undefined ? 4.2 : y, 3], { color: "#FFD166", size: 0.5, life: 1.5 });
   game.wait(0.4, () => game.popText("3", [0, 1.2, 3], { color: "#FFD166", size: 1.2, life: 0.4 }));
   game.wait(0.8, () => game.popText("2", [0, 1.2, 3], { color: "#FFD166", size: 1.2, life: 0.4 }));
   game.wait(1.2, () => game.popText("Go!", [0, 1.2, 3], { color: "#7CFFB2", size: 1.2, life: 0.5 }));
@@ -144,7 +145,7 @@ function answer(st, game, yes) {
     st.mult = Math.min(5, 1 + Math.floor(st.streak / 4));
     addScore(st, game, 10 * st.mult, [yes ? LAY.yesX : LAY.noX, LAY.btnY + 1.2, 3]);
     game.note(72 + Math.min(12, st.streak), 0.08, { wave: "triangle", volume: 0.35 });
-    if (st.streak % 4 === 0 && st.streak <= 16) game.popText("x" + st.mult + "!", [0, LAY.promptY - 0.9, 3], { color: "#FFD166", size: 0.6 });
+    if (st.streak % 4 === 0 && st.streak <= 16) game.popText("x" + st.mult + "!", [0, LAY.btnY + 1.3, 3], { color: "#FFD166", size: 0.7 });
   } else {
     st.wrong++; st.streak = 0; st.mult = 1;
     game.sound("fail", 0.4);
@@ -171,7 +172,7 @@ behaviour("Colour clash", {
     const st = this;
     st.rnd = makeRng(st.seed); st.score = 0; st.streak = 0; st.mult = 1; st.right = 0; st.wrong = 0; st.over = false; st.botWait = 0.5;
     game.set("score", 0); game.set("gameName", "Colour Clash");
-    countdown(st, game, "Meaning on top · colour below");
+    countdown(st, game, "Meaning on top · colour below", -1.95);
     newRound(st, game);
     me.next = () => goNext(game);
     st.core = { answer: (yes) => answer(st, game, yes), match: () => st.match };
@@ -605,7 +606,7 @@ behaviour("Workout summary", {
 // ---------- the project ----------
 
 const C = { bg: '#17123D', glow: '#231B57', card: '#2A2266', cardEdge: '#120E33', text: '#FFFFFF' };
-const POST: PostSettings = { enabled: true, bloom: 0.25, bloomThreshold: 0.75, vignette: 0.3, saturation: 1.1, contrast: 1.04, brightness: 1.02, fringing: 0, sharpen: 0.15 };
+const POST: PostSettings = { enabled: true, bloom: 0.25, bloomThreshold: 0.75, vignette: 0.3, saturation: 1.1, contrast: 1, brightness: 1.02, fringing: 0, sharpen: 0.15 };
 const COLORS: ScreenColors = { text: '#FFFFFF', accent: '#FFD9A0', dim: '#CFC8F5', panel: 'rgba(20,15,52,0.93)', gold: '#FFD166' };
 
 function backdrop(prefix: string): SceneObject[] {
@@ -674,7 +675,7 @@ export function brainBitsProject(): Project {
   hud.elements = [
     el({ type: 'text', text: '{gameName}', anchor: 'top', align: 'left', size: 'normal', color: '#FFFFFF' }),
     el({ type: 'text', text: '{gameInfo}', anchor: 'top', align: 'left', size: 'small', color: '#FFD9A0' }),
-    el({ type: 'text', text: 'Score {score}', anchor: 'top', align: 'center', size: 'big', color: '#FFD166' }),
+    el({ type: 'text', text: 'Score {score}', anchor: 'top', align: 'right', size: 'normal', color: '#FFD166' }),
     el({ type: 'button', text: 'II', anchor: 'top', align: 'right', style: 'ghost', actions: [act('playSound', { preset: 'click' }), act('showScreen', { screen: 'Pause' })] }),
   ];
   const pause = newScreen('Pause', 'overlay');
@@ -713,8 +714,8 @@ export function brainBitsProject(): Project {
     quad('Bottom card', [0, L.bottomCardY, 0], L.cardW, L.cardH, '#0E0B24', { ignoreTaps: true, about: 'Ink: a colour word drawn in some colour.' }),
     label('Top word', 'RED', [0, L.topCardY, 0.1], 1.05, '#FFFFFF'),
     label('Bottom word', 'BLUE', [0, L.bottomCardY, 0.1], 1.05, '#FFFFFF'),
-    label('Top tag', 'meaning', [-2.6, L.topCardY + 0.75, 0.1], 0.3, '#8F86C9'),
-    label('Bottom tag', 'colour', [-2.7, L.bottomCardY + 0.75, 0.1], 0.3, '#8F86C9'),
+    label('Top tag', 'meaning', [-2.45, L.topCardY + 0.71, 0.1], 0.44, '#C9C2FF'),
+    label('Bottom tag', 'colour', [-2.55, L.bottomCardY + 0.71, 0.1], 0.44, '#C9C2FF'),
     ...tile('No', [L.noX, L.btnY, 0], L.btnW, L.btnH, '#E5484D', '✗  NO', 0.6, { lip: '#8A1F2A' }),
     ...tile('Yes', [L.yesX, L.btnY, 0], L.btnW, L.btnH, '#2FB36B', 'YES  ✓', 0.6, { lip: '#1A6B3E' }),
   ];

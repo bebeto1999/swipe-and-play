@@ -3,6 +3,7 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_READY_TIMEOUT_MS,
+  LOADED_READY_MS,
   GAME_ALLOW,
   GameHost,
   THIRD_PARTY_SANDBOX,
@@ -78,7 +79,7 @@ describe('GameHost: the sandboxed frame', () => {
     for (const source of ['submitted', 'licensed'] as const) {
       expect(hostPage({ gamesOrigin: GAMES, source, build: BUILD })).toEqual({ source, src: `${GAMES}${BUILD}`, sandbox: THIRD_PARTY_SANDBOX });
     }
-    expect(hostPage({ gamesOrigin: GAMES, source: 'submitted', build: '/u/u-abcdefghijkl/' }).src, 'a studio game the review published').toBe(`${GAMES}/u/u-abcdefghijkl/`);
+    expect(hostPage({ gamesOrigin: GAMES, source: 'submitted', build: '/u/u-abcdefghijkl/' }).src, 'a studio game the review published').toBe(`${GAMES}/u/u-abcdefghijkl/?p=2`);
   });
 
   it('never falls back to allow-same-origin: an entry without a known source is framed as a build, or not at all', () => {
@@ -219,6 +220,33 @@ describe('GameHost: the handshake', () => {
     act(() => void iframe.dispatchEvent(new Event('load')));
     act(() => void vi.advanceTimersByTime(1_000));
     expect(state()).toBe('error');
+  });
+
+  it('a page that has loaded and stays silent is a game that never came: it fails soon, not after the long wait', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const onError = vi.fn();
+    const { iframe, ready, state } = mount({ readyTimeoutMs: 60_000, onError });
+    act(() => void vi.advanceTimersByTime(20_000));
+    expect(state(), 'still downloading: the long wait').toBe('loading');
+    Object.defineProperty(iframe, 'contentDocument', { value: null, configurable: true });
+    act(() => void iframe.dispatchEvent(new Event('load')));
+    act(() => void vi.advanceTimersByTime(LOADED_READY_MS - 1));
+    expect(state()).toBe('loading');
+    act(() => void vi.advanceTimersByTime(1));
+    expect(state()).toBe('error');
+    expect(onError).toHaveBeenCalledTimes(1);
+    ready();
+    expect(state(), 'a late ready still recovers').toBe('playing');
+  });
+
+  it('a page that loads after the game said ready changes nothing', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { iframe, ready, state } = mount({ readyTimeoutMs: 60_000 });
+    ready();
+    Object.defineProperty(iframe, 'contentDocument', { value: null, configurable: true });
+    act(() => void iframe.dispatchEvent(new Event('load')));
+    act(() => void vi.advanceTimersByTime(60_000));
+    expect(state()).toBe('playing');
   });
 });
 

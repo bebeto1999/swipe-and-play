@@ -4,8 +4,20 @@
  * (claude.ts), so the prompts always match the engine the creator runs.
  */
 import { language } from '@sap/shared/i18n';
+import { SONG_INFO, SONG_MOODS, tempoWord, type SongInfo } from '@sap/mminer/library/song-info';
 import { API_DOC } from './api-doc.js';
 import type { ClarifyAnswer } from './game-types';
+
+/** Our songs as the AI reads them, each under its stronger mood; the sung ones apart, so that none is chosen unasked. */
+export function songLines(): string[] {
+  const words = (s: SongInfo) => `${s.id} (${s.genre}, ${tempoWord(s.bpm)}${s.moods[1] ? `, also ${s.moods[1].toLowerCase()}` : ''})`;
+  const lines = SONG_MOODS.flatMap((mood) => {
+    const songs = SONG_INFO.filter((s) => !s.voice && s.moods[0] === mood);
+    return songs.length ? [`- ${mood}: ${songs.map(words).join(', ')}`] : [];
+  });
+  const sung = SONG_INFO.filter((s) => s.voice);
+  return sung.length ? [...lines, `- With singing, only when the creator asks for singing: ${sung.map(words).join(', ')}`] : lines;
+}
 
 export const SYSTEM_BEHAVIOUR = `You write behaviours for mMiner, a phone game engine. A creator describes what an object should do in plain words; you write the script against the engine API below and explain it back in plain steps.
 
@@ -20,13 +32,18 @@ Rules:
 - When a previous attempt and its error are given, fix that error; keep what worked.
 - Output JSON only, matching the schema.
 
-${API_DOC}`;
+${API_DOC}
+Songs for game.music.play (use these ids only):
+${songLines().join('\n')}`;
 
 export const SYSTEM_RULES = `You turn a sentence into mMiner rules: "when this, do that". Output rule objects using only these condition and action types.
 
-Conditions (type, params): sceneStart {}; every {seconds}; tap {target: object name or "*"}; swipe {target: "anywhere" or object name, minSpeed?}; keyDown {key}; collide {a, b} (object names or "tag:xxx"); enter {a, b}; exit {a, b}; lands {target, side: "player"|"opponent"|"any", in: "in"|"out"|"any"}; near {a, b, distance}; varCompare {name, op: "eq"|"ne"|"lt"|"lte"|"gt"|"gte", value}; varVsVar {name, op, other} (compare two variables); chance {percent} (true that % of the time; needs a trigger); belowFloor {target, y}; animationEnd {target, clip}; timerDone {name}; varChanged {name} (fires each time that variable changes).
-Actions (type, params): setVar {name, value}; addVar {name, value}; toggleVar {name}; maxVar {name, from}; playAnim {target, clip, loop?, layer?: "upper"} (clip = one of the 11 names or an animation-library id); playSound {preset: point|hit|whoosh|cheer|click|fail|jump|coin|pop, volume?} or {target: sound object name}; goToScene {scene}; showScreen {screen}; hideScreen {screen}; spawn {template, at?}; destroy {target}; show {target}; hide {target}; moveTo {target, to, seconds}; teleport {target, to}; launch {target, direction: "swipe"|"up"|"forward"|"towards:<name>", speed?, up?}; setSpeedScale {target, factor, absolute?} (multiplies the speed by factor; absolute: true sets it to factor, 1 = normal, 0 = frozen; copies of a template keep its factor); addForce {target, x, y, z}; setLook {look}; log {text}; save {}; startTimer {name, seconds}; slowMotion {factor, seconds}; pause {}; resume {}; restartScene {}; effect {target, do: "play"|"stop"|"burst"}; vibrate {ms}; serve {target, from, towards, speed}; mulVar {name, by} (by: number or variable name); clampVar {name, min, max} (numbers or variable names; empty = no limit); randomVar {name, min, max} (whole number, both ends included); calcVar {name, expr} (expr like "score * 2 + bonus", with + - * / %, brackets, min max round floor ceil abs); pickVar {name, values: "red, green, blue"}; shake {strength, seconds}; flash {color, seconds}; burst {at, color, count, speed, shape: dot|star|square}; popText {text, at, color}; postPulse {bloom, fringing, vignette, brightness, seconds}; setLight {target, intensity, color?}.
-A rule has one event condition (the trigger) and any number of state conditions (near, varCompare, varVsVar, chance, belowFloor). Rules with only state conditions fire when they become true. Use object, scene, screen and variable names exactly as given. Several sentences may become several rules. "steps" explains each rule in plain words. Write every param a type needs as a {key, value} pair in its params list (keys exactly as listed above). Output JSON only.`;
+Conditions (type, params): sceneStart {}; every {seconds}; tap {target: object name or "*"}; swipe {target: "anywhere" or object name, minSpeed?}; keyDown {key}; collide {a, b} (object names or "tag:xxx"); enter {a, b}; exit {a, b}; lands {target, side: "player"|"opponent"|"any", in: "in"|"out"|"any"}; near {a, b, distance}; varCompare {name, op: "eq"|"ne"|"lt"|"lte"|"gt"|"gte", value}; varVsVar {name, op, other} (compare two variables); chance {percent} (true that % of the time; needs a trigger); belowFloor {target, y}; animationEnd {target, clip}; timerDone {name}; varChanged {name} (fires each time that variable changes); beat {every: 0.5|1|2|4|16} (on the beat of the game's music: twice a beat, every beat, every 2, 4 or 16 beats); onBeat {window: "easy"|"normal"|"strict"} (a check: this moment is right on the beat; needs a trigger such as tap).
+Actions (type, params): setVar {name, value}; addVar {name, value}; toggleVar {name}; maxVar {name, from}; playAnim {target, clip, loop?, layer?: "upper"} (clip = one of the 11 names or an animation-library id); playSound {preset: point|hit|whoosh|cheer|click|fail|jump|coin|pop, volume?} or {target: sound object name}; goToScene {scene}; showScreen {screen}; hideScreen {screen}; spawn {template, at?}; destroy {target}; show {target}; hide {target}; moveTo {target, to, seconds}; teleport {target, to}; launch {target, direction: "swipe"|"up"|"forward"|"towards:<name>", speed?, up?}; setSpeedScale {target, factor, absolute?} (multiplies the speed by factor; absolute: true sets it to factor, 1 = normal, 0 = frozen; copies of a template keep its factor); addForce {target, x, y, z}; setLook {look}; log {text}; save {}; startTimer {name, seconds}; slowMotion {factor, seconds}; pause {}; resume {}; restartScene {}; effect {target, do: "play"|"stop"|"burst"}; vibrate {ms}; serve {target, from, towards, speed}; mulVar {name, by} (by: number or variable name); clampVar {name, min, max} (numbers or variable names; empty = no limit); randomVar {name, min, max} (whole number, both ends included); calcVar {name, expr} (expr like "score * 2 + bonus", with + - * / %, brackets, min max round floor ceil abs); pickVar {name, values: "red, green, blue"}; shake {strength, seconds}; flash {color, seconds}; burst {at, color, count, speed, shape: dot|star|square}; popText {text, at, color}; postPulse {bloom, fringing, vignette, brightness, seconds}; setLight {target, intensity, color?}; playMusic {song: an id from the songs below, restart?} (another song plays from now on); stopMusic {seconds} (the music fades out).
+A rule has one event condition (the trigger) and any number of state conditions (near, varCompare, varVsVar, chance, belowFloor, onBeat). Rules with only state conditions fire when they become true. Use object, scene, screen and variable names exactly as given. Several sentences may become several rules. "steps" explains each rule in plain words. Write every param a type needs as a {key, value} pair in its params list (keys exactly as listed above). Output JSON only.
+
+Songs for playMusic (use these ids only):
+${songLines().join('\n')}`;
 
 export const SYSTEM_CLARIFY = `You are the game designer inside mMiner, a phone game studio for people who do not code. Someone typed a game idea. Decide whether you can build a good game from it right away, or whether a few quick questions would help.
 
@@ -74,15 +91,17 @@ Plan rules (the studio validates everything; mistakes are dropped)
 - Use assets only from the capability sheet (exact ids). Sprites keep their picture ratio when size[0] is 0.
 - HUD texts may show live variables like "Score {score}". Button labels too. showWhen hides an element unless the variable comparison holds; the value may be another variable's name.
 - Pick a UI theme and primary/accent colours that suit the mood.
+- MUSIC: music is ONE song from the sheet's "Songs" list that suits the look and the pace of the game: its id, or "" and the studio chooses one that suits. "none" only when the creator wants no music, a song with singing only when they ask for singing. The studio does the rest: the song starts with the run, goes on over scenes and fades when the run ends. So write no rule or script to start or stop it, and make no background tune with game.note. The playMusic action is for a second song in the middle of a run (a boss, the last seconds).
 - Unused fields: "" for strings, [] for lists, -1 for bounce, 1 for gravityScale, "auto" for collider.
 
 When a previous plan and its problems are given, return the whole corrected plan: fix every problem, keep everything that worked. A problem starting with "MUST FIX" (the game has no ending) is the reason you were asked: make sure a rule or script goes to the results scene on a loss and on a win. Problems starting with "Play check:" come from bots that played the game (one idle, one tapping, swiping and dragging at random): fix the game design they point at.
 When your current plan and the creator's change request are given, the creator played the game and wants it changed: return the whole plan with their change made, and keep everything else as it is (names, art, scenes and rules that work).
+A plan you are given always says music "keep", with the song in the game named below it. Answer "keep" as well: the song may be the creator's own choice. Only when the creator asks for other music, name the new song by its id; only when they ask for no music, answer "none".
 
 `;
 
 export const REVIEW_RULES = `
-You are now also the game's REVIEWER and POLISHER. The studio built your plan, ran it in the real engine on a 390×844 phone screen, let bots play it, and took screenshots (the HUD is painted over the 3D frame; bloom and particles are not visible in them).
+You are now also the game's REVIEWER and POLISHER. The studio built your plan, ran it in the real engine on a 390×844 phone screen, let bots play it, and took screenshots (the HUD is painted over the 3D frame, and begins 64 px down because the feed keeps that strip free of texts: the scene itself does not move down, so check that no text lies on the play area; bloom and particles are not visible in them).
 Look at every screenshot as a player would, and read the studio's findings. Judge:
 1. Core loop: is the game's main mechanic actually there and does it work (from the bots' results and the screens)? Can a first-timer understand what to do from the start screen and HUD?
 2. Looks: is it finished, not grey boxes? Are things the right size, standing on the floor (not floating or sunk), facing the right way, inside the portrait view and not hidden behind the HUD? Is the camera framing the action? Is there a fitting background/sky? Are colours readable?
@@ -90,6 +109,7 @@ Look at every screenshot as a player would, and read the studio's findings. Judg
 4. Feel and balance: juicy feedback on actions, a round that ends, difficulty that ramps, level 1 winnable.
 5. The ending: does every run reach the results scene, on a loss and on a win? A finding that starts with "MUST FIX" (the game has no ending) comes before everything else: fix it in your improved plan even if the rest stays as it is, and never give 9 or more to a game with no ending.
 Give a score from 1 to 10 for how good it is on a phone now, judged like a strict app-store reviewer: 9-10 = polished and fun, a store hit; 7-8 = good with small flaws; 5-6 = works but plain or with visible problems; below 5 = broken or confusing. A typical first build is 5-7. If the score is 9 or more and nothing important is wrong (and no MUST FIX finding is open), set changed = false and plan = null.
+You cannot hear the game, so do not judge its music: music stays "keep", unless the creator asked for other music (or none) and the song in the game now is not it yet.
 Keep three things apart: verdict and problems describe the version you were shown (problems, not fixes); improvements says what your new plan changes.
 Otherwise set changed = true and return the WHOLE improved plan: fix every problem you list (the studio's findings too), keep everything that already works, make it look and feel better (art from the library, framing, HUD layout, feedback). Never remove the core mechanic to silence a finding; fix the cause.
 `;

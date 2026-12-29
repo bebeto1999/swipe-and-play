@@ -1,7 +1,8 @@
 import { num, t as tr } from '@sap/shared/i18n';
 import { TEASER_OUTPUT } from '@sap/shared/teasers';
 import { safeLocalStorage } from '../identity/guest';
-import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
 import type { Mode } from '@sap/shared/bridge';
 import { GAME_WON_TITLE, HOUSE_HANDLE, NEW_RECORD, OVER_WORDS_EVENT, RECORD_FELL_TITLE, type RecordLadder, challengeOutcome, parseOverWords, clipSources, flag, isChallengeTarget, moodLabel, recordGoalLabel, takesRecord, type Challenge, type ChallengeOutcome, type ClipSource, type OverWords, type RewardKind } from '@sap/shared';
 import { AdBreak } from '../ads/AdBreak';
@@ -132,6 +133,13 @@ export { SIDE_ACTIONS, type SideAction } from '../social/ActionRail';
  * resets as a card that left in preview does. A paused game is not running: one game runs at a
  * time. The feed's `paused` prop holds the game still while the scroller is off the card mid-drag
  * (the peek). Escape leaves the game too: the host pauses, the chrome comes back with Resume.
+ * A run the hidden page paused (a call, a locked screen, another app; 2026-12-28) waits, darkened, under
+ * "Tap to go on": the thumb was elsewhere, so the run goes on with that tap, which lands on the card's own
+ * cover and never in the game. Every other pause ends as before.
+ *
+ * A game that never came (2026-12-28): one attempt per frame, so a card whose game failed gets a fresh
+ * frame when it arrives on screen, when the line comes back (a frame that was still loading as the line
+ * went too), and on the error's Try again, where the tap that asked for the game still stands.
  *
  * The landing rule (step 14): leaving a game by any route ends in a known place. The swipe (and a
  * feed key) during play lands on the next card: that is the skip. Escape and the edge handle stop
@@ -188,6 +196,8 @@ export interface CardStatus {
   handleMode: boolean;
   /** Step 34: a rewarded ad the player asked for is on the card (no interstitial is armed meanwhile). Absent: no. */
   rewarding?: true;
+  /** 2026-12-28: this card's game has not come yet (no frame, one that loads, or a tapped game not drawn): the feed lets no other game start to download beside it. Absent: it came, or failed. */
+  loading?: true;
 }
 
 /** A card that leaves mid-run keeps its game alive, paused, this long: a swipe back within it resumes. */
@@ -208,6 +218,8 @@ export const HANDLE_WORD = tr('Skip');
  */
 export const PAUSE_LABEL = tr('Pause the game');
 export const PAUSED_CUE = tr('Paused, swipe back to resume');
+/** 2026-12-28: over a run the hidden page paused, once the page is back. */
+export const AWAY_CUE = tr('Tap to go on');
 /** The result sticker's tag when the run beat the player's best on this game (step 30). */
 export const NEW_BEST = tr('New best');
 
@@ -238,6 +250,9 @@ export function resultTitle(recordFell: boolean, words: OverWords | null): strin
 export function figureOf(score: number): string {
   return Number.isInteger(score) ? num(score) : String(score);
 }
+
+/** How wide the figure is in its letters' own size (the display face: a digit 0.78, a mark between them 0.32): a long score is drawn smaller to stay inside the panel (feed.css). */
+export const figureFit = (figure: string): CSSProperties => ({ '--figure-em': [...figure].reduce((sum, c) => sum + (/\d/.test(c) ? 0.78 : 0.32), 0).toFixed(2) }) as CSSProperties;
 
 /**
  * v1.1 step 3: the result sticker's line on how many other players beat the score (the server's numbers). A sentence, so
@@ -338,6 +353,8 @@ export const REVEAL_FALLBACK_MS = 1000;
 export const CARD_READY_TIMEOUT_MS = 60_000;
 /** A house game always sends it, and a big one starts long before it can draw: the loading ring stays until then, at most this long. */
 export const HOUSE_REVEAL_FALLBACK_MS = 20_000;
+/** A Unity page that said ready before its files were there says so, and again once they are (`unity-games/Shell/shell.js`): `{coming}`. */
+export const FILES_EVENT = 'files';
 
 /** The tip over the first run this device can share (2026-12-27): once, remembered on the device. */
 export const SHARE_TIP_KEY = 'sap:share-tip';
@@ -389,6 +406,11 @@ export interface GameCardProps {
    * activation is instant. Ignored while active.
    */
   warm?: boolean;
+  /**
+   * 2026-12-28: the card on screen still loads its game: this warm card's own game waits, so two never share a
+   * slow line. Its poster and clip come as ever.
+   */
+  frameWaits?: boolean;
   /**
    * The feed's peek (step 13): the scroller is off the card mid-drag. A game in play holds still
    * (`sap:pause`) until it turns false again (the scroller settled back on the card: `sap:resume`).
@@ -464,7 +486,7 @@ export const LENGTH_TAG: Record<CatalogEntry['length'], string> = {
 };
 
 /** v1.1 step 4: the words a screen reader hears before the card's one mood tag ("Mood: Rhythm"). */
-export const MOOD_PREFIX = 'Mood: ';
+export const MOOD_PREFIX = `${tr('Mood:')} `;
 
 /** Afterglow (AfterglowFeed): the words under the preview's play round (drawn for the eye; the quiet Play is the control). */
 export const CUE_LINE = tr('Tap to play');
@@ -505,7 +527,7 @@ function usePreviewEnv(given: PreviewEnv | undefined): PreviewEnv {
  * changed re-render (the feed hands every card stable callbacks), which keeps the synchronous
  * commit on `scrollend` short, so the warm card's `sap:mode` goes out sooner.
  */
-export const GameCard = memo(function GameCard({ entry, mark, active = true, warm = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, settings: settingsProp, ads: adsProp, seedOver, social: socialProp, tutorial: tutorialProp, records: recordsProp, className }: GameCardProps) {
+export const GameCard = memo(function GameCard({ entry, mark, active = true, warm = false, frameWaits = false, paused = false, perf = appPerf, events: eventsProp, previewEnv, gamesOrigin, onNext, onStatus, onFinger, onBack, reactions: reactionsProp, share, history: historyProp, challenge: challengeProp, challenges: challengesProp, settings: settingsProp, ads: adsProp, seedOver, social: socialProp, tutorial: tutorialProp, records: recordsProp, className }: GameCardProps) {
   const events = eventsProp ?? appEvents();
   // v2.0 step 10+: the first-games tips (the card re-renders when a tip is done anywhere).
   const tutorial = tutorialProp === undefined ? appTutorial() : tutorialProp;
@@ -569,12 +591,14 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   const [composing, setComposing] = useState(false);
   // 2026-12-11: the result panel never runs under the end card: on a short phone it keeps to its row and scrolls.
   const [resultRef, resultTall] = useTall<HTMLDivElement>();
-  const [postedMoment, setPostedMoment] = useState<string | null>(null);
+  // The clip that was posted as a moment: its upload may end after the next run began, whose result is not the one shared.
+  const [postedClip, setPostedClip] = useState<TakenClip | null>(null);
+  const postedMoment = postedClip !== null && postedClip === runClip;
   const forgetClip = () => {
     clipAsk.current += 1;
     setRunClip(null);
     setComposing(false);
-    setPostedMoment(null);
+    setPostedClip(null);
   };
   // A card that leaves the screen closes its composer (the clip stays until the next run).
   useEffect(() => {
@@ -631,10 +655,13 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   const [error, setError] = useState<GameHostError | null>(null);
   // The game frame has drawn (first-frame, or the fallback): it may show over the poster.
   const [revealed, setRevealed] = useState(false);
+  // Its files are still coming although it said ready (a Unity page after 5 s) or is shown by the fallback (2026-12-28).
+  const [late, setLate] = useState(false);
   // A clip that failed: `load` (no source could load or decode: the live preview stands in) or
   // `refused` (the browser declined to play it: the poster stands in).
   const [clipFailed, setClipFailed] = useState<'load' | 'refused' | null>(null);
   const [posterFailed, setPosterFailed] = useState(false);
+  const [stillFailed, setStillFailed] = useState(false);
   // Bumped when the card leaves the screen (after the grace, if it had one): the host that ran
   // there is replaced by a fresh one (held, if the card is the next one again), never kept mid-run.
   const [generation, setGeneration] = useState(0);
@@ -644,6 +671,8 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   const [exited, setExited] = useState(false);
   // The card left the screen mid-run: the host stays, paused, until the grace timer or a return.
   const [inGrace, setInGrace] = useState(false);
+  // The page was hidden during the run (2026-12-28): the game waits for a tap.
+  const [away, setAway] = useState(false);
   const [hint, setHint] = useState(false);
   // The `active` value the run state was last derived from (React's previous-props pattern).
   const [seenActive, setSeenActive] = useState(active);
@@ -655,8 +684,8 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   // The Skip tab moved the feed on from a running game: like a swipe, the route is forgiven if the player comes back within the grace.
   const tabMove = useRef(false);
   // The latest props and run state, for the cleanups that outlive a render.
-  const latest = useRef({ perf, events, history, entry, onNext, onFinger, onBack, mode, hostState, ads, tutorial });
-  latest.current = { perf, events, history, entry, onNext, onFinger, onBack, mode, hostState, ads, tutorial };
+  const latest = useRef({ perf, events, history, entry, onNext, onFinger, onBack, mode, hostState, revealed, ads, tutorial });
+  latest.current = { perf, events, history, entry, onNext, onFinger, onBack, mode, hostState, revealed, ads, tutorial };
   // Standalone (the grid's player, step 18): Back instead of Next, and an open run closes as `back`.
   const standalone = onBack !== undefined;
   // The run's last reported score (step 16: every exit carries it), and its debounced `score` events.
@@ -689,6 +718,9 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   const posterUrl = posterFailed ? undefined : (previewUrl(entry, entry.preview?.poster) ?? creatorPoster);
   const sources = useMemo(() => (creatorVideo ? [] : cardClipSources(entry)), [entry, creatorVideo]);
   const stillUrl = previewUrl(entry, entry.preview?.still) ?? posterUrl;
+  // The card's own picture is the game itself (its clip's still); the drawn poster stands in where there is none or it does not come
+  // (2026-12-29: a phone in Low Power Mode refuses the clip, and every card showed the same drawing).
+  const pictureUrl = stillFailed ? posterUrl : stillUrl;
 
   /** The card as it was before any run: preview, the Play pill, a fresh host. */
   const reset = () => {
@@ -704,13 +736,30 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
     forgetClip();
     setError(null);
     setRevealed(false);
+    setLate(false);
     setExited(false);
     setInGrace(false);
     setHint(false);
     setContinueTried(false);
     setRewarding(false);
     continued.current = false;
+    // A run without its exit (left while it loaded, or failed) was no play.
+    perf.playDropped(entry.id);
     setGeneration((g) => g + 1);
+  };
+  /**
+   * A fresh frame for a game that never came, and another try for the clip and poster that failed with it.
+   * `keepTap`: a player who tapped Play and still waits for the game keeps the tap (the ring turns on, the run
+   * starts when the game is there); else the card is back on its preview.
+   */
+  const loadAgain = (keepTap: boolean) => {
+    if (keepTap && mode === 'play' && !revealed) {
+      setHostState('loading');
+      setError(null);
+      setGeneration((g) => g + 1);
+    } else reset();
+    setClipFailed((failed) => (failed === 'load' ? null : failed));
+    setPosterFailed(false);
   };
   /**
    * The run is final: its exit goes to the ring once (`playExited` ignores a closed session), with the
@@ -718,13 +767,18 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
    * returns (time played without pauses, the last score, the hold) goes into the player's history,
    * once, since a closed session returns none; a run that beat an earlier best is tracked as `best`.
    * Returns what the run did to the history (null when the session was already closed).
+   * A game the player left before its first picture (2026-12-28) was no play: no exit, so a slow line is never a "no".
    */
   const finish = (reason: ExitReason, options: { score?: number; replayed?: boolean } = {}): RunOutcome | null => {
     pendingExit.current = null;
     tabMove.current = false;
     scores.flush();
     const score = options.score ?? runScore.current;
-    const { perf: ring, history: played, events: tracker, entry: game } = latest.current;
+    const { perf: ring, history: played, events: tracker, entry: game, revealed: seen } = latest.current;
+    if (reason !== 'over' && !seen) {
+      ring.playDropped(game.id);
+      return null;
+    }
     const exit = ring.playExited(game.id, reason, score === undefined ? options : { ...options, score });
     // A run continued after a rewarded break is one run: its parts' seconds add up.
     runSeconds.current = exit ? exit.secondsPlayed + (continued.current ? (runSeconds.current ?? 0) : 0) : null;
@@ -749,12 +803,15 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   if (active !== seenActive) {
     setSeenActive(active);
     if (!active) setPreviewAsked(false);
-    if (active) setInGrace(false);
-    else if (midRun(mode, hostState)) setInGrace(true);
+    if (active) {
+      setInGrace(false);
+      // It failed before it was on screen (a warm card on a line that broke): one more try.
+      if (hostState === 'error') loadAgain(false);
+    } else if (midRun(mode, hostState)) setInGrace(true);
     else reset();
   }
 
-  const held = !active && warm && !inGrace;
+  const held = !active && warm && !frameWaits && !inGrace;
   const phase = phaseOf(active, held, inGrace, exited, mode, hostState);
   const playing = phase === 'playing';
   // Part 4b: the "Made by" title card, once a visit of the card, as its first run starts playing.
@@ -764,11 +821,23 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   // The chrome is out of the way while the game opens and plays, and while the card waits off screen in its grace.
   const hidden = playing || inGrace || opening;
   // 2026-12-25: with Save data on, the next card's game waits until its card is on screen (a Unity build is 5 MB).
-  const hostMounted = (active || (warm && !env.saveData) || inGrace) && !seeded;
+  // 2026-12-28: and, whatever the line, until the game on screen has come.
+  const hostMounted = (active || (warm && !frameWaits && !env.saveData) || inGrace) && !seeded;
+  // A frame that goes (the card is no longer the next one) takes its word with it: the frame that follows has said nothing yet.
+  const [seenHost, setSeenHost] = useState(hostMounted);
+  if (active === seenActive && hostMounted !== seenHost) {
+    setSeenHost(hostMounted);
+    if (!hostMounted) {
+      setHostState('loading');
+      setError(null);
+      setRevealed(false);
+      setLate(false);
+    }
+  }
   // A clip (or a still) game keeps its host held until Play: the clip is the preview, the game loop is not running.
   // A card in its grace keeps the mode it ran in (`play`), paused, so the swipe back resumes instead of restarting.
   const hostMode: HostMode = !active ? (inGrace ? mode : 'hold') : kind === 'live' || mode === 'play' ? mode : 'hold';
-  const hostPaused = paused || exited || inGrace;
+  const hostPaused = paused || exited || inGrace || away;
   // The clip plays while the card is active and the game has not taken over (its first play frame hides it).
   const clipOn = kind === 'clip' && active && phase !== 'error' && !(mode === 'play' && revealed);
   const clipMounted = kind === 'clip' && (active || warm) && sources.length > 0;
@@ -819,6 +888,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
       const { mode: lastMode, hostState: lastState, onBack: back } = latest.current;
       const reason = pendingExit.current ?? (midRun(lastMode, lastState) ? (back ? 'back' : 'swipe') : null);
       if (reason) finish(reason);
+      else latest.current.perf.playDropped(latest.current.entry.id);
       // v2.0 step 10+: an end state's tip that was up when the card went (an opened game closed) was seen.
       passOverTip();
     },
@@ -838,6 +908,29 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   useEffect(() => {
     if (!hostMounted) return;
     return () => latest.current.onFinger?.(false);
+  }, [hostMounted, generation]);
+
+  // The line is back (2026-12-28): a game that failed gets a fresh frame, and so does one that was still loading when the line
+  // went (a download that never lost its line is left alone).
+  const onLineBack = useRef<(lost: boolean) => void>(() => undefined);
+  onLineBack.current = (lost) => {
+    if (hostState === 'error') loadAgain(false);
+    else if (lost && (hostState === 'loading' || opening)) loadAgain(true);
+  };
+  useEffect(() => {
+    if (!hostMounted) return;
+    let lost = navigator.onLine === false;
+    const onOffline = () => void (lost = true);
+    const onOnline = () => {
+      onLineBack.current(lost);
+      lost = false;
+    };
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
   }, [hostMounted, generation]);
 
   // The held frame's load time (mount to ready), the cost the warm card hides.
@@ -910,16 +1003,32 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
   // A game that starts but never says first-frame still gets shown.
   useEffect(() => {
     if (revealed || !active || (hostState !== 'playing' && hostState !== 'paused' && hostState !== 'over')) return;
-    const timer = setTimeout(() => setRevealed(true), entry.creatorHandle === HOUSE_HANDLE ? HOUSE_REVEAL_FALLBACK_MS : REVEAL_FALLBACK_MS);
+    const house = entry.creatorHandle === HOUSE_HANDLE;
+    const timer = setTimeout(
+      () => {
+        setRevealed(true);
+        if (house) setLate(true);
+      },
+      house ? HOUSE_REVEAL_FALLBACK_MS : REVEAL_FALLBACK_MS,
+    );
     return () => clearTimeout(timer);
   }, [revealed, active, hostState, entry.creatorHandle]);
 
-  // The feed follows the card's phase and handle mode (the deliberate exit, the lock).
+  // The play clock starts with the game's first picture (2026-12-28): the ring's wait is not play.
   useEffect(() => {
-    // While it opens the game has no drags to keep: the feed is free, a swipe moves on.
-    const keeps = handleMode && !opening;
-    onStatus?.(rewarding ? { phase, handleMode: keeps, rewarding } : { phase, handleMode: keeps });
-  }, [phase, handleMode, opening, rewarding, onStatus]);
+    if (mode === 'play' && revealed && hostState === 'playing') perf.playResumed(entry.id);
+  }, [mode, revealed, hostState, entry.id, perf]);
+
+  // The feed follows the card's phase and handle mode (the deliberate exit, the lock), and whether its game has come.
+  // (Off screen, a card left before its game was drawn, and a warm one that failed, which gets its fresh frame on arrival, still wait for theirs.)
+  // A big game on a slow line keeps the line to itself until its files are there: the next one beside it (its own copy of the same
+  // Unity code) made the player wait twice as long.
+  const coming = !seeded && (!hostMounted || hostState === 'loading' || opening || (late && hostState !== 'error') || (inGrace && !revealed) || (!active && hostState === 'error'));
+  useEffect(() => {
+    // While it opens (or waits for the tap after a call) the game has no drags to keep: the feed is free, a swipe moves on.
+    const keeps = handleMode && !opening && !away;
+    onStatus?.({ phase, handleMode: keeps, ...(rewarding ? { rewarding } : {}), ...(coming ? { loading: true } : {}) });
+  }, [phase, handleMode, opening, away, rewarding, coming, onStatus]);
 
   // Step 32: the app learns that this card's run is in play (v1.1: the feed's overlay icons fade in the same paint), and that it stopped.
   const inPlay = active && playing;
@@ -928,6 +1037,22 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
     reportPlaying(entry.id, true);
     return () => reportPlaying(entry.id, false);
   }, [reportPlaying, inPlay, entry.id]);
+
+  // The page goes away during a run (a call, a locked screen, another app; 2026-12-28): the host pauses the game as it always
+  // did, and the card now keeps it paused until the player's tap. At once (`flushSync`): a phone may freeze the page right after
+  // this event, and the host resumes on its own if it wakes first. Any end of the run, or a stop, ends the wait.
+  const inRun = active && playing && !opening;
+  useEffect(() => {
+    if (!inRun) return;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushSync(() => setAway(true));
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      setAway(false);
+    };
+  }, [inRun]);
 
   /** Stops the game without leaving the card: the host pauses, the Paused sticker offers Resume, Play again and Next. */
   const leave = useCallback((reason: Extract<ExitReason, 'escape' | 'handle'>) => {
@@ -1011,6 +1136,8 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
       reset();
       return;
     }
+    // Straight from the tap: an iPhone lets the game start its sound only then (2026-12-29).
+    if (sound) host.current?.wake();
     const replay = mode === 'play';
     // v2.0 step 10+: a game started from its preview is one more of the player's first games (the play tip
     // is done); a replay is the end state's tip seen and acted on.
@@ -1036,6 +1163,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
     }
     if (replay) perf.replay(entry.id);
     perf.playStarted(entry.id);
+    perf.playPaused(entry.id); // until the game shows (the effect above)
     // Step 30: one more play in the player's history (the time and the score follow at the exit).
     history.started(entry.id);
     if (replay && active) setRestartTick((t) => t + 1);
@@ -1257,14 +1385,14 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
       data-grace={inGrace ? 'true' : undefined}
       data-handle={handleMode ? 'true' : undefined}
       data-preview={kind}
-      data-poster={posterUrl ? 'true' : undefined}
+      data-poster={pictureUrl ? 'true' : undefined}
       data-revealed={revealed ? 'true' : undefined}
       data-clip={kind === 'clip' ? (clipOn ? 'playing' : 'paused') : undefined}
       aria-labelledby={titleId}
       aria-busy={phase === 'loading'}
     >
       <div className="card__screen">
-        {posterUrl && !creatorShown ? <img className="card__poster" src={posterUrl} crossOrigin={mediaCrossOrigin(posterUrl)} alt="" aria-hidden="true" decoding="async" loading={active || warm ? 'eager' : 'lazy'} draggable={false} onError={() => setPosterFailed(true)} /> : null}
+        {pictureUrl && !creatorShown ? <img className="card__poster" src={pictureUrl} crossOrigin={mediaCrossOrigin(pictureUrl)} alt="" aria-hidden="true" decoding="async" loading={active || warm ? 'eager' : 'lazy'} draggable={false} onError={() => (pictureUrl === posterUrl ? setPosterFailed(true) : setStillFailed(true))} /> : null}
         {hostMounted ? (
           <GameHost
             readyTimeoutMs={CARD_READY_TIMEOUT_MS}
@@ -1284,9 +1412,9 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
               setHostState(next);
               if (next !== 'error') setError(null);
               if (next === 'ready' && held) perf.warmReady(entry.id);
-              // The play clock follows the host: every pause (the peek, the grace, Escape, the handle, a hidden tab) stops it.
-              if (mode === 'play' && next === 'paused') perf.playPaused(entry.id);
-              else if (mode === 'play' && next === 'playing') perf.playResumed(entry.id);
+              // The play clock follows the host: every pause (the peek, the grace, Escape, the handle, a hidden tab) stops it, and an error.
+              if (mode === 'play' && (next === 'paused' || next === 'error')) perf.playPaused(entry.id);
+              else if (mode === 'play' && next === 'playing' && revealed) perf.playResumed(entry.id);
             }}
             onReady={({ needsVerticalInput, rewards: declared }) => {
               // A game that asks for vertical input runs in handle mode for its whole run; the index may have said so already.
@@ -1341,6 +1469,9 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
               } else if (name === 'first-frame') {
                 perf.firstFrame(entry.id, (data as { mode?: unknown } | undefined)?.mode);
                 setRevealed(true);
+                setLate(false);
+              } else if (name === FILES_EVENT) {
+                setLate((data as { coming?: unknown } | undefined)?.coming === true);
               } else if (name === 'finger') {
                 onFinger?.((data as { down?: unknown } | undefined)?.down === true);
               } else if (name === KEEP_SLOW_EVENT) {
@@ -1413,6 +1544,9 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
         {phase === 'error' ? (
           <div className="card__cover" role="alert">
             <p className="card__note card__note--error">{error?.kind === 'ready-timeout' ? tr('The game did not answer.') : tr('The game could not load.')}</p>
+            <button type="button" className="btn btn--ghost" onClick={() => loadAgain(true)}>
+              {tr('Try again')}
+            </button>
           </div>
         ) : null}
         {phase === 'paused' ? (
@@ -1423,6 +1557,15 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
           <div className="card__dim card__dim--paused" aria-hidden="true" data-testid="dim">
             {inGrace ? <p className="card__note card__paused">{PAUSED_CUE}</p> : null}
           </div>
+        ) : null}
+        {inRun && away ? (
+          // 2026-12-28: back from a call or a locked screen: the run waits for this tap (a swipe on it is the feed's).
+          <button type="button" className="card__away" data-testid="away" onClick={() => setAway(false)}>
+            <span className="card__cue-ring" aria-hidden="true">
+              <PlayIcon width={30} height={30} />
+            </span>
+            <span className="card__cue-line">{AWAY_CUE}</span>
+          </button>
         ) : null}
         {phase === 'over' && result ? (
           // The canvas parity step (A2, DEFECT 2): ONE even dim over the whole card under the result sticker, the card's own (the
@@ -1630,7 +1773,10 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
             <div className="card__result diecut" role="status" data-testid="paused">
               <h3 className="card__result-title">{tr('Paused')}</h3>
               <p className="card__result-line">
-                <strong className="card__figure">{score ?? 0}</strong> {tr('points so far')}
+                <strong className="card__figure" style={figureFit(figureOf(score ?? 0))}>
+                  {figureOf(score ?? 0)}
+                </strong>{' '}
+                {tr('points so far')}
               </p>
               <div className="card__result-actions">
                 <button type="button" className="btn btn--primary card__play" onClick={resume}>
@@ -1672,7 +1818,10 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
                 ) : null}
               </div>
               <p className="card__result-line">
-                <strong className="card__figure">{figureOf(result.score)}</strong> {tr('points in')} {result.seconds} s
+                <strong className="card__figure" style={figureFit(figureOf(result.score))}>
+                  {figureOf(result.score)}
+                </strong>{' '}
+                {tr('points in')} {result.seconds} s
               </p>
               {entry.remix?.line ? (
                 // Remix, rethought: the line the remix's maker wrote for the end of a run, in their name.
@@ -1759,7 +1908,7 @@ export const GameCard = memo(function GameCard({ entry, mark, active = true, war
           source={momentActions.source}
           left={Math.max(0, momentOffer.limit - momentOffer.today - 1)}
           onClose={() => setComposing(false)}
-          onPosted={setPostedMoment}
+          onPosted={() => setPostedClip(runClip)}
         />
       ) : null}
       {rewarding && ads ? (

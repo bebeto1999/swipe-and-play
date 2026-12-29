@@ -1,7 +1,8 @@
 import { t } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import { APP_NAME, milestoneLine, milestoneNumber, type Milestone } from '@sap/shared';
-import { creatorHref } from '../social/CreatorLine';
+import { useOwnSheetBack } from '../shell/sheetBack';
+import { pageShareUrl } from '../profile/ProfileBits';
 import { shareUrl } from '../social/share';
 import { makeMilestonePicture, pictureFileName, type MilestonePictureData } from './milestonePicture';
 
@@ -11,7 +12,7 @@ import { makeMilestonePicture, pictureFileName, type MilestonePictureData } from
  * milestone", the row's words, the picture as it will go (made on the phone: `milestonePicture.ts`), then the one coral
  * action: "Share picture" where the phone's share menu takes files (`navigator.share({files})`: WhatsApp is one of its
  * choices), else "Save picture" (a download) with "Send on WhatsApp" (a wa.me link carrying the words and the game's link)
- * beside it. Cancel, Escape and the scrim close it. Nothing is sent anywhere by the app itself.
+ * beside it. Cancel, Escape, the phone's Back and the scrim close it. Nothing is sent anywhere by the app itself.
  */
 export const MILESTONE_SHARE_COPY = {
   share: t('Share'),
@@ -29,7 +30,7 @@ export const MILESTONE_SHARE_COPY = {
 /** The words that go with the picture or the link, and the link: the game's for plays, the creator's page for followers. */
 export function milestoneShareText(milestone: Milestone, handle: string, origin: string = window.location.origin): { text: string; url: string } {
   if (milestone.kind === 'followers') {
-    return { text: t`I just reached ${milestoneNumber(milestone.step)} followers on ${APP_NAME}. See my games:`, url: new URL(creatorHref(handle), origin).href };
+    return { text: t`I just reached ${milestoneNumber(milestone.step)} followers on ${APP_NAME}. See my games:`, url: pageShareUrl(handle, origin) };
   }
   return { text: t`My game ${milestone.title ?? ''} just reached ${milestoneNumber(milestone.step)} plays on ${APP_NAME}. Play it:`, url: shareUrl(milestone.game ?? '', origin) };
 }
@@ -78,6 +79,7 @@ export function MilestoneShareSheet({ data, onClose, onShared, env: envProp, mak
   const [picture, setPicture] = useState<Picture>({ status: 'making' });
   const close = useRef(onClose);
   close.current = onClose;
+  useOwnSheetBack(() => close.current());
   const first = useRef<HTMLButtonElement>(null);
   const [opener] = useState(() => (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null));
   const line = milestoneLine(data.milestone);

@@ -77,14 +77,28 @@ export interface MediaWatch {
 
 export const MediaWatchContext = createContext<MediaWatch | null>(null);
 
-/** The watch: one IntersectionObserver over every post's media; `frontMedia` says which one plays. */
+/**
+ * How long a post must stay the front one before its video is asked for (2026-12-28): a clip once started is downloaded
+ * whole (`hosting/sw.ts`), so ten posts flung past cost ten clips of the player's data.
+ */
+export const SETTLE_MS = 250;
+
+/** The watch: one IntersectionObserver over every post's media; `frontMedia` says which one plays, once the page rests on it. */
 export function useMediaWatch(motion: boolean): MediaWatch {
   const [active, setActive] = useState<string | null>(null);
   const ratios = useRef(new Map<Element, SeenMedia>());
   const calls = useRef(0);
   const observer = useRef<IntersectionObserver | null>(null);
+  const front = useRef<string | null>(null);
+  const settling = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pick = useCallback(() => {
-    setActive(frontMedia(ratios.current.values()));
+    const next = frontMedia(ratios.current.values());
+    if (next === front.current) return;
+    front.current = next;
+    clearTimeout(settling.current);
+    // The one that left stops at once.
+    setActive(null);
+    if (next !== null && observer.current) settling.current = setTimeout(() => setActive(next), SETTLE_MS);
   }, []);
   useEffect(() => {
     if (typeof IntersectionObserver !== 'function') return;
@@ -107,6 +121,8 @@ export function useMediaWatch(motion: boolean): MediaWatch {
     return () => {
       watch.disconnect();
       observer.current = null;
+      clearTimeout(settling.current);
+      front.current = null;
     };
   }, [pick]);
   const observe = useCallback(

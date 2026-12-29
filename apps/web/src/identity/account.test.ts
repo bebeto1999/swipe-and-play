@@ -3,6 +3,8 @@ import { createReportsStore } from '../moderation/reports';
 import { createHistoryStore, historyKey } from '../profile/history';
 import { createChallengesStore } from '../social/challenges';
 import { createReactionsStore, reactionsKey } from '../social/reactions';
+import { createCloudRecords } from '../records/source';
+import { createWaitingRuns } from '../records/waitingRuns';
 import { createCloud, syncAccount } from '../supabase/cloud';
 import { fakeSupabase, type FakeSupabaseOptions } from '../test/supabase';
 import { ACCOUNT_NOTES, ACCOUNT_NOTE_KEY, LINK_KEY, createAccounts, firstNameOf } from './account';
@@ -48,7 +50,11 @@ function phone(options: FakeSupabaseOptions = {}, extra: { client?: null } = {})
   };
   const owner = () => guest.who();
   const cloud = createCloud({ client: async () => fake.client, guestId: () => guest.getGuest().id, account, storage: local, onDrop: () => {} });
+  // 2026-12-28: the runs over a best that wait to be claimed, through the real claim (claim_best's answers are the test's).
+  const records = createCloudRecords(cloud, async () => ({ ok: true }));
+  const waiting = createWaitingRuns({ storage: local, owner, now: () => T });
   const stores = {
+    runs: { adopt: waiting.adopt, drop: waiting.drop, flush: () => waiting.send(records) },
     reactions: createReactionsStore({ storage: local, owner, now: () => T, sync: cloud.reactions }),
     history: createHistoryStore({ storage: local, owner, now: () => T, sync: cloud.history }),
     challenges: createChallengesStore({ storage: local, owner, now: () => T, sync: cloud.challenges }),
@@ -76,7 +82,7 @@ function phone(options: FakeSupabaseOptions = {}, extra: { client?: null } = {})
     flushMs: 200,
     deletePhotos,
   });
-  return { fake, local, notes, guest, cloud, stores, accounts, leave, restart, events, deletePhotos };
+  return { fake, local, notes, guest, cloud, stores, accounts, leave, restart, events, deletePhotos, waiting };
 }
 
 const pending = (local: ReturnType<typeof memoryStorage>) => JSON.parse(local.getItem(LINK_KEY) ?? 'null') as { step: string; band: string; back: string; user: string } | null;
@@ -119,6 +125,14 @@ describe('Continue with Google: linking the guest’s own user', () => {
     expect(pending(local)).toMatchObject({ step: 'link', band: 'adult', back: '/?profile=1', user: 'user-1' });
     expect(accounts.status()).toBe('leaving');
     expect(accounts.backFor()).toBe('/?profile=1');
+  });
+
+  it('the phone’s Back from Google can show this very page again: nobody is leaving any more', async () => {
+    const { accounts } = phone();
+    await accounts.start('16-plus');
+    expect(accounts.status()).toBe('leaving');
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+    expect(accounts.status()).toBe('idle');
   });
 
   it('back with the code: the same user, now an account; the guest’s history, likes, challenges and reports move to it and reach the server; one line', async () => {
@@ -171,6 +185,51 @@ describe('Continue with Google: linking the guest’s own user', () => {
     const { accounts, fake } = phone();
     expect(await accounts.finish({ kind: 'code', code: 'stray' })).toEqual({ outcome: 'ignored' });
     expect(fake.auth.exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+});
+
+describe('a guest’s run over the best (2026-12-28)', () => {
+  const RUN = { game: 'dune-dash', score: 500, seconds: 60, at: T };
+  /** @sam's 300 on Dune Dash, and a claim_best that keeps what beats it. */
+  const boards: FakeSupabaseOptions['rpc'] = (fn, args) => {
+    if (fn === 'records_for') return { data: [{ game: 'dune-dash', score: 300, handle: 'sam', page: false, house: false, mine: false }], status: 200 };
+    if (fn === 'claim_best') return { data: { verdict: 'best', best: { game: args.p_game, score: args.p_score, handle: null, house: false, mine: true } }, status: 200 };
+    return { data: 0, status: 200 };
+  };
+
+  it('is claimed once Google is linked: the result said "Sign in on your profile to hold the best score."', async () => {
+    const { accounts, fake, waiting } = phone({ rpc: boards });
+    waiting.keep(RUN);
+    await accounts.start('16-plus');
+    expect(fake.callsTo('claim_best', 'rpc'), 'a guest’s run is never claimed').toEqual([]);
+    expect(await accounts.finish({ kind: 'code', code: 'one-time' })).toEqual({ outcome: 'linked' });
+    await vi.waitFor(() => expect(waiting.list()).toEqual([]));
+    const claims = fake.callsTo('claim_best', 'rpc');
+    expect(claims.map((call) => call.args)).toEqual([{ p_game: 'dune-dash', p_score: 500, p_seconds: 60 }]);
+    // The profile says "account" before the claim leaves: claim_best refuses anyone else.
+    const profiled = fake.calls.findIndex((call) => call.table === 'profiles' && call.op === 'update' && call.rows?.[0]?.kind === 'account');
+    expect(profiled).toBeGreaterThan(-1);
+    expect(fake.calls.indexOf(claims[0]!)).toBeGreaterThan(profiled);
+  });
+
+  it('is not claimed for an account made on another device: the server knows no run of that account', async () => {
+    const { accounts, fake, waiting, local } = phone({ rpc: boards, tables: { profiles: [{ id: 'acct-x', former_guest_id: 'guest-of-the-tablet', kind: 'account', age_band: 'adult' }] }, exchange: () => ({ id: 'acct-x', anonymous: false }) });
+    waiting.keep(RUN);
+    await accounts.start('16-plus');
+    await accounts.finish(TAKEN);
+    expect(await accounts.finish({ kind: 'code', code: 'second' })).toEqual({ outcome: 'merged' });
+    expect(waiting.list()).toEqual([]);
+    expect([...local.map.keys()].filter((key) => key.startsWith('sap:waiting-runs:'))).toEqual([]);
+    expect(fake.callsTo('claim_best', 'rpc')).toEqual([]);
+  });
+
+  it('a run an account could not send goes at the next start', async () => {
+    const { accounts, fake, waiting } = phone({ rpc: boards });
+    await accounts.start('16-plus');
+    await accounts.finish({ kind: 'code', code: 'one-time' });
+    waiting.keep(RUN);
+    await accounts.resume();
+    await vi.waitFor(() => expect(fake.callsTo('claim_best', 'rpc')).toHaveLength(1));
   });
 });
 
@@ -254,6 +313,30 @@ describe('signing out and deleting', () => {
     expect(notes.getItem(ACCOUNT_NOTE_KEY)).toBeNull();
   });
 
+  it('what an earlier visit could not send goes before anything is removed, or stays (2026-12-28: it was deleted as saved)', async () => {
+    // A page that opened after a failed push: the best is in the stored record, and no store holds it as pending.
+    const reopened = (device: Awaited<ReturnType<typeof signedIn>>) => {
+      const kept = JSON.parse(device.local.getItem(historyKey(device.id)) ?? '{}') as { games: Record<string, unknown> };
+      kept.games['dune-dash'] = { first: T, last: T, plays: 1, seconds: 30, best: { score: 99, at: T } };
+      device.local.setItem(historyKey(device.id), JSON.stringify(kept));
+      device.stores.history.reload();
+      expect(device.stores.history.pending()).toEqual([]);
+      return device;
+    };
+    const pushed = (device: Awaited<ReturnType<typeof signedIn>>) => device.fake.callsTo('push_history', 'rpc').flatMap((call) => call.args?.p_records as { game: string; best_score?: number }[]);
+
+    const saved = reopened(await signedIn());
+    expect(await saved.accounts.signOut()).toEqual({ ok: true, saved: true });
+    expect(pushed(saved).find((row) => row.game === 'dune-dash')?.best_score).toBe(99);
+    expect(saved.local.getItem(historyKey(saved.id))).toBeNull();
+
+    const unsaved = reopened(await signedIn());
+    unsaved.fake.setRespond((call) => (call.table === 'push_history' ? { error: { message: 'Failed to fetch' }, status: 0 } : undefined));
+    expect(await unsaved.accounts.signOut()).toEqual({ ok: true, saved: false });
+    expect(unsaved.local.getItem(historyKey(unsaved.id))).toContain('"score":99');
+    expect(unsaved.notes.getItem(ACCOUNT_NOTE_KEY)).toBe(ACCOUNT_NOTES.signedOutKept);
+  });
+
   it('sign out offline keeps the unsaved games on the device (under the account) and says so', async () => {
     const { accounts, fake, local, notes, stores, id } = await signedIn();
     fake.setRespond((call) => (call.op === 'rpc' ? { error: { message: 'Failed to fetch' }, status: 0 } : undefined));
@@ -275,6 +358,17 @@ describe('signing out and deleting', () => {
     for (const key of [GUEST_KEY, ACCOUNT_KEY, historyKey(id), reactionsKey(id)]) expect(local.getItem(key), key).toBeNull();
     expect(restart).toHaveBeenCalledWith('/?profile=1');
     expect(notes.getItem(ACCOUNT_NOTE_KEY)).toBe(ACCOUNT_NOTES.deleted);
+  });
+
+  it('files that did not all go stop the deletion: the rows, which say whose they are, stay for the next try', async () => {
+    const { accounts, fake, guest, restart, deletePhotos } = await signedIn();
+    deletePhotos.mockResolvedValueOnce(false);
+    expect((await accounts.deleteMyData()).ok).toBe(false);
+    expect(fake.callsTo('delete_my_data', 'rpc')).toEqual([]);
+    expect(guest.current().kind).toBe('account');
+    expect(restart).not.toHaveBeenCalled();
+    expect(accounts.status()).toBe('idle');
+    expect(await accounts.deleteMyData(), 'and it can be tried again').toEqual({ ok: true });
   });
 
   it('a delete that fails changes nothing and says why', async () => {

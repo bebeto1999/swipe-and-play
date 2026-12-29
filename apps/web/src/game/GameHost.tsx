@@ -3,7 +3,7 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } f
 import { HostBridge, type GameMessage, type Mode } from '@sap/shared/bridge';
 import { CLIP_ANSWER_TIMEOUT_MS } from '@sap/shared/moments';
 import { checkClipAnswer, type TakenClip } from './clip';
-import { BUILD_PATH_RULE, isBuildPath, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
+import { BUILD_PATH_RULE, STUDIO_GAME_PATH, isBuildPath, rewardKinds, type GameSource, type RewardKind } from '@sap/shared';
 import { GAMES_ORIGIN } from './origin';
 
 /**
@@ -76,6 +76,8 @@ export interface GameHostHandle {
   restart(): void;
   pause(): void;
   resume(): void;
+  /** Play was tapped (`sap:wake`): called inside the tap itself, whether the game is ready or still loading, so that Safari lets it start its sound. */
+  wake(): void;
   /**
    * Step 34, the ad hook: grants a reward the player watched a rewarded ad for (`sap:reward`), at a game
    * over in play mode only. The run goes on: the state is `playing` again. Returns whether it was sent.
@@ -116,7 +118,7 @@ export interface GameHostProps {
   /** `eager` for the current card, `lazy` for the rest. */
   loading?: 'eager' | 'lazy';
   gamesOrigin?: string;
-  /** Without `sap:ready` within this time the state is `error` (a late ready still recovers). */
+  /** Without `sap:ready` within this time, or within `LOADED_READY_MS` of the page's load, the state is `error` (a late ready still recovers). */
   readyTimeoutMs?: number;
   /** The iframe's accessible name; the game's title. */
   title?: string;
@@ -133,6 +135,13 @@ export interface GameHostProps {
 }
 
 export const DEFAULT_READY_TIMEOUT_MS = 10_000;
+/**
+ * Once the frame has loaded, the game may take this long to say ready, not the whole timeout, which is for a download
+ * (2026-12-28). A page the line lost ends in the browser's own error page: it fires `load` as a game does, and nothing else
+ * tells the two apart. Measured on all 89 catalog games on a fast line: our engine's say ready by `load`, a Unity page at most
+ * 2.6 s after it (and 5 s after its start in any case, whatever it still downloads).
+ */
+export const LOADED_READY_MS = 8_000;
 /**
  * What every game frame is allowed (step 21, decided in step 8): scripts and nothing else. No
  * `allow-same-origin`, ever: the document gets an opaque origin (no storage, no cookies, no
@@ -155,6 +164,9 @@ export function buildPageUrl(gamesOrigin: string, build: string | undefined): st
   try {
     const origin = new URL(gamesOrigin).origin;
     const url = new URL(build, origin);
+    // 2026-12-29: until this day a creator's page was kept for a year together with a policy under which no iPhone could play it: a new address,
+    // so a phone that met it then asks again (the function serves the page whatever the query, apps/games/src/studioGames.ts).
+    if (url.pathname.startsWith(STUDIO_GAME_PATH) && !url.search) url.search = '?p=2';
     return url.origin === origin ? url.toString() : null;
   } catch {
     return null;
@@ -276,21 +288,22 @@ export function GameHost(props: GameHostProps) {
       if (timer !== null) clearTimeout(timer);
       timer = null;
     };
-    const arm = () => {
+    const arm = (ms = readyTimeoutMs) => {
       if (timer !== null || readyRef.current) return;
       timer = setTimeout(() => {
         timer = null;
         if (readyRef.current) return;
         setState('error');
-        latest.current.onError?.({ kind: 'ready-timeout', message: `The game did not say ready within ${readyTimeoutMs} ms` });
-      }, readyTimeoutMs);
+        latest.current.onError?.({ kind: 'ready-timeout', message: `The game did not say ready within ${ms} ms` });
+      }, ms);
     };
     // An eager frame is loading now. A lazy one loads when it nears the viewport: the clock starts
     // at its first cross-origin document (`contentDocument` is null once the game origin is in).
     if (loading === 'eager') arm();
     const onLoad = () => {
       if (iframe.contentDocument !== null) return; // not the game origin's page yet
-      arm();
+      disarm();
+      arm(Math.min(readyTimeoutMs, LOADED_READY_MS));
     };
     iframe.addEventListener('load', onLoad);
 
@@ -420,6 +433,8 @@ export function GameHost(props: GameHostProps) {
       },
       pause: pauseNow,
       resume: resumeNow,
+      // Before the game is ready too: what counts is the moment of the tap.
+      wake: () => send({ type: 'sap:wake' }),
       reward: (kind: RewardKind) => {
         if (!readyRef.current || stateRef.current !== 'over' || latest.current.mode !== 'play') return false;
         send({ type: 'sap:reward', reward: kind });

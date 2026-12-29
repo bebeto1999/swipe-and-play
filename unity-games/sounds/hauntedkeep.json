@@ -1,0 +1,119 @@
+{
+  "root": 9,
+  "mode": "minor",
+  "sources": {
+    "celesta": { "kind": "note", "secs": 3, "prompt": "One key of an old celesta pressed once, one soft clear bell-like note, delicate, warm and a little dreamy, ringing out, close microphone, quiet studio" },
+    "hoo": { "kind": "note", "secs": 3, "prompt": "A young woman softly sings one long gentle hoo on one steady note, hollow and round like a friendly little ghost, no vibrato, close microphone, quiet room" },
+    "bassoon": { "kind": "note", "secs": 3, "prompt": "A bassoon plays one single low steady note, soft, round and slightly comic, close microphone, dry quiet studio" },
+    "bat": { "kind": "hit", "secs": 2, "prompt": "A tiny baby bat gives one very short soft high chirp, cute and quiet, close microphone, quiet room" },
+    "armour": { "kind": "hit", "secs": 2, "prompt": "A small tin helmet tapped once lightly with a knuckle, one short hollow friendly metallic clink, close microphone, dry quiet studio" },
+    "growl": { "kind": "phrase", "secs": 3, "prompt": "A person growls playfully like a small grumpy bear cub, one short comic grrr, funny and not scary, close microphone, quiet room" },
+    "king": { "kind": "phrase", "secs": 3, "prompt": "A sleepy old man wakes with a start and says one short comic surprised huh that rises at the end, close microphone, quiet room" },
+    "kitten": { "kind": "phrase", "secs": 3, "prompt": "A small kitten gives one short soft cute meow, bright and playful, close microphone, quiet room" }
+  },
+  "pick": {
+    "king": { "at": 2.4 },
+    "growl": { "at": 0.105 }
+  },
+  "sounds": {
+    "1": { "name": "Ghost comes", "secs": 0.62, "db": 0, "room": 0.35, "layers": [
+      { "src": "hoo", "t": 0, "midi": 64, "to": 1.335, "glide": 0.2, "g": 0.9, "len": 0.3, "rel": 0.12, "from": 0.06, "att": 0.012 },
+      { "src": "hoo", "t": 0.18, "midi": 69, "to": 0.63, "glide": 0.36, "g": 0.8, "len": 0.44, "rel": 0.3, "from": 0.35, "att": 0.1 },
+      { "src": "celesta", "t": 0, "midi": 76, "g": 0.14, "len": 0.3, "rel": 0.22 }
+    ] },
+    "2": { "name": "Ghost melts", "secs": 0.45, "db": 0, "room": 0.2, "layers": [
+      { "src": "hoo", "t": 0, "midi": 68, "to": 2.333, "glide": 0.12, "g": 0.55, "len": 0.17, "rel": 0.1, "from": 0.1, "att": 0.004 },
+      { "src": "bubble", "t": 0, "speed": 1.2, "g": 0.3, "len": 0.08, "rel": 0.04 },
+      { "src": "celesta", "t": 0.05, "midi": 91, "g": 0.75, "len": 0.38, "rel": 0.26 },
+      { "src": "glass", "t": 0.05, "midi": 91, "g": 0.2, "len": 0.3, "rel": 0.22 }
+    ] },
+    "3": { "name": "Bat comes", "secs": 0.34, "db": 0, "room": 0.25, "layers": [
+      { "src": "bat", "t": 0, "speed": 1, "g": 0.55, "len": 0.1, "rel": 0.05, "hp": 400 },
+      { "src": "bat", "t": 0.1, "speed": 1.12, "g": 0.35, "len": 0.1, "rel": 0.06, "hp": 400 },
+      { "src": "celesta", "t": 0, "midi": 91, "g": 0.4, "len": 0.12, "rel": 0.08 },
+      { "src": "celesta", "t": 0.09, "midi": 88, "g": 0.28, "len": 0.12, "rel": 0.08 },
+      { "src": "celesta", "t": 0.18, "midi": 91, "g": 0.18, "len": 0.15, "rel": 0.11 },
+      { "src": "brush", "t": 0, "speed": 1.7, "g": 0.12, "len": 0.05, "rel": 0.03 },
+      { "src": "brush", "t": 0.09, "speed": 1.9, "g": 0.1, "len": 0.05, "rel": 0.03 }
+    ] },
+    "4": { "name": "Armour comes", "secs": 0.5, "db": 0, "room": 0.3, "layers": [
+      { "src": "armour", "t": 0, "speed": 1, "g": 0.6, "len": 0.16, "rel": 0.1, "lp": 6500 },
+      { "src": "celesta", "t": 0, "midi": 72, "g": 0.5, "len": 0.2, "rel": 0.13 },
+      { "src": "armour", "t": 0.16, "speed": 0.9, "g": 0.5, "len": 0.2, "rel": 0.14, "lp": 6000 },
+      { "src": "celesta", "t": 0.16, "midi": 72, "g": 0.45, "len": 0.32, "rel": 0.24 },
+      { "src": "bassoon", "t": 0, "midi": 60, "g": 0.16, "len": 0.12, "rel": 0.06, "from": 0.04, "att": 0.006 },
+      { "src": "bassoon", "t": 0.16, "midi": 60, "g": 0.14, "len": 0.14, "rel": 0.08, "from": 0.04, "att": 0.006 }
+    ] },
+    "5": { "name": "Pumpkin grumbles", "secs": 0.62, "db": -1.5, "room": 0.2, "layers": [
+      { "src": "growl", "t": 0, "speed": 0.85, "g": 0.6, "len": 0.58, "rel": 0.25, "lp": 2000 },
+      { "src": "bassoon", "t": 0, "midi": 43, "to": 1.335, "glide": 0.5, "g": 0.55, "len": 0.56, "rel": 0.22, "from": 0.05, "att": 0.008 },
+      { "src": "bassoon", "t": 0, "midi": 55, "to": 1.335, "glide": 0.5, "g": 0.45, "len": 0.56, "rel": 0.22, "from": 0.05, "att": 0.008 },
+      { "src": "timpani", "t": 0, "speed": 1.7, "g": 0.25, "len": 0.25, "rel": 0.15, "hp": 120 }
+    ] },
+    "6": { "name": "King wakes", "secs": 0.9, "db": -1.5, "room": 0.25, "layers": [
+      { "src": "king", "t": 0, "speed": 1.08, "g": 0.85, "len": 0.75, "rel": 0.25 },
+      { "src": "hoo", "t": 0, "midi": 66, "to": 2.16, "glide": 0.26, "g": 0.4, "len": 0.34, "rel": 0.2, "from": 0.08, "att": 0.006 },
+      { "src": "bassoon", "t": 0, "midi": 55, "g": 0.4, "len": 0.42, "rel": 0.26, "from": 0.04, "att": 0.006 },
+      { "src": "bassoon", "t": 0.12, "midi": 56, "g": 0.3, "len": 0.5, "rel": 0.34, "from": 0.04, "att": 0.006 },
+      { "src": "timpani", "t": 0, "speed": 1.35, "g": 0.35, "len": 0.35, "rel": 0.22 },
+      { "src": "celesta", "t": 0.03, "midi": 80, "g": 0.18, "len": 0.4, "rel": 0.3 }
+    ] },
+    "7": { "name": "Too bright", "secs": 0.16, "db": 0, "layers": [
+      { "src": "celesta", "t": 0, "midi": 81, "g": 0.85, "len": 0.15, "rel": 0.13, "lp": 4500 },
+      { "src": "marimba", "t": 0, "midi": 81, "g": 0.3, "len": 0.09, "rel": 0.07 }
+    ] },
+    "8": { "name": "Morning", "secs": 1.9, "db": 0, "room": 0.35, "layers": [
+      { "src": "celesta", "t": 0, "midi": 69, "g": 0.7, "len": 0.9, "rel": 0.5 },
+      { "src": "celesta", "t": 0.11, "midi": 73, "g": 0.7, "len": 0.9, "rel": 0.5 },
+      { "src": "celesta", "t": 0.22, "midi": 76, "g": 0.72, "len": 0.9, "rel": 0.5 },
+      { "src": "celesta", "t": 0.33, "midi": 81, "g": 0.75, "len": 1, "rel": 0.6 },
+      { "src": "celesta", "t": 0.44, "midi": 85, "g": 0.75, "len": 1.1, "rel": 0.7 },
+      { "src": "celesta", "t": 0.55, "midi": 88, "g": 0.78, "len": 1.3, "rel": 0.9 },
+      { "src": "harp", "t": 0, "midi": 57, "g": 0.45, "len": 1.2, "rel": 0.7 },
+      { "src": "harp", "t": 0.22, "midi": 64, "g": 0.35, "len": 1.1, "rel": 0.7 },
+      { "src": "harp", "t": 0.44, "midi": 69, "g": 0.35, "len": 1.1, "rel": 0.7 },
+      { "src": "hoo", "t": 0.44, "midi": 69, "g": 0.16, "len": 1.35, "rel": 0.7, "from": 0.1, "att": 0.18 },
+      { "src": "hoo", "t": 0.48, "midi": 73, "g": 0.14, "len": 1.3, "rel": 0.7, "from": 0.1, "att": 0.18 },
+      { "src": "hoo", "t": 0.55, "midi": 76, "g": 0.14, "len": 1.25, "rel": 0.7, "from": 0.1, "att": 0.18 },
+      { "src": "chimes", "t": 0.55, "speed": 1, "g": 0.1, "len": 1.2, "rel": 0.8 }
+    ] },
+    "9": { "name": "Gift taken", "secs": 1.1, "db": 0, "room": 0.3, "layers": [
+      { "src": "celesta", "t": 0, "midi": 81, "g": 0.75, "len": 0.6, "rel": 0.4 },
+      { "src": "celesta", "t": 0.08, "midi": 85, "g": 0.75, "len": 0.65, "rel": 0.45 },
+      { "src": "celesta", "t": 0.16, "midi": 93, "g": 0.78, "len": 0.9, "rel": 0.65 },
+      { "src": "harp", "t": 0, "midi": 69, "g": 0.35, "len": 0.8, "rel": 0.5 },
+      { "src": "harp", "t": 0.08, "midi": 73, "g": 0.3, "len": 0.8, "rel": 0.5 },
+      { "src": "hoo", "t": 0.16, "midi": 81, "g": 0.13, "len": 0.5, "rel": 0.35, "from": 0.1, "att": 0.03 },
+      { "src": "glass", "t": 0.16, "midi": 93, "g": 0.16, "len": 0.9, "rel": 0.6, "lp": 5000 }
+    ] },
+    "10": { "name": "Cat pounces", "secs": 0.52, "db": 0, "room": 0.15, "layers": [
+      { "src": "kitten", "t": 0, "speed": 0.76, "g": 1, "len": 0.52, "rel": 0.16 },
+      { "src": "celesta", "t": 0, "midi": 76, "g": 0.16, "len": 0.16, "rel": 0.1 },
+      { "src": "celesta", "t": 0.1, "midi": 84, "g": 0.14, "len": 0.3, "rel": 0.2 }
+    ] },
+    "11": { "name": "Night is over", "secs": 2.2, "db": 0, "room": 0.35, "layers": [
+      { "src": "celesta", "t": 0, "midi": 81, "g": 0.7, "len": 0.6, "rel": 0.4 },
+      { "src": "celesta", "t": 0.24, "midi": 80, "g": 0.68, "len": 0.6, "rel": 0.4 },
+      { "src": "celesta", "t": 0.48, "midi": 76, "g": 0.68, "len": 0.6, "rel": 0.4 },
+      { "src": "celesta", "t": 0.72, "midi": 72, "g": 0.66, "len": 0.6, "rel": 0.4 },
+      { "src": "celesta", "t": 0.96, "midi": 69, "g": 0.66, "len": 0.8, "rel": 0.5 },
+      { "src": "celesta", "t": 1.2, "midi": 57, "g": 0.7, "len": 1, "rel": 0.7 },
+      { "src": "bassoon", "t": 0, "midi": 57, "g": 0.2, "len": 0.34, "rel": 0.16, "from": 0.04, "att": 0.01 },
+      { "src": "bassoon", "t": 0.48, "midi": 52, "g": 0.2, "len": 0.34, "rel": 0.16, "from": 0.04, "att": 0.01 },
+      { "src": "bassoon", "t": 1.2, "midi": 45, "g": 0.35, "len": 0.9, "rel": 0.55, "from": 0.04, "att": 0.01 },
+      { "src": "hoo", "t": 1.2, "midi": 69, "to": 0.944, "glide": 0.8, "g": 0.14, "len": 0.95, "rel": 0.6, "from": 0.1, "att": 0.08 }
+    ] },
+    "12": { "name": "Two gifts", "secs": 0.62, "db": 0, "room": 0.25, "layers": [
+      { "src": "celesta", "t": 0, "midi": 76, "g": 0.75, "len": 0.4, "rel": 0.28 },
+      { "src": "celesta", "t": 0.09, "midi": 81, "g": 0.78, "len": 0.52, "rel": 0.38 },
+      { "src": "harp", "t": 0, "midi": 64, "g": 0.3, "len": 0.4, "rel": 0.28 },
+      { "src": "harp", "t": 0.09, "midi": 69, "g": 0.3, "len": 0.5, "rel": 0.36 },
+      { "src": "brush", "t": 0, "speed": 1.5, "g": 0.1, "len": 0.08, "rel": 0.05 }
+    ] },
+    "13": { "name": "Ghost leaves", "secs": 0.42, "db": 0, "room": 0.3, "layers": [
+      { "src": "hoo", "t": 0, "midi": 69, "to": 0.667, "glide": 0.32, "g": 0.5, "len": 0.38, "rel": 0.26, "from": 0.1, "att": 0.015 },
+      { "src": "hat", "t": 0, "speed": 0.25, "to": 0.55, "glide": 0.01, "g": 0.35, "len": 0.38, "rel": 0.24, "att": 0.05, "lp": 1500 }
+    ] }
+  },
+  "why": "A doll's house castle at night: an old celesta is the light and its rewards, a softly sung hoo is the ghosts, and a bassoon with a drowsy voice is the king who must not wake. All of it is small, warm and more funny than scary, so the light's many quick pops stay one clear bell note that can climb with the combo; nothing outside the song follows the beat."
+}

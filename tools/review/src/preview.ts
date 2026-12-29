@@ -39,7 +39,7 @@ import {
   type PreviewMediaInfo, type PreviewRefusal,
 } from '@sap/shared/preview';
 import { POSTER_QUALITY, QUALITY, frameMoments, frameTimes, framesArgs, posterArgs, posterTime, probe, renderArgs, speechArgs, type Ffmpeg, type Probe, type RenderFiles, type RenderPiece } from './previewMedia';
-import type { Bucket, MadePreview, PreviewJobs, Transcribe } from './services';
+import { rowGone, type Bucket, type MadePreview, type PreviewJobs, type Transcribe } from './services';
 import { screenStoryPictures, transcriptRefusal, type ScreenStory, type StoryPicture } from './storyScreen';
 import { TemporaryError, isTemporary } from './temporary';
 
@@ -99,8 +99,9 @@ export async function previewOne(deps: PreviewDeps): Promise<PreviewResult> {
   };
   /** Not an end: the preview waits with its pieces and key; unless its next try would be too late (then an end). */
   const later = async (note: string): Promise<PreviewResult> => {
-    await takeBack();
     const finished = await deps.jobs.finish(job.id, 'retry', null, null);
+    // Only now (the last catch below says why): a wait the database did not take leaves the files where they are.
+    await takeBack();
     if (finished.status === 'waiting') {
       deps.log(`preview ${job.id}: waiting (${note}; next try ${finished.next ?? 'later'})`);
       return { idle: false, id: job.id, verdict: 'waiting', reason: null };
@@ -255,14 +256,20 @@ export async function previewOne(deps: PreviewDeps): Promise<PreviewResult> {
       });
     }
     deps.log(`preview ${job.id}: failed: ${message}`);
-    await takeBack();
     // Fail closed: no preview (the creator reads "it could not be checked right now"); the game stays live. When
-    // Supabase does not answer either, the claim goes stale and the preview is tried again.
+    // Supabase does not answer either, the claim goes stale and the preview is tried again. 2026-12-28: the files are taken
+    // back only once the database took that end (or has no such preview any more). When all that was lost is the ANSWER of
+    // the last finish, the preview is on its game already: the database refuses this second end, and its files must stay.
     try {
       await deps.jobs.finish(job.id, 'error', 'check', null);
+      await takeBack();
       await clearPieces();
-    } catch {
-      /* tried again after the claim goes stale */
+    } catch (failed) {
+      if (rowGone(failed)) {
+        await takeBack();
+        await clearPieces();
+      } else if (made.length) deps.log(`preview ${job.id}: its files stay under creator/ (the end was not taken: ${failed instanceof Error ? failed.message : String(failed)})`);
+      /* otherwise tried again after the claim goes stale */
     }
     return { idle: false, id: job.id, verdict: 'error', reason: 'check' };
   } finally {

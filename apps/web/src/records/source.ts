@@ -44,22 +44,35 @@ export interface RecordClaimOptions {
   clearTimer?: (timer: unknown) => void;
 }
 
-/** The claim through `claim_best`; rejects when it should go again later (offline, a server failure, an answer that does not read). */
+/**
+ * The claim through `claim_best`; rejects when it should go again later (offline, a server failure, an answer that does not
+ * read, nothing in time). The time covers all of it, the events sent first included (2026-12-28: when those never came to an
+ * end, the claim was never sent and nothing was said). A server that knows no run while the events did not go is asked again
+ * later too: the run's `play-start` still waits on this device.
+ */
 export async function sendRecordClaim(options: RecordClaimOptions, game: string, score: number, seconds: number): Promise<RecordClaimAnswer> {
-  if (!(await options.account())) return { ok: false, reason: 'account' };
-  await options.flush?.().catch(() => undefined);
   const args: ClaimBestArgs = { p_game: game, p_score: score, p_seconds: Number.isFinite(seconds) && seconds > 0 ? seconds : 0 };
   const setTimer = options.setTimer ?? ((run: () => void, ms: number) => setTimeout(run, ms));
   const clearTimer = options.clearTimer ?? ((timer: unknown) => clearTimeout(timer as ReturnType<typeof setTimeout>));
   let timer: unknown;
+  let over = false;
   const late = new Promise<never>((_, reject) => {
     timer = setTimer(() => reject(new Error('claim_best did not answer in time')), options.timeoutMs ?? RECORD_CLAIM_TIMEOUT_MS);
   });
-  try {
-    const answer = parseRecordClaimAnswer(await Promise.race([options.rpc(args), late]));
+  const send = async (): Promise<RecordClaimAnswer> => {
+    if (!(await options.account())) return { ok: false, reason: 'account' };
+    const flushed = (await options.flush?.().catch(() => undefined)) as { ok?: unknown } | undefined;
+    // Given up on meanwhile: the next try sends it, never both.
+    if (over) throw new Error('claim_best was not asked in time');
+    const answer = parseRecordClaimAnswer(await options.rpc(args));
     if (!answer) throw new Error('claim_best answered something else');
+    if (!answer.ok && answer.reason === 'no-run' && flushed?.ok === false) throw new Error('The run’s events are not on the server yet');
     return answer;
+  };
+  try {
+    return await Promise.race([send(), late]);
   } finally {
+    over = true;
     clearTimer(timer);
   }
 }
@@ -200,16 +213,18 @@ export function resetAppRecords(): void {
 // One read per game a minute, shared by every card (a swipe back asks nothing), and the best a claim just set.
 const cache = new Map<string, { at: number; record: GameRecord | null }>();
 
-/** The best of `game` (null: none to show: under the gate, or nothing known, or the read failed), from the cache or one read. */
+/**
+ * The best of `game` (null: none to show, the game is under the gate), from the cache or one read. Rejects when the server
+ * could not be asked, and keeps nothing then (2026-12-28: "none" was kept, and no run on that card was claimed): the next
+ * ask, when a run starts or ends or the internet is back (`useCardRecord.ts`), goes to the server again.
+ */
 export async function readRecord(source: RecordSource, game: string, now = Date.now()): Promise<GameRecord | null> {
   const hit = cache.get(game);
   if (hit && now - hit.at < RECORD_CACHE_MS) return hit.record;
-  let record: GameRecord | null = null;
-  try {
-    record = (await source.records([game])).get(game) ?? null;
-  } catch {
-    // The server out of reach (or before the migration is applied): no tag, and no new ask for a minute.
-  }
+  const record = (await source.records([game])).get(game) ?? null;
+  // What came in while this one was on its way (a claim just kept, a later read) is newer: a slow answer never replaces it.
+  const newer = cache.get(game);
+  if (newer && newer.at >= now) return newer.record;
   cache.set(game, { at: now, record });
   return record;
 }

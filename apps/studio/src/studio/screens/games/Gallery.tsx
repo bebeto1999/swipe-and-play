@@ -1,15 +1,16 @@
 import { t } from '@sap/shared/i18n';
 import { named } from '@/i18n/say';
 import { signal } from '@preact/signals';
-import { useState } from 'preact/hooks';
-import { EXAMPLES, type Example } from '@sap/mminer/examples';
+import { useEffect, useState } from 'preact/hooks';
+import type { Example } from '@sap/mminer/examples/types';
 import { go } from '../../router';
 import { IconButton, TopBar, Empty } from '../../components/ui';
 import { Icon } from '../../components/icons';
 import { Picture, publicUrl } from './Picture';
 import { GALLERY_FILTERS, filterCounts, filterExamples, groupBySection, sectionOf, type GalleryFilter, type ModeFilter } from './model';
 import { SECTIONS } from '@sap/mminer/examples/types';
-import { openExample } from './actions';
+import { EXAMPLES_FAILED, openExample } from './actions';
+import { EXAMPLE_LIST, loadExamples, loadExamplesAgain } from './examples';
 
 /** The chosen section, 2D/3D and search survive going into an example and back. */
 const section = signal<GalleryFilter>('all');
@@ -20,11 +21,21 @@ const MODES: Array<{ id: ModeFilter; label: string }> = [{ id: 'any', label: '2D
 
 export function ExampleGallery() {
   const [busy, setBusy] = useState<string | null>(null);
+  const [examples, setExamples] = useState<Example[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const load = (get: () => Promise<Example[]>) => { setFailed(false); void get().then(setExamples, () => setFailed(true)); };
+  useEffect(() => load(loadExamples), []);
+  const bar = <TopBar title={t('Examples')} subtitle={t`${EXAMPLE_LIST.length} games to play and make yours`} left={<IconButton icon="back" label={t('Back to home')} onClick={() => go('games')} />} />;
+  if (!examples) {
+    return <>{bar}<Empty>{failed
+      ? <><div role="alert">{EXAMPLES_FAILED}</div><button class="mm-filter" onClick={() => load(loadExamplesAgain)}>{t('Try again')}</button></>
+      : <div role="status">{t('Loading…')}</div>}</Empty></>;
+  }
   const q = { mode: mode.value, q: query.value };
-  const counts = filterCounts(EXAMPLES, q);
-  const list = filterExamples(EXAMPLES, { ...q, section: section.value });
+  const counts = filterCounts(examples, q);
+  const list = filterExamples(examples, { ...q, section: section.value });
   // Chips for sections that have examples at all (whatever the other filters say).
-  const chips = GALLERY_FILTERS.filter((c) => c.id === 'all' || EXAMPLES.some((e) => sectionOf(e) === c.id));
+  const chips = GALLERY_FILTERS.filter((c) => c.id === 'all' || examples.some((e) => sectionOf(e) === c.id));
   const grouped = section.value === 'all' && !query.value.trim();
   const reset = () => { section.value = 'all'; mode.value = 'any'; query.value = ''; };
 
@@ -56,7 +67,7 @@ export function ExampleGallery() {
 
   return (
     <>
-      <TopBar title={t('Examples')} subtitle={t`${EXAMPLES.length} games to play and make yours`} left={<IconButton icon="back" label={t('Back to home')} onClick={() => go('games')} />} />
+      {bar}
       <div class="mm-gallery-head">
         <div class="mm-gallery-tools">
           <label class="mm-search mm-gallery-search">

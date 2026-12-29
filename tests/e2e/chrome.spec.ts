@@ -278,7 +278,7 @@ test.describe('Offline ready, once', () => {
     const toast = page.getByTestId('offline-toast');
     // The dev service worker installs a few seconds in (the plugin's first-install report).
     await expect(toast, 'the note on a fresh install').toBeVisible({ timeout: 30_000 });
-    await expect(toast).toHaveText('Swipe And Play now works offline.');
+    await expect(toast).toHaveText('The app now opens without internet.');
     await expect(toast.getByRole('button', { name: 'Dismiss' })).toBeVisible();
     const box = await toast.boundingBox();
     expect(box && box.y >= 52, 'under the corner row').toBe(true);
@@ -298,7 +298,7 @@ test.describe('Offline ready, once', () => {
     await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.active)), { timeout: 20_000 }).toBe(true);
     await tap(page, await centreOf(tab(page, 'Profile')));
     await tap(page, await centreOf(page.getByTestId('profile-settings')));
-    await expect(page.getByTestId('offline-status')).toHaveText('Works offline: ready');
+    await expect(page.getByTestId('offline-status')).toHaveText('Opens offline: ready');
     const reloaded = await page.evaluate(() => (window as unknown as { __chromeToast: { shown: number; told: string | null } }).__chromeToast);
     expect(reloaded.told, 'the device was told before this load').toBe('1');
     expect(reloaded.shown, 'once per install: nothing after the reload').toBe(0);

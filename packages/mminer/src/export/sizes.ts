@@ -3,7 +3,10 @@
  * Pure: the screen passes in the engine size (runtimeSize()) and reads the report.
  */
 import type { Asset, Project } from '../core/schema';
+import { songInfo } from '../library/song-info';
+import { songsNamedIn } from '../library/songs';
 import { usedAssetIds } from './assets';
+import { SONGS_IN_DOWNLOADS } from './song-files';
 
 export type SegmentKey = 'characters' | 'models' | 'sounds' | 'images' | 'other' | 'engine' | 'project';
 
@@ -59,7 +62,7 @@ export function jsonBytes(value: unknown): number {
   return text.length;
 }
 
-export function computeSizes(project: Project, engineBytes: number): SizeReport {
+export function computeSizes(project: Project, engineBytes: number, songsInside = SONGS_IN_DOWNLOADS): SizeReport {
   const used = usedAssetIds(project);
   const byKey: Record<SegmentKey, number> = { characters: 0, models: 0, sounds: 0, images: 0, other: 0, engine: engineBytes, project: 0 };
   const unused: UnusedAsset[] = [];
@@ -73,6 +76,7 @@ export function computeSizes(project: Project, engineBytes: number): SizeReport 
     }
     byKey[segmentOf(a.kind)] += bytes;
   }
+  if (songsInside) for (const id of songsNamedIn(project)) byKey.sounds += inlineBytes(songInfo(id)?.bytes ?? 0);
   byKey.project = jsonBytes(project);
   const segments: SizeSegment[] = [];
   if (hasCharacters || byKey.characters > 0) segments.push({ key: 'characters', label: SEGMENT_LABELS.characters, color: SEGMENT_COLORS.characters, bytes: byKey.characters, builtIn: byKey.characters === 0 });

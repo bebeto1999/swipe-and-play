@@ -6,6 +6,8 @@ import {
   STORIES_OF_MAX,
   STORIES_OF_RPC,
   STORY_TRIES_TEXT,
+  TEASER_DELETE_TIMEOUT_MS,
+  TEASER_POST_TIMEOUT_MS,
   standInTeasers,
   storyLimitReached,
   storyLimitText,
@@ -91,6 +93,27 @@ describe('the teasers’ calls (Part 2)', () => {
     expect(await signedOut.post(upload())).toEqual({ ok: false, error: 'session' });
     const down = teasersSourceOf({ rpc: async () => null, token: async () => 'token', fetchImpl: async () => Promise.reject(new Error('offline')) });
     expect(await down.post(upload())).toEqual({ ok: false, error: 'unavailable' });
+  });
+
+  it('an upload has nearly the ten minutes the server gives it; a delete is given up after 20 s, and "not there" is gone', async () => {
+    const limits: number[] = [];
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      limits.push(ms);
+      return new AbortController().signal;
+    });
+    try {
+      const source = teasersSourceOf({ rpc: async () => null, token: async () => 'token', fetchImpl: async () => new Response('{"error":"not-found"}', { status: 404 }) });
+      await source.post(upload());
+      expect(limits, 'more than the 3 minutes that cut a 20 MB run').toEqual([TEASER_POST_TIMEOUT_MS]);
+      expect(TEASER_POST_TIMEOUT_MS).toBe(570_000);
+      expect(await source.remove(ID), 'a try before did it, its answer was lost').toBe(true);
+      expect(limits[1]).toBe(TEASER_DELETE_TIMEOUT_MS);
+      expect(TEASER_DELETE_TIMEOUT_MS).toBe(20_000);
+      const down = teasersSourceOf({ rpc: async () => null, token: async () => 'token', fetchImpl: async () => new Response('{}', { status: 503 }) });
+      expect(await down.remove(ID)).toBe(false);
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it('deletes one of the creator’s own by its id only', async () => {

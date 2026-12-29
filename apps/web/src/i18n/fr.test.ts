@@ -26,7 +26,7 @@ for (const file of SRC.flatMap(files)) {
     if (ts.isTaggedTemplateExpression(node) && /^(t|tr)$/.test(node.tag.getText())) {
       const { template } = node;
       used.set(ts.isTemplateExpression(template) ? template.head.text + template.templateSpans.map((span, i) => `{${i}}${span.literal.text}`).join('') : template.text, file);
-    } else if (ts.isCallExpression(node) && /^(t|tr|tn)$/.test(node.expression.getText())) {
+    } else if (ts.isCallExpression(node) && /^(t|tr|tn|mark)$/.test(node.expression.getText())) {
       for (const arg of node.arguments) if (ts.isStringLiteral(arg)) used.set(arg.text, file);
     }
     ts.forEachChild(node, visit);

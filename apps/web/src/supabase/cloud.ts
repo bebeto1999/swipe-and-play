@@ -100,8 +100,8 @@ let app: Cloud | null | undefined;
 /** The app's cloud, made on first use; null when Supabase is not configured (or off). */
 export function appCloud(): Cloud | null {
   if (app === undefined) {
-    const client = appSupabase();
-    app = client ? createCloud({ client: () => client }) : null;
+    // Asked each time, not kept: after a failed download `appSupabase` has a new one (2026-12-28).
+    app = appSupabase() ? createCloud({ client: () => appSupabase()! }) : null;
   }
   return app;
 }

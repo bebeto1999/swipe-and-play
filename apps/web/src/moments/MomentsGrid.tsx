@@ -8,6 +8,7 @@ import { MediaWatchContext, type MediaWatch } from '../home/PostMedia';
 import { mediaCrossOrigin, mediaKeyUrl } from '../media/media';
 import { appReports, creatorReportTarget, type ReportsStore } from '../moderation/reports';
 import { useReports } from '../moderation/useReports';
+import { SheetBackContext, useOwnSheetBack } from '../shell/sheetBack';
 import { MomentsContext, type MomentActions } from './offer';
 import type { MomentView } from './momentSource';
 
@@ -23,6 +24,9 @@ export const MOMENTS_ABOUT_OWN = t('Your great runs, shared to Home. They stay h
 export const MOMENTS_EMPTY_OWN = t('After a great run, tap “Share my run” on the result screen. It goes to Home and stays here.');
 export const MOMENTS_EMPTY = t('No moments yet.');
 export const MOMENTS_LOADING = t('Finding moments…');
+/** The read failed: not the same as having none (2026-12-28). */
+export const MOMENTS_FAILED = t('The moments didn’t load.');
+export const MOMENTS_AGAIN = t('Try again');
 export const MOMENTS_CLOSE = t('Close');
 
 export interface MomentsGridProps {
@@ -40,7 +44,8 @@ export function MomentsGrid({ handle, games, own, onPlay, moments: momentsProp, 
   const fromApp = useContext(MomentsContext);
   const moments = momentsProp === undefined ? fromApp : momentsProp;
   const reports = useReports(reportsProp ?? appReports());
-  const [list, setList] = useState<MomentView[] | null>(null);
+  const sheetBack = useContext(SheetBackContext);
+  const [list, setList] = useState<MomentView[] | 'failed' | null>(null);
   const [open, setOpen] = useState<MomentView | null>(null);
   const [tick, setTick] = useState(0);
   const byId = useMemo(() => new Map(games.map((entry) => [entry.id, entry])), [games]);
@@ -51,10 +56,10 @@ export function MomentsGrid({ handle, games, own, onPlay, moments: momentsProp, 
     moments.source
       .player(handle)
       .then((answer) => {
-        if (on) setList(answer ?? []);
+        if (on) setList(answer ?? 'failed');
       })
       .catch(() => {
-        if (on) setList([]);
+        if (on) setList('failed');
       });
     return () => {
       on = false;
@@ -62,10 +67,27 @@ export function MomentsGrid({ handle, games, own, onPlay, moments: momentsProp, 
   }, [moments, handle, tick]);
 
   const hidden = new Set(reports.hidden().map(({ game }) => game));
-  const shown = (list ?? []).filter((moment) => !hidden.has(momentReportTarget(moment.id)) && !hidden.has(creatorReportTarget(moment.player.handle)));
+  const shown = (Array.isArray(list) ? list : []).filter((moment) => !hidden.has(momentReportTarget(moment.id)) && !hidden.has(creatorReportTarget(moment.player.handle)));
 
   if (!moments) return null;
   if (list === null) return <p className="profile__panel-empty">{MOMENTS_LOADING}</p>;
+  if (list === 'failed') {
+    return (
+      <div className="profile__panel-empty moments-grid__failed" role="alert" data-testid="moments-failed">
+        <p>{MOMENTS_FAILED}</p>
+        <button
+          type="button"
+          className="btn btn--ghost"
+          onClick={() => {
+            setList(null);
+            setTick((n) => n + 1);
+          }}
+        >
+          {MOMENTS_AGAIN}
+        </button>
+      </div>
+    );
+  }
   return (
     <>
       {own && shown.length ? (
@@ -99,7 +121,9 @@ export function MomentsGrid({ handle, games, own, onPlay, moments: momentsProp, 
           moments={moments}
           onPlay={(entry) => {
             setOpen(null);
-            onPlay(entry);
+            // The game is an entry of the history too: it opens once the sheet's is gone.
+            if (sheetBack) sheetBack.leave(() => onPlay(entry));
+            else onPlay(entry);
           }}
           onClose={() => {
             setOpen(null);
@@ -117,6 +141,7 @@ export function MomentViewer({ moment, entry, now, moments, onPlay, onClose }: {
   const titleId = useId();
   const close = useRef(onClose);
   close.current = onClose;
+  useOwnSheetBack(() => close.current());
   const closeButton = useRef<HTMLButtonElement>(null);
   const watch = useMemo<MediaWatch>(() => ({ observe: () => () => undefined, active: momentWatchId(moment.id), motion: true }), [moment.id]);
   useEffect(() => {

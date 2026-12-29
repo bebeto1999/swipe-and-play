@@ -127,6 +127,17 @@ describe('the preview made with ffmpeg (part 5b)', () => {
     expect(await pixel(out, 2_000, centre[0], centre[1])).not.toEqual(await pixel(out, 500, centre[0], centre[1]));
   });
 
+  it('looks at a video over 20 seconds every 2 seconds, still twice inside each face piece', () => {
+    const edit = { ...beforeAfter(), durationMs: 30_000 };
+    const every2 = Array.from({ length: 15 }, (_, i) => 500 + 2000 * i);
+    expect(frameTimes({ ...edit, face: [] })).toEqual(every2);
+    const inFace = edit.face.flatMap((f) => [1, 2].map((k) => Math.round(f.atMs + (k * (f.outMs - f.inMs)) / 3)));
+    expect(inFace.length).toBeGreaterThan(0);
+    expect(frameTimes(edit)).toEqual([...new Set([...every2, ...inFace])].sort((x, y) => x - y));
+    expect(frameTimes({ ...edit, face: [], durationMs: 20_000 })).toHaveLength(20);
+    expect(frameTimes({ ...edit, face: [], durationMs: 20_001 })).toHaveLength(10);
+  });
+
   it('takes the frames the picture check sees from the final video, and a WebP poster from the game band', async () => {
     const edit = beforeAfter();
     const out = at('frames.mp4');

@@ -62,6 +62,12 @@ export function keepPicture(nav: { deviceMemory?: number; hardwareConcurrency?: 
 }
 /** The adaptive stop (`PaceWatch`). */
 export const KEEP_PACE = { minFps: 50, slowMs: 3_000, windowMs: 500, minWindows: 3, gapMs: 5_000, graceMs: 1_000, longTasks: 6, longTaskSpanMs: 3_000 } as const;
+/**
+ * Safari draws a game's frame at an even 30 a second until a finger has touched inside it, and everywhere in Low Power Mode (2026-12-29):
+ * a cap, not a struggle. There, a window of which `share` of the frames came `minMs` to `maxMs` apart is at pace (a real game has a late frame now and then).
+ */
+export const KEEP_CAP = { minMs: 28, maxMs: 40, share: 0.6 } as const;
+export const capsFrames = (nav: { vendor?: string } | null | undefined): boolean => /^Apple/.test(nav?.vendor ?? '');
 /** `@sap/shared/moments` `KEEP_SLOW_EVENT`: the `sap:event` the keeper posts when it stops for the game's pace. */
 export const KEEP_SLOW_EVENT = 'keep-slow';
 /** A clip shorter than this is no clip (`short`): `MOMENT_MEDIA_RULES.clip.minMs`. */
@@ -102,10 +108,16 @@ export function pickKeepType(supported: (type: string) => boolean, sound: boolea
 export class PaceWatch {
   private windowStart: number | null = null;
   private frames = 0;
+  private last = 0;
+  /** This window's frames that came `KEEP_CAP` apart. */
+  private capFrames = 0;
   private slowFor = 0;
   private slowWindows = 0;
   private quietUntil = 0;
   private longs: number[] = [];
+
+  /** `capped`: this browser may hold the frame at an even 30 a second (`capsFrames`). */
+  constructor(private readonly capped = false) {}
 
   reset(now: number): void {
     this.windowStart = null;
@@ -119,22 +131,27 @@ export class PaceWatch {
   /** One of the game's frames, at `now`; true when the pace has been slow long enough. */
   frame(now: number): boolean {
     if (now < this.quietUntil) return false;
+    const gap = now - this.last;
+    this.last = now;
     if (this.windowStart === null) {
       this.windowStart = now;
       this.frames = 0;
+      this.capFrames = 0;
       return false;
     }
+    if (gap >= KEEP_CAP.minMs && gap <= KEEP_CAP.maxMs) this.capFrames += 1;
     const span = now - this.windowStart;
     if (span >= KEEP_PACE.gapMs) {
       this.windowStart = now;
       this.frames = 0;
+      this.capFrames = 0;
       this.slowFor = 0;
       this.slowWindows = 0;
       return false;
     }
     this.frames += 1;
     if (span < KEEP_PACE.windowMs) return false;
-    if ((this.frames * 1000) / span < KEEP_PACE.minFps) {
+    if ((this.frames * 1000) / span < KEEP_PACE.minFps && !(this.capped && this.capFrames >= this.frames * KEEP_CAP.share)) {
       this.slowFor += span;
       this.slowWindows += 1;
     } else {
@@ -143,6 +160,7 @@ export class PaceWatch {
     }
     this.windowStart = now;
     this.frames = 0;
+    this.capFrames = 0;
     return this.slowFor >= KEEP_PACE.slowMs && this.slowWindows >= KEEP_PACE.minWindows;
   }
 
@@ -194,6 +212,8 @@ export interface KeeperOptions {
   now?: () => number;
   /** The keeper stopped for the game's pace (once per page). */
   onSlow?: () => void;
+  /** The browser may cap the frame's pace (`capsFrames`). */
+  capped?: boolean;
 }
 
 interface Running { segment: Segment; startedAt: number }
@@ -206,11 +226,12 @@ export class Keeper {
   private activeBefore = 0;
   private since: number | null = null;
   private slowed = false;
-  private readonly pace = new PaceWatch();
+  private readonly pace: PaceWatch;
   private readonly now: () => number;
 
   constructor(private readonly options: KeeperOptions) {
     this.now = options.now ?? (() => performance.now());
+    this.pace = new PaceWatch(options.capped);
   }
 
   /** Active (not paused) ms of the run recorded so far. */
@@ -343,8 +364,11 @@ export class Keeper {
     } catch {
       blob = null;
     }
-    this.segments = [];
-    this.stop();
+    // Play again may have started the next run while the file closed: that run's recorders are left alone.
+    if (this.source === source) {
+      this.segments = [];
+      this.stop();
+    }
     if (!blob || !blob.size) return { type: 'sap:clip', id, problem: 'failed' };
     return { type: 'sap:clip', id, clip: blob, ms, width, height, sound: oldest.segment.sound };
   }
@@ -515,6 +539,7 @@ export function openPageSource(win: KeeperWindow, frame?: (at: number) => void):
       }
       const chunks: Blob[] = [];
       let dropped = false;
+      let finishing = false;
       rec.ondataavailable = (ev) => { if (!dropped && ev.data && ev.data.size) chunks.push(ev.data); };
       try { rec.start(1000); } catch { return null; }
       return {
@@ -522,6 +547,7 @@ export function openPageSource(win: KeeperWindow, frame?: (at: number) => void):
         pause() { try { if (rec.state === 'recording') rec.pause(); } catch { /* gone */ } },
         resume() { try { if (rec.state === 'paused') rec.resume(); } catch { /* gone */ } },
         finish() {
+          finishing = true;
           return new Promise<Blob | null>((resolve) => {
             if (rec.state === 'inactive') { resolve(chunks.length ? new Blob(chunks, { type: rec.mimeType || mime }) : null); return; }
             rec.onstop = () => resolve(chunks.length ? new Blob(chunks, { type: rec.mimeType || mime }) : null);
@@ -531,6 +557,8 @@ export function openPageSource(win: KeeperWindow, frame?: (at: number) => void):
           });
         },
         drop() {
+          // A run that starts while this file closes: the file is on its way to the player, and the recorder stops by itself.
+          if (finishing) return;
           dropped = true;
           chunks.length = 0;
           try { if (rec.state !== 'inactive') rec.stop(); } catch { /* gone */ }
@@ -558,7 +586,7 @@ export function installKeeper(win: KeeperWindow, open: KeeperOptions['open'] = (
     if (!host) return;
     try { win.parent.postMessage({ type: 'sap:event', name: KEEP_SLOW_EVENT }, host); } catch { /* the host is gone */ }
   };
-  const keeper = new Keeper({ open, onSlow });
+  const keeper = new Keeper({ open, onSlow, capped: capsFrames(win.navigator) });
   let mode: string | null = null;
   const timer = win.setInterval(() => keeper.tick(), KEEP_TICK_MS);
   // Long tasks, where the browser reports them (Chromium): a streak while recording stops the keeper.

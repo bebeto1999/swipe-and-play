@@ -1,0 +1,137 @@
+{
+  "root": 2,
+  "mode": "major",
+  "sources": {
+    "bamboo": { "kind": "note", "secs": 3, "prompt": "One thick bamboo bar of a bamboo marimba struck once with a soft rubber mallet, one round hollow watery note, close microphone, quiet studio" },
+    "kettle": { "kind": "note", "secs": 4, "prompt": "A small bronze kettle gong tapped once with a padded wooden stick, one round clear sweet note ringing gently, steady pitch, close microphone, quiet studio" },
+    "rasp": { "kind": "phrase", "secs": 3, "prompt": "A small rubber balloon is let go once, air flutters out in one short soft silly sputter that sinks in pitch, close microphone, quiet room" },
+    "balloon": { "kind": "hit", "secs": 2, "prompt": "A fully inflated balloon tapped once with a fingertip, one soft round hollow rubbery bounce, close microphone, quiet room" },
+    "hic": { "kind": "phrase", "secs": 2, "prompt": "A person gives one tiny cute hiccup, short, high and funny, close microphone, dry quiet room" },
+    "sucker": { "kind": "hit", "secs": 2, "prompt": "A rubber suction cup pulled off a wet smooth tile once, one soft round wet pop, close microphone, quiet room" },
+    "coral": { "kind": "hit", "secs": 2, "prompt": "A thin dry piece of white sea coral snapped once between two fingers, one clean light brittle crack, close microphone, quiet room" },
+    "foam": { "kind": "texture", "secs": 5, "prompt": "Thick soft sea foam fizzes evenly, steady gentle stream of tiny popping bubbles, continuous, close microphone, quiet room" }
+  },
+  "sounds": {
+    "1": { "name": "Pearl", "secs": 0.8, "db": 0, "room": 0.2, "layers": [
+      { "src": "bamboo", "t": 0, "midi": 74, "g": 0.9, "len": 0.75, "rel": 0.52 },
+      { "src": "kettle", "t": 0, "midi": 86, "g": 0.4, "len": 0.6, "rel": 0.44 },
+      { "src": "kettle", "t": 0, "midi": 74, "g": 0.4, "len": 0.75, "rel": 0.55 }
+    ] },
+    "2": { "name": "Raspberry", "secs": 0.95, "db": 1, "room": 0.08, "layers": [
+      { "src": "balloon", "t": 0, "speed": 2.6, "g": 0.95, "len": 0.036, "rel": 0.018 },
+      { "src": "balloon", "t": 0.026, "speed": 2.525, "g": 0.889, "len": 0.038, "rel": 0.018 },
+      { "src": "balloon", "t": 0.054, "speed": 2.45, "g": 0.828, "len": 0.039, "rel": 0.018 },
+      { "src": "balloon", "t": 0.084, "speed": 2.375, "g": 0.767, "len": 0.041, "rel": 0.018 },
+      { "src": "balloon", "t": 0.117, "speed": 2.3, "g": 0.707, "len": 0.042, "rel": 0.018 },
+      { "src": "balloon", "t": 0.151, "speed": 2.225, "g": 0.648, "len": 0.044, "rel": 0.018 },
+      { "src": "balloon", "t": 0.187, "speed": 2.15, "g": 0.589, "len": 0.046, "rel": 0.018 },
+      { "src": "balloon", "t": 0.226, "speed": 2.075, "g": 0.53, "len": 0.047, "rel": 0.018 },
+      { "src": "balloon", "t": 0.267, "speed": 2, "g": 0.472, "len": 0.049, "rel": 0.018 },
+      { "src": "balloon", "t": 0.31, "speed": 1.925, "g": 0.415, "len": 0.05, "rel": 0.018 },
+      { "src": "balloon", "t": 0.354, "speed": 1.85, "g": 0.358, "len": 0.052, "rel": 0.018 },
+      { "src": "balloon", "t": 0.401, "speed": 1.775, "g": 0.302, "len": 0.054, "rel": 0.018 },
+      { "src": "balloon", "t": 0.451, "speed": 1.7, "g": 0.247, "len": 0.055, "rel": 0.018 },
+      { "src": "balloon", "t": 0.502, "speed": 1.625, "g": 0.193, "len": 0.057, "rel": 0.018 },
+      { "src": "balloon", "t": 0.555, "speed": 1.55, "g": 0.141, "len": 0.058, "rel": 0.018 },
+      { "src": "clarinet", "t": 0, "midi": 54, "to": 0.6, "glide": 0.45, "from": 0.02, "g": 0.3, "len": 0.7, "rel": 0.55, "lp": 2000 },
+      { "src": "rasp", "t": 0, "from": 0.42, "speed": 0.4, "g": 0.7, "len": 0.32, "rel": 0.24, "lp": 3000, "hp": 400 },
+      { "src": "bubble", "t": 0.34, "speed": 1.6, "g": 0.14, "len": 0.08, "rel": 0.05 },
+      { "src": "bubble", "t": 0.5, "speed": 1.9, "g": 0.1, "len": 0.07, "rel": 0.04 }
+    ] },
+    "3": { "name": "Boing", "secs": 0.4, "db": -4.5, "room": 0.05, "layers": [
+      { "src": "balloon", "t": 0, "g": 0.85, "len": 0.3, "rel": 0.2 },
+      { "src": "bass", "t": 0, "midi": 57, "to": 1.5, "glide": 0.14, "g": 0.6, "len": 0.38, "rel": 0.26 },
+      { "src": "bamboo", "t": 0, "midi": 57, "to": 1.5, "glide": 0.14, "g": 0.25, "len": 0.36, "rel": 0.26 }
+    ] },
+    "4": { "name": "Hiccup", "secs": 0.4, "db": 0, "room": 0.05, "layers": [
+      { "src": "hic", "t": 0, "speed": 1.45, "g": 0.7, "len": 0.17, "rel": 0.05 },
+      { "src": "flute", "t": 0, "midi": 66, "to": 2.6, "glide": 0.08, "from": 0.12, "att": 0.006, "g": 0.5, "len": 0.1, "rel": 0.04 },
+      { "src": "flute", "t": 0.13, "midi": 62, "to": 0.6, "glide": 0.12, "from": 0.12, "att": 0.008, "g": 0.35, "len": 0.2, "rel": 0.13 },
+      { "src": "bubble", "t": 0.13, "speed": 1.4, "g": 0.3, "len": 0.09, "rel": 0.05 }
+    ] },
+    "5": { "name": "Sting", "secs": 0.5, "db": -1, "room": 0.1, "layers": [
+      { "src": "balloon", "t": 0, "speed": 1.5, "g": 0.5, "len": 0.14, "rel": 0.08 },
+      { "src": "hat", "t": 0, "g": 0.12, "len": 0.04, "rel": 0.025, "lp": 8000 },
+      { "src": "kettle", "t": 0, "midi": 86, "to": 0.25, "glide": 0.24, "g": 0.6, "len": 0.46, "rel": 0.32 },
+      { "src": "bamboo", "t": 0, "midi": 86, "to": 0.25, "glide": 0.24, "g": 0.5, "len": 0.48, "rel": 0.32 },
+      { "src": "flute", "t": 0, "midi": 86, "to": 0.25, "glide": 0.24, "from": 0.12, "att": 0.006, "g": 0.28, "len": 0.36, "rel": 0.24 }
+    ] },
+    "6": { "name": "Crack", "secs": 0.7, "db": -1, "room": 0.08, "layers": [
+      { "src": "coral", "t": 0, "speed": 1.15, "g": 0.9, "len": 0.048, "rel": 0.025, "lp": 7000 },
+      { "src": "marimba", "t": 0, "midi": 74, "g": 0.35, "len": 0.13, "rel": 0.09 },
+      { "src": "coral", "t": 0.011, "speed": 1.4, "g": 0.55, "len": 0.048, "rel": 0.025, "lp": 7000 },
+      { "src": "marimba", "t": 0.011, "midi": 73, "g": 0.2, "len": 0.1, "rel": 0.07 },
+      { "src": "coral", "t": 0.044, "speed": 1.05, "g": 0.7, "len": 0.048, "rel": 0.025, "lp": 7000 },
+      { "src": "marimba", "t": 0.044, "midi": 71, "g": 0.3, "len": 0.12, "rel": 0.08 },
+      { "src": "coral", "t": 0.099, "speed": 1.25, "g": 0.6, "len": 0.048, "rel": 0.025, "lp": 7000 },
+      { "src": "marimba", "t": 0.099, "midi": 69, "g": 0.28, "len": 0.13, "rel": 0.09 },
+      { "src": "coral", "t": 0.176, "speed": 0.95, "g": 0.5, "len": 0.048, "rel": 0.025, "lp": 7000 },
+      { "src": "marimba", "t": 0.176, "midi": 66, "g": 0.25, "len": 0.14, "rel": 0.1 },
+      { "src": "coral", "t": 0.275, "speed": 1.1, "g": 0.4, "len": 0.048, "rel": 0.025, "lp": 7000 },
+      { "src": "marimba", "t": 0.275, "midi": 64, "g": 0.22, "len": 0.15, "rel": 0.1 },
+      { "src": "coral", "t": 0.396, "speed": 0.85, "g": 0.32, "len": 0.048, "rel": 0.025, "lp": 7000 },
+      { "src": "marimba", "t": 0.396, "midi": 59, "g": 0.22, "len": 0.26, "rel": 0.18 }
+    ] },
+    "7": { "name": "Thread", "secs": 0.46, "db": -1, "room": 0.15, "layers": [
+      { "src": "balloon", "t": 0, "speed": 1.6, "g": 0.25, "len": 0.06, "rel": 0.035 },
+      { "src": "swish", "t": 0, "speed": 1.4, "from": 0.1, "g": 1.2, "len": 0.2, "rel": 0.12, "hp": 600 },
+      { "src": "flute", "t": 0, "midi": 71, "to": 3.56, "glide": 0.18, "from": 0.12, "att": 0.012, "g": 0.55, "len": 0.34, "rel": 0.18 },
+      { "src": "kettle", "t": 0.16, "midi": 93, "g": 0.35, "len": 0.3, "rel": 0.22 }
+    ] },
+    "8": { "name": "Jelly", "secs": 0.62, "db": -4, "room": 0.1, "layers": [
+      { "src": "sucker", "t": 0, "g": 0.9, "len": 0.4, "rel": 0.25 },
+      { "src": "bass", "t": 0, "midi": 50, "to": 4, "glide": 0.24, "g": 0.55, "len": 0.5, "rel": 0.34 },
+      { "src": "bamboo", "t": 0, "midi": 50, "to": 4, "glide": 0.24, "g": 0.45, "len": 0.6, "rel": 0.4 }
+    ] },
+    "9": { "name": "Out", "secs": 1.7, "db": 0, "room": 0.2, "layers": [
+      { "src": "foam", "t": 0, "from": 0.4, "att": 0.06, "g": 0.75, "len": 1.4, "rel": 1, "lp": 5000 },
+      { "src": "bamboo", "t": 0, "midi": 69, "g": 0.38, "len": 0.7, "rel": 0.48 },
+      { "src": "bamboo", "t": 0.35, "midi": 62, "g": 0.42, "len": 1.25, "rel": 0.9 },
+      { "src": "kettle", "t": 0, "midi": 69, "g": 0.2, "len": 0.7, "rel": 0.5 },
+      { "src": "kettle", "t": 0.35, "midi": 62, "g": 0.28, "len": 1.25, "rel": 0.9 },
+      { "src": "bubble", "t": 0.1, "speed": 0.73, "to": 2, "glide": 0.08, "g": 0.55, "len": 0.12, "rel": 0.07 },
+      { "src": "bubble", "t": 0.21, "speed": 1.18, "to": 2, "glide": 0.08, "g": 0.52, "len": 0.1, "rel": 0.06 },
+      { "src": "bubble", "t": 0.32, "speed": 1, "to": 2, "glide": 0.08, "g": 0.5, "len": 0.1, "rel": 0.06 },
+      { "src": "bubble", "t": 0.43, "speed": 0.82, "to": 2, "glide": 0.08, "g": 0.47, "len": 0.12, "rel": 0.07 },
+      { "src": "bubble", "t": 0.54, "speed": 1.27, "to": 2, "glide": 0.08, "g": 0.44, "len": 0.1, "rel": 0.06 },
+      { "src": "bubble", "t": 0.65, "speed": 1.09, "to": 2, "glide": 0.08, "g": 0.4, "len": 0.1, "rel": 0.06 },
+      { "src": "bubble", "t": 0.76, "speed": 0.91, "to": 2, "glide": 0.08, "g": 0.36, "len": 0.11, "rel": 0.06 },
+      { "src": "bubble", "t": 0.87, "speed": 0.73, "to": 2, "glide": 0.08, "g": 0.32, "len": 0.12, "rel": 0.07 },
+      { "src": "bubble", "t": 0.98, "speed": 1.18, "to": 2, "glide": 0.08, "g": 0.28, "len": 0.1, "rel": 0.06 }
+    ] },
+    "10": { "name": "Up", "secs": 1.7, "db": 1, "room": 0.35, "layers": [
+      { "src": "bass", "t": 0, "midi": 38, "g": 0.22, "len": 1.2, "rel": 0.8 },
+      { "src": "bamboo", "t": 0, "midi": 62, "g": 0.65, "len": 1.2, "rel": 0.8 },
+      { "src": "kettle", "t": 0, "midi": 62, "g": 0.35, "len": 1.4, "rel": 1 },
+      { "src": "kettle", "t": 0.15, "midi": 74, "g": 0.3, "len": 1.3, "rel": 0.9 },
+      { "src": "bamboo", "t": 0.075, "midi": 69, "g": 0.62, "len": 1.2, "rel": 0.8 },
+      { "src": "bamboo", "t": 0.15, "midi": 74, "g": 0.6, "len": 1.2, "rel": 0.8 },
+      { "src": "bamboo", "t": 0.225, "midi": 78, "g": 0.58, "len": 1.2, "rel": 0.8 },
+      { "src": "bamboo", "t": 0.3, "midi": 81, "g": 0.56, "len": 1.25, "rel": 0.85 },
+      { "src": "bamboo", "t": 0.375, "midi": 86, "g": 0.56, "len": 1.3, "rel": 0.9 },
+      { "src": "kettle", "t": 0.225, "midi": 90, "g": 0.24, "len": 0.8, "rel": 0.55 },
+      { "src": "kettle", "t": 0.3, "midi": 93, "g": 0.24, "len": 0.9, "rel": 0.6 },
+      { "src": "kettle", "t": 0.375, "midi": 98, "g": 0.24, "len": 1, "rel": 0.7 },
+      { "src": "bubble", "t": 0.45, "speed": 1.2, "g": 0.18, "len": 0.1, "rel": 0.06 },
+      { "src": "bubble", "t": 0.56, "speed": 1.5, "g": 0.15, "len": 0.09, "rel": 0.05 },
+      { "src": "bubble", "t": 0.68, "speed": 1.8, "g": 0.12, "len": 0.08, "rel": 0.05 },
+      { "src": "musicbox", "t": 0.15, "midi": 74, "g": 0.2, "len": 1.4, "rel": 1 },
+      { "src": "musicbox", "t": 0.375, "midi": 86, "g": 0.2, "len": 1.2, "rel": 0.85 }
+    ] },
+    "11": { "name": "Tickle", "secs": 0.26, "db": -1, "layers": [
+      { "src": "balloon", "t": 0, "speed": 2.4, "g": 0.25, "len": 0.05, "rel": 0.03 },
+      { "src": "bamboo", "t": 0, "midi": 78, "g": 0.55, "len": 0.075, "rel": 0.05 },
+      { "src": "kettle", "t": 0, "midi": 78, "g": 0.2, "len": 0.07, "rel": 0.05, "lp": 5000 },
+      { "src": "bamboo", "t": 0.045, "midi": 81, "g": 0.468, "len": 0.075, "rel": 0.05 },
+      { "src": "kettle", "t": 0.045, "midi": 81, "g": 0.17, "len": 0.07, "rel": 0.05, "lp": 5000 },
+      { "src": "bamboo", "t": 0.09, "midi": 78, "g": 0.385, "len": 0.075, "rel": 0.05 },
+      { "src": "kettle", "t": 0.09, "midi": 78, "g": 0.14, "len": 0.07, "rel": 0.05, "lp": 5000 },
+      { "src": "bamboo", "t": 0.135, "midi": 81, "g": 0.303, "len": 0.12, "rel": 0.09 },
+      { "src": "kettle", "t": 0.135, "midi": 81, "g": 0.11, "len": 0.07, "rel": 0.05, "lp": 5000 },
+      { "src": "flute", "t": 0, "midi": 78, "from": 0.09, "att": 0.006, "g": 0.2, "len": 0.16, "rel": 0.1 }
+    ] },
+    "20": { "keep": "The tone of the balloon filling: the game bends it from 0.8 to 2.05 while the finger holds and makes it tremble when full, so it tells the player when to let go. It must stay one endless steady tone; a recorded note would beat at the seam of the loop and blur that gauge." }
+  },
+  "music": { "bpm": 104, "prompt": "Instrumental, dreamy underwater reef groove, soft bamboo marimba figures, a few small bronze kettle gongs, round warm bass, slow airy floating pads, light seed shaker, playful and weightless, sparse, quiet background, 104 BPM, 4/4, D major" },
+  "why": "A balloon of a fish in a glowing reef: hollow bamboo notes and small bronze kettle gongs are the pearls and the heights, balloon rubber is the fish itself, and a suction cup, snapped coral and foam sound like what lives there. All stands in D with the tune, and only the squeak of puffing up stays computed because its bending tone is the gauge; nothing in the code follows the beat."
+}

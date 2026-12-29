@@ -8,6 +8,8 @@ import { language, t } from '@sap/shared/i18n';
 import { ENGINE_SOURCE, isThirdPartySource, type GameSource } from '@sap/shared';
 import { loadAppMedia, mediaKeyUrl, mediaUrl } from '../media/media';
 import { appStudioCatalog } from '../supabase/studioGamesSource';
+import { earlyFetch } from './early';
+import { keepIndex, keptIndex } from './keptIndex';
 import { linkedStudioGame, withStudioGames, type StudioCatalog } from './studioGames';
 import type { EntryRemix } from './remix';
 /**
@@ -174,9 +176,15 @@ export async function loadCatalogIndex(signal?: AbortSignal, options: CatalogLoa
   // The deck media fix: never a stale index from the HTTP cache (`no-cache` revalidates: a 304 when it has not changed).
   // Branch app-without-engine (2026-12-07): the published creator games (v1.1 step 3) and the gated v2 catalog (v2.0
   // step 20) no longer join the index: they were engine games.
-  const response = await fetch(new URL(CATALOG_INDEX_URL, window.location.href).toString(), { signal, cache: 'no-cache' });
-  if (!response.ok) throw new Error(`The catalog index answered ${response.status}`);
-  const index = inPlayersLanguage((await response.json()) as CatalogIndex);
+  // 2026-12-28: asked for once in a few minutes, not by every screen that opens (`keptIndex.ts`).
+  let read = keptIndex();
+  if (!read) {
+    const response = await earlyFetch(new URL(CATALOG_INDEX_URL, window.location.href).toString(), { signal, cache: 'no-cache' });
+    if (!response.ok) throw new Error(`The catalog index answered ${response.status}`);
+    read = (await response.json()) as CatalogIndex;
+    keepIndex(read);
+  }
+  const index = inPlayersLanguage(read);
   await media;
   if (!joining || !Array.isArray(index?.games)) return index;
   const games = withStudioGames(index.games, await joining);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { teaserReportTarget, type HomeStories, type StoryCreator, type StoryRow, type StoryStatusAnswer } from '@sap/shared/teasers';
 import { creatorReportTarget, type ReportsStore } from '../moderation/reports';
 import { useReports } from '../moderation/useReports';
@@ -48,13 +48,17 @@ export function useTeasers(actions: TeaserActions | null, reports: ReportsStore,
   const [ready, setReady] = useState(actions === null);
   const signedIn = actions !== null && actions.account() !== null;
   const version = actions?.version ?? 0;
+  // Whose reads are on screen: a later read of the same that fails (just after a story was posted) leaves them there.
+  const shownFor = useRef<{ source: TeaserActions['source']; signedIn: boolean } | null>(null);
   useEffect(() => {
     if (!actions) return;
     let on = true;
     void Promise.all([actions.source.home(), signedIn ? actions.source.status() : Promise.resolve(null)]).then(([read, mine]) => {
       if (!on) return;
-      setHome(read);
-      setStatus(mine);
+      const same = shownFor.current?.source === actions.source && shownFor.current.signedIn === signedIn;
+      shownFor.current = { source: actions.source, signedIn };
+      setHome((was) => read ?? (same ? was : null));
+      setStatus((was) => mine ?? (same ? was : null));
       setReady(true);
     });
     return () => {

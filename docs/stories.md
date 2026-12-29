@@ -4,7 +4,7 @@ The owner's feedback of 2026-12-11 on teasers (`docs/home-b-and-teasers.md`, Par
 
 This page has two parts: **the rules** (what the product does), then **the contract** (what the app builds from: the shared types, each call, each error).
 
-**State (2026-12-11): the server side is built and NOT applied.** The migration `supabase/migrations/20261211010000_stories.sql` goes up with the owner's go; the app's screens are built after it, from the contract below.
+**State: live since 2026-12-14** (the migration `supabase/migrations/20261211010000_stories.sql`, then the app's screens, built from the contract below).
 
 The table and every internal name stay "teaser" (`public.teasers`, `open_teaser`, `/api/teasers`, `@sap/shared/teasers`). Only the words players see become "story" and "stories": that is the app's side.
 
@@ -20,7 +20,7 @@ Every signed-in account with a handle whose profile is not hidden or removed, wi
 | --- | --- | --- |
 | **Run** (`source` `run`) | The player's run of a game (the keeper's last seconds, as before), up to 30 s (15 until 2026-12-27; a weak phone keeps 10 to 20). | Required: the run's game. ANY published, visible game, not only the player's own. |
 | **Video** (`source` `import`) | A video from the camera or the gallery, re-recorded by the app at 720x1280 (480x854 until 2026-12-15), at most its first 15 s (the same pipeline as Part 3's "From my phone"). | Optional. |
-| **Photo** (`source` `photo`, new) | One picture from the camera or the gallery. No video, no music, no face bubble. Shown for 5 s. | Optional. |
+| **Photo** (`source` `photo`, new) | One picture from the camera or the gallery. No video, no music, no face bubble. Shown for 5 s, counted once it has loaded (and only then seen). | Optional. |
 
 - **The game tag** can be any published, visible game (its creator not hidden). With no game, the viewer shows no Play button.
 - **The caption** (new): optional, at most 80 characters after trimming, 16 and over only. It is checked on the server with the comments' word filter and rules, at posting, before anything is stored: a caption that fails is refused there, with the problem named. It is kept as text and drawn by the app (never burned into the video). A report and the owner's removal work as before.
@@ -307,7 +307,7 @@ The owner's own account takes the house's handle, `swipeandplay`, so it speaks a
 
 - **What it changes for players:** its stories show in the circles as "Swipe And Play" with the house's mark (never the account's own photo or name). The people who follow Swipe And Play see them, and so do new players as a suggestion. Its comments and best scores carry the name. The first-party games sit on its page, as before.
 - **What it never is:** a Rising creator or the Player of the week. Rising counts the plays of the games credited to a handle, so every first-party game would count as its own.
-- **In the database** (`supabase/migrations/20261211020000_house_account.sql`, not applied): the public view `creators` and `search_players` list the handle once, as the house; `rising_creators` and `player_of_week` skip it; `record_holder` and `comment_thread` answer no photo for the handle (the account's own photo never shows under the house's name: best scores, crowns, comments); `set_creator_identity` no longer judges a handle the account already holds (so the house account can still change its avatar; the app's edit-profile sheet, `CreatorIdentitySheet`, does the same); and `private.give_house_handle(user, handle)` is the owner's tool that gives the handle to one visible account of 16 and over (server only).
+- **In the database** (`supabase/migrations/20261211020000_house_account.sql`, live since 2026-12-14): the public view `creators` and `search_players` list the handle once, as the house; `rising_creators` and `player_of_week` skip it; `record_holder` and `comment_thread` answer no photo for the handle (the account's own photo never shows under the house's name: best scores, crowns, comments); `set_creator_identity` no longer judges a handle the account already holds (so the house account can still change its avatar; the app's edit-profile sheet, `CreatorIdentitySheet`, does the same); and `private.give_house_handle(user, handle)` is the owner's tool that gives the handle to one visible account of 16 and over (server only).
 - **Who gets it:** `supabase/ops/give-house-handle.sql`, run by hand after the migration, for the owner's account (@swipy today). To undo, the account changes its handle in the app.
 - **The app** needs no change for this: it already shows `swipeandplay` as the house everywhere. On the house's page the account sees no "Edit profile" (the page is the house's, not the account's); its own profile tab is unchanged.
 - **Test:** `supabase/tests/house_account.sql` (8 checks, rolled back by its closing error). The older tests `home.sql`, `profiles_social.sql`, `comments_social.sql`, `milestones.sql` and `creators.sql` are run on top of it too, since it re-makes functions they cover.

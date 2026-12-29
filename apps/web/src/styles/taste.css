@@ -6,6 +6,7 @@
 
 .card--mood {
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   background: var(--color-bg);
 }
 
@@ -16,6 +17,8 @@
   width: 100%;
   max-width: 30rem;
   min-height: 0;
+  overflow-y: auto; /* taller than the screen (large text, a phone on its side): it scrolls, then the feed does */
+  scrollbar-width: none;
   margin-inline: auto;
   padding: calc(var(--space-lg) + env(safe-area-inset-top, 0px)) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
 }
@@ -161,6 +164,38 @@
   }
 
   .mood.mood--time {
+    min-height: 44px;
+  }
+}
+
+/* A small phone (2026-12-28): the whole card at once, "Deal me these" above the tab bar and not under it. */
+@media (max-height: 660px) {
+  .mood-ask,
+  .app.app--tabs .mood-ask {
+    gap: var(--space-md);
+    padding-top: calc(var(--space-md) + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(var(--space-md) + var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mood-ask__title {
+    max-width: none;
+    font-size: var(--text-xl);
+  }
+
+  .mood-ask__line {
+    font-size: var(--text-sm);
+    line-height: 1.4;
+  }
+}
+
+/* With the browser's bars up on top of that. */
+@media (max-height: 600px) {
+  .mood-ask,
+  .app.app--tabs .mood-ask {
+    gap: var(--space-sm);
+  }
+
+  .mood.mood--tile {
     min-height: 44px;
   }
 }

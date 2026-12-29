@@ -6,12 +6,13 @@ import { clone, newBehaviour, newScript } from '@sap/mminer/core/defaults';
 import { builtinDefaults, BUILTINS } from '@sap/mminer/runtime/builtins';
 import type { ScriptTestResult } from '@sap/mminer/runtime/test';
 import { scriptInfoOf, scriptTest } from '../play/frame';
-import { behaviourRequest, writeBehaviour } from '@/ai/client';
+import { aiHealth, behaviourRequest, writeBehaviour } from '@/ai/client';
 import type { BehaviourResponse } from '@/ai/types';
 import { project, scene, sceneId, select, update, undo, canUndo, aiMode, quotaLeft, showToast } from '../store';
 import { go } from '../router';
 import { Button, Chip, IconButton, Label, Range, StatusCard, TopBar } from '../components/ui';
 import { track } from '../metrics';
+import { accountsOn } from '../account';
 
 type Phase = 'idle' | 'writing' | 'testing' | 'ready';
 
@@ -35,6 +36,8 @@ export function DescribeScreen({ objectId, scriptId }: { objectId: string; scrip
   const recog = useRef<{ stop(): void } | null>(null);
 
   useEffect(() => { if (!existing) area.current?.focus(); }, []);
+  // One bad moment of the line turns the AI off for the whole visit: it is looked for again here, as the hint below says.
+  useEffect(() => { if (aiMode.peek() === 'offline') void aiHealth(); }, []);
 
   if (!p || !s || !o) return <><TopBar title={tr('Describe a behaviour')} left={<IconButton icon="back" label={tr('Back')} onClick={() => go('scene')} />} /><div class="mm-body"><div class="mm-empty">{tr('Select an object first.')}</div></div></>;
 
@@ -161,7 +164,7 @@ export function DescribeScreen({ objectId, scriptId }: { objectId: string; scrip
           <Button variant="primary" onClick={() => void write()} disabled={busy || !words.trim()}>{busy ? (phase === 'writing' ? tr('Writing…') : tr('Testing…')) : result ? tr('Rewrite the script') : tr('Write the script')}</Button>
           <Button variant="ghost" icon="mic" onClick={say}>{listening ? tr('Listening…') : tr('Say it instead')}</Button>
         </div>
-        <div class="mm-hint">{aiMode.value === 'offline' ? tr('No AI service connected: the offline writer matches common sentences. Add an API key in .env for full writing.') : aiMode.value === 'claude' ? tr`AI writing is on · ${quotaLeft.value ?? '…'} left today` : tr('Checking the AI service…')}</div>
+        <div class="mm-hint">{aiMode.value === 'offline' ? (accountsOn() ? tr('The AI is not answering. Until it does, the offline writer matches common sentences.') : tr('No AI service connected: the offline writer matches common sentences. Add an API key in .env for full writing.')) : aiMode.value === 'claude' ? tr`AI writing is on · ${quotaLeft.value ?? '…'} left today` : tr('Checking the AI service…')}</div>
 
         {result ? (
           <>

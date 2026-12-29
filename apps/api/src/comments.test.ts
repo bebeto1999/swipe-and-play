@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { COMMENT_MAX } from '@sap/shared';
-import { handleComments, WORDS_MODEL } from './comments';
+import { COMMENT_CHECK_MS, handleComments, WORDS_MODEL } from './comments';
 import { COMMENT_MODEL } from './commentFilter';
 import { OTHER, SECRET, USER, cleanCommentAnswer, commentRequest, envWith, fakeAi, fakeSupabase, type FakeUser } from './testing';
+import { SUPABASE_WAIT_MS } from './supabase';
 
 const ADULT: FakeUser = { id: USER, band: 'adult', handle: 'sam_plays' };
 const GAME = 'neon-metronome';
@@ -17,6 +18,11 @@ function setup(users: FakeUser[] = [ADULT], options: Parameters<typeof fakeSupab
     handleComments(new Request(`https://swipeandplay.pages.dev/api/comments/${id}`, { method: 'DELETE', headers: { authorization: `Bearer ${token}` } }), env, { fetch: supabase.fetch, log: (line) => lines.push(line) }, id);
   return { supabase, ai, lines, env, post, remove };
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 const read = async (response: Response) => ({ status: response.status, body: (await response.json()) as Record<string, unknown> });
 
@@ -130,6 +136,33 @@ describe('POST /api/comments (v1.1 step 6)', () => {
     expect(ai.run).toHaveBeenCalledTimes(1);
     expect(await read(await post({ game: GAME, body: 'Hello?', parent: 99 }))).toEqual({ status: 404, body: { error: 'parent' } });
     for (const parent of [0, -3, 1.5, '1', {}]) expect((await read(await post({ game: GAME, body: 'Hi', parent }))).status, JSON.stringify(parent)).toBe(422);
+  });
+
+  it('2026-12-28: a check that takes too long never posts the comment later, after the app has said it could not be posted', async () => {
+    vi.useFakeTimers();
+    const { post, ai, supabase } = setup();
+    let clean: (answer: unknown) => void = () => undefined;
+    ai.run.mockImplementation(() => new Promise((resolve) => (clean = resolve)));
+    let answer: { status: number; body: unknown } | undefined;
+    void post({ game: GAME, body: 'Nice one' }).then(read).then((said) => (answer = said));
+    await vi.advanceTimersByTimeAsync(COMMENT_CHECK_MS - 100);
+    expect(ai.run).toHaveBeenCalledTimes(1);
+    expect(answer).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(answer).toEqual({ status: 503, body: { error: 'unavailable' } });
+    // The model's clean answer comes in the end: nothing is posted.
+    clean(cleanCommentAnswer());
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(supabase.calls.filter((c) => c.path === '/rest/v1/rpc/close_comment').map((c) => (c.body as { p_verdict: string }).p_verdict)).toEqual(['error']);
+  });
+
+  it('2026-12-28: gives up on a Supabase that does not answer (503)', async () => {
+    const limit = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+    const waiting = handleComments(commentRequest({ game: GAME, body: 'Nice' }), envWith(), { fetch: (_input, init) => new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('timed out')))) });
+    await vi.waitFor(() => expect(timeout).toHaveBeenCalledWith(SUPABASE_WAIT_MS));
+    limit.abort();
+    expect(await read(await waiting)).toEqual({ status: 503, body: { error: 'unavailable' } });
   });
 
   it('answers 503 when Supabase is out of reach or the function is not configured, and 405 to another method', async () => {

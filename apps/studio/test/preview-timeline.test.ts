@@ -34,6 +34,16 @@ describe('a new edit', () => {
     expect(valid(newEdit({ id: 't', ms: 6_400, sound: false })).game).toMatchObject({ inMs: 0, outMs: 6_400, volume: 0 });
     expect(newEdit({ id: 't', ms: 4_999, sound: true })).toBeNull();
   });
+
+  it('puts no second song over a game that has its own, and hears it at its full level', () => {
+    const own = valid(newEdit(TAKE, true));
+    expect(own.music).toBeNull();
+    expect(own.game.volume).toBe(1);
+    // Recorded without sound, the take has no song in it: one of ours, as for every other game.
+    const silent = valid(newEdit({ ...TAKE, sound: false }, true));
+    expect(silent.music).toMatchObject({ id: 'upbeat' });
+    expect(silent.game.volume).toBe(0);
+  });
 });
 
 describe('the game band', () => {
