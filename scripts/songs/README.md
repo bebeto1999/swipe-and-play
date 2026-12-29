@@ -69,22 +69,54 @@ Written by `measure.mjs --table`. Seam, quiet and loud place, small speaker and 
 
 | Song | Take | Bars | BPM | Seam | Quiet | Loud | Beats | Small | Voice | KB | |
 |---|---|---|---|---|---|---|---|---|---|---|---|
+| `bronze-shields` | bronze-shields_71 | 12, 24.2 s | 119.1 | 2.97 | −6.1 | 3.6 | 6, 20 | 8 | −35 | 195 | hosted |
 | `quiet-marbles` | brickblitz_72 | 8, 25.4 s | 75.5 | 3.04 | −6.8 | 3.5 | 5, 14 | 9.9 | −59 | 205 | hosted |
 | `small-planet` | glowcoil_72 | 12, 30.3 s | 95.2 | 3.99 | −8.5 | 2.8 | 5, 13 | 9.7 | −64 | 243 | hosted |
 | `soft-signal` | heartmaze_72 | 12, 26.6 s | 108.4 | 3.54 | −2.9 | 2.3 | 6, 22 | 9.8 | −55 | 214 | hosted |
 | `easy-sunday` | hoopflick_71 | 8, 24.8 s | 77.3 | 4.42 | −4.9 | 4 | 5, 15 | 9.4 | −62 | 200 | hosted |
 | `barn-boots` | idlemine_71 | 10, 20.6 s | 116.3 | 3.38 | −3.2 | 2.1 | 6, 19 | 7 | −59 | 168 | hosted |
+| `old-kingdom` | old-kingdom_71 | 12, 27.5 s | 104.5 | 1.58 | −4.1 | 4.7 | 20, 35 | 5.6 | −64 | 222 | hosted |
 | `lemon-shade` | minigolf_72 | 8, 19.2 s | 100.1 | 2.83 | −5.7 | 3.5 | 10, 20 | 5.7 | −58 | 156 | hosted |
+| `copper-blues` | copper-blues_71 | 8, 18.9 s | 101.6 | 2.51 | −5.5 | 4.6 | 5, 11 | 9.6 | −60 | 154 | hosted |
 | `high-breeze` | skydip_72 | 8, 18.7 s | 102.6 | 4.15 | −5.2 | 3.4 | 5, 14 | 9.6 | −62 | 152 | hosted |
+| `splash-street` | splash-street_72 | 12, 18.5 s | 156.1 | 2.97 | −2.1 | 2.6 | 6, 16 | 7 | −60 | 151 | hosted |
+| `kitchen-sun` | kitchen-sun_71 | 12, 32.8 s | 87.9 | 3.5 | −7.3 | 3.8 | 11, 24 | 9.6 | −63 | 262 | hosted |
+| `tall-waves` | tall-waves_72 | 12, 25 s | 115 | 2.58 | −3.4 | 3.5 | 5, 14 | 4.6 | −43 | 202 | hosted |
 | `clockwork-mouse` | ticktrot_72 | 12, 20.9 s | 138 | 3.79 | −8.2 | 3.1 | 5, 19 | 7.4 | −64 | 169 | hosted |
 | `picnic-blanket` | tiletrio_72 | 8, 19.7 s | 97.5 | 2.53 | −8 | 2.1 | 5, 15 | 5.7 | −59 | 160 | hosted |
 | `rope-bridge` | cliffdash_61 | 12, 22.2 s | 129.9 | 3.21 | −4.5 | 1.9 | 10, 25 | 8.4 | −55 | 180 | hosted |
 | `gecko-grand-prix` | driveover_61 | 16, 25.3 s | 152 | 2.26 | −1.5 | 1.5 | 7, 20 | 5.3 | −56 | 204 | hosted |
 | `hay-wagon` | hillclimber_62 | 16, 32 s | 120 | 3.73 | −1.4 | 2.4 | 4, 14 | 4.3 | −33 | 256 | hosted |
+| `tavern-table` | tavern-table_71 | 12, 27.4 s | 105.1 | 2.88 | −5.1 | 3.1 | 9, 24 | 9.4 | −61 | 221 | hosted |
 | `all-lights-green` | trafficrush_61 | 12, 20.5 s | 140.2 | 2 | −2.5 | 3 | 16, 31 | 7.8 | −55 | 167 | hosted |
 | `underwater-stars` | tunnelglide_62 | 16, 32.3 s | 119 | 4.23 | −8.4 | 3.7 | 8, 23 | 7.6 | −45 | 259 | hosted |
 | `muddy-thunder` | wheelrush_62 | 16, 27.7 s | 138.5 | 2.24 | −4.3 | 1.3 | 12, 28 | 5.7 | −56 | 223 | hosted |
 | `whole-wide-town` | neonwave_62 | 15, 27 s | 133.2 | 2.85 | −3 | 2.8 | 7, 22 | 5.8 | −11 | 218 | hosted |
+| `kite-weather` | kite-weather_72 | 16, 31.3 s | 122.8 | 1.92 | −7.6 | 2.3 | 6, 18 | 5.5 | −57 | 251 | hosted |
+| `evening-tram` | evening-tram_72 | 16, 33.9 s | 113.2 | 4.31 | −5.4 | 2.5 | 7, 21 | 8.9 | −59 | 271 | hosted |
+| `rain-on-the-skylight` | rain-on-the-skylight_71 | 8, 25.1 s | 76.4 | 3.77 | −3.8 | 4.2 | 6, 17 | 9 | −48 | 203 | hosted |
+| `moon-laundry` | moon-laundry_72 | 12, 30.9 s | 93.3 | 2.41 | −2.5 | 3.1 | 7, 20 | 9 | −45 | 248 | hosted |
+| `paper-moths` | paper-moths_72 | 8, 21.7 s | 88.5 | 2.92 | −4.3 | 5 | 10, 21 | 8.2 | −53 | 176 | hosted |
+| `cable-runner` | cable-runner_72 | 16, 22.1 s | 174.1 | 2.5 | −1.3 | 2.5 | 5, 16 | 9.1 | −54 | 179 | hosted |
+| `jelly-bass` | jelly-bass_72 | 10, 19.1 s | 125.9 | 2.57 | −7.9 | 3 | 6, 23 | 9 | −59 | 155 | hosted |
+| `night-market` | night-market_72 | 8, 20.3 s | 94.4 | 3.99 | −5.7 | 2.9 | 6, 15 | 9.1 | −60 | 165 | hosted |
+| `loose-change` | loose-change_72 | 8, 18.4 s | 104.4 | 3.23 | −5.9 | 2 | 5, 15 | 8.3 | −56 | 150 | hosted |
+| `silver-shoes` | silver-shoes_72 | 12, 24.2 s | 119.2 | 3.13 | −2.8 | 1.4 | 5, 13 | 8.6 | −59 | 195 | hosted |
+| `pavement-chalk` | pavement-chalk_72 | 12, 31.1 s | 92.5 | 2.54 | −2.4 | 3.5 | 7, 29 | 9.6 | −55 | 250 | hosted |
+| `brass-taxi` | brass-taxi_72 | 12, 26.8 s | 107.6 | 1.95 | −2 | 3.2 | 5, 13 | 5.6 | −61 | 216 | hosted |
+| `dune-riders` | dune-riders_71 | 16, 31 s | 123.9 | 4.22 | −3.7 | 3.7 | 16, 36 | 5.3 | −60 | 249 | hosted |
+| `final-floor` | final-floor_71 | 16, 25.6 s | 150 | 1.91 | −5 | 1.3 | 0, 40 | 7 | −66 | 206 | hosted |
+| `coin-pocket` | coin-pocket_71 | 12, 20.4 s | 141.5 | 2.87 | −6.7 | 1.9 | 6, 20 | 6.2 | −61 | 166 | hosted |
+| `chrome-sunset` | chrome-sunset_71 | 12, 26.9 s | 106.9 | 1.72 | −1.3 | 2.6 | 7, 21 | 5.7 | −54 | 217 | hosted |
+| `cellar-steps` | cellar-steps_74 | 12, 31 s | 93 | 2.9 | −8.9 | 3.1 | 7, 19 | 8.9 | −56 | 248 | hosted |
+| `skeleton-swing` | skeleton-swing_71 | 20, 33.6 s | 143 | 2.98 | −7 | 3 | 5, 16 | 7.1 | −63 | 269 | hosted |
+| `penguin-parade` | penguin-parade_72 | 16, 32 s | 120 | 3.49 | −7 | 4.5 | 1, 21 | 4.6 | −38 | 256 | hosted |
+| `missing-sandwich` | missing-sandwich_72 | 10, 21.8 s | 110 | 4.19 | −7.7 | 4 | 7, 17 | 7.9 | −58 | 177 | hosted |
+| `grandmas-radio` | grandmas-radio_72 | 14, 29.1 s | 115.4 | 3.93 | −5.2 | 3.8 | 4, 7 | 3.8 | −10 | 234 | hosted |
+| `run-for-the-train` | run-for-the-train_71 | 17, 27.2 s | 150 | 2.24 | −5.8 | 3.2 | 0, 39 | 3.3 | −6 | 219 | hosted |
+| `three-little-dots` | three-little-dots_71 | 12, 22.6 s | 127.3 | 2.73 | −6.6 | 2.2 | 9, 21 | 7.1 | −11 | 183 | hosted |
+| `sign-my-shirt` | sign-my-shirt_72 | 22, 33.9 s | 155.6 | 3.2 | −3.3 | 2.5 | 6, 24 | 3.1 | −8 | 271 | hosted |
+| `scraped-knees` | scraped-knees_72 | 16, 29.1 s | 131.8 | 4.07 | −2.4 | 3 | 6, 21 | 4 | −8 | 234 | hosted |
 
 Takes that were left out. Each song has a new order in the same style in `orders.json`.
 
