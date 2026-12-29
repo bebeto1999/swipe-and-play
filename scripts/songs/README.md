@@ -99,8 +99,8 @@ Written by `measure.mjs --table`. Seam, quiet and loud place, small speaker and 
 | `paper-moths` | paper-moths_72 | 8, 21.7 s | 88.5 | 2.92 | −4.3 | 5 | 10, 21 | 8.2 | −53 | 176 | hosted |
 | `cable-runner` | cable-runner_72 | 16, 22.1 s | 174.1 | 2.5 | −1.3 | 2.5 | 5, 16 | 9.1 | −54 | 179 | hosted |
 | `jelly-bass` | jelly-bass_72 | 10, 19.1 s | 125.9 | 2.57 | −7.9 | 3 | 6, 23 | 9 | −59 | 155 | hosted |
-| `night-market` | night-market_72 | 8, 20.3 s | 94.4 | 3.99 | −5.7 | 2.9 | 6, 15 | 9.1 | −60 | 165 | hosted |
-| `loose-change` | loose-change_72 | 8, 18.4 s | 104.4 | 3.23 | −5.9 | 2 | 5, 15 | 8.3 | −56 | 150 | hosted |
+| `noodle-stall` | noodle-stall_72 | 8, 20.3 s | 94.4 | 3.99 | −5.7 | 2.9 | 6, 15 | 9.1 | −60 | 165 | hosted |
+| `strutting-pigeon` | strutting-pigeon_72 | 8, 18.4 s | 104.4 | 3.23 | −5.9 | 2 | 5, 15 | 8.3 | −56 | 150 | hosted |
 | `silver-shoes` | silver-shoes_72 | 12, 24.2 s | 119.2 | 3.13 | −2.8 | 1.4 | 5, 13 | 8.6 | −59 | 195 | hosted |
 | `pavement-chalk` | pavement-chalk_72 | 12, 31.1 s | 92.5 | 2.54 | −2.4 | 3.5 | 7, 29 | 9.6 | −55 | 250 | hosted |
 | `brass-taxi` | brass-taxi_72 | 12, 26.8 s | 107.6 | 1.95 | −2 | 3.2 | 5, 13 | 5.6 | −61 | 216 | hosted |

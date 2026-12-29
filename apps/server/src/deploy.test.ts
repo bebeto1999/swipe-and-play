@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -24,6 +25,7 @@ interface Step {
 /** scripts/deploy-server.mjs, loaded as a module: its main runs only when node runs the file itself. */
 interface DeployServer {
   serverSettings(deploy: unknown, options?: { dryRun?: boolean }): { settings?: Settings; problems?: string[]; warnings: string[] };
+  missingOnGames(origin: string, files: string[], stamp: string, get?: (url: string) => Promise<Response>): Promise<string[]>;
   releaseStamp(date: Date, commit: string): string;
   releaseEnv(values: Record<string, string | number>): string;
   remotePlan(settings: Settings, stamp: string, options?: { tty?: boolean }): { upload: Step; activate: Step; health: string };
@@ -72,6 +74,38 @@ describe('infra/deploy.json\'s server block', () => {
     expect(refused(withOrigin('https://play.sholagames.com', { host: '-oProxyCommand=x' }))[0]).toMatch(/ssh host/);
     expect(refused(withOrigin('https://play.sholagames.com', { path: '~/sites/a b; rm -rf /' }))[0]).toMatch(/server.path/);
     expect(refused(withOrigin('https://play.sholagames.com', { path: '~/../etc' }))[0]).toMatch(/server.path/);
+  });
+});
+
+describe('the games go up first', () => {
+  const named = (text: string, name: string, kind: string) => `${name}-${createHash('sha256').update(text).digest('hex').slice(0, 8)}.${kind}`;
+  const engine = named('the engine', 'mminer-runtime', 'js');
+  const song = named('a song', 'song-hay-wagon', 'mp3');
+  const page = () => new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html' } });
+
+  it('names no file when the game origin has them all, and asks past every cache', async () => {
+    const asked: string[] = [];
+    const missing = await script.missingOnGames('https://games.example', [engine, song], '20261229-080000-abc', async (url) => {
+      asked.push(url);
+      return new Response(url.includes('song-') ? 'a song' : 'the engine');
+    });
+    expect(missing).toEqual([]);
+    expect(asked.sort()).toEqual([engine, song].map((f) => `https://games.example/assets/${f}?check=20261229-080000-abc`).sort());
+  });
+
+  it('names a file that is not there, one that is a web page in its place, and one with other bytes', async () => {
+    const other = named('another song', 'song-kite-weather', 'mp3');
+    const missing = await script.missingOnGames('https://games.example', [engine, song, other], 's', async (url) => (
+      url.includes(engine) ? new Response('gone', { status: 404 }) : url.includes(song) ? page() : new Response('not that song')
+    ));
+    expect(missing).toEqual([engine, song, other]);
+  });
+
+  it('asks once more when the line fails, and counts a file it cannot reach as missing', async () => {
+    let calls = 0;
+    const once = async () => { if (++calls === 1) throw new TypeError('fetch failed'); return new Response('a song'); };
+    expect(await script.missingOnGames('https://games.example', [song], 's', once)).toEqual([]);
+    expect(await script.missingOnGames('https://games.example', [song], 's', async () => { throw new TypeError('fetch failed'); })).toEqual([song]);
   });
 });
 

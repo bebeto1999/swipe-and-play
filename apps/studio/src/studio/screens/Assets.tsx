@@ -57,8 +57,9 @@ export function AssetsScreen({ tab: tabProp }: { tab?: string }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const audioEl = useRef<HTMLAudioElement | null>(null);
   const cameraCheck = useRef(false);
-  useEffect(() => () => { audioEl.current?.pause(); }, []);
   const tab: Tab = TABS.some((t) => t.id === tabProp) ? (tabProp as Tab) : 'characters';
+  // A sound of the creator's own stops with its list: it would play on under a song of the Music tab.
+  useEffect(() => () => { audioEl.current?.pause(); }, [tab]);
   // Music, opened from another screen, may be past the edge of a narrow phone.
   const tabs = useRef<HTMLDivElement>(null);
   useEffect(() => { tabs.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' }); }, [tab]);

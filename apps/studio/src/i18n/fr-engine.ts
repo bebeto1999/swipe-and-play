@@ -117,6 +117,8 @@ export const FR_ENGINE: Words = {
   'runtime.js is not an engine the feed takes: the build must use a shared one.': 'runtime.js n’est pas un moteur que le fil accepte : le jeu doit utiliser un moteur partagé.',
   '{0} is in the build, but mMiner would not put it there.': '{0} est dans le jeu envoyé, mais mMiner ne l’y mettrait pas.',
   '{0} is missing from the build.': '{0} manque dans le jeu envoyé.',
+  '{0} is not what mMiner builds from this game. Reload the game maker and publish again.': '{0} n’est pas ce que mMiner fabrique à partir de ce jeu. Recharge l’éditeur de jeux et publie à nouveau.',
+  // As it was said before 29 December 2026: a refusal kept from then is still shown.
   '{0} is not what mMiner builds from this game.': '{0} n’est pas ce que mMiner fabrique à partir de ce jeu.',
   'The game has {0} own pictures and models; the feed takes {1}.': 'Le jeu a {0} images et modèles à toi ; le fil en accepte {1}.',
   'The model {0} cannot be read, so its pictures cannot be checked.': 'Le modèle {0} est illisible, donc ses images ne peuvent pas être vérifiées.',

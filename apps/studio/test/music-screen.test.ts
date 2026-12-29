@@ -36,7 +36,7 @@ vi.mock('../../../packages/mminer/src/library/song-info.json', () => ({
 const { FR } = await import('@/i18n/fr');
 const store = await import('@/studio/store');
 const { AssetsScreen } = await import('@/studio/screens/Assets');
-const { MusicTab, SongBrowser, listening, searchSongs, songChips, stopListening } = await import('@/studio/screens/Music');
+const { MusicTab, SONG_WAIT_MS, SongBrowser, listen, listening, searchSongs, songChips, stopListening } = await import('@/studio/screens/Music');
 const { FlowScreen } = await import('@/studio/screens/Flow');
 const { PolishScreen } = await import('@/studio/screens/Polish');
 const { ObjectsScreen } = await import('@/studio/screens/Objects');
@@ -348,6 +348,24 @@ describe('the chips', () => {
   });
 });
 
+describe('a song that never arrives', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('is said to have failed after half a minute, not before; one the creator left says nothing', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', (_url: URL, init: { signal: AbortSignal }) => new Promise((_ok, no) => { init.signal.addEventListener('abort', () => no(new DOMException('aborted', 'AbortError'))); }));
+    void listen('kite-weather', 1);
+    await vi.advanceTimersByTimeAsync(SONG_WAIT_MS - 1000);
+    expect(listening.value).toEqual({ id: 'kite-weather', state: 'loading' });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(listening.value).toEqual({ id: 'kite-weather', state: 'failed' });
+    void listen('kite-weather', 1);
+    stopListening();
+    await vi.advanceTimersByTimeAsync(SONG_WAIT_MS * 2);
+    expect(listening.value).toBeNull();
+  });
+});
+
 describe('searching', () => {
   const found = (q: string) => searchSongs(q).map((s) => s.id);
 
@@ -360,6 +378,12 @@ describe('searching', () => {
     for (const word of ['music', 'Music ', 'song', 'songs', 'musique', 'chanson', 'chansons']) expect(found(word), word).toHaveLength(LIST.length);
     expect(found('happy music')).toEqual(found('happy'));
     expect(found('zebra')).toEqual([]);
+  });
+
+  it('does not mind a hyphen or an apostrophe, straight or as an iPhone writes it', () => {
+    expect(found('gecko-grand')).toEqual(['gecko-grand-prix']);
+    expect(found('kite’')).toEqual(['kite-weather']);
+    expect(found("kite'")).toEqual(['kite-weather']);
   });
 
   it('finds it in French too, accents or not', () => {

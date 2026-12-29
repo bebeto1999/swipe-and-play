@@ -29,8 +29,12 @@ export interface TimelineMedia {
 export const START_BAND_MS = 10_000;
 export const START_MUSIC = { id: 'upbeat', volume: 0.6 } as const;
 
-/** A first edit for a take, or null when the take is under 5 s (too short to show). */
-export function newEdit(take: { id: string; ms: number; sound: boolean }): PreviewEdit | null {
+/**
+ * A first edit for a take, or null when the take is under 5 s (too short to show). `hasSong`: the game plays a song of its
+ * own (Assets, Music), and a take with sound has it in it: then no second song goes over it, and it is heard at its full level.
+ */
+export function newEdit(take: { id: string; ms: number; sound: boolean }, hasSong = false): PreviewEdit | null {
+  const own = hasSong && take.sound;
   const takeMs = Math.min(whole(take.ms), L.takeMaxMs);
   if (takeMs < L.gameMinMs) return null;
   const len = Math.min(START_BAND_MS, takeMs);
@@ -40,11 +44,11 @@ export function newEdit(take: { id: string; ms: number; sound: boolean }): Previ
     layout: 'before-after',
     canvas: { ...PREVIEW_CANVAS },
     durationMs: len,
-    game: { media: take.id, inMs, outMs: inMs + len, atMs: 0, fit: 'cover', volume: take.sound ? 0.5 : 0 },
+    game: { media: take.id, inMs, outMs: inMs + len, atMs: 0, fit: 'cover', volume: own ? 1 : take.sound ? 0.5 : 0 },
     face: [],
     bubble: null,
     voiceOver: null,
-    music: { id: START_MUSIC.id, volume: START_MUSIC.volume, offsetMs: 0 },
+    music: own ? null : { id: START_MUSIC.id, volume: START_MUSIC.volume, offsetMs: 0 },
   });
 }
 

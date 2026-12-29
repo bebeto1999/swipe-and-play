@@ -30,6 +30,9 @@ let loop: PlayingLoop | null = null;
 /** The last song decoded, so that Stop and Play again starts at once. Only one, and only while a list is open: each is about 6 MB. */
 let last: { id: string; song: LoadedSong } | null = null;
 
+/** After this long a song that has not come is said to have failed: about 200 KB, so also a slow line has brought it by then. */
+export const SONG_WAIT_MS = 30_000;
+
 export function stopListening(): void {
   asked?.abort();
   loop?.stop(0.15);
@@ -44,6 +47,10 @@ export async function listen(id: string, volume: number): Promise<void> {
   const song = songById(id);
   if (!song) return;
   const mine = (asked = new AbortController());
+  // The line of this one song: cut when the creator goes on to something else, or when nothing has come of it for too long.
+  const line = new AbortController();
+  mine.signal.addEventListener('abort', () => line.abort());
+  const late = setTimeout(() => line.abort(), SONG_WAIT_MS);
   listening.value = { id, state: 'loading' };
   try {
     // Before anything is waited for: an iPhone lets sound start only from inside the tap.
@@ -51,7 +58,7 @@ export async function listen(id: string, volume: number): Promise<void> {
     if (ctx.state !== 'running') void ctx.resume().catch(() => undefined);
     if (last?.id !== id) {
       // Fetched, not an <audio>: the studio's page may fetch from the game site but not play media from it.
-      const answer = await fetch(new URL(songPath(song), songBase()), { signal: mine.signal });
+      const answer = await fetch(new URL(songPath(song), songBase()), { signal: line.signal });
       if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
       const loaded = await decodeSong(ctx, await answer.arrayBuffer(), song);
       if (mine.signal.aborted) return;
@@ -61,6 +68,8 @@ export async function listen(id: string, volume: number): Promise<void> {
     listening.value = { id, state: 'playing' };
   } catch {
     if (!mine.signal.aborted) listening.value = { id, state: 'failed' };
+  } finally {
+    clearTimeout(late);
   }
 }
 
@@ -69,7 +78,8 @@ const toggle = (id: string, volume: number): void => { if (isOn(id)) stopListeni
 
 // ---------- searching ----------
 
-const plain = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/** Small letters without accents and apostrophes (an iPhone writes the curly one), a hyphen as a space: "grandmas" finds Grandma's Radio, "hip-hop" Hip hop. */
+const plain = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f'\u2019]/g, '').replace(/[-\u2010\u2011]/g, ' ').toLowerCase();
 const MUSIC_WORDS = ['music', 'musique', 'musiques', 'songs', 'chansons'];
 
 /** The songs a search finds, in English and in the words on the screen, accents or not. The words for music find them all. */

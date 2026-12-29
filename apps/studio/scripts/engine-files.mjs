@@ -78,7 +78,11 @@ export function engineFiles(engineDir) {
       res.setHeader('Content-Type', TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream');
       res.setHeader('Cache-Control', 'no-cache');
       res.setHeader('Access-Control-Allow-Origin', '*');
-      if (prefix === '/studio-play/' && policiesOn()) res.setHeader('Content-Security-Policy', STUDIO_PLAY_CSP);
+      if (prefix === '/studio-play/' && policiesOn()) {
+        // Safari knows no 'self' in a page without an origin: this server by its name too, as the game site does (apps/games/src/csp.ts).
+        const here = /^[\w.:[\]-]+$/.test(req.headers.host ?? '') ? ` http://${req.headers.host}` : '';
+        res.setHeader('Content-Security-Policy', STUDIO_PLAY_CSP.replaceAll("'self'", `'self'${here}`));
+      }
       createReadStream(file).pipe(res);
       return;
     }
