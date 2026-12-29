@@ -35,9 +35,20 @@ export const UPDATES: readonly UpdateNote[] = [
     title: t('Songs for the games you make'),
     lines: [
       t('In the game maker, open Assets, then Music. Tap a song to hear it, and put it in your game.'),
-      t('Calm, fast, funky or sung: nearly 50 songs, all made by us for your games.'),
+      t('Calm, fast, funky or sung: nearly 50 songs of our own, free to use in your games.'),
       t('New rules follow the beat: an enemy every four beats, or extra points for a tap right on the beat.'),
       t('A game you published before keeps its sound. To give it a song, choose one and publish it again.'),
+    ],
+  },
+  {
+    id: '2026-12-29-g-farm-fruit-traffic',
+    date: '2026-12-29',
+    title: t('A farm, a fruit jar and a fast road'),
+    lines: [
+      t('In Sunny Farm, sweep over many ripe plots in one go: the longer the sweep, the more you earn.'),
+      t('In Fruit Drop, land a fruit right on its twin for triple points, and keep the golden fruit going.'),
+      t('In Traffic Rush, pass the cars closely to fill the turbo, and drive from day into night.'),
+      t('All three have new sounds and music. Points count in a new way, so their best scores start again.'),
     ],
   },
   {

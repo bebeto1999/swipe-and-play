@@ -1,0 +1,26 @@
+{
+  "background": "#a9cf6a",
+  "volume": 0.6,
+  "accent": "#ffb02e",
+  "manifest": {
+    "id": "fruitdrop",
+    "title": "Fruit Drop",
+    "length": "medium",
+    "moods": [
+      "chill",
+      "silly"
+    ],
+    "category": "physics",
+    "palette": [
+      "#a9cf6a",
+      "#ffb02e",
+      "#e2283c",
+      "#5b3f9a",
+      "#fff3d6",
+      "#5a3a1c"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}

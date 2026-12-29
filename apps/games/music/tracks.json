@@ -17,7 +17,7 @@
  "driveover": {"start":9.0295,"from":9.02948,"to":34.65293},
  "foilfiesta": {"start":0,"from":10.19683,"to":29.25399},
  "followme": {"start":7.2635,"from":7.26349,"to":35.19002},
- "fruitdrop": {"start":0,"from":18.18866,"to":37.38279},
+ "fruitdrop": {"start":0,"from":17.08118,"to":35.62583},
  "glowcoil": {"start":0,"from":3.79138,"to":23.82585},
  "gridiron": {"start":12.6213,"from":12.62132,"to":31.75082},
  "hauntedkeep": {"start":7.3234,"from":7.32336,"to":35.70898},
@@ -64,7 +64,7 @@
  "ticktrot": {"start":0,"from":2.98322,"to":24.00855},
  "tiletrio": {"start":0,"from":3.22268,"to":22.80957},
  "toppletrain": {"start":0,"from":6.03628,"to":29.13111},
- "trafficrush": {"start":0,"from":9.29887,"to":30.07451},
+ "trafficrush": {"start":0,"from":3.70159,"to":34.18023},
  "tunnelglide": {"start":21.3914,"from":21.39138,"to":37.66011},
  "unscrew": {"start":0,"from":2.89342,"to":22.0934},
  "wheelrush": {"start":12.8608,"from":12.86077,"to":30.2156},
@@ -72,5 +72,6 @@
  "zestyloop": {"start":0,"from":4.74921,"to":29.58315},
  "shelfsort": {"start":0,"from":1.8458,"to":22.68932},
  "runner": {"start":0,"from":4.77914,"to":26.40524},
- "snowoutpost": {"start":5.6472,"from":5.64717,"to":26.14059}
+ "snowoutpost": {"start":5.6472,"from":5.64717,"to":26.14059},
+ "sunnyfarm": {"start":0,"from":1.42676,"to":28.11626}
 }

@@ -3,16 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<meta name="generator" content="mMiner 0.1.0">
+<meta name="generator" content="Unity 6000.7.1f1">
 <title>Fruit Drop</title>
+<link rel="preload" href="/assets/unity-code-7a34f125.bin" as="fetch" crossorigin>
+<link rel="preload" href="data.bin" as="fetch" crossorigin>
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
 <noscript>This game needs JavaScript.</noscript>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="touch"></div>
+<div id="load" data-kit="/assets/kit-fruitdrop-efb64628.mp3" data-kit-at="1:0.24000:0.20000,2:0.56000:0.16000,4:0.84000:0.60000,5:1.56000:1.02000,6:2.70000:0.80000,7:3.62000:0.62000,9:4.36000:1.72000,10:6.20000:0.36000,3:6.68000:0.28000,8:7.08000:1.22000,11:8.42000:2.32000" data-music="/assets/music-fruitdrop-86649431.mp3" data-loop="0,17.08118,35.62583" data-framework="/assets/unity-framework-ae2a7a00.js" data-code="/assets/unity-code-7a34f125.bin" data-bytes="6346189" data-volume="0.6"><b>Fruit Drop</b><span><i id="bar"></i></span></div>
 <script src="sap-sdk.js"></script>
-<script src="/assets/sap-effects-8e3d988a.js" data-src="/assets/effects-bright-04b52ddb.mp3" data-at="point:0.15:0.55,hit:0.85:0.24,whoosh:1.24:0.45,cheer:1.84:2,click:3.99:0.22,fail:4.36:0.6,jump:5.11:0.32,coin:5.58:0.7,pop:6.43:0.3,smash:6.88:0.6,place:7.63:0.3,clear:8.08:1,combo:9.23:1.1,over:10.48:1.5,select:12.13:0.24,whistle:12.52:0.75"></script>
-<script src="/assets/sap-music-fbce5100.js" data-src="/assets/music-fruitdrop-a9986b06.mp3" data-start="0" data-from="18.18866" data-to="37.38279" data-volume="0.35"></script>
-<script src="game.js"></script>
-<script src="/assets/mminer-runtime-a3465215.js"></script>
+<script src="loader.js"></script>
+<script src="shell.js"></script>
 </body>
 </html>

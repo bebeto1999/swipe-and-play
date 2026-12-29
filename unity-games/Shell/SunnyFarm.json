@@ -1,0 +1,25 @@
+{
+  "background": "#79b84a",
+  "volume": 0.6,
+  "accent": "#ffcf3a",
+  "manifest": {
+    "id": "sunnyfarm",
+    "title": "Sunny Farm",
+    "length": "medium",
+    "moods": [
+      "chill"
+    ],
+    "category": "timing",
+    "palette": [
+      "#79b84a",
+      "#ffcf3a",
+      "#c8452f",
+      "#8a5a30",
+      "#4f7fb8",
+      "#fff4d8"
+    ],
+    "needsVerticalInput": true,
+    "engine": "Unity 6000.7.1f1",
+    "sdk": "1.1.0"
+  }
+}
