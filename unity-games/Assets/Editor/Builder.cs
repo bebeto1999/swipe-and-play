@@ -14,6 +14,11 @@ namespace Sap
     {
         public static void Build(string game, string target, string opt)
         {
+            // Unity calls a method named Start, Update and so on by itself. With parameters of our own it breaks the finished game (Pour Sort's first build never started), so refuse it here.
+            foreach (var asm in System.AppDomain.CurrentDomain.GetAssemblies()) if (asm.GetName().Name == "Sap." + game || asm.GetName().Name == "Sap.Core")
+                foreach (var ty in asm.GetTypes()) if (typeof(UnityEngine.MonoBehaviour).IsAssignableFrom(ty))
+                    foreach (var me in ty.GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly))
+                        if (me.GetParameters().Length > 0 && System.Array.IndexOf(new[] { "Awake", "Start", "Update", "LateUpdate", "FixedUpdate", "OnEnable", "OnDisable", "OnDestroy", "OnGUI", "Reset", "OnValidate" }, me.Name) >= 0) { Daemon.Log($"BUILD {game} refused: {ty.Name}.{me.Name} has parameters, Unity would call it by itself; give it another name"); return; }
             bool web = target == "web"; var bt = web ? BuildTarget.WebGL : BuildTarget.StandaloneWindows64; var nt = web ? NamedBuildTarget.WebGL : NamedBuildTarget.Standalone;
             PlayerSettings.productName = game; PlayerSettings.SetManagedStrippingLevel(nt, ManagedStrippingLevel.High); PlayerSettings.stripEngineCode = true; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false; PlayerSettings.stripUnusedMeshComponents = false; PlayerSettings.gcIncremental = false;
             // Drops what no game's volume profile uses: 2.5 MB of film grain pictures, and the shader variants of the other effects.

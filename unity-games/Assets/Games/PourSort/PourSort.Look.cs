@@ -53,7 +53,7 @@ namespace Sap
         void Heard() { foreach (var e in R.said) acts.Enqueue(new Act { kind = 1, kind_ = e.ev, a = e.a, b = e.b, n = e.n, deal = e.ev == PourRules.Ev.Shelf ? R.jars.ConvertAll(x => new List<int>(x)).ToArray() : null }); R.said.Clear(); }
         void Splash(Vector2 at, Color c, int n) { for (int i = 0; i < n; i++) bits.Add(new Bit { p = at, v = new Vector2(((float)dice.NextDouble() - .5f) * 150, -60 - 130 * (float)dice.NextDouble()), c = c }); }
         /// <summary>True: this one takes time.</summary>
-        bool Start(Act a)
+        bool Begins(Act a)
         {
             switch (a.kind_)
             {
@@ -74,7 +74,7 @@ namespace Sap
             shown = Mathf.MoveTowards(shown, R.score, Mathf.Max(40, (R.score - shown) * 8) * dt); if (pourShown != pours) pourShown = pours;
             float step = dt * (acts.Count > 0 ? 1.55f : 1); while (true)
             {
-                if (cur.kind == 0) { if (acts.Count == 0) return; cur = acts.Dequeue(); curT = 0; ran = false; if (!Start(cur)) { cur = default; continue; } } curT += step; step = 0; float all = cur.kind_ == PourRules.Ev.Pour ? PourTime(cur.n) : cur.kind_ == PourRules.Ev.Done ? .75f : .30f;
+                if (cur.kind == 0) { if (acts.Count == 0) return; cur = acts.Dequeue(); curT = 0; ran = false; if (!Begins(cur)) { cur = default; continue; } } curT += step; step = 0; float all = cur.kind_ == PourRules.Ev.Pour ? PourTime(cur.n) : cur.kind_ == PourRules.Ev.Done ? .75f : .30f;
                 if (cur.kind_ == PourRules.Ev.Pour)
                 {
                     var A = view[cur.a]; var B = view[cur.b]; float w = Mathf.Clamp01((curT - GO - .05f) / (RUN * cur.n)), from = Mathf.Round(A.level + ranBy), to = Mathf.Round(B.level - ranBy); if (curT > GO && !ran) { ran = true; Snd.Play((int)Sfx.Pour, .5f, .84f + .07f * to); }

@@ -1983,6 +1983,114 @@
       }
     },
     {
+      "id": "poursort",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/poursort/preview.mp4",
+          "bytes": 585985,
+          "sha256": "abcf756fb9a8ceac9605677f31bd8f5b04dd9df2ba54872a0a92bbfdd4774888"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/poursort/preview.webm",
+          "bytes": 606242,
+          "sha256": "5fa4f910cded4f44bc018e9aed2a22aa34b6745ee27399bfd41289d3d0a8da5e"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/poursort/preview.webp",
+        "bytes": 27036,
+        "sha256": "24873b719e9788f23b42e3a073fe8cadb80680ee6d8918b5771d0c26b8233707"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 8.52,
+        "to": 15.52
+      },
+      "liveliness": 0.648,
+      "recordedAt": "2026-12-29T13:04:32.744Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "mahjongmatch",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/mahjongmatch/preview.mp4",
+          "bytes": 552931,
+          "sha256": "810fd9f8d799e74922f5f119736b273612e47110bd1c287f0a338cf94ed4f01e"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/mahjongmatch/preview.webm",
+          "bytes": 601304,
+          "sha256": "5fa82a4dfed0c57cbc631ac51eafa9a940c8d183eaa55bcf9031bd8ec76621b3"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/mahjongmatch/preview.webp",
+        "bytes": 36898,
+        "sha256": "3184b90d044ea413470e7e0ff4963b2b0da0e4822d28e350594608cfab15ab01"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 9.4,
+        "to": 16.4
+      },
+      "liveliness": 0.514,
+      "recordedAt": "2026-12-29T13:05:04.113Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
+      "id": "patience",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/patience/preview.mp4",
+          "bytes": 601671,
+          "sha256": "09fbcc6e3e433a46eb06fca07cb526d6ea3b0eb953b7e9cc28988a946dced399"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/patience/preview.webm",
+          "bytes": 611320,
+          "sha256": "31d09316ad7baf88a0997feec21d89dd42490d184c8926b15608cad262fa0ed1"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/patience/preview.webp",
+        "bytes": 42002,
+        "sha256": "18e5fd9e6ef6530291d45ecd11c9fdbee82aa2787aec93a6cc972493d22e9899"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 5.4,
+        "to": 12.4
+      },
+      "liveliness": 0.861,
+      "recordedAt": "2026-12-29T13:05:55.548Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 20.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {
@@ -2703,42 +2811,6 @@
       }
     },
     {
-      "id": "mahjongmatch",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/mahjongmatch/preview.mp4",
-          "bytes": 191623,
-          "sha256": "7c6a961bd11f9256de5418632de9cdbe991986cb57294405d92da7c74c8294d3"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/mahjongmatch/preview.webm",
-          "bytes": 194236,
-          "sha256": "6499438e393c8c4d6809907486967904f31f8e31a5a226ee7f50e84f90e46012"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/mahjongmatch/preview.webp",
-        "bytes": 12702,
-        "sha256": "bc99ceb4e1c17ec9b23baf478af90f4d38ed462dfec8fede6b231057af759019"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 11.24,
-        "to": 18.24
-      },
-      "liveliness": 0.229,
-      "recordedAt": "2026-12-08T05:22:42.872Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
       "id": "mergecafe",
       "files": [
         {
@@ -2883,42 +2955,6 @@
       }
     },
     {
-      "id": "patience",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/patience/preview.mp4",
-          "bytes": 67025,
-          "sha256": "845f0f4d15983b47458cce76da712c41c1a23c908f8ab3e1569e4fce1baf26c6"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/patience/preview.webm",
-          "bytes": 74574,
-          "sha256": "cdaec383fbc2146f3a24f71af960c2dbb0560c5ed551aa7fdf2ee2150cec5968"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/patience/preview.webp",
-        "bytes": 7352,
-        "sha256": "1dbca4d0b18a787666588e433589881cfe41c9afddf2d242c4396e50ab6010d0"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 0.12,
-        "to": 7.12
-      },
-      "liveliness": 0.15,
-      "recordedAt": "2026-12-08T05:37:37.437Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
       "id": "poolbreak",
       "files": [
         {
@@ -2947,42 +2983,6 @@
       },
       "liveliness": 0.163,
       "recordedAt": "2026-12-08T07:02:16.147Z",
-      "from": "real-play",
-      "take": {
-        "seconds": 20,
-        "fps": 25,
-        "firstFrame": true
-      }
-    },
-    {
-      "id": "poursort",
-      "files": [
-        {
-          "type": "video/mp4; codecs=\"avc1.4D401F\"",
-          "url": "/catalog/assets/poursort/preview.mp4",
-          "bytes": 108999,
-          "sha256": "35d9ab49841b94bb66f627df5f24104c4d3fd4802ebb98c1fee9f2444221dfe6"
-        },
-        {
-          "type": "video/webm; codecs=\"vp9\"",
-          "url": "/catalog/assets/poursort/preview.webm",
-          "bytes": 117330,
-          "sha256": "3f06749f98cbe10fd91a63d7b7fedd1437ccb32c70eb3b6fc8796b5942d784ed"
-        }
-      ],
-      "still": {
-        "type": "image/webp",
-        "url": "/catalog/assets/poursort/preview.webp",
-        "bytes": 10454,
-        "sha256": "20870e2710c46b7c650994d19e2aa500f2c3e3da4e1ae920a7759c82723c812b"
-      },
-      "seconds": 7,
-      "window": {
-        "from": 0,
-        "to": 7
-      },
-      "liveliness": 0.26,
-      "recordedAt": "2026-12-08T05:46:06.867Z",
       "from": "real-play",
       "take": {
         "seconds": 20,
