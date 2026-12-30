@@ -1,0 +1,21 @@
+{
+  "id": "dakarchauffeur",
+  "title": "Dakar Chauffeur",
+  "length": "medium",
+  "moods": [
+    "quick-reflex",
+    "silly"
+  ],
+  "category": "runner",
+  "palette": [
+    "#1c5fb8",
+    "#ffcf33",
+    "#ffffff",
+    "#f3b26a",
+    "#e2543a",
+    "#2f9e8f"
+  ],
+  "needsVerticalInput": true,
+  "engine": "Unity 6000.7.1f1",
+  "sdk": "1.1.0"
+}
