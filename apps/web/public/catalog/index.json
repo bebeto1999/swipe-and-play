@@ -1573,7 +1573,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Brain Bits",
-      "description": "Five tiny tests in two minutes: colours, sorting, sums, memory and melody. Mind the streak.",
+      "description": "Five tiny tests in two minutes: colours, sorting, sums, memory and melody.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [
@@ -1602,7 +1602,7 @@
       "template": "html5",
       "category": "quiz",
       "title": "Quiz Duel",
-      "description": "Four questions against each of eight rivals. Answer quickly, the last one counts double.",
+      "description": "Four questions against each of eight rivals. Answer quickly: the last one counts double.",
       "creator": "Swipe And Play",
       "creatorHandle": "swipeandplay",
       "tags": [

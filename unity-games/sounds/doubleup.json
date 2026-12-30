@@ -1,0 +1,127 @@
+{
+  "root": 7,
+  "mode": "major",
+  "sources": {
+    "glaze": { "kind": "note", "secs": 3, "body": "marimba", "prompt": "One thick heavy glazed stoneware tile lying on two strips of felt tapped once in the middle with a small soft rubber mallet, one single low warm round clear note, steady pitch, short soft ring, close microphone, dry quiet room" },
+    "salon": { "kind": "note", "secs": 4, "body": "harp", "prompt": "One silk wound string of a small slender antique guitar plucked once over the sound hole with a soft fingertip, one single warm dark round note, steady pitch, ringing out gently, close microphone, dry quiet room" },
+    "clack": { "kind": "hit", "secs": 2, "prompt": "Two thick glazed stoneware tiles touch once edge to edge, one single short soft round clack, warm and low, close microphone, dry quiet room" },
+    "setdown": { "kind": "hit", "secs": 2, "prompt": "One thick glazed stoneware tile is set down flat once in a shallow wooden tray, one single short soft low round knock, close microphone, dry quiet room" },
+    "rim": { "kind": "hit", "secs": 2, "prompt": "The thick rim of a heavy plum wood tray is knocked once with one knuckle, one single short dull soft low woody thud, close microphone, dry quiet room" },
+    "tack": { "kind": "hit", "secs": 2, "prompt": "The round head of a small brass upholstery nail in a wooden board is tapped once with a fingernail, one single tiny short soft tick, close microphone, dry quiet room" },
+    "pat": { "kind": "hit", "secs": 2, "prompt": "One thick smooth stoneware tile is turned over once onto a folded linen tablecloth, one single short soft muffled pat, round and light, close microphone, dry quiet room" }
+  },
+  "pick": { "setdown": { "at": 0.0265 }, "rim": { "at": 0.02 }, "pat": { "at": 0.085 }, "glaze": { "hz": 109.7 }, "salon": { "hz": 82.4 } },
+  "sounds": {
+    "1": { "name": "Slide", "secs": 0.16, "db": -2.5, "layers": [
+      { "src": "claps", "t": 0, "from": 1, "speed": 2.2, "g": 1, "len": 0.155, "rel": 0.15, "att": 0.003, "hp": 500, "lp": 2400 },
+      { "src": "claps", "t": 0, "from": 1.6, "speed": 2.5, "g": 0.9, "len": 0.12, "rel": 0.115, "att": 0.003, "hp": 500, "lp": 2400 },
+      { "src": "claps", "t": 0, "from": 2.1, "speed": 2, "g": 0.9, "len": 0.09, "rel": 0.085, "att": 0.003, "hp": 500, "lp": 2400 },
+      { "src": "claps", "t": 0, "from": 2.6, "speed": 2.4, "g": 0.8, "len": 0.155, "rel": 0.15, "att": 0.003, "hp": 500, "lp": 2400 },
+      { "src": "setdown", "t": 0, "speed": 1.5, "g": 0.06, "len": 0.035, "rel": 0.028, "hp": 250, "lp": 2000 }
+    ] },
+    "2": { "name": "Merge", "secs": 0.3, "db": -2, "layers": [
+      { "src": "clack", "t": 0, "speed": 0.9, "g": 0.3, "len": 0.045, "rel": 0.036, "hp": 250, "lp": 3800 },
+      { "src": "glaze", "t": 0, "midi": 67, "g": 0.46, "len": 0.28, "rel": 0.25, "lp": 3800 },
+      { "src": "marimba", "t": 0, "midi": 67, "g": 0.32, "len": 0.22, "rel": 0.19, "lp": 2800 },
+      { "src": "marimba", "t": 0, "midi": 79, "g": 0.42, "len": 0.2, "rel": 0.18, "lp": 2800 },
+      { "src": "musicbox", "t": 0, "midi": 79, "g": 0.36, "len": 0.18, "rel": 0.165, "lp": 2800 }
+    ] },
+    "3": { "name": "Together", "secs": 0.62, "db": -0.5, "room": 0.1, "layers": [
+      { "src": "marimba", "t": 0, "midi": 67, "g": 0.2, "len": 0.25, "rel": 0.22, "lp": 2400 },
+      { "src": "piano", "t": 0, "midi": 67, "g": 0.32, "len": 0.48, "rel": 0.42, "lp": 2000 },
+      { "src": "harp", "t": 0, "midi": 67, "g": 0.12, "len": 0.42, "rel": 0.36, "lp": 3000 },
+      { "src": "piano", "t": 0.02, "midi": 79, "g": 0.42, "len": 0.58, "rel": 0.52, "lp": 2400 },
+      { "src": "marimba", "t": 0.02, "midi": 79, "g": 0.2, "len": 0.3, "rel": 0.25, "lp": 2800 },
+      { "src": "musicbox", "t": 0.05, "midi": 91, "g": 0.08, "len": 0.5, "rel": 0.44, "lp": 3200 }
+    ] },
+    "4": { "name": "New tile", "secs": 0.16, "db": -2, "layers": [
+      { "src": "setdown", "t": 0, "speed": 1.2, "g": 0.55, "len": 0.07, "rel": 0.055, "hp": 200, "lp": 2600 },
+      { "src": "marimba", "t": 0, "midi": 74, "to": 0.7, "glide": 0.06, "g": 0.26, "len": 0.11, "rel": 0.09, "lp": 1900 }
+    ] },
+    "5": { "name": "Stud", "secs": 0.09, "db": -1, "layers": [
+      { "src": "tack", "t": 0, "speed": 0.7, "g": 0.15, "len": 0.03, "rel": 0.022, "hp": 400, "lp": 4000 },
+      { "src": "marimba", "t": 0, "midi": 86, "g": 0.36, "len": 0.06, "rel": 0.052, "lp": 3200 },
+      { "src": "musicbox", "t": 0, "midi": 86, "g": 0.14, "len": 0.05, "rel": 0.042, "lp": 3200 }
+    ] },
+    "6": { "name": "Extra tile", "secs": 0.3, "db": -1, "layers": [
+      { "src": "setdown", "t": 0, "speed": 0.8, "g": 0.6, "len": 0.13, "rel": 0.1, "hp": 130, "lp": 2400 },
+      { "src": "clack", "t": 0, "speed": 0.65, "g": 0.2, "len": 0.06, "rel": 0.045, "hp": 220, "lp": 2800 },
+      { "src": "marimba", "t": 0, "midi": 62, "to": 0.65, "glide": 0.1, "g": 0.34, "len": 0.22, "rel": 0.18, "lp": 1700 },
+      { "src": "claps", "t": 0.02, "from": 1.3, "speed": 1.8, "to": 0.8, "glide": 0.2, "g": 0.35, "len": 0.25, "rel": 0.21, "att": 0.012, "hp": 450, "lp": 2200 }
+    ] },
+    "7": { "name": "Shutters", "secs": 1.1, "db": 0, "room": 0.12, "layers": [
+      { "src": "pat", "t": 0, "speed": 0.9, "g": 0.32, "len": 0.06, "rel": 0.045, "hp": 220, "lp": 3000 },
+      { "src": "pat", "t": 0.055, "speed": 1, "g": 0.3, "len": 0.06, "rel": 0.045, "hp": 220, "lp": 3000 },
+      { "src": "pat", "t": 0.11, "speed": 0.95, "g": 0.3, "len": 0.06, "rel": 0.045, "hp": 220, "lp": 3000 },
+      { "src": "pat", "t": 0.165, "speed": 1.08, "g": 0.28, "len": 0.06, "rel": 0.045, "hp": 220, "lp": 3200 },
+      { "src": "pat", "t": 0.22, "speed": 1.04, "g": 0.28, "len": 0.06, "rel": 0.045, "hp": 220, "lp": 3200 },
+      { "src": "pat", "t": 0.275, "speed": 1.16, "g": 0.26, "len": 0.06, "rel": 0.045, "hp": 220, "lp": 3200 },
+      { "src": "pat", "t": 0.33, "speed": 1.12, "g": 0.26, "len": 0.06, "rel": 0.045, "hp": 220, "lp": 3400 },
+      { "src": "pat", "t": 0.385, "speed": 1.25, "g": 0.26, "len": 0.07, "rel": 0.055, "hp": 220, "lp": 3400 },
+      { "src": "glaze", "t": 0, "midi": 69, "g": 0.32, "len": 0.3, "rel": 0.25, "lp": 3500 },
+      { "src": "glaze", "t": 0.055, "midi": 71, "g": 0.32, "len": 0.3, "rel": 0.25, "lp": 3500 },
+      { "src": "glaze", "t": 0.11, "midi": 74, "g": 0.33, "len": 0.32, "rel": 0.26, "lp": 3500 },
+      { "src": "glaze", "t": 0.165, "midi": 76, "g": 0.34, "len": 0.32, "rel": 0.26, "lp": 3500 },
+      { "src": "glaze", "t": 0.22, "midi": 81, "g": 0.35, "len": 0.36, "rel": 0.3, "lp": 3800 },
+      { "src": "glaze", "t": 0.275, "midi": 83, "g": 0.35, "len": 0.4, "rel": 0.33, "lp": 3800 },
+      { "src": "glaze", "t": 0.33, "midi": 86, "g": 0.36, "len": 0.5, "rel": 0.42, "lp": 4000 },
+      { "src": "glaze", "t": 0.385, "midi": 88, "g": 0.38, "len": 0.7, "rel": 0.58, "lp": 4000 },
+      { "src": "musicbox", "t": 0.33, "midi": 86, "g": 0.14, "len": 0.6, "rel": 0.5, "lp": 3200 },
+      { "src": "musicbox", "t": 0.385, "midi": 88, "g": 0.18, "len": 0.7, "rel": 0.58, "lp": 3200 },
+      { "src": "harp", "t": 0, "midi": 57, "g": 0.16, "len": 0.9, "rel": 0.7, "lp": 2800 },
+      { "src": "harp", "t": 0.11, "midi": 62, "g": 0.16, "len": 0.9, "rel": 0.7, "lp": 2800 },
+      { "src": "harp", "t": 0.22, "midi": 69, "g": 0.16, "len": 0.85, "rel": 0.67, "lp": 3000 }
+    ] },
+    "8": { "name": "New aim", "secs": 1.5, "db": 0, "room": 0.2, "layers": [
+      { "src": "salon", "t": 0, "midi": 55, "g": 0.32, "len": 1.4, "rel": 1.1, "hp": 130, "lp": 3200 },
+      { "src": "harp", "t": 0.07, "midi": 62, "g": 0.2, "len": 1.35, "rel": 1.08, "lp": 3200 },
+      { "src": "harp", "t": 0.14, "midi": 67, "g": 0.2, "len": 1.3, "rel": 1.04, "lp": 3500 },
+      { "src": "piano", "t": 0, "midi": 67, "g": 0.3, "len": 0.6, "rel": 0.48, "lp": 2000 },
+      { "src": "piano", "t": 0.21, "midi": 74, "g": 0.32, "len": 1.2, "rel": 0.96, "lp": 2400 },
+      { "src": "piano", "t": 0.28, "midi": 79, "g": 0.46, "len": 1.2, "rel": 0.96, "lp": 2400 },
+      { "src": "marimba", "t": 0.28, "midi": 79, "g": 0.16, "len": 0.4, "rel": 0.32, "lp": 2800 },
+      { "src": "glaze", "t": 0.35, "midi": 79, "g": 0.2, "len": 0.8, "rel": 0.65, "lp": 3800 },
+      { "src": "musicbox", "t": 0.35, "midi": 91, "g": 0.12, "len": 1.1, "rel": 0.9, "lp": 3500 },
+      { "src": "bass", "t": 0, "from": 0.04, "att": 0.006, "midi": 43, "g": 0.16, "len": 1.2, "rel": 0.95, "hp": 130 }
+    ] },
+    "9": { "name": "Stuck", "secs": 0.6, "db": -0.5, "room": 0.06, "layers": [
+      { "src": "rim", "t": 0, "speed": 1, "g": 0.42, "len": 0.09, "rel": 0.07, "hp": 130, "lp": 1800 },
+      { "src": "marimba", "t": 0, "midi": 62, "g": 0.36, "len": 0.17, "rel": 0.12, "lp": 1900 },
+      { "src": "salon", "t": 0, "midi": 50, "g": 0.18, "len": 0.17, "rel": 0.1, "hp": 130, "lp": 1800 },
+      { "src": "rim", "t": 0.16, "speed": 0.86, "g": 0.42, "len": 0.1, "rel": 0.08, "hp": 130, "lp": 1700 },
+      { "src": "marimba", "t": 0.16, "midi": 57, "g": 0.38, "len": 0.4, "rel": 0.32, "lp": 1800 },
+      { "src": "salon", "t": 0.16, "midi": 45, "g": 0.18, "len": 0.42, "rel": 0.34, "hp": 130, "lp": 1800 }
+    ] },
+    "10": { "name": "Undo", "secs": 0.5, "db": 0.5, "layers": [
+      { "src": "claps", "t": 0, "from": 1.2, "speed": 2.1, "to": 0.6, "glide": 0.35, "g": 0.5, "len": 0.4, "rel": 0.36, "att": 0.006, "hp": 450, "lp": 2600 },
+      { "src": "glaze", "t": 0, "midi": 86, "g": 0.26, "len": 0.13, "rel": 0.1, "lp": 3200 },
+      { "src": "glaze", "t": 0.06, "midi": 81, "g": 0.27, "len": 0.14, "rel": 0.11, "lp": 3200 },
+      { "src": "glaze", "t": 0.12, "midi": 76, "g": 0.28, "len": 0.16, "rel": 0.13, "lp": 3000 },
+      { "src": "glaze", "t": 0.18, "midi": 71, "g": 0.3, "len": 0.3, "rel": 0.24, "lp": 3000 },
+      { "src": "marimba", "t": 0.18, "midi": 71, "g": 0.18, "len": 0.28, "rel": 0.23, "lp": 2200 },
+      { "src": "setdown", "t": 0.24, "speed": 1, "g": 0.18, "len": 0.08, "rel": 0.06, "hp": 180, "lp": 2000 }
+    ] },
+    "11": { "name": "No way", "secs": 0.14, "db": -1, "layers": [
+      { "src": "rim", "t": 0, "speed": 0.95, "g": 0.55, "len": 0.09, "rel": 0.07, "hp": 130, "lp": 1500 },
+      { "src": "marimba", "t": 0, "midi": 55, "to": 0.75, "glide": 0.07, "g": 0.32, "len": 0.12, "rel": 0.1, "lp": 1300 }
+    ] },
+    "12": { "name": "The biggest", "secs": 2.3, "db": 0, "room": 0.25, "layers": [
+      { "src": "setdown", "t": 0, "speed": 0.85, "g": 0.2, "len": 0.08, "rel": 0.06, "hp": 160, "lp": 2000 },
+      { "src": "piano", "t": 0, "midi": 79, "g": 0.36, "len": 0.8, "rel": 0.64, "lp": 2200 },
+      { "src": "piano", "t": 0.17, "midi": 74, "g": 0.36, "len": 0.8, "rel": 0.64, "lp": 2200 },
+      { "src": "piano", "t": 0.34, "midi": 71, "g": 0.37, "len": 0.85, "rel": 0.68, "lp": 2200 },
+      { "src": "piano", "t": 0.51, "midi": 67, "g": 0.38, "len": 0.9, "rel": 0.72, "lp": 2200 },
+      { "src": "piano", "t": 0.68, "midi": 62, "g": 0.38, "len": 1.4, "rel": 1.12, "lp": 2200 },
+      { "src": "piano", "t": 0.85, "midi": 55, "g": 0.34, "len": 1.4, "rel": 1.12, "hp": 120, "lp": 2200 },
+      { "src": "salon", "t": 0.85, "midi": 55, "g": 0.24, "len": 1.4, "rel": 1.12, "hp": 130, "lp": 3000 },
+      { "src": "harp", "t": 0.88, "midi": 62, "g": 0.18, "len": 1.38, "rel": 1.1, "lp": 3000 },
+      { "src": "harp", "t": 0.91, "midi": 67, "g": 0.18, "len": 1.36, "rel": 1.08, "lp": 3200 },
+      { "src": "harp", "t": 0.94, "midi": 71, "g": 0.18, "len": 1.34, "rel": 1.06, "lp": 3200 },
+      { "src": "bass", "t": 0.85, "from": 0.04, "att": 0.006, "midi": 43, "g": 0.2, "len": 1.4, "rel": 1.1, "hp": 130 },
+      { "src": "glaze", "t": 0.98, "midi": 79, "g": 0.28, "len": 1.25, "rel": 1.02, "lp": 3800 },
+      { "src": "musicbox", "t": 0.98, "midi": 79, "g": 0.16, "len": 1.25, "rel": 1.02, "lp": 3000 }
+    ] }
+  },
+  "music": { "bpm": 84, "key": "G major", "prompt": "Instrumental, a quiet morning at a table with lilac linen, soft light falling through a tall window: a warm low viola and cello chord held softly underneath from the first second to the last, a small gentle fingerpicked guitar in slow even eighth notes that never stops, a felt-damped upright piano that plays a few long calm notes in a simple phrase that comes back every four bars, a round soft plucked double bass on one and just after three, tender, clear and unhurried, smooth, full and even sound, no drums, no busy lead melody, no voice, no fade, no ending, 84 BPM, 4/4, G major" },
+  "why": "Everything lies on one table: thick stoneware tiles with a smooth glaze, tapped, touching edge to edge, set down in the tray, turned over on linen; the wooden rim under a knuckle, a brass nail for the studs; and the instruments of the game's own tune, a piano made dark as if felt lay before its strings (the shared piano under a low filter) and a plucked guitar string with the shared harp above it. Chosen by measurement and pictures; nobody has heard it. Left out: the take of a felt piano was a rumble of partials without a note, the take of a tile pushed over wood was grains below 300 Hz with gaps, both stay silent on a phone or crackle. The slide is therefore four pieces of the smooth hiss over each other, between 500 and 2400 Hz, falling from the first moment, with a trace of a tile set down: without a note, and the softest of the kit. The guitar string (E2) has its third overtone 13 dB louder than its ground tone, so it is heard as a fifth above: it plays only the G of the open fifth G and D, and D and A in Stuck; all other notes of the strums are the harp. Setdown, rim and pat start by hand at their real stroke (a finger, a sleeve or a first touch came 15 to 80 ms before it). Two alike is a short clack and one single G4 with a thin octave above, which a phone still plays when the biggest tiles take it down to little more than half. The game moves it by whole steps (4 is E flat, 8 D flat, 16 B, 32 A, 64 G, 128 F, 256 E flat, 512 D flat, 1024 B, 2048 A). Several merges in one swipe sound on top of it 0.02 s later as one G in two octaves on the piano: G, and the A the game makes of it, belong to that row of whole steps, so no half step can rub; it is short, so that it is gone before the F sharp of the new aim at 1024. The shutters begin 0.12 s and the new aim 0.21 s after the merge: the merge has fallen by about 20 dB before the first of their notes that lies a half step from it (D beside E flat at 256 or D flat at 512). The run over the eight tiles is A, B, D, E, A, B, D, E; the aim is an open fifth G and D without a third, which becomes A and E, B and F sharp, C sharp and G sharp, and F and C should it be played at 128, where the merge is F too. A stud is a tick with a D6 of 0.06 s, since eight of them follow each other at 0.035 s by steps close to a half step. The extra tile is the new tile larger and deeper, also with a sliding tone. Stuck is two knuckles on the rim, D and A, a question left open for the undo; the undo is four quick tiles down in fourths, over the slide slowing down. Nothing goes that way is the rim alone, dull and short. The end walks down G, D, B, G, D, G on the piano in today's rhythm, the strings answer with one slow strum of G, and the tile that has been lifted out rings one free G5 at last. No sound is a loop and nothing in the code follows the beat."
+}

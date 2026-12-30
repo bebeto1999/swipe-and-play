@@ -1,0 +1,164 @@
+{
+  "root": 5,
+  "mode": "major",
+  "sources": {
+    "railgong": { "kind": "note", "secs": 4, "body": "musicbox", "prompt": "A short thick piece of old railway rail hanging on a rope as a station gong struck once with a wooden mallet covered in leather, one single low warm round clear note, steady pitch, short soft ring, close microphone, dry quiet room" },
+    "vibra": { "kind": "note", "secs": 4, "body": "musicbox", "prompt": "One long low bar of an old jazz vibraphone struck once with a soft cord mallet, motor off, one single warm round mellow note, steady pitch, ringing out gently, close microphone, dry quiet room" },
+    "typekey": { "kind": "hit", "secs": 2, "prompt": "One round key of a heavy old steel typewriter is pressed down once with a fingertip, one single short soft dry low clack, close microphone, dry quiet room" },
+    "spacebar": { "kind": "hit", "secs": 2, "prompt": "The wide wooden space bar of a heavy old typewriter is pressed down once with a thumb, one single short soft low round clunk, close microphone, dry quiet room" },
+    "stamp": { "kind": "hit", "secs": 2, "prompt": "The heavy steel date stamp of a railway ticket clerk is pushed down once onto a thick cardboard ticket, one single short firm low round clack, close microphone, dry quiet room" },
+    "flap": { "kind": "hit", "secs": 2, "prompt": "One thin stiff plastic flap of an old split flap departure board falls over once onto the next flap, one single tiny short dry light clack, close microphone, dry quiet room" },
+    "board": { "kind": "hit", "secs": 5, "prompt": "Many thin stiff plastic flaps of an old railway departure board turn over quickly one after another, continuous even dense light dry clatter without a stop, close microphone, dry quiet room" },
+    "felt": { "kind": "hit", "secs": 2, "prompt": "A wooden block covered with thick grey felt is tapped once against a thick wooden board, one single short dull soft low round thud, close microphone, dry quiet room" },
+    "tilewall": { "kind": "hit", "secs": 2, "prompt": "One bent knuckle knocks once on a thick glazed ceramic tile of a station wall, one single short dull soft low knock, close microphone, dry quiet room" }
+  },
+  "pick": {
+    "typekey": { "file": "typekey_1.wav", "at": 0.048 },
+    "spacebar": { "file": "spacebar_1.wav", "at": 0.019 },
+    "stamp": { "file": "stamp_1.wav", "at": 0.0385 },
+    "flap": { "file": "flap_1.wav", "at": 0.029 },
+    "board": { "file": "board_1.wav", "at": 0.003 },
+    "felt": { "file": "felt_1.wav", "at": 0.0245 },
+    "tilewall": { "file": "tilewall_1.wav", "at": 0.063 },
+    "railgong": { "file": "railgong_1.wav", "at": 0.003, "hz": 428.3 },
+    "vibra": { "file": "vibra_1.wav", "at": 0.0125, "hz": 147.1 }
+  },
+  "sounds": {
+    "1": { "name": "Key", "secs": 0.1, "db": -1, "layers": [
+      { "src": "typekey", "t": 0, "speed": 0.9, "g": 0.46, "len": 0.045, "rel": 0.036, "hp": 600, "lp": 2300 },
+      { "src": "marimba", "t": 0, "midi": 77, "to": 0.75, "glide": 0.06, "g": 0.24, "len": 0.07, "rel": 0.063, "lp": 2200 }
+    ] },
+    "2": { "name": "Back key", "secs": 0.12, "db": -1, "layers": [
+      { "src": "spacebar", "t": 0, "speed": 0.95, "g": 0.52, "len": 0.065, "rel": 0.05, "hp": 400, "lp": 2800 },
+      { "src": "marimba", "t": 0, "midi": 69, "to": 0.72, "glide": 0.06, "g": 0.25, "len": 0.09, "rel": 0.08, "lp": 2000 }
+    ] },
+    "3": { "name": "Enter", "secs": 0.22, "db": -0.5, "layers": [
+      { "src": "stamp", "t": 0, "speed": 1, "g": 0.46, "len": 0.05, "rel": 0.038, "hp": 400, "lp": 3400 },
+      { "src": "marimba", "t": 0, "midi": 72, "to": 0.75, "glide": 0.06, "g": 0.24, "len": 0.08, "rel": 0.064, "lp": 2200 },
+      { "src": "spacebar", "t": 0.055, "speed": 0.8, "g": 0.36, "len": 0.08, "rel": 0.06, "hp": 350, "lp": 2400 },
+      { "src": "marimba", "t": 0.055, "midi": 65, "to": 0.75, "glide": 0.06, "g": 0.3, "len": 0.14, "rel": 0.112, "lp": 1800 }
+    ] },
+    "4": { "name": "Flap runs", "secs": 0.36, "db": -1.5, "layers": [
+      { "src": "flap", "t": 0, "speed": 0.92, "g": 0.5, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.043, "from": 1.186, "speed": 1.02, "g": 0.418, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.092, "from": 3.767, "speed": 0.9, "g": 0.462, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.135, "from": 0.024, "speed": 1.05, "g": 0.374, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "flap", "t": 0.186, "speed": 1, "g": 0.36, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.236, "from": 1.186, "speed": 0.94, "g": 0.297, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.292, "from": 3.767, "speed": 0.84, "g": 0.286, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 }
+    ] },
+    "5": { "name": "Right place", "secs": 0.9, "db": -0.5, "layers": [
+      { "src": "flap", "t": 0, "speed": 0.8, "g": 0.1, "len": 0.036, "rel": 0.026, "hp": 400, "lp": 3000 },
+      { "src": "railgong", "t": 0, "midi": 77, "g": 0.32, "len": 0.4, "rel": 0.34, "att": 0.002, "lp": 2600 },
+      { "src": "musicbox", "t": 0, "midi": 77, "g": 0.28, "len": 0.88, "rel": 0.686, "lp": 2600 },
+      { "src": "marimba", "t": 0, "midi": 65, "g": 0.14, "len": 0.35, "rel": 0.273, "lp": 2000 }
+    ] },
+    "6": { "name": "Elsewhere", "secs": 0.5, "db": -1, "layers": [
+      { "src": "flap", "t": 0, "speed": 0.75, "g": 0.1, "len": 0.036, "rel": 0.026, "hp": 400, "lp": 2600 },
+      { "src": "marimba", "t": 0, "midi": 74, "g": 0.4, "len": 0.4, "rel": 0.312, "lp": 2200 },
+      { "src": "marimba", "t": 0, "midi": 62, "g": 0.16, "len": 0.45, "rel": 0.351, "lp": 1600 }
+    ] },
+    "7": { "name": "Not in it", "secs": 0.22, "db": -1, "layers": [
+      { "src": "felt", "t": 0, "speed": 1.25, "g": 0.55, "len": 0.07, "rel": 0.055, "hp": 350, "lp": 1800 },
+      { "src": "marimba", "t": 0, "midi": 65, "to": 0.8, "glide": 0.07, "g": 0.26, "len": 0.14, "rel": 0.125, "lp": 1500 }
+    ] },
+    "8": { "name": "No such word", "secs": 0.34, "db": -1, "layers": [
+      { "src": "felt", "t": 0, "speed": 1.2, "g": 0.36, "len": 0.06, "rel": 0.046, "hp": 350, "lp": 1700 },
+      { "src": "tilewall", "t": 0, "speed": 0.95, "g": 0.12, "len": 0.035, "rel": 0.026, "hp": 400, "lp": 2000 },
+      { "src": "marimba", "t": 0, "midi": 67, "to": 0.9, "glide": 0.06, "g": 0.32, "len": 0.085, "rel": 0.068, "lp": 1500 },
+      { "src": "felt", "t": 0.09, "speed": 1.1, "g": 0.33, "len": 0.06, "rel": 0.046, "hp": 350, "lp": 1700 },
+      { "src": "tilewall", "t": 0.09, "speed": 0.88, "g": 0.1, "len": 0.035, "rel": 0.026, "hp": 400, "lp": 1900 },
+      { "src": "marimba", "t": 0.09, "midi": 64, "to": 0.9, "glide": 0.06, "g": 0.32, "len": 0.085, "rel": 0.068, "lp": 1500 },
+      { "src": "felt", "t": 0.18, "speed": 1.15, "g": 0.28, "len": 0.07, "rel": 0.055, "hp": 350, "lp": 1600 },
+      { "src": "tilewall", "t": 0.18, "speed": 0.92, "g": 0.08, "len": 0.035, "rel": 0.026, "hp": 400, "lp": 1800 },
+      { "src": "marimba", "t": 0.18, "midi": 64, "to": 0.86, "glide": 0.06, "g": 0.28, "len": 0.14, "rel": 0.112, "lp": 1400 }
+    ] },
+    "9": { "name": "Word found", "secs": 1.9, "db": 0, "room": 0.12, "layers": [
+      { "src": "railgong", "t": 0, "midi": 65, "g": 0.28, "len": 0.8, "rel": 0.6, "att": 0.002, "lp": 2600 },
+      { "src": "marimba", "t": 0, "midi": 65, "g": 0.238, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "railgong", "t": 0.08, "midi": 69, "g": 0.28, "len": 0.8, "rel": 0.6, "att": 0.002, "lp": 2600 },
+      { "src": "marimba", "t": 0.08, "midi": 69, "g": 0.238, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "railgong", "t": 0.16, "midi": 72, "g": 0.28, "len": 0.9, "rel": 0.675, "att": 0.002, "lp": 2600 },
+      { "src": "marimba", "t": 0.16, "midi": 72, "g": 0.238, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "railgong", "t": 0.24, "midi": 77, "g": 0.28, "len": 1.1, "rel": 0.825, "att": 0.002, "lp": 2600 },
+      { "src": "marimba", "t": 0.24, "midi": 77, "g": 0.238, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "railgong", "t": 0.32, "midi": 81, "g": 0.38, "len": 0.9, "rel": 0.675, "att": 0.002, "lp": 2600 },
+      { "src": "marimba", "t": 0.32, "midi": 81, "g": 0.323, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "musicbox", "t": 0.24, "midi": 77, "g": 0.14, "len": 1.3, "rel": 1.014, "lp": 2600 },
+      { "src": "musicbox", "t": 0.32, "midi": 81, "g": 0.34, "len": 1.5, "rel": 1.17, "lp": 2600 },
+      { "src": "vibra", "t": 0.32, "midi": 53, "g": 0.08, "len": 1.4, "rel": 1.15, "att": 0.004, "hp": 250, "lp": 1800 },
+      { "src": "flap", "t": 0, "speed": 0.9, "g": 0.1, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.08, "from": 1.186, "speed": 0.98, "g": 0.088, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.16, "from": 3.767, "speed": 0.95, "g": 0.088, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "flap", "t": 0.24, "speed": 1, "g": 0.08, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.32, "from": 1.186, "speed": 0.86, "g": 0.088, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "bass", "t": 0, "from": 0.04, "att": 0.006, "midi": 53, "g": 0.12, "len": 1.2, "rel": 0.95, "hp": 120 }
+    ] },
+    "10": { "name": "Board clears", "secs": 0.66, "db": 0, "layers": [
+      { "src": "flap", "t": 0, "speed": 0.9, "g": 0.42, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.048, "from": 1.186, "speed": 1.06, "g": 0.374, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.09, "from": 3.767, "speed": 0.94, "g": 0.418, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.142, "from": 0.024, "speed": 1.08, "g": 0.33, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "flap", "t": 0.184, "speed": 1.02, "g": 0.36, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.237, "from": 1.186, "speed": 0.92, "g": 0.352, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.278, "from": 3.767, "speed": 1.04, "g": 0.341, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "flap", "t": 0.33, "speed": 0.96, "g": 0.28, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.378, "from": 0.024, "speed": 1, "g": 0.308, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.436, "from": 1.186, "speed": 0.9, "g": 0.275, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "flap", "t": 0.498, "speed": 0.88, "g": 0.22, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "spacebar", "t": 0.53, "speed": 0.85, "g": 0.24, "len": 0.08, "rel": 0.06, "hp": 350, "lp": 2200 }
+    ] },
+    "11": { "name": "Clue comes", "secs": 0.8, "db": 0, "room": 0.1, "layers": [
+      { "src": "railgong", "t": 0, "midi": 72, "g": 0.32, "len": 0.6, "rel": 0.45, "att": 0.002, "lp": 2600 },
+      { "src": "marimba", "t": 0, "midi": 72, "g": 0.272, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "railgong", "t": 0.1, "midi": 79, "g": 0.32, "len": 0.68, "rel": 0.51, "att": 0.002, "lp": 2600 },
+      { "src": "marimba", "t": 0.1, "midi": 79, "g": 0.272, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "musicbox", "t": 0.1, "midi": 79, "g": 0.18, "len": 0.68, "rel": 0.53, "lp": 2600 },
+      { "src": "vibra", "t": 0, "midi": 60, "g": 0.1, "len": 0.75, "rel": 0.6, "att": 0.004, "hp": 250, "lp": 1800 }
+    ] },
+    "12": { "name": "Not found", "secs": 2.2, "db": 0, "room": 0.16, "layers": [
+      { "src": "railgong", "t": 0, "midi": 74, "g": 0.28, "len": 0.6, "rel": 0.45, "att": 0.002, "lp": 2000 },
+      { "src": "marimba", "t": 0, "midi": 74, "g": 0.238, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "railgong", "t": 0.2, "midi": 72, "g": 0.28, "len": 0.6, "rel": 0.45, "att": 0.002, "lp": 2000 },
+      { "src": "marimba", "t": 0.2, "midi": 72, "g": 0.238, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "railgong", "t": 0.4, "midi": 69, "g": 0.28, "len": 0.7, "rel": 0.525, "att": 0.002, "lp": 2000 },
+      { "src": "marimba", "t": 0.4, "midi": 69, "g": 0.238, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "railgong", "t": 0.6, "midi": 65, "g": 0.32, "len": 0.8, "rel": 0.6, "att": 0.002, "lp": 2000 },
+      { "src": "marimba", "t": 0.6, "midi": 65, "g": 0.272, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "flap", "t": 0, "speed": 0.8, "g": 0.05, "len": 0.036, "rel": 0.026, "hp": 400, "lp": 2600 },
+      { "src": "flap", "t": 0.2, "speed": 0.76, "g": 0.05, "len": 0.036, "rel": 0.026, "hp": 400, "lp": 2600 },
+      { "src": "flap", "t": 0.4, "speed": 0.72, "g": 0.05, "len": 0.036, "rel": 0.026, "hp": 400, "lp": 2600 },
+      { "src": "musicbox", "t": 0.6, "midi": 65, "g": 0.26, "len": 1.5, "rel": 1.17, "lp": 2200 },
+      { "src": "vibra", "t": 0.6, "midi": 53, "g": 0.08, "len": 1.55, "rel": 1.25, "att": 0.004, "hp": 200, "lp": 1400 },
+      { "src": "bass", "t": 0.6, "from": 0.04, "att": 0.006, "midi": 53, "g": 0.13, "len": 1.5, "rel": 1.2, "hp": 120 }
+    ] },
+    "13": { "name": "Both found", "secs": 2.8, "db": 0, "room": 0.18, "layers": [
+      { "src": "railgong", "t": 0, "midi": 65, "g": 0.26, "len": 0.8, "rel": 0.6, "att": 0.002, "lp": 2600 },
+      { "src": "marimba", "t": 0, "midi": 65, "g": 0.221, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "railgong", "t": 0.1, "midi": 69, "g": 0.26, "len": 0.8, "rel": 0.6, "att": 0.002, "lp": 2600 },
+      { "src": "marimba", "t": 0.1, "midi": 69, "g": 0.221, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "railgong", "t": 0.2, "midi": 72, "g": 0.26, "len": 0.9, "rel": 0.675, "att": 0.002, "lp": 2600 },
+      { "src": "marimba", "t": 0.2, "midi": 72, "g": 0.221, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "railgong", "t": 0.3, "midi": 77, "g": 0.26, "len": 1, "rel": 0.75, "att": 0.002, "lp": 2600 },
+      { "src": "marimba", "t": 0.3, "midi": 77, "g": 0.221, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "railgong", "t": 0.4, "midi": 79, "g": 0.24, "len": 0.3, "rel": 0.225, "att": 0.002, "lp": 2600 },
+      { "src": "marimba", "t": 0.4, "midi": 79, "g": 0.204, "len": 0.3, "rel": 0.225, "lp": 2400 },
+      { "src": "railgong", "t": 0.5, "midi": 81, "g": 0.26, "len": 1.2, "rel": 0.9, "att": 0.002, "lp": 2600 },
+      { "src": "marimba", "t": 0.5, "midi": 81, "g": 0.221, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "railgong", "t": 0.6, "midi": 84, "g": 0.36, "len": 0.9, "rel": 0.675, "att": 0.002, "lp": 2600 },
+      { "src": "marimba", "t": 0.6, "midi": 84, "g": 0.306, "len": 0.5, "rel": 0.375, "lp": 2400 },
+      { "src": "musicbox", "t": 0.5, "midi": 81, "g": 0.14, "len": 1.8, "rel": 1.404, "lp": 2600 },
+      { "src": "musicbox", "t": 0.6, "midi": 84, "g": 0.32, "len": 2.1, "rel": 1.638, "lp": 2600 },
+      { "src": "railgong", "t": 1.05, "midi": 77, "g": 0.2, "len": 0.7, "rel": 0.6, "att": 0.002, "lp": 2400 },
+      { "src": "musicbox", "t": 1.05, "midi": 77, "g": 0.14, "len": 1.6, "rel": 1.248, "lp": 2400 },
+      { "src": "vibra", "t": 0.6, "midi": 53, "g": 0.08, "len": 2, "rel": 1.6, "att": 0.004, "hp": 250, "lp": 1800 },
+      { "src": "bass", "t": 0, "from": 0.04, "att": 0.006, "midi": 53, "g": 0.1, "len": 0.7, "rel": 0.4, "hp": 120 },
+      { "src": "bass", "t": 0.6, "from": 0.04, "att": 0.006, "midi": 53, "g": 0.14, "len": 1.9, "rel": 1.5, "hp": 120 },
+      { "src": "flap", "t": 0, "speed": 0.9, "g": 0.1, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.147, "from": 1.186, "speed": 1.02, "g": 0.088, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 },
+      { "src": "board", "t": 0.31, "from": 3.767, "speed": 0.96, "g": 0.088, "len": 0.036, "rel": 0.026, "hp": 450, "lp": 3800 }
+    ] }
+  },
+  "music": { "bpm": 92, "key": "F major", "prompt": "Instrumental, a sunny forenoon in the hall of an old railway station with green tiled walls: a round upright bass walks calmly on every beat from the first second to the last and never stops, soft wire brushes stir evenly on a snare drum in an easy swing, a warm low chord of a soft electric organ is held underneath all the time without a gap, a mellow vibraphone taps quiet jazz chords off the beat and plays one simple friendly phrase that comes back every four bars, light, tidy and a little curious, smooth, full and even sound, no piano, no busy solo, no voice, no fade, no ending, 92 BPM, 4/4, swing, F major" },
+  "why": "Everything belongs to one old station hall: the flaps of the departure board, one alone and many together, the steel keys and the space bar of a typewriter, the date stamp of the ticket clerk for ENTER, a felt block, a knuckle on the glazed tiles of the wall, a piece of old rail that hangs on a rope and is struck as the station gong (Patience has the bronze platform bell, Hop Road the crossing bell); and the vibraphone and upright bass of the game's own tune. The sounds of every guess are the softest, 0.5 to 1.5 dB under today; the rest is level with it. Keys and running flaps are bent by the game in amounts that are no half steps, so they hold no standing note, only strokes and a tone that slides. A running flap is seven single strokes, uneven in time, speed and strength, because up to five runs lie over each other 0.15 s apart. A letter in its right place is one single note, the rail for the stroke and the music box for the ring, with a thin octave below. It stands on F5, not on today's A5: the game lifts it by 0, 2, 4, 5 and 7 half steps, which from F gives F, G, A, B flat, C, all in the key of the tune, while from A it gave a B and a C sharp. A letter that is elsewhere is a short damped D, which rubs against none of these five and is told apart by its dull wooden colour and its length; a letter that is not in the word is felt with a low sliding tone. No such word is three dull knocks of felt with a trace of the tile, not a buzzer. The found word follows 0.08 s after its last letter, which is a C: so it climbs F, A, C, F, A in today's rhythm, a stroke of a flap with each note, and the rail gong rings on the last. The clearing board is a clatter that thins out and ends on one soft clunk just before the clue's chime starts at 0.55 s, without a note, because the found word may still be ringing. The clue is the two-tone chime of a station announcement, C and G as today; its first letters land from 0.32 s on and fit both. Not found walks down D, C, A, F, calm, and comes to rest on the bass; today's E is left out. The end climbs F, A, C, F, G, A, C, the G short, with the rail gong at 0.6 s and once more, softer, at 1.05 s, as for a departing train. No sound is a loop and nothing in the code follows the beat. Measured on the takes, heard by nobody: the typewriter key has two strokes 30 ms apart, so it starts at the second, sharper one; space bar, stamp and tile start at their main stroke too. The take of the board is no clatter but four single strokes with silence between them (at 0.026, 1.188, 2.480 and 3.769 s): they are used as four more flaps beside the one flap, by \"from\", so a run is not one stroke seven times. The take of the vibraphone is a low D3 that rings almost only in its octave and the fifth above (D4, A4), two notes to the ear: it is not used as a melody note, only low and quiet as the warm F and C under the final chords and under the clue. The melody is the rail (428.3 Hz, nearly a pure tone) with the marimba as its stroke and the music box as its tail; the rail is cut short where the music box rings on, because the two beat against each other. The short sounds have their body between 280 and 800 Hz, so that a phone plays it."
+}

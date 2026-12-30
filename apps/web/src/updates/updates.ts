@@ -30,6 +30,49 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-29-l-biscuits-clean-golden',
+    date: '2026-12-29',
+    title: t('Biscuits, a big clean and a golden hour'),
+    lines: [
+      t('In Tile Trio, you clear three piles of biscuits on a picnic cloth. Matches that follow closely pay more and more.'),
+      t('In Clean & Shine, each kind of dirt needs its own tool. Your bucket only empties while you rub.'),
+      t('In Block Drop, you place 45 pieces in one day. In the golden hour at the end, full lines pay double.'),
+      t('All three have new sounds and music. Points count in a new way, so their best scores start again.'),
+    ],
+  },
+  {
+    id: '2026-12-29-k-words-sand-news',
+    date: '2026-12-29',
+    title: t('Words in the sand, numbers in the news'),
+    lines: [
+      t('In Word Wheel, you draw words from stone to stone in a sand garden. Every run has three new wheels.'),
+      t('In Five Letters, the first word you find is the clue to a second one, which counts double.'),
+      t('In Number Place, a number that finishes two or three lines at once pays much more. Three mistakes end the run.'),
+    ],
+  },
+  {
+    id: '2026-12-29-j-juice-tiles-train',
+    date: '2026-12-29',
+    title: t('Juice jars, ivory tiles and a train ride'),
+    lines: [
+      t('In Pour Sort, you sort four shelves of juice in one run. Every pour you save is worth points.'),
+      t('In Mahjong Match, quick pairs lift a paper lamp that multiplies your points. The clock is gone.'),
+      t('In Patience, every deal can be won. You have three rides through the pack, by the window of a train.'),
+      t('All three have new sounds and music. Points count in a new way, so their best scores start again.'),
+    ],
+  },
+  {
+    id: '2026-12-29-i-numbers-brain-quiz',
+    date: '2026-12-29',
+    title: t('Numbers, brain tests and a quiz show'),
+    lines: [
+      t('Double Up has no clock any more. Make 256, 512 or 1024 and your smallest tiles all move up one step.'),
+      t('In Brain Bits, one run now holds all five tests, from colours to melody, with one score for all of them.'),
+      t('In Quiz Duel, you face eight animals, one after another. The last question of each duel counts double.'),
+      t('All three have new sounds and music. Points count in a new way, so their best scores start again.'),
+    ],
+  },
+  {
     id: '2026-12-29-h-songs-for-your-games',
     date: '2026-12-29',
     title: t('Songs for the games you make'),

@@ -1,0 +1,160 @@
+{
+  "root": 2,
+  "mode": "major",
+  "sources": {
+    "moonlute": { "kind": "note", "secs": 4, "body": "harp", "prompt": "One middle string of a big round Chinese moon lute plucked once with a soft fingertip, one single clear warm round note, steady pitch, ringing out gently, close microphone, dry quiet room" },
+    "tablezither": { "kind": "note", "secs": 5, "body": "harp", "prompt": "The thickest silk string of a long old lacquered table zither plucked once with the side of the thumb, one single deep warm round note, steady pitch, ringing out long, close microphone, dry quiet room" },
+    "rosewood": { "kind": "note", "secs": 5, "body": "clarinet", "prompt": "A dark rosewood flute holds one single long steady note in its middle register, warm, round and calm, clear quick start, no vibrato, close microphone, dry quiet room" },
+    "teacup": { "kind": "note", "secs": 3, "body": "glass", "prompt": "A small thick porcelain tea cup half full of tea tapped once on its side with a round wooden stick, one single low warm round note, steady pitch, short soft ring, close microphone, dry quiet room" },
+    "bone": { "kind": "hit", "secs": 2, "prompt": "Two small thick tiles of smooth polished bone touch once face to face, one single tiny short soft round click, warm and dry, close microphone, dry quiet room" },
+    "laid": { "kind": "hit", "secs": 2, "prompt": "One small thick bone tile backed with bamboo is pressed down flat once on a heavy lacquered table, one single short soft round warm low tock, close microphone, dry quiet room" },
+    "box": { "kind": "hit", "secs": 2, "prompt": "The thick felt lined lid of a small heavy lacquered wooden box drops shut once, one single short dull soft low thud, close microphone, dry quiet room" },
+    "calfdrum": { "kind": "hit", "secs": 3, "prompt": "A wide low wooden drum with a thick calf skin is patted once in the middle with a soft open hand, one single deep warm round beat with a short ring, close microphone, dry quiet room" },
+    "wash": { "kind": "texture", "secs": 6, "prompt": "A big heap of thick smooth bone tiles is pushed slowly round and round under two flat palms on a thick felt cloth, dense low soft rumbling rattle, many tiles rubbing at once, constant even level without gaps, dark and warm, dry quiet room" }
+  },
+  "pick": {
+    "bone": { "file": "bone_1.wav", "at": 1.037 },
+    "laid": { "file": "laid_1.wav", "at": 0.034 },
+    "moonlute": { "file": "moonlute_1.wav", "hz": 392 },
+    "teacup": { "file": "teacup_1.wav", "hz": 863 },
+    "rosewood": { "file": "rosewood_1.wav", "hz": 328.5 },
+    "wash": { "file": "wash_3.wav" }
+  },
+  "sounds": {
+    "1": { "name": "Pick", "secs": 0.11, "db": -2, "layers": [
+      { "src": "bone", "t": 0, "speed": 0.92, "g": 0.5, "len": 0.045, "rel": 0.035, "hp": 350, "lp": 2800 },
+      { "src": "wood", "t": 0, "speed": 1.5, "g": 0.2, "len": 0.05, "rel": 0.04, "hp": 300, "lp": 2600 },
+      { "src": "marimba", "t": 0, "midi": 86, "g": 0.17, "len": 0.075, "rel": 0.065, "lp": 3000 }
+    ] },
+    "2": { "name": "Put back", "secs": 0.15, "db": -1.5, "layers": [
+      { "src": "laid", "t": 0, "speed": 1, "g": 0.5, "len": 0.055, "rel": 0.04, "hp": 350, "lp": 2400 },
+      { "src": "bone", "t": 0, "speed": 0.75, "g": 0.3, "len": 0.035, "rel": 0.026, "hp": 300, "lp": 3200 },
+      { "src": "marimba", "t": 0, "midi": 69, "g": 0.24, "len": 0.12, "rel": 0.1, "to": 0.75, "glide": 0.07, "lp": 1700 }
+    ] },
+    "3": { "name": "Held fast", "secs": 0.23, "db": -2, "layers": [
+      { "src": "box", "t": 0, "speed": 1, "g": 0.52, "len": 0.07, "rel": 0.055, "hp": 130, "lp": 1700 },
+      { "src": "marimba", "t": 0, "midi": 57, "g": 0.34, "len": 0.08, "rel": 0.06, "lp": 1500 },
+      { "src": "box", "t": 0.085, "speed": 0.88, "g": 0.48, "len": 0.09, "rel": 0.07, "hp": 130, "lp": 1500 },
+      { "src": "marimba", "t": 0.085, "midi": 54, "g": 0.34, "len": 0.13, "rel": 0.105, "lp": 1400 }
+    ] },
+    "4": { "name": "Pair", "secs": 0.36, "db": -0.5, "layers": [
+      { "src": "bone", "t": 0, "speed": 1.08, "g": 0.8, "len": 0.045, "rel": 0.034, "hp": 320, "lp": 4500 },
+      { "src": "marimba", "t": 0, "midi": 86, "g": 0.24, "len": 0.06, "rel": 0.05, "lp": 3200 },
+      { "src": "bone", "t": 0.036, "speed": 0.86, "g": 0.62, "len": 0.055, "rel": 0.042, "hp": 300, "lp": 4000 },
+      { "src": "wood", "t": 0.036, "speed": 1, "g": 0.27, "len": 0.08, "rel": 0.06, "hp": 220, "lp": 2400 },
+      { "src": "marimba", "t": 0.036, "midi": 81, "g": 0.2, "len": 0.13, "rel": 0.115, "lp": 2600 },
+      { "src": "marimba", "t": 0.036, "midi": 69, "g": 0.15, "len": 0.11, "rel": 0.09, "lp": 1800 },
+      { "src": "claps", "t": 0.05, "speed": 0.8, "g": 0.06, "len": 0.3, "rel": 0.22, "from": 1.2, "att": 0.07, "hp": 900, "lp": 3000 },
+      { "src": "claps", "t": 0.05, "speed": 0.9, "g": 0.06, "len": 0.3, "rel": 0.22, "from": 1.45, "att": 0.09, "hp": 900, "lp": 3000 }
+    ] },
+    "5": { "name": "Not alike", "secs": 0.42, "db": -1.5, "layers": [
+      { "src": "bone", "t": 0, "speed": 0.8, "g": 0.36, "len": 0.05, "rel": 0.038, "hp": 250, "lp": 3000 },
+      { "src": "box", "t": 0, "speed": 1.1, "g": 0.3, "len": 0.07, "rel": 0.055, "hp": 140, "lp": 1700 },
+      { "src": "moonlute", "t": 0, "midi": 64, "g": 0.3, "len": 0.12, "rel": 0.07, "hp": 200, "lp": 2000 },
+      { "src": "marimba", "t": 0, "midi": 64, "g": 0.24, "len": 0.11, "rel": 0.08, "lp": 1800 },
+      { "src": "bone", "t": 0.1, "speed": 0.65, "g": 0.32, "len": 0.055, "rel": 0.042, "hp": 220, "lp": 2600 },
+      { "src": "box", "t": 0.1, "speed": 0.94, "g": 0.3, "len": 0.08, "rel": 0.062, "hp": 140, "lp": 1500 },
+      { "src": "moonlute", "t": 0.1, "midi": 59, "g": 0.32, "len": 0.31, "rel": 0.25, "hp": 200, "lp": 1800 },
+      { "src": "marimba", "t": 0.1, "midi": 59, "g": 0.26, "len": 0.28, "rel": 0.22, "lp": 1700 }
+    ] },
+    "6": { "name": "Lamp climbs", "secs": 1.3, "db": -1, "layers": [
+      { "src": "moonlute", "t": 0, "midi": 62, "g": 0.5, "len": 1.28, "rel": 1, "hp": 200, "lp": 2600 },
+      { "src": "marimba", "t": 0, "midi": 62, "g": 0.24, "len": 0.7, "rel": 0.6, "lp": 1900 },
+      { "src": "musicbox", "t": 0, "midi": 74, "g": 0.08, "len": 1, "rel": 0.82, "lp": 2200 }
+    ] },
+    "7": { "name": "Lamp sinks", "secs": 0.7, "db": -1, "layers": [
+      { "src": "moonlute", "t": 0, "midi": 62, "g": 0.32, "len": 0.65, "rel": 0.55, "att": 0.006, "hp": 200, "lp": 1100 },
+      { "src": "marimba", "t": 0, "midi": 62, "g": 0.26, "len": 0.5, "rel": 0.42, "lp": 1000 }
+    ] },
+    "8": { "name": "Shuffle", "secs": 1.15, "db": -0.5, "room": 0.06, "layers": [
+      { "src": "wash", "t": 0, "speed": 0.55, "g": 0.5, "len": 1.13, "rel": 0.5, "from": 1.5, "hp": 900, "lp": 1800 },
+      { "src": "wash", "t": 0, "speed": 0.68, "g": 0.5, "len": 1.13, "rel": 0.5, "from": 3.6, "hp": 900, "lp": 1800 },
+      { "src": "laid", "t": 0, "speed": 1.1, "g": 0.306, "len": 0.05, "rel": 0.038, "hp": 380, "lp": 2600 },
+      { "src": "wood", "t": 0.082, "speed": 1.3, "g": 0.176, "len": 0.06, "rel": 0.045, "hp": 280, "lp": 2600 },
+      { "src": "laid", "t": 0.208, "speed": 0.96, "g": 0.342, "len": 0.05, "rel": 0.038, "hp": 380, "lp": 2600 },
+      { "src": "wood", "t": 0.268, "speed": 1.12, "g": 0.187, "len": 0.06, "rel": 0.045, "hp": 280, "lp": 2600 },
+      { "src": "laid", "t": 0.393, "speed": 1.18, "g": 0.36, "len": 0.05, "rel": 0.038, "hp": 380, "lp": 2600 },
+      { "src": "wood", "t": 0.502, "speed": 1.42, "g": 0.198, "len": 0.06, "rel": 0.045, "hp": 280, "lp": 2600 },
+      { "src": "laid", "t": 0.56, "speed": 0.9, "g": 0.324, "len": 0.05, "rel": 0.038, "hp": 380, "lp": 2600 },
+      { "src": "laid", "t": 0.692, "speed": 1.04, "g": 0.27, "len": 0.05, "rel": 0.038, "hp": 380, "lp": 2600 },
+      { "src": "wood", "t": 0.775, "speed": 1.2, "g": 0.132, "len": 0.06, "rel": 0.045, "hp": 280, "lp": 2600 },
+      { "src": "laid", "t": 0.87, "speed": 0.86, "g": 0.18, "len": 0.05, "rel": 0.038, "hp": 380, "lp": 2600 }
+    ] },
+    "9": { "name": "Two nod", "secs": 0.55, "db": -0.5, "room": 0.08, "layers": [
+      { "src": "bone", "t": 0, "speed": 0.95, "g": 0.12, "len": 0.035, "rel": 0.026, "hp": 350, "lp": 3000 },
+      { "src": "bone", "t": 0.07, "speed": 1.05, "g": 0.1, "len": 0.035, "rel": 0.026, "hp": 350, "lp": 3000 },
+      { "src": "teacup", "t": 0, "midi": 74, "g": 0.16, "len": 0.4, "rel": 0.33, "lp": 800 },
+      { "src": "musicbox", "t": 0, "midi": 74, "g": 0.28, "len": 0.5, "rel": 0.42, "lp": 1200 },
+      { "src": "marimba", "t": 0, "midi": 74, "g": 0.2, "len": 0.26, "rel": 0.23, "lp": 2200 }
+    ] },
+    "10": { "name": "Mound is laid", "secs": 1.15, "db": 0, "room": 0.08, "layers": [
+      { "src": "laid", "t": 0, "speed": 0.95, "g": 0.624, "len": 0.05, "rel": 0.036, "hp": 350, "lp": 2800 },
+      { "src": "wood", "t": 0.075, "speed": 1.3, "g": 0.546, "len": 0.06, "rel": 0.045, "hp": 260, "lp": 2800 },
+      { "src": "laid", "t": 0.14, "speed": 0.9, "g": 0.624, "len": 0.05, "rel": 0.036, "hp": 350, "lp": 2800 },
+      { "src": "wood", "t": 0.21, "speed": 1.38, "g": 0.546, "len": 0.06, "rel": 0.045, "hp": 260, "lp": 2800 },
+      { "src": "laid", "t": 0.27, "speed": 1, "g": 0.624, "len": 0.05, "rel": 0.036, "hp": 350, "lp": 2800 },
+      { "src": "wood", "t": 0.34, "speed": 1.44, "g": 0.546, "len": 0.06, "rel": 0.045, "hp": 260, "lp": 2800 },
+      { "src": "laid", "t": 0.41, "speed": 0.92, "g": 0.624, "len": 0.05, "rel": 0.036, "hp": 350, "lp": 2800 },
+      { "src": "wood", "t": 0.47, "speed": 1.32, "g": 0.546, "len": 0.06, "rel": 0.045, "hp": 260, "lp": 2800 },
+      { "src": "laid", "t": 0.54, "speed": 0.98, "g": 0.624, "len": 0.05, "rel": 0.036, "hp": 350, "lp": 2800 },
+      { "src": "wood", "t": 0.61, "speed": 1.42, "g": 0.546, "len": 0.06, "rel": 0.045, "hp": 260, "lp": 2800 },
+      { "src": "laid", "t": 0.68, "speed": 1.02, "g": 0.624, "len": 0.05, "rel": 0.036, "hp": 350, "lp": 2800 },
+      { "src": "laid", "t": 0.76, "speed": 0.82, "g": 0.68, "len": 0.05, "rel": 0.036, "hp": 350, "lp": 2800 },
+      { "src": "bone", "t": 0, "speed": 0.9, "g": 0.462, "len": 0.04, "rel": 0.03, "hp": 320, "lp": 3800 },
+      { "src": "bone", "t": 0.14, "speed": 0.95, "g": 0.462, "len": 0.04, "rel": 0.03, "hp": 320, "lp": 3800 },
+      { "src": "bone", "t": 0.27, "speed": 0.88, "g": 0.462, "len": 0.04, "rel": 0.03, "hp": 320, "lp": 3800 },
+      { "src": "bone", "t": 0.41, "speed": 0.96, "g": 0.462, "len": 0.04, "rel": 0.03, "hp": 320, "lp": 3800 },
+      { "src": "bone", "t": 0.54, "speed": 0.92, "g": 0.462, "len": 0.04, "rel": 0.03, "hp": 320, "lp": 3800 },
+      { "src": "bone", "t": 0.68, "speed": 1, "g": 0.462, "len": 0.04, "rel": 0.03, "hp": 320, "lp": 3800 },
+      { "src": "bone", "t": 0.76, "speed": 0.8, "g": 0.51, "len": 0.04, "rel": 0.03, "hp": 320, "lp": 3800 },
+      { "src": "calfdrum", "t": 0.76, "speed": 1.6, "g": 0.18, "len": 0.32, "rel": 0.26, "hp": 180, "lp": 2400 },
+      { "src": "marimba", "t": 0.76, "midi": 62, "g": 0.2, "len": 0.36, "rel": 0.3, "lp": 1800 },
+      { "src": "tablezither", "t": 0.76, "midi": 62, "g": 0.2, "len": 0.38, "rel": 0.31, "hp": 150, "lp": 2400 }
+    ] },
+    "11": { "name": "Golden picture", "secs": 3.2, "db": 0.5, "room": 0.28, "layers": [
+      { "src": "calfdrum", "t": 0, "speed": 1.15, "g": 0.163, "len": 0.6, "rel": 0.48, "hp": 160, "lp": 2600 },
+      { "src": "tablezither", "t": 0, "midi": 50, "g": 0.133, "len": 1.15, "rel": 0.8, "hp": 150, "lp": 3000 },
+      { "src": "tablezither", "t": 0.03, "midi": 57, "g": 0.118, "len": 0.75, "rel": 0.5, "hp": 150, "lp": 3000 },
+      { "src": "harp", "t": 0, "midi": 50, "g": 0.118, "len": 2.9, "rel": 2.2, "hp": 150, "lp": 2600 },
+      { "src": "harp", "t": 0.03, "midi": 57, "g": 0.118, "len": 2.8, "rel": 2.1, "hp": 150, "lp": 2600 },
+      { "src": "moonlute", "t": 0, "midi": 62, "g": 0.32, "len": 1.7, "rel": 1.35, "hp": 200, "lp": 3800 },
+      { "src": "moonlute", "t": 0.075, "midi": 64, "g": 0.336, "len": 0.55, "rel": 0.45, "hp": 200, "lp": 3800 },
+      { "src": "moonlute", "t": 0.15, "midi": 66, "g": 0.352, "len": 1.7, "rel": 1.35, "hp": 200, "lp": 3800 },
+      { "src": "moonlute", "t": 0.225, "midi": 69, "g": 0.368, "len": 1.7, "rel": 1.35, "hp": 200, "lp": 3800 },
+      { "src": "moonlute", "t": 0.3, "midi": 71, "g": 0.384, "len": 0.55, "rel": 0.45, "hp": 200, "lp": 3800 },
+      { "src": "moonlute", "t": 0.375, "midi": 74, "g": 0.4, "len": 1.7, "rel": 1.35, "hp": 200, "lp": 3800 },
+      { "src": "moonlute", "t": 0.45, "midi": 76, "g": 0.416, "len": 0.55, "rel": 0.45, "hp": 200, "lp": 3800 },
+      { "src": "moonlute", "t": 0.525, "midi": 78, "g": 0.432, "len": 1.7, "rel": 1.35, "hp": 200, "lp": 3800 },
+      { "src": "moonlute", "t": 0.6, "midi": 81, "g": 0.448, "len": 1.7, "rel": 1.35, "hp": 200, "lp": 3800 },
+      { "src": "moonlute", "t": 0.675, "midi": 86, "g": 0.464, "len": 2.3, "rel": 1.8, "hp": 200, "lp": 3800 },
+      { "src": "marimba", "t": 0, "midi": 62, "g": 0.18, "len": 0.5, "rel": 0.4, "lp": 2400 },
+      { "src": "marimba", "t": 0.675, "midi": 86, "g": 0.26, "len": 0.7, "rel": 0.56, "lp": 3000 },
+      { "src": "musicbox", "t": 0.675, "midi": 86, "g": 0.26, "len": 2.2, "rel": 1.8, "lp": 2600 },
+      { "src": "musicbox", "t": 0.6, "midi": 81, "g": 0.12, "len": 2, "rel": 1.6, "lp": 2400 },
+      { "src": "teacup", "t": 0.825, "midi": 81, "g": 0.14, "len": 0.9, "rel": 0.7, "lp": 1300 },
+      { "src": "teacup", "t": 0.975, "midi": 86, "g": 0.15, "len": 0.9, "rel": 0.7, "lp": 1600 },
+      { "src": "rosewood", "t": 0.6, "midi": 74, "g": 0.13, "len": 2.4, "rel": 1.3, "att": 0.16, "lp": 2600 },
+      { "src": "rosewood", "t": 0.675, "midi": 69, "g": 0.1, "len": 2.3, "rel": 1.3, "att": 0.2, "lp": 2200 },
+      { "src": "clarinet", "t": 0.3, "midi": 62, "g": 0.06, "len": 2.7, "rel": 1.7, "att": 0.25, "lp": 1800 }
+    ] },
+    "12": { "name": "Lamp low", "secs": 2.3, "db": 0, "room": 0.22, "layers": [
+      { "src": "moonlute", "t": 0, "midi": 69, "g": 0.38, "len": 0.65, "rel": 0.52, "hp": 200, "lp": 3000 },
+      { "src": "moonlute", "t": 0.2, "midi": 66, "g": 0.38, "len": 0.65, "rel": 0.52, "hp": 200, "lp": 3000 },
+      { "src": "moonlute", "t": 0.4, "midi": 64, "g": 0.38, "len": 0.4, "rel": 0.32, "hp": 200, "lp": 3000 },
+      { "src": "moonlute", "t": 0.6, "midi": 62, "g": 0.44, "len": 1.65, "rel": 1.3, "hp": 200, "lp": 3000 },
+      { "src": "marimba", "t": 0, "midi": 69, "g": 0.2, "len": 0.34, "rel": 0.28, "lp": 2000 },
+      { "src": "marimba", "t": 0.2, "midi": 66, "g": 0.2, "len": 0.34, "rel": 0.28, "lp": 2000 },
+      { "src": "marimba", "t": 0.4, "midi": 64, "g": 0.2, "len": 0.34, "rel": 0.28, "lp": 2000 },
+      { "src": "marimba", "t": 0.6, "midi": 62, "g": 0.2, "len": 0.7, "rel": 0.6, "lp": 2000 },
+      { "src": "tablezither", "t": 0.8, "midi": 50, "g": 0.224, "len": 1.15, "rel": 0.85, "hp": 150, "lp": 2800 },
+      { "src": "tablezither", "t": 0.83, "midi": 57, "g": 0.224, "len": 0.75, "rel": 0.5, "hp": 150, "lp": 2800 },
+      { "src": "harp", "t": 0.8, "midi": 50, "g": 0.12, "len": 1.45, "rel": 1.15, "hp": 150, "lp": 2400 },
+      { "src": "harp", "t": 0.83, "midi": 57, "g": 0.16, "len": 1.42, "rel": 1.12, "hp": 150, "lp": 2400 },
+      { "src": "calfdrum", "t": 0.8, "speed": 1.1, "g": 0.14, "len": 0.4, "rel": 0.32, "hp": 160, "lp": 1800 },
+      { "src": "rosewood", "t": 0.62, "midi": 69, "g": 0.13, "len": 1.6, "rel": 0.95, "att": 0.18, "lp": 2000 },
+      { "src": "clarinet", "t": 0.62, "midi": 62, "g": 0.06, "len": 1.6, "rel": 1, "att": 0.18, "lp": 1700 }
+    ] }
+  },
+  "music": { "bpm": 72, "key": "D major", "prompt": "Instrumental, a quiet evening over a red lacquer tray by the light of one paper lamp: a warm soft mouth organ chord held underneath from the first second to the last, a round moon lute plucked in slow even eighth notes that never stops, a low soft hand drum on one with a light second beat before the bar turns, a deep silk string at the start of every bar, a dark wooden flute in long calm phrases of five notes that come back every four bars, patient, warm and glowing, smooth, full and even sound, no cymbals, no busy lead melody, no voice, no fade, no ending, 72 BPM, 4/4, D major" },
+  "why": "Everything lies on or beside one red lacquer tray: two bone tiles that touch, a bamboo backed tile pressed down on lacquer, the felt lined lid of a lacquered box that drops shut, a heap of tiles pushed round under two palms as players wash them, a tea cup beside the tray; and the band of the game's own tune, a round moon lute, the thickest silk string of a table zither, a rosewood flute and a low drum under an open hand (not the koto, bamboo flute and taiko of Swing Hook, the jade and singing bowl of Stack Tower or the glazed tiles of Double Up). The tile that is picked up comes with every tap and is a dry click of bone with a very short high tone, 3 dB under today; put back is the same tile lower and rounder. A blocked tile is two dull thuds of the box, two that differ are two darker clicks with E and B on a damped lute, a fall that scolds nobody. A pair always sounds together with the lamp, and sometimes with the shuffle, the golden picture or the end as well, so it holds no long note: two clicks 0.036 s apart, the second a little fuller, a very short high D on the first, a short A with a wooden knock under the second, and a faint smooth breath as the tiles go. The lamp is the melody of the game: one D4 on the lute with a short marimba and a thin octave, no chord, because the game climbs from it over D, E, F sharp, A, B in more than two octaves (1.12 to 4.49 times); it is 1.3 s long and not 0.9, since the highest step makes 0.29 s of it, and dark, since the same step lifts its overtones as far. When the lamp sinks it is the same D4, damped, dark and quiet: today's G3 put other notes under the same steps, now it falls back to exactly the note it had climbed to. The hint is two tiny clicks and one D5 on a music box with the tea cup under it. The shuffle is the washing of tiles: two places of one long rub of many tiles, there from the first instant and settling at the end, and in it ten single tiles at uneven moments, the last three each softer than the one before; the start is twelve tiles laid one after the other, the last one a little heavier with one pat of the drum. The golden picture opens with the drum and the open strings D and A at once, the lute runs up D, E, F sharp, A, B to a high D in today's rhythm, where today's run had a G that rubs against the lamp's F sharp in the same instant; E and B are let go early so that D, F sharp and A stay, and flute and music box carry them on. The end walks down A, F sharp, E, D in today's rhythm onto the open strings, calm and without a sad turn. Nothing in the code follows the beat and no sound is a loop. Measured after the first takes, nobody has heard it: the bone take has a finger noise a second before its real click, so its start is set by hand; the lute take rings a clear G4 (392 Hz) over a faint C3, so its pitch is set by hand and what lies under 200 Hz is cut; the zither take swells a second time after 0.65 s, so its low notes are let go before that and a harp holds them; the first washing was a row of single sharp clacks with holes between them, the second and fourth are a rumble under 500 Hz that a phone hardly plays, so the third is used, a close rub of many tiles without holes; it has a rumble at 100 Hz and is rather bright, so it is played slower, cut below and darkened, and the knocks of tile and wood in it keep it from being a plain rush."
+}
