@@ -36,6 +36,9 @@ namespace Sap
             }
             return o;
         }
+        /// <summary>One letter as thick lines (the capitals 1 high), and how far on the next one stands: for signs that a game paints into a picture of its own.</summary>
+        public List<(Vector2 a, Vector2 b, float r)> Lines(char c, out float next) { if (!more.TryGetValue(c, out var way) && !All.TryGetValue(c, out way)) { next = .42f * wide; return null; } var o = new List<(Vector2, Vector2, float)>(); var path = Path(way, out float w); foreach (var s in path) o.Add((s.a, s.b, s.r)); next = w + gap + weight; return o; }
+        public float Wide(string s) { float w = 0; foreach (var c in s) { Lines(c, out float n); w += n; } return w; }
         public Texture2D Sheet(out Art.Glyph[] glyphs)
         {
             const int PER = 32, SP = 6, W = 512, H = 512; var list = new List<Art.Glyph>(); var raw = new byte[W * H]; int cx = 1, cy = 1, row = 0; var all = new Dictionary<char, string>(All); foreach (var m in more) all[m.Key] = m.Value;

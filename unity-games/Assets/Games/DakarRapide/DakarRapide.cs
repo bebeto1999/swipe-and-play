@@ -9,7 +9,7 @@ namespace Sap
         static DakarMap map; DakarRules R; readonly List<Vector2> way = new(); int aim = -1; float aimT, endT; Vector2 anchor; bool held; float steer; int level; public const float REACH = 66, FINE = 1.5f;
         public override string Hand => "hold"; protected override bool AnyThumb => true; protected override float OverDelay => 1.6f;
         protected override void Build() { map ??= new DakarMap(); Make(); }
-        protected override void Begin() { R = new DakarRules(map, seedOverride != 0 ? seedOverride : preview ? 100 : 1 + rng.I(1 << 20)); pushes = bumps = 0; halt = -1; round = 0; aim = -1; aimT = endT = steer = 0; held = false; way.Clear(); pilot = default; LookBegin(); }
+        protected override void Begin() { R = new DakarRules(map, seedOverride != 0 ? seedOverride : preview ? 100 : 1 + rng.I(1 << 20)); if (seedOverride > 777 && seedOverride < 790) { int[,] at = { { 2, 3 }, { 3, 4 }, { 17, 18 }, { 10, 15 }, { 1, 2 }, { 12, 17 } }; int k = (seedOverride - 778) % 6; for (int i = 0; i < map.edges.Count; i++) if (map.edges[i].a == at[k, 0] && map.edges[i].b == at[k, 1]) { var p = map.On(i, 9, out var d); R.car.Set(p + new Vector2(d.y, -d.x) * 2, Mathf.Atan2(d.x, d.y)); } } pushes = bumps = 0; halt = -1; round = 0; aim = -1; aimT = endT = steer = 0; held = false; way.Clear(); pilot = default; LookBegin(); }
         /// <summary>The thumb's first place is the middle; whoever slides past the full reach takes the middle along, so that turning back works at once.</summary>
         void Thumbs(out bool gas)
         {

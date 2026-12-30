@@ -20,7 +20,7 @@ namespace Sap
         public readonly DakarMap map; public readonly DakarCar car = new(); public readonly Rng rng; public readonly List<Event> events = new();
         public const int WAIT = 5; public readonly Client[] clients = new Client[WAIT]; public readonly List<Rider> riders = new(); public readonly List<Thing> things = new(); public readonly Other[] others;
         public readonly DakarMap.Spot[] places, pumps; public readonly Vector2[] placeAt, placeStand, pumpAt, pumpStand;
-        public float T, fuel = 100, stars, since; public int francs, earned, spent, visits, served, crashes; public bool over, empty, pumping, low; float purse, still, sinceHit = 9; int spawned;
+        public float T, fuel = 100, stars, since; /** <summary>How many clients in a row arrived fast and unshaken: each makes the next one pay a quarter more, up to double.</summary> */ public int streak; public int francs, earned, spent, visits, served, crashes; public bool over, empty, pumping, low; float purse, still, sinceHit = 9; int spawned;
 
         public DakarRules(DakarMap map, int seed, bool traffic = true)
         {
@@ -75,10 +75,10 @@ namespace Sap
                 for (int k = -1; k <= 1; k += 2) { var q = car.p + car.F * (1.35f * k); var d = o.p - q; float r = o.kind == 2 ? 2.4f : 2.5f, l = d.magnitude; if (o.stun > .2f || l >= r || l < .01f) continue; d /= l; float vn = Vector2.Dot(car.v - f * o.v, d); o.push += d * (r - l) * .7f; car.p -= d * (r - l) * .4f; if (vn > 0) { o.push += d * (1 + vn * .16f); car.v -= d * vn * .45f; car.sp = Vector2.Dot(car.v, new Vector2(Mathf.Sin(car.a), Mathf.Cos(car.a))); if (car.sp < 0) car.sp = 0; if (vn > 4 && sinceHit > .5f) { o.stun = 1.6f; car.roll.v += (Vector2.Dot(d, car.R) > 0 ? 1 : -1) * 1.2f; Hurt(Ev.Bump, q + d, vn); } } }
             }
         }
-        void Hurt(Ev kind, Vector2 at, float how) { sinceHit = 0; crashes++; for (int i = 0; i < riders.Count; i++) { var r = riders[i]; r.smooth = false; riders[i] = r; } events.Add(new Event { kind = kind, at = at, n = Mathf.RoundToInt(how) }); }
+        void Hurt(Ev kind, Vector2 at, float how) { sinceHit = 0; crashes++; if (riders.Count > 0) streak = Mathf.Max(0, streak - 1); for (int i = 0; i < riders.Count; i++) { var r = riders[i]; r.smooth = false; riders[i] = r; } events.Add(new Event { kind = kind, at = at, n = Mathf.RoundToInt(how) }); }
 
         // ------------------------------------------------------------------ one step
-        public float Burn => (car.gas ? 1.45f : .6f) * (1 + T / 75); public float Price => 3.2f * (1 + .65f * visits);
+        public float Burn => (car.gas ? 1.2f : .45f) * (1 + T / 85); public float Price => 3.2f * (1 + .65f * visits);
         bool aiming;
         /// <summary>The thumb has just gone up: is there a stop ahead that somebody wants? Then the brakes are measured for it.</summary>
         float Ahead()
@@ -96,7 +96,7 @@ namespace Sap
             {
                 for (int i = 0; i < places.Length; i++) if ((car.p - placeAt[i]).magnitude < RING) for (int k = riders.Count - 1; k >= 0; k--) if (riders[k].to == i)
                 {
-                    var r = riders[k]; riders.RemoveAt(k); bool fast = r.t < r.far / 8.2f + 4; int pay = Mathf.RoundToInt(r.fare * (1 + (fast ? .5f : 0) + (r.smooth ? .25f : 0) + (r.full ? .5f : 0)) / 5) * 5; served++; stars += 1 + (fast ? 1 : 0) + (r.smooth ? .5f : 0) + (r.full ? 1 : 0); Earn(pay); fuel = Mathf.Min(100, fuel + (fast ? 14 : 8)); empty = false; events.Add(new Event { kind = Ev.Drop, n = i, pay = pay, at = placeAt[i], fast = fast, smooth = r.smooth, full = r.full });
+                    var r = riders[k]; riders.RemoveAt(k); bool fast = r.t < r.far / 8.2f + 4; int pay = Mathf.RoundToInt(r.fare * (1 + (fast ? .5f : 0) + (r.smooth ? .25f : 0) + (r.full ? .5f : 0)) * (1 + .25f * Mathf.Min(4, streak)) / 5) * 5; streak = fast && r.smooth ? streak + 1 : fast || r.smooth ? streak : 0; served++; stars += 1 + (fast ? 1 : 0) + (r.smooth ? .5f : 0) + (r.full ? 1 : 0); Earn(pay); fuel = Mathf.Min(100, fuel + (fast ? 13 : 7)); empty = false; events.Add(new Event { kind = Ev.Drop, n = i, pay = pay, at = placeAt[i], fast = fast, smooth = r.smooth, full = r.full });
                 }
                 for (int i = 0; i < WAIT; i++) if (clients[i].on && (car.p - clients[i].p).magnitude < 3.4f) { if (riders.Count >= SEATS) { if (still < .1f) events.Add(new Event { kind = Ev.NoSeat, at = clients[i].stop }); continue; } var c = clients[i]; riders.Add(new Rider { to = c.to, fare = c.fare, far = c.far, smooth = true, seed = c.seed }); clients[i].on = false; events.Add(new Event { kind = Ev.Board, n = i, at = c.stand }); Wait(i); }
             }

@@ -25,14 +25,14 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Bend: 0
-    - _Clouds: 0.5
+    - _Bend: 0.26
+    - _Clouds: 0.42
     - _Stars: 0
-    - _SunDisc: 0.8
+    - _SunDisc: 0.9
     m_Colors:
-    - _CloudCol: {r: 1, g: 1, b: 1, a: 1}
-    - _Low: {r: 1, g: 0.70980394, b: 0.41960785, a: 1}
-    - _Mid: {r: 1, g: 0.8509804, b: 0.627451, a: 1}
-    - _Top: {r: 0.24705882, g: 0.56078434, b: 0.8156863, a: 1}
+    - _CloudCol: {r: 1, g: 0.9411765, b: 0.8627451, a: 1}
+    - _Low: {r: 0.9411765, g: 0.65882355, b: 0.3764706, a: 1}
+    - _Mid: {r: 1, g: 0.8784314, b: 0.6901961, a: 1}
+    - _Top: {r: 0.101960786, g: 0.5254902, b: 0.8627451, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
