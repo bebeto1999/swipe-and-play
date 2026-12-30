@@ -2020,3 +2020,30 @@ Good aim and gold multiply each other. A plum dropped straight onto a plum pays 
 - The golden seconds start when you let go, so find the twin first. If there is none but NEXT shows the same kind, put the golden fruit where you can hit it.
 - Keep small fruit free on top. Under a big one, you can't hit it any more.
 - When the line turns red, look for a merge near the top. As soon as the heap is below the line again, the red clock runs back.
+
+=== dakarrapide | reflex | Dakar Rapide
+short: Drive a painted car rapide through a toy Dakar, pick up clients and keep the tank full.
+desc: How to play Dakar Rapide: drive a car rapide through a toy Dakar, pick up clients, drop them off fast and smoothly, and buy fuel in time. Fares and tips.
+alt: Dakar Rapide: a yellow and blue painted minibus with an apprentice on its back step drives through a toy city by the sea in the evening light
+lead: It is evening in a toy Dakar and your car rapide is on the road. Clients wave at the roadside, the apprentice hangs on the back step, and the fuel bar never stops going down.
+fact: Controls | Hold to drive, slide to steer, let go to brake
+fact: A run ends | When the tank is empty
+fact: Score | Francs from fares, more for quick, smooth rides
+more: hillclimber, driveover, pizzarush
+## How to play Dakar Rapide
+Hold a thumb anywhere on the screen and the car drives. Slide the thumb left or right to steer, and let go to brake. A moving hand shows you how at the start.
+Clients wave at the roadside, each with a ring on the ground. Stop in the ring and the client climbs in. Then stop at the place with that client's colour, and they pay. The car has four seats, so you can carry more than one client.
+## Fares
+Francs are your score. A quick, smooth ride pays more than a slow or rough one, and the game then shows FAST. Arrivals in a row pay up to double. Coins, mangoes and cups of café Touba lie on the road for you to pick up.
+## Fuel
+The tank gets empty, and faster the longer you drive. Two stations sell fuel, and each filling costs more than the one before. When the tank is empty, the run is over.
+## Sliding
+Slide the thumb far to one side and the car slides through the bend. A slide loads a push forward for when you come out of it.
+## Your painted car
+Every good arrival paints a new piece of the car. At the end of the run it stands there the way you painted it.
+## Tips
+- Take a second client on the way: two fares for one road.
+- Brake early. A soft stop keeps the ride smooth and pays more.
+- Slide in wide bends only. The push afterwards pays the time back.
+- Fill up before the bar turns red, but not every time you pass a station, because each filling costs more.
+- The arrows on the road show the nearest useful way, and the badge in the sky shows the place.

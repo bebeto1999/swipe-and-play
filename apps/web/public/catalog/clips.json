@@ -2307,6 +2307,42 @@
       }
     },
     {
+      "id": "dakarrapide",
+      "files": [
+        {
+          "type": "video/mp4; codecs=\"avc1.4D401F\"",
+          "url": "/catalog/assets/dakarrapide/preview.mp4",
+          "bytes": 600934,
+          "sha256": "4dadc377d9dac2661dc9f5a61113bb79b0bb6fbe9d0201d495298b7e4730a267"
+        },
+        {
+          "type": "video/webm; codecs=\"vp9\"",
+          "url": "/catalog/assets/dakarrapide/preview.webm",
+          "bytes": 583594,
+          "sha256": "1bdf8397e2598443844e027748ae9b0eb42626bf7808280a56d1dca6c16f8abe"
+        }
+      ],
+      "still": {
+        "type": "image/webp",
+        "url": "/catalog/assets/dakarrapide/preview.webp",
+        "bytes": 49694,
+        "sha256": "54db64a02d96e9dd80c2fad8a5a107a57fca73c1cbfd9939b36fe14a3d19aa1a"
+      },
+      "seconds": 7,
+      "window": {
+        "from": 16.88,
+        "to": 23.88
+      },
+      "liveliness": 1,
+      "recordedAt": "2026-12-30T22:39:59.495Z",
+      "from": "real-play",
+      "take": {
+        "seconds": 24.04,
+        "fps": 25,
+        "firstFrame": true
+      }
+    },
+    {
       "id": "driftline",
       "files": [
         {

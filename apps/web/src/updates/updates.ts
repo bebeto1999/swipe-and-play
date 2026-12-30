@@ -30,6 +30,12 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-30-b-dakar-rapide',
+    date: '2026-12-30',
+    title: t('Dakar Rapide is here'),
+    lines: [t('Dakar Rapide is a new game: drive a painted car rapide through a toy Dakar, pick up clients and drop them off fast and smoothly.'), t('Buy fuel in time: when the tank is empty, the run is over.')],
+  },
+  {
     id: '2026-12-30-a-sign-in-from-instagram',
     date: '2026-12-30',
     title: t('Signing in from Instagram and TikTok'),

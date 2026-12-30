@@ -18,6 +18,7 @@ export const FR_GAMES: Words = {
   'Tap to the song and your cube travels through seven printed worlds, one song after another.': 'Tape en rythme et ton cube traverse sept mondes imprimés, une chanson après l’autre.',
   'One brush, three strokes: sweep, flick or go slowly to sort spilled spices and pattern a plate.': 'Un pinceau, trois gestes : balaie, lance ou va doucement pour trier les épices et décorer une assiette.',
   'Drag the pieces onto the board, burst full lines and chain big combos.': 'Pose les pièces sur la grille, fais éclater les lignes pleines et enchaîne les combos.',
+  'Drive a painted car rapide through toy Dakar. Quick, smooth rides pay more and paint the car.': 'Au volant d’un car rapide dans un Dakar miniature : vite et en douceur, tu gagnes plus et le car se peint.',
   'Lay 45 pieces in one day and fill rows and columns. In the golden hour lines pay double.': 'Pose 45 pièces en une journée. Remplis lignes et colonnes : à l’heure dorée, elles valent double.',
   'Five tiny tests in two minutes: colours, sorting, sums, memory and melody.': 'Cinq petits tests en deux minutes : couleurs, tri, calcul, mémoire et mélodie.',
   'Slide the bar, keep the light in the air and bring six windows of heavy glass crashing down.': 'Glisse la barre, garde la lumière en l’air et fais s’écrouler six vitraux de verre épais.',
