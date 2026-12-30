@@ -1199,6 +1199,24 @@ export const EXTERNAL_DEFINITIONS: ReadonlyArray<ExternalDefinition> = [
     clipSound: true,
     handleMode: true,
   },
+  {
+    kind: 'external',
+    id: 'dakarrapide',
+    source: 'submitted',
+    title: 'Dakar Rapide',
+    description: 'Drive a painted car rapide through toy Dakar. Quick, smooth rides pay more and paint the car.',
+    creator: HOUSE_NAME,
+    creatorHandle: HOUSE_HANDLE,
+    category: 'runner',
+    tags: ['quick-reflex', 'silly'],
+    length: 'medium',
+    build: '/builds/dakarrapide/',
+    palette: { bg: '#f3b26a', bg2: '#ffe2b0', primary: '#1c5fb8', secondary: '#e2543a', accent: '#ffcf33', ink: '#2b2140' },
+    preview: CLIP_PREVIEW,
+    added: '2026-12-30',
+    clipSound: true,
+    handleMode: true,
+  },
 ];
 
 /**

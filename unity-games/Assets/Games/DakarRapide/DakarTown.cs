@@ -28,7 +28,7 @@ namespace Sap
         }
         void Stall(Vector2 p, float t, Rng r)
         {
-            var c = CLOTH[r.I(CLOTH.Length)]; if (c.r > .95f && c.g > .9f) c = CLOTH[0]; for (int s = 0; s < 4; s++) Slab(p + U(t) * (s % 2 == 0 ? -1.35f : 1.35f) + W(t) * (s < 2 ? -.95f : .95f), 1.2f, new Vector3(.09f, 2.4f, .09f), t, C("#9a7048")); Slab(p, 2.5f, new Vector3(3.2f, .06f, 2.5f), t, c, new Vector4(2, 1.25f, 0, 0), 9); Slab(p, .45f, new Vector3(2.5f, .9f, 1.3f), t, C("#a8713c"));
+            var c = CLOTH[r.I(CLOTH.Length)]; if (c.r > .95f && c.g > .9f) c = CLOTH[0]; for (int s = 0; s < 4; s++) Slab(p + U(t) * (s % 2 == 0 ? -1.35f : 1.35f) + W(t) * (s < 2 ? -.95f : .95f), 1.2f, new Vector3(.09f, 2.4f, .09f), t, C("#9a7048")); for (int k = -1; k <= 1; k += 2) Slab(p + W(t) * (k * .66f), 2.55f, new Vector3(3.2f, .06f, 1.42f), t, c, new Vector4(2, 1.25f, 0, 0), k * 20); Slab(p, .45f, new Vector3(2.5f, .9f, 1.3f), t, C("#a8713c"));
             Color[] f = { C("#ff9a1c"), C("#e0301e"), C("#7fb23a"), C("#ffd22e"), C("#8a3a7a") }; for (int k = 0; k < 3; k++) { var g = f[r.I(5)]; for (int i = 0; i < 5; i++) Put(art["ball"], thing, At(V(p + U(t) * (-.8f + k * .8f + (i % 3 - 1) * .2f) + W(t) * (i / 3 * .24f - .1f), 1.0f + (i == 4 ? .18f : 0)), 0, Vector3.one * .27f), g, default, false); }
         }
         void Town()

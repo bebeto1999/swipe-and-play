@@ -15,7 +15,9 @@ namespace Sap
         {
             gas = finger.held; if (!gas) { held = false; steer = 0; return; } if (!held || finger.down) { held = true; anchor = finger.pos; } float dx = finger.pos.x - anchor.x; if (Mathf.Abs(dx) > REACH) { anchor.x = finger.pos.x - Mathf.Sign(dx) * REACH; dx = Mathf.Sign(dx) * REACH; } float s = dx / REACH; steer = Mathf.Sign(s) * Mathf.Pow(Mathf.Abs(s), FINE);
         }
-        protected override void Step(float dt)
+        /// <summary>A long frame of a slow phone is computed in short steps: the springs and the turning would fly apart otherwise.</summary>
+        protected override void Step(float dt) { int n = Mathf.Clamp(Mathf.CeilToInt(dt * 45), 1, 12); for (int i = 0; i < n; i++) { bool was = Over; Short(dt / n); if (preview && R.T < dt || Over != was) break; } }
+        void Short(float dt)
         {
             if (Over) { endT += dt; Lively(dt); return; } bool gas; if (Bot) { Pilot(dt, 1); gas = pilot.gas; steer = pilot.steer; } else Thumbs(out gas); if (dt <= 0) return;
             R.car.wish = Wish(); R.Step(dt, gas, steer); if ((aimT -= dt) <= 0) { aimT = .15f; aim = R.Aim(aim, way); } if (R.events.Count > 0) Heard(); Lively(dt); SetScore(R.francs); level = R.served; if (R.over) { if (preview) Restart(true); else { trying = $"served {R.served / 4 * 4}+"; Said(); Ended(); EndRun(); } }
