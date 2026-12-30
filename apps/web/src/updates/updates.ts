@@ -30,6 +30,12 @@ export interface UpdateNote {
 
 export const UPDATES: readonly UpdateNote[] = [
   {
+    id: '2026-12-30-a-sign-in-from-instagram',
+    date: '2026-12-30',
+    title: t('Signing in from Instagram and TikTok'),
+    lines: [t('Google can’t sign you in inside Instagram or TikTok. The sign-in page now leads you to your phone’s browser, where it works.')],
+  },
+  {
     id: '2026-12-29-l-biscuits-clean-golden',
     date: '2026-12-29',
     title: t('Biscuits, a big clean and a golden hour'),

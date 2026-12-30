@@ -7,7 +7,8 @@ import { createReactionsStore } from '../social/reactions';
 import { createAccounts, type Accounts, type StartResult } from './account';
 import { AGE_GATE_KEY } from './age';
 import { createGuestStore } from './guest';
-import { AGE_QUESTION, CONTINUE_WITH_GOOGLE, KEEP_PLAYING, OPENING_GOOGLE, PICK_AGE_FIRST, SIGN_IN_BACK, SIGN_IN_FAILED, SIGN_IN_GIVES, SIGN_IN_TITLE, SIGN_IN_UNAVAILABLE, SignInSheet, UNDER_13_LINE } from './SignInSheet';
+import { browserIntent } from '../shell/install';
+import { COPY_THE_LINK, IN_APP_COPIED, IN_APP_LINE, AGE_QUESTION, CONTINUE_WITH_GOOGLE, KEEP_PLAYING, OPENING_GOOGLE, PICK_AGE_FIRST, SIGN_IN_BACK, SIGN_IN_FAILED, SIGN_IN_GIVES, SIGN_IN_TITLE, SIGN_IN_UNAVAILABLE, SignInSheet, UNDER_13_LINE } from './SignInSheet';
 
 /** Accounts without Supabase (the e2e's and the lint's), with `start` replaceable. */
 function accountsWith(start?: (bracket: string) => Promise<StartResult>, available = false): Accounts {
@@ -22,6 +23,30 @@ const age = (label: string) => within(dialog()).getByRole('button', { name: labe
 
 afterEach(() => {
   window.localStorage.clear();
+});
+
+describe('the Sign in screen in another app’s browser (2026-12-30)', () => {
+  it('leads to the phone’s browser instead of Google’s error page, and copies the link', async () => {
+    const start = vi.fn(async (): Promise<StartResult> => ({ outcome: 'leaving', url: 'https://auth.test/' }));
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    render(<SignInSheet onClose={() => {}} accounts={accountsWith(start, true)} inApp />);
+    expect(within(dialog()).getByTestId('sign-in-in-app').textContent).toBe(IN_APP_LINE);
+    expect(within(dialog()).queryByRole('button', { name: CONTINUE_WITH_GOOGLE })).toBeNull();
+    await act(async () => void fireEvent.click(within(dialog()).getByRole('button', { name: COPY_THE_LINK })));
+    expect(writeText).toHaveBeenCalledWith(window.location.href);
+    expect(within(dialog()).getByRole('status').textContent).toBe(IN_APP_COPIED);
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('Android gets an address that opens the browser, without how the visit arrived; an iPhone does not', () => {
+    const link = 'https://play.example/?g=beatcube&s=ig-dakar#/profile';
+    expect(browserIntent(link, { userAgent: 'Mozilla/5.0 (Linux; Android 14) Instagram 300' })).toBe(
+      'intent://play.example/?g=beatcube#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end',
+    );
+    expect(browserIntent(link, { userAgent: 'Mozilla/5.0 (iPhone) Instagram 300' })).toBeNull();
+    expect(browserIntent('http://localhost:5183/', { userAgent: 'Android' }), 'only a page of the web').toBeNull();
+  });
 });
 
 describe('the Sign in screen (step 24)', () => {

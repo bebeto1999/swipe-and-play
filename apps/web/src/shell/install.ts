@@ -89,6 +89,26 @@ export function isInApp(nav: Pick<Navigator, 'userAgent'> | null = typeof naviga
   return /FBAN|FBAV|Instagram|musical_ly|BytedanceWebview|TikTok|Snapchat|Twitter|LinkedInApp|Pinterest|\bLine\//i.test(nav?.userAgent ?? '');
 }
 
+/**
+ * The page's own address for the phone's real browser (2026-12-30): without how the visit arrived (`s`), which would count
+ * twice. On Android `browserIntent` asks the phone to open it there; an iPhone has no such address, so its player copies it.
+ */
+export function pageForBrowser(href: string = window.location.href): string {
+  const url = new URL(href);
+  url.searchParams.delete('s');
+  return url.toString();
+}
+
+/** Android's address for "open this page in the browser"; null elsewhere, and for a page that is not https. */
+export function browserIntent(href: string = window.location.href, nav: Pick<Navigator, 'userAgent'> | null = typeof navigator === 'undefined' ? null : navigator): string | null {
+  const url = pageForBrowser(href);
+  if (!/Android/i.test(nav?.userAgent ?? '') || !url.startsWith('https://')) return null;
+  const [page, hash] = url.slice('https://'.length).split('#');
+  // The part after `#` belongs to the intent itself, so the page's own cannot travel with it.
+  void hash;
+  return `intent://${page}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`;
+}
+
 /** The offer is put away on this device: installed, or "Not now" less than `INSTALL_SNOOZE_DAYS` ago. */
 export function installPutAway(storage: KeyValueStore | null = safeLocalStorage(), now: number = Date.now()): boolean {
   try {

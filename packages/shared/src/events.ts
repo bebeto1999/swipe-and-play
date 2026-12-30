@@ -71,8 +71,10 @@ export const PLACEHOLDER_EVENT_NAMES = [] as const satisfies readonly EventName[
  * How a visitor arrived (step 29), when the link said so: `share`, a game link someone shared from the
  * card's rail (`/?g=<id>&s=share`); `challenge` (step 31), a friend's challenge link
  * (`/?g=<id>&c=<token>&s=challenge`). Carried on `app-open` as `from`. Append only.
+ * 2026-12-30, the publicity videos: `ig-` (Instagram) or `tt-` (TikTok) and the video's name, so a total says which video
+ * brings players (`/?g=<id>&s=ig-dakar`). The link says it, the same for everyone who saw the video: nothing about a person.
  */
-export const ARRIVAL_SOURCES = ['share', 'challenge'] as const;
+export const ARRIVAL_SOURCES = ['share', 'challenge', 'ig-dakar', 'ig-defi', 'ig-oneswipe', 'tt-dakar', 'tt-defi', 'tt-oneswipe'] as const;
 export type ArrivalSource = (typeof ARRIVAL_SOURCES)[number];
 
 /**

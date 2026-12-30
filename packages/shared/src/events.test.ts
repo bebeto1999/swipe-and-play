@@ -157,7 +157,7 @@ describe('events: the schema (step 16)', () => {
 
   it('like, save and share (step 29): emitted now; an un-like or un-save is undo, a dismissed share sheet cancelled; app-open may say it came from a share', () => {
     expect(PLACEHOLDER_EVENT_NAMES, 'the challenge came in step 31: none waits').toEqual([]);
-    expect(ARRIVAL_SOURCES).toEqual(['share', 'challenge']);
+    expect(ARRIVAL_SOURCES).toEqual(['share', 'challenge', 'ig-dakar', 'ig-defi', 'ig-oneswipe', 'tt-dakar', 'tt-defi', 'tt-oneswipe']);
     expect(issuesOf(event('like', {}))).toEqual([]);
     expect(issuesOf(event('like', { undo: true }))).toEqual([]);
     expect(issuesOf(event('save', { undo: flag(false) }))).toEqual([]);
@@ -169,7 +169,7 @@ describe('events: the schema (step 16)', () => {
     expect(issuesOf(event('share', { via: 'native', cancelled: false } as never))).toEqual(['data.cancelled: a flag is true or absent']);
     for (const name of ['like', 'save', 'share'] as const) expect(eventBytes(event(name)), `${name} at its largest`).toBeLessThanOrEqual(EVENT_MAX_BYTES - 40);
     expect(issuesOf(event('app-open', { visit: 'first', from: 'share' }))).toEqual([]);
-    expect(issuesOf(event('app-open', { visit: 'first', from: 'email' } as never))).toEqual(['data.from: one of share, challenge']);
+    expect(issuesOf(event('app-open', { visit: 'first', from: 'email' } as never))).toEqual(['data.from: one of share, challenge, ig-dakar, ig-defi, ig-oneswipe, tt-dakar, tt-defi, tt-oneswipe']);
     expect(eventBytes(event('app-open')), 'the largest app-open, from a challenge with its flow (v1.1 step 5)').toBeLessThanOrEqual(EVENT_MAX_BYTES - 60);
   });
 

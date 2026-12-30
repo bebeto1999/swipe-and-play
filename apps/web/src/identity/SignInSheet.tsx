@@ -2,6 +2,8 @@ import { t } from '@sap/shared/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import { CheckIcon } from '../feed/icons';
 import type { Accounts } from './account';
+import { browserIntent, isInApp, pageForBrowser } from '../shell/install';
+import { copyWithSelection } from '../social/share';
 import { AGE_BRACKETS, AGE_BRACKET_LABELS, underAgeOnDevice, type AgeBracket } from './age';
 import { appAccounts } from './appAccounts';
 import { useAccount } from './useAccount';
@@ -20,6 +22,9 @@ import { useAccount } from './useAccount';
  * Afterglow (2026-12-07, AfterglowSignIn): the primitives' sheet: the head, the muted lead, the three gains each with a
  * cyan tick, the age question over three choice tiles, the coral Continue with Google, a quiet Not now, and the guest
  * and privacy lines muted at the foot.
+ * 2026-12-30: inside another app's browser (a link opened in Instagram or TikTok) Google refuses to sign anyone in and shows
+ * its own error page. The sheet then says so and leads to the phone's browser instead: a button on Android, the copied link
+ * everywhere.
  */
 export const SIGN_IN_TITLE = t('Keep your games');
 export const SIGN_IN_LEAD = t('An account keeps them on any device:');
@@ -37,17 +42,24 @@ export const PICK_AGE_FIRST = t('Pick your age first.');
 export const UNDER_13_LINE = t('Accounts are for players 13 and over. Keep playing as a guest: your games and bests stay on this device.');
 export const KEEP_PLAYING = t('Keep playing');
 export const SIGN_IN_UNAVAILABLE = t('Signing in isn’t available here. You can keep playing as a guest.');
+export const IN_APP_LINE = t('Google can’t sign you in inside this app. Open Swipe And Play in your phone’s browser and sign in there.');
+export const IN_APP_STAYS = t('What you play here as a guest stays here.');
+export const OPEN_IN_BROWSER = t('Open in my browser');
+export const COPY_THE_LINK = t('Copy the link');
+export const IN_APP_COPIED = t('Link copied. Paste it in your browser.');
 export const SIGN_IN_FAILED = t('Couldn’t reach Google. Check your connection and try again.');
 
 export interface SignInSheetProps {
   onClose: () => void;
   /** Step 24: the accounts the sheet signs in with; the app's by default (tests pass theirs). */
   accounts?: Accounts;
+  /** The page runs in another app's browser (tests say so themselves). */
+  inApp?: boolean;
 }
 
-type Phase = 'ask' | 'under-13' | 'leaving';
+type Phase = 'ask' | 'under-13' | 'leaving' | 'in-app';
 
-export function SignInSheet({ onClose, accounts: accountsProp }: SignInSheetProps) {
+export function SignInSheet({ onClose, accounts: accountsProp, inApp = isInApp() }: SignInSheetProps) {
   const accounts = useAccount(accountsProp ?? appAccounts());
   const titleId = useId();
   const bodyId = useId();
@@ -60,7 +72,9 @@ export function SignInSheet({ onClose, accounts: accountsProp }: SignInSheetProp
   close.current = onClose;
   // The control that opened the sheet, read once at the first render (before anything moves focus).
   const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
-  const [phase, setPhase] = useState<Phase>(() => (underAgeOnDevice() ? 'under-13' : 'ask'));
+  const [phase, setPhase] = useState<Phase>(() => (underAgeOnDevice() ? 'under-13' : inApp ? 'in-app' : 'ask'));
+  const [address, setAddress] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [bracket, setBracket] = useState<AgeBracket | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -127,7 +141,22 @@ export function SignInSheet({ onClose, accounts: accountsProp }: SignInSheetProp
     // `leaving`: the browser is on its way to Google; the sheet stays as it is until the page goes.
   };
 
+  const copyLink = async () => {
+    const link = pageForBrowser();
+    let done = false;
+    try {
+      await navigator.clipboard.writeText(link);
+      done = true;
+    } catch {
+      done = copyWithSelection(link);
+    }
+    setCopied(done);
+    // The browser refused both ways: the address itself, to press and copy by hand.
+    setAddress(done ? null : link);
+  };
+
   const leaving = phase === 'leaving';
+  const intent = phase === 'in-app' ? browserIntent() : null;
   return (
     <div
       className="sheet"
@@ -136,7 +165,7 @@ export function SignInSheet({ onClose, accounts: accountsProp }: SignInSheetProp
         if (event.target === event.currentTarget) close.current();
       }}
     >
-      <section className="sheet__panel sign-in" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={phase === 'under-13' ? bodyId : `${bodyId} ${footId}`} data-phase={phase}>
+      <section className="sheet__panel sign-in" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={phase === 'under-13' || phase === 'in-app' ? bodyId : `${bodyId} ${footId}`} data-phase={phase}>
         <h2 className="sheet__title" id={titleId}>
           {SIGN_IN_TITLE}
         </h2>
@@ -147,6 +176,26 @@ export function SignInSheet({ onClose, accounts: accountsProp }: SignInSheetProp
             </p>
             <button ref={keepPlaying} type="button" className="btn btn--primary sign-in__google" onClick={() => close.current()}>
               {KEEP_PLAYING}
+            </button>
+          </>
+        ) : phase === 'in-app' ? (
+          <>
+            <p className="sign-in__line" id={bodyId} data-testid="sign-in-in-app">
+              {IN_APP_LINE}
+            </p>
+            {intent ? (
+              <a className="btn btn--primary sign-in__google" href={intent} data-testid="sign-in-open-browser">
+                {OPEN_IN_BROWSER}
+              </a>
+            ) : null}
+            <button type="button" className={`btn sign-in__google${intent ? '' : ' btn--primary'}`} data-testid="sign-in-copy-link" onClick={() => void copyLink()}>
+              {COPY_THE_LINK}
+            </button>
+            <p className="sign-in__line sign-in__copied" role="status" data-testid="sign-in-copied">
+              {copied ? IN_APP_COPIED : (address ?? IN_APP_STAYS)}
+            </p>
+            <button ref={back} type="button" className="btn sign-in__later" onClick={() => close.current()}>
+              {SIGN_IN_BACK}
             </button>
           </>
         ) : (

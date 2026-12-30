@@ -74,6 +74,20 @@
   margin-top: var(--space-lg);
 }
 
+/* The way to the phone's own browser is a link that looks like the button it stands for (2026-12-30). */
+a.btn.sign-in__google {
+  text-decoration: none;
+}
+
+.sign-in__google + .sign-in__google {
+  margin-top: var(--space-sm);
+}
+
+.sign-in__copied {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
 /* Not now: the quiet way out, words only (a 48px target), under the one action. */
 .btn.sign-in__later {
   width: 100%;
