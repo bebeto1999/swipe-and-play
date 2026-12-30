@@ -1,0 +1,27 @@
+{
+  "id": "dakarrapide",
+  "source": "submitted",
+  "title": "Dakar Rapide",
+  "description": "Drive a painted car rapide through toy Dakar. Quick, smooth rides pay more and paint the car.",
+  "creator": "Swipe And Play",
+  "category": "runner",
+  "tags": [
+    "quick-reflex",
+    "silly"
+  ],
+  "length": "medium",
+  "build": "/builds/dakarrapide/",
+  "preview": {
+    "poster": "/catalog/assets/dakarrapide/poster.svg",
+    "clip": "/catalog/assets/dakarrapide/preview.webm",
+    "clips": [
+      "/catalog/assets/dakarrapide/preview.mp4",
+      "/catalog/assets/dakarrapide/preview.webm"
+    ],
+    "still": "/catalog/assets/dakarrapide/preview.webp",
+    "seconds": 7
+  },
+  "handleMode": true,
+  "added": "2026-12-30",
+  "clipSound": true
+}

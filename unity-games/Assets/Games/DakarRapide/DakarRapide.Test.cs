@@ -36,6 +36,11 @@ namespace Sap
             var was = Hud.drawn; Hud.drawn = new System.Collections.Generic.List<(string, Rect, float)>(); New(100); Thumb(Bridge.Ev.Down, new Vector2(206, low)); Go(30); Draw(); float top = 999; bool skip = false; foreach (var (w, r, al) in Hud.drawn) { if (al < .05f || r.width > 300 || w == PUMP || System.Array.IndexOf(ICON, w) >= 0) continue; if (r.yMin < top) top = r.yMin; } Ok($"nothing under the bar (highest at {top:0})", top >= 60 && !skip); Hud.drawn = was; Thumb(Bridge.Ev.Up, new Vector2(206, low));
             log($"TOUCH {(bad == 0 ? "ALL OK" : bad + " FAILED")} at {Hud.H:0} high"); seedOverride = 0;
         }
+        /// <summary>Do van and traffic ever stand inside each other, and does a bump ever hold the player?</summary>
+        public void Bumps(System.Action<string> log)
+        {
+            autoplay = false; foreach (var who in new[] { "learned", "human", "novice" }) { float deep = 0, inside = 0, held = 0, worst = 0, back = 0; int bumps = 0; for (int r = 0; r < 12; r++) { seedOverride = 300 + r; Restart(false); Plays(who, r, -1); held = back = 0; var from = R.car.p; for (int i = 0; i < 60 * 300 && !Over; i++) { Plays(who, r, i / 60f); Sim(1 / 60f); foreach (var e in R.events) if (e.kind == DakarRules.Ev.Bump) bumps++; float now = 0; foreach (var o in R.others) { var f = new Vector2(Mathf.Sin(o.h), Mathf.Cos(o.h)); for (int k = -1; k <= 1; k += 2) for (int j = -1; j <= 1; j += 2) now = Mathf.Max(now, 2.3f - (o.p + f * ((o.kind == 2 ? 1.2f : .95f) * j) - R.car.p - R.car.F * (1.35f * k)).magnitude); } deep = Mathf.Max(deep, now); if (now > .3f) inside += 1 / 60f; if (!finger.held || (R.car.p - from).magnitude > 1.5f) { held = 0; from = R.car.p; } else held += 1 / 60f; worst = Mathf.Max(worst, held); } } log($"BUMPS {who}: {bumps} bumps, deepest {deep:0.00} m, {inside:0.00} s deeper than 0.3 m, longest pushing without moving 1.5 m: {worst:0.0} s"); } seedOverride = 0;
+        }
         public static bool trace;
         public void Drives(System.Action<string> log)
         {
