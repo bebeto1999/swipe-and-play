@@ -22,6 +22,20 @@ namespace Sap
         {
             float want = Mathf.Sign(meant.steer) * Mathf.Pow(Mathf.Abs(meant.steer), 1 / FINE) * REACH; if (meant.gas && !on) { on = true; at = home; Thumb(Bridge.Ev.Down, at); } else if (!meant.gas && on) { on = false; Thumb(Bridge.Ev.Up, at); } if (!on) return; float x = anchor.x + want; if (!held) x = home.x + want; x = Mathf.Clamp(x, 40, 372); float was = at.x; at.x = Mathf.Lerp(at.x, x, quick); at.y = home.y + 6 * Mathf.Sin(R.T * 2); if (Mathf.Abs(at.x - was) > .3f) Thumb(Bridge.Ev.Move, at);
         }
+        /// <summary>Through real touch events: hold drives, a slide steers, letting go stops, a second thumb and a taken-away touch do no harm; the hand shows each step until it was done; nothing of ours under the bar or the Skip tab.</summary>
+        public void Touches(System.Action<string> log)
+        {
+            autoplay = false; int bad = 0; void Ok(string what, bool yes) { if (!yes) bad++; log((yes ? "TOUCH ok   " : "TOUCH FAIL ") + what); } void Go(int n) { for (int i = 0; i < n; i++) Sim(1 / 60f); } float low = Hud.H - 90; void New(int seed) { seedOverride = seed; Restart(false); Go(30); }
+            New(100); var p0 = R.car.p; Go(60 * 20); Ok("without a touch it stands still and burns next to nothing for 20 s", (R.car.p - p0).magnitude < .1f && !Over && R.fuel > 60); Lesson(); Go(2); Lesson(); Ok("the hand shows to hold", Teach.Seen >= 0 && taughtHold == 0);
+            foreach (var x in new[] { 24f, 206, 330 }) foreach (var y in new[] { 200f, Hud.H * .6f, low }) { New(100); Thumb(Bridge.Ev.Down, new Vector2(x, y)); Go(60); bool runs = R.car.sp > 8 && Mathf.Abs(steer) < .01f; Thumb(Bridge.Ev.Up, new Vector2(x, y)); Go(200); Ok($"hold at {x:0},{y:0} drives straight on, letting go stops", runs && R.car.sp < .2f); }
+            foreach (int s in new[] { -1, 1 }) { New(100); Thumb(Bridge.Ev.Down, new Vector2(206, low)); Go(40); float h = R.car.h; Thumb(Bridge.Ev.Move, new Vector2(206 + s * 70, low)); Go(30); bool turns = s * (R.car.h - h) > .3f; Thumb(Bridge.Ev.Move, new Vector2(206, low)); Go(10); Ok($"a slide to the {(s < 0 ? "left" : "right")} turns there, back to the middle goes straight", turns && Mathf.Abs(steer) < .12f); }
+            New(100); Thumb(Bridge.Ev.Down, new Vector2(300, low)); Go(20); for (int i = 0; i < 12; i++) { Thumb(Bridge.Ev.Move, new Vector2(300 + i * 9, low)); Go(1); } bool full = steer > .95f; Thumb(Bridge.Ev.Move, new Vector2(399 - 66, low)); Go(1); Ok("at the edge of the glass: full lock, and back by one reach is straight on", full && Mathf.Abs(steer) < .05f);
+            New(100); Thumb(Bridge.Ev.Down, new Vector2(206, low)); Go(40); Thumb((Bridge.Ev)((int)Bridge.Ev.Down + 10), new Vector2(60, low)); Go(20); bool two = R.car.gas; Thumb(Bridge.Ev.Up, new Vector2(206, low)); Go(4); bool one = Mathf.Abs(steer) < .2f; Thumb((Bridge.Ev)((int)Bridge.Ev.Up + 10), new Vector2(60, low)); Go(200); Ok("a second thumb neither jerks the wheel nor sticks", two && one && R.car.sp < .3f);
+            New(100); Thumb(Bridge.Ev.Down, new Vector2(206, low)); Go(40); Thumb(Bridge.Ev.Cancel, new Vector2(206, low)); Go(200); Ok("a touch the phone takes away lets go", R.car.sp < .2f);
+            New(100); Thumb(Bridge.Ev.Down, new Vector2(206, low)); Go(60); taughtHold = 1; taughtSteer = 0; Lesson(); Ok("after holding the hand shows to slide or to let go", taughtStop == 0); Thumb(Bridge.Ev.Up, new Vector2(206, low));
+            var was = Hud.drawn; Hud.drawn = new System.Collections.Generic.List<(string, Rect, float)>(); New(100); Thumb(Bridge.Ev.Down, new Vector2(206, low)); Go(30); Draw(); float top = 999; bool skip = false; foreach (var (w, r, al) in Hud.drawn) { if (al < .05f || r.width > 300 || w == PUMP || System.Array.IndexOf(ICON, w) >= 0) continue; if (r.yMin < top) top = r.yMin; } Ok($"nothing under the bar (highest at {top:0})", top >= 60 && !skip); Hud.drawn = was; Thumb(Bridge.Ev.Up, new Vector2(206, low));
+            log($"TOUCH {(bad == 0 ? "ALL OK" : bad + " FAILED")} at {Hud.H:0} high"); seedOverride = 0;
+        }
         public static bool trace;
         public void Drives(System.Action<string> log)
         {

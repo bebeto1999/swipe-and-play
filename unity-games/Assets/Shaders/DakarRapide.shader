@@ -2,7 +2,7 @@
 // CAR: the car rapide, its blue, white and yellow, and over them the painting (_DkArt), which grows with _DkPaint. Without a word: solid things with their own colours.
 Shader "Sap/DakarRapide"
 {
-    Properties { _DkArt("Paint", 2D) = "black" {} _DkOrder("Order", 2D) = "black" {} _DkMap("Map", 2D) = "black" {} }
+    Properties { _DkArt("Paint", 2D) = "black" {} _DkOrder("Order", 2D) = "black" {} _DkMap("Map", 2D) = "black" {} _DkThing("Thing", Float) = 0 }
     HLSLINCLUDE
     #include "Sap.hlsl"
     UNITY_INSTANCING_BUFFER_START(P)
@@ -10,7 +10,7 @@ Shader "Sap/DakarRapide"
         UNITY_DEFINE_INSTANCED_PROP(float4, _Fx)
     UNITY_INSTANCING_BUFFER_END(P)
     TEXTURE2D(_DkMap); SAMPLER(sampler_DkMap); TEXTURE2D(_DkArt); SAMPLER(sampler_DkArt); TEXTURE2D(_DkOrder); SAMPLER(sampler_DkOrder);
-    float4 _DkBox, _DkNow, _DkCar; /* now: seconds, how much is painted (0 to 1), how much gold; car: where it is, and 1 while houses in front of it give way */
+    float4 _DkBox, _DkNow, _DkCar; float _DkThing; /* now: seconds, how much is painted (0 to 1), how much gold; car: where it is, and 1 while houses in front of it give way */
     struct A { float3 pos : POSITION; float3 n : NORMAL; half4 col : COLOR; float4 mat : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
     float Road(float2 p) { return SAMPLE_TEXTURE2D_LOD(_DkMap, sampler_DkMap, (p - _DkBox.xy + .5) * _DkBox.zw, 0).r; }
     float Coast(float y) { return -30 + 5 * sin(y * .035) + 3 * sin(y * .083 + 1) + max(0, y - 186) * .9 + max(0, -14 - y) * .7; }
@@ -105,9 +105,11 @@ Shader "Sap/DakarRapide"
         #else
             half4 frag(V i) : SV_Target
             {
-                if (_DkCar.w > .5) { float3 k = _DkCar.xyz - _WorldSpaceCameraPos, u = i.ws - _WorldSpaceCameraPos; float len = length(k), t = dot(u, k) / len, off = length(u - k / len * t); if (t < len - 4.4) clip(smoothstep(1.5, 2.8, off) - frac(dot(floor(i.cs.xy), float2(0.7548777, 0.5698403))) * .97); } clip(i.m.w - frac(dot(floor(i.cs.xy), float2(0.7548777, 0.5698403))) * .98 - .01); half3 n = i.n / max(length(i.n), 1e-3), c = i.col.rgb;
+                if (_DkThing > .5) { float3 k = _DkCar.xyz - _WorldSpaceCameraPos, u = i.ws - _WorldSpaceCameraPos; float len = length(k), t = dot(u, k) / len, off = length(u - k / len * t); if (t < len - .6) clip(smoothstep(1.7, 2.8, off) - frac(dot(floor(i.cs.xy), float2(0.7548777, 0.5698403))) * .97); } clip(i.m.w - frac(dot(floor(i.cs.xy), float2(0.7548777, 0.5698403))) * .98 - .01); half3 n = i.n / max(length(i.n), 1e-3), c = i.col.rgb;
                 if (i.f.x > .5 && i.f.x < 1.5) { /* printed cloth */ float2 q = float2(atan2(i.p.z, i.p.x) * 1.6, i.p.y * 5 + i.f.y * 3); float k = Hash21(floor(float2(i.f.y * 9, 1))); float d = k < .4 ? length(frac(q) - .5) - .26 : k < .7 ? abs(frac(q.y + .3 * sin(q.x * 6.28)) - .5) - .16 : max(abs(frac(q.x) - .5), abs(frac(q.y) - .5)) - .27; half3 c2 = frac(k * 7) < .5 ? half3(.96, .86, .62) : c * .32; c = lerp(c, c2, In(d, fwidth(q.y) * 1.4 + 1e-3) * (1 - i.m.z)); }
-                else if (i.f.x > 1.5) { /* striped cloth */ float s = frac(i.p.x * i.f.y); float a = fwidth(i.p.x * i.f.y) + 1e-3; c = lerp(c, half3(.95, .90, .80), saturate((abs(s - .5) - .25) / a + .5) * (1 - i.m.z)); }
+                else if (i.f.x > 3.5) { /* the lighthouse */ float3 p = i.p / i.size / .4; float aa = fwidth(p.y) + 1e-3; float r = length(p.xz); c = lerp(c, half3(.72, .05, .03), (In(abs(p.y - 4.0) - .55, aa) + In(abs(p.y - 6.1) - .4, aa)) * step(r, 1.3) * step(2.4, p.y)); float2 w = float2(abs(frac(p.x * .7 + .5) - .5) / .7, p.y - 1.15); c = lerp(c, half3(.03, .16, .42), In(Box2(w, float2(.22, .42)), aa) * step(p.y, 2) * step(1.55, abs(p.z))); }
+                else if (i.f.x > 2.5 && i.m.z < .5) { /* a pirogue, painted in bands: yellow, red and white, green, its own colour, tar */ float3 p = i.p / i.size; float t = p.z / 3.6, t2 = t * t, y = p.y - .9 * t2 * t2 - .22 * t2, wide = (.62 * sqrt(max(0, 1 - t2 * .97)) + .02) * saturate(.45 + y * .9), aa = fwidth(y) + 1e-3, az = fwidth(p.z) * 1.6 + 1e-3; half3 own = c; c = half3(.02, .05, .09); c = lerp(c, own * 1.15, In(.07 - y, aa)); float2 q = float2((frac(p.z * 1.1) - .5) / 1.1, y - .27); c = lerp(c, half3(.95, .88, .72), In(abs(q.x) * .7 + abs(q.y) - .085, aa)); c = lerp(c, half3(.02, .34, .10), In(.36 - y, aa)); half3 teeth = lerp(half3(.75, .04, .02), half3(.95, .88, .72), saturate((abs(frac(p.z * 1.6) - .5) - .25) / az + .5)); c = lerp(c, teeth, In(.42 - y, aa)); c = lerp(c, half3(1, .62, .03), In(.58 - y, aa)); if (abs(p.x) < wide - .10 && y > .24 && n.y > -.2) c = half3(.42, .23, .10); }
+                else if (i.f.x > 1.5 && i.f.x < 2.5) { /* striped cloth */ float s = frac(i.p.x * i.f.y); float a = fwidth(i.p.x * i.f.y) + 1e-3; c = lerp(c, half3(.95, .90, .80), saturate((abs(s - .5) - .25) / a + .5) * (1 - i.m.z)); }
                 half3 o = SapLight(c, n, i.ws, i.m.x, i.col.a, SunShadow(i.ws), .6); o += c * (i.m.y + i.f.z); return half4(SapFog(o, i.ws), 1);
             }
         #endif

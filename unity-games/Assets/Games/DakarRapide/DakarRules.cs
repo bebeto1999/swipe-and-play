@@ -11,7 +11,7 @@ namespace Sap
     {
         public enum Ev { Board, Drop, Coin, Mango, Cafe, Crash, Scrape, Bump, Drift, Push, Pump, Pumped, Low, Empty, Over, NoSeat, Gone }
         public struct Event { public Ev kind; public int n, pay; public Vector2 at; public Color c; public bool fast, smooth, full; }
-        public const int SEATS = 4; public const float RING = 6.5f, SLOW = 4.5f, CALL = 15;
+        public const int SEATS = 4; public const float RING = 6.5f, /* who stands still this near has arrived too: clients walk the last steps */ NEAR = 11.5f, SLOW = 4.5f, CALL = 15;
         public struct Client { public bool on; public DakarMap.Spot at; public Vector2 stop, stand, p; public bool runs; public int to; public float fare, far, wait, seed; }
         public struct Rider { public int to; public float fare, far, t, seed; public bool smooth, full; }
         public struct Thing { public int kind; /* 0 coin, 1 mango, 2 café Touba */ public Vector2 p; public float gone; }
@@ -94,14 +94,14 @@ namespace Sap
             // stops
             if (car.sp < SLOW)
             {
-                for (int i = 0; i < places.Length; i++) if ((car.p - placeAt[i]).magnitude < RING) for (int k = riders.Count - 1; k >= 0; k--) if (riders[k].to == i)
+                for (int i = 0; i < places.Length; i++) if ((car.p - placeAt[i]).magnitude < (car.sp < .8f ? NEAR : RING)) for (int k = riders.Count - 1; k >= 0; k--) if (riders[k].to == i)
                 {
                     var r = riders[k]; riders.RemoveAt(k); bool fast = r.t < r.far / 8.2f + 4; int pay = Mathf.RoundToInt(r.fare * (1 + (fast ? .5f : 0) + (r.smooth ? .25f : 0) + (r.full ? .5f : 0)) * (1 + .25f * Mathf.Min(4, streak)) / 5) * 5; streak = fast && r.smooth ? streak + 1 : fast || r.smooth ? streak : 0; served++; stars += 1 + (fast ? 1 : 0) + (r.smooth ? .5f : 0) + (r.full ? 1 : 0); Earn(pay); fuel = Mathf.Min(100, fuel + (fast ? 13 : 7)); empty = false; events.Add(new Event { kind = Ev.Drop, n = i, pay = pay, at = placeAt[i], fast = fast, smooth = r.smooth, full = r.full });
                 }
-                for (int i = 0; i < WAIT; i++) if (clients[i].on && (car.p - clients[i].p).magnitude < 3.4f) { if (riders.Count >= SEATS) { if (still < .1f) events.Add(new Event { kind = Ev.NoSeat, at = clients[i].stop }); continue; } var c = clients[i]; riders.Add(new Rider { to = c.to, fare = c.fare, far = c.far, smooth = true, seed = c.seed }); clients[i].on = false; events.Add(new Event { kind = Ev.Board, n = i, at = c.stand }); Wait(i); }
+                for (int i = 0; i < WAIT; i++) if (clients[i].on && (car.p - clients[i].p).magnitude < 3.4f) { if (riders.Count >= SEATS) { if (still < .1f) events.Add(new Event { kind = Ev.NoSeat, at = clients[i].stop }); continue; } var c = clients[i]; riders.Add(new Rider { to = c.to, fare = c.fare, far = c.far, smooth = true, seed = c.seed }); clients[i].on = false; events.Add(new Event { kind = Ev.Board, n = i, at = c.p }); Wait(i); }
             }
             for (int i = 0; i < WAIT; i++) if (clients[i].on) { ref var c = ref clients[i]; bool call = car.sp < 7 && riders.Count < SEATS && (car.p - c.stop).magnitude < CALL; var goal = call ? car.p : c.stand; var d = goal - c.p; float gap = d.magnitude; c.runs = gap > .3f; if (c.runs) c.p += d / gap * Mathf.Min(gap, (call ? 9.5f : 3) * dt); }
-            still = car.sp < .4f ? still + dt : 0; bool was = pumping; pumping = false; for (int i = 0; i < pumps.Length; i++) if (car.sp < SLOW && (car.p - pumpAt[i]).magnitude < RING + .6f && fuel < (was ? 100 : 90) && purse >= 1) { pumping = true; float n = Mathf.Min(60 * dt, Mathf.Min(100 - fuel, purse / Price)); fuel += n; purse = Mathf.Max(0, purse - n * Price); spent = Mathf.RoundToInt(earned - purse); francs = Mathf.FloorToInt(purse); empty = false; }
+            still = car.sp < .4f ? still + dt : 0; bool was = pumping; pumping = false; for (int i = 0; i < pumps.Length; i++) if (car.sp < SLOW && (car.p - pumpAt[i]).magnitude < (car.sp < .8f ? NEAR : RING) && fuel < (was ? 100 : 90) && purse >= 1) { pumping = true; float n = Mathf.Min(60 * dt, Mathf.Min(100 - fuel, purse / Price)); fuel += n; purse = Mathf.Max(0, purse - n * Price); spent = Mathf.RoundToInt(earned - purse); francs = Mathf.FloorToInt(purse); empty = false; }
             if (pumping && !was) events.Add(new Event { kind = Ev.Pump, at = car.p }); if (was && !pumping) { visits++; events.Add(new Event { kind = Ev.Pumped, at = car.p }); } if (!pumping) fuel = Mathf.Max(0, fuel - Burn * dt); bool l = fuel < 28; if (l && !low) events.Add(new Event { kind = Ev.Low }); low = l;
             if (fuel <= 0 && !empty) { empty = true; events.Add(new Event { kind = Ev.Empty, at = car.p }); } if (empty && car.sp < .3f) { over = true; events.Add(new Event { kind = Ev.Over, at = car.p }); }
             // what lies on the road
