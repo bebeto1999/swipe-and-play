@@ -1,0 +1,229 @@
+{
+ "many": true,
+ "root": 9,
+ "mode": "minor",
+ "sources": {
+  "bang": { "kind": "phrase", "secs": 2, "prompt": "A flat hand slaps twice quickly on the sheet metal side of an old bus, close, outdoors, dry" },
+  "board": { "kind": "phrase", "secs": 2, "prompt": "A passenger steps up onto the metal step of an old minibus, the step creaks and a hand slaps the sheet metal twice, close" },
+  "coins": { "kind": "phrase", "secs": 2, "prompt": "A small handful of coins drops into a metal tin, close, dry" },
+  "mango": { "kind": "hit", "secs": 2, "prompt": "Teeth bite into a crisp ripe fruit once, juicy, close, dry" },
+  "cafe": { "kind": "texture", "secs": 3, "prompt": "Hot foamy coffee is poured from high up into a small glass, close" },
+  "push": { "kind": "phrase", "secs": 3, "prompt": "An old diesel van accelerates hard, the engine revs up quickly, heard from the back of the van" },
+  "crash": { "kind": "phrase", "secs": 3, "prompt": "A car bumper crashes into a metal barrier at low speed, crunch of sheet metal and a rattling hubcap" },
+  "bump": { "kind": "hit", "secs": 2, "prompt": "Two car bumpers knock together lightly, dull metal thud, close, outdoors" },
+  "scrape": { "kind": "phrase", "secs": 2, "prompt": "A rubber tire scrapes shortly along a stone kerb, close, dry" },
+  "pump": { "kind": "phrase", "secs": 3, "prompt": "A fuel pump nozzle clicks into a car tank and fuel flows with a humming pump, close" },
+  "pumped": { "kind": "phrase", "secs": 2, "prompt": "A small brass counter bell is struck twice, ding ding, close, clean" },
+  "empty": { "kind": "phrase", "secs": 3, "prompt": "An old diesel engine sputters, coughs and dies, close" },
+  "paint": { "kind": "phrase", "secs": 2, "prompt": "A wide paint brush makes two quick strokes on a metal door, close, dry" },
+  "horn": { "kind": "phrase", "secs": 3, "prompt": "An old minibus horn honks two short friendly beeps in the street" },
+  "motor": { "kind": "texture", "secs": 6, "prompt": "An old diesel minibus engine runs at constant steady speed, heard close, even, no change, no gear shift" },
+  "squeal": { "kind": "texture", "secs": 5, "prompt": "Car tires squeal continuously on dry asphalt during one long drift, even, close, no engine" },
+  "koranote": { "kind": "note", "secs": 3, "body": "harp", "prompt": "A single string of a kora, West African harp, plucked once, one clear warm steady note ringing out, close microphone, quiet studio" },
+  "balanote": { "kind": "note", "secs": 2, "body": "marimba", "prompt": "A single wooden bar of a balafon, West African xylophone, struck once with a rubber mallet, one clear warm steady note, close microphone, quiet studio" },
+  "tama": { "kind": "hit", "secs": 2, "prompt": "A single stroke on a talking drum, one short round note that slides upwards, close microphone, dry quiet studio" }
+ },
+ "sounds": {
+  "1": {
+   "name": "Board",
+   "secs": 0.9,
+   "db": -1,
+   "layers": [
+    { "src": "board", "t": 0, "speed": 1, "g": 1, "len": 0.75, "rel": 0.25 },
+    { "src": "balanote", "t": 0.2, "midi": 72, "g": 0.45, "len": 0.3, "rel": 0.22 },
+    { "src": "balanote", "t": 0.29, "midi": 76, "g": 0.5, "len": 0.5, "rel": 0.4 }
+   ]
+  },
+  "2": {
+   "name": "Drop",
+   "secs": 1.6,
+   "db": 0,
+   "room": 0.25,
+   "layers": [
+    { "src": "koranote", "t": 0, "midi": 69, "g": 0.8, "len": 0.9, "rel": 0.6 },
+    { "src": "koranote", "t": 0.07, "midi": 72, "g": 0.8, "len": 0.9, "rel": 0.6 },
+    { "src": "koranote", "t": 0.14, "midi": 76, "g": 0.85, "len": 0.95, "rel": 0.6 },
+    { "src": "koranote", "t": 0.21, "midi": 81, "g": 0.9, "len": 1.1, "rel": 0.8 },
+    { "src": "balanote", "t": 0.3, "midi": 84, "g": 0.55, "len": 0.8, "rel": 0.6 },
+    { "src": "tama", "t": 0, "speed": 1, "g": 0.4, "len": 0.3, "rel": 0.2 },
+    { "src": "coins", "t": 0.1, "speed": 1, "g": 0.4, "len": 0.9, "rel": 0.4, "hp": 600 }
+   ]
+  },
+  "3": {
+   "name": "Coin",
+   "secs": 0.45,
+   "db": -1,
+   "layers": [
+    { "src": "coins", "t": 0, "speed": 1.35, "g": 0.8, "len": 0.24, "rel": 0.14, "hp": 500 },
+    { "src": "musicbox", "t": 0, "midi": 88, "g": 0.45, "len": 0.4, "rel": 0.32, "lp": 7000 }
+   ]
+  },
+  "4": {
+   "name": "Mango",
+   "secs": 0.6,
+   "db": -1,
+   "layers": [
+    { "src": "mango", "t": 0, "speed": 1, "g": 1, "len": 0.4, "rel": 0.2 },
+    { "src": "balanote", "t": 0.04, "midi": 76, "g": 0.6, "len": 0.3, "rel": 0.22 },
+    { "src": "balanote", "t": 0.12, "midi": 81, "g": 0.6, "len": 0.45, "rel": 0.35 }
+   ]
+  },
+  "5": {
+   "name": "Cafe",
+   "secs": 1.1,
+   "db": -1,
+   "layers": [
+    { "src": "cafe", "t": 0, "speed": 1, "g": 0.9, "len": 1, "rel": 0.5, "from": 0.6, "att": 0.01 },
+    { "src": "balanote", "t": 0, "midi": 69, "g": 0.55, "len": 0.4, "rel": 0.3 },
+    { "src": "balanote", "t": 0.09, "midi": 72, "g": 0.55, "len": 0.4, "rel": 0.3 },
+    { "src": "balanote", "t": 0.18, "midi": 76, "g": 0.55, "len": 0.4, "rel": 0.3 },
+    { "src": "balanote", "t": 0.27, "midi": 81, "g": 0.65, "len": 0.7, "rel": 0.5 }
+   ]
+  },
+  "6": {
+   "name": "Push",
+   "secs": 1.1,
+   "db": -1,
+   "layers": [
+    { "src": "push", "t": 0, "speed": 0.75, "g": 1, "len": 1.1, "rel": 0.6, "to": 1.9, "glide": 0.7, "hp": 90 },
+    { "src": "tama", "t": 0, "speed": 1, "g": 0.7, "len": 0.4, "rel": 0.25, "to": 1.6, "glide": 0.3 }
+   ]
+  },
+  "7": {
+   "name": "Crash",
+   "secs": 1.2,
+   "db": -1,
+   "layers": [
+    { "src": "crash", "t": 0, "speed": 1, "g": 1, "len": 1.2, "rel": 0.6 },
+    { "src": "kick", "t": 0, "speed": 0.8, "g": 0.5, "len": 0.3, "rel": 0.2 }
+   ]
+  },
+  "8": {
+   "name": "Bump",
+   "secs": 0.6,
+   "db": -1,
+   "layers": [
+    { "src": "bump", "t": 0, "speed": 1, "g": 1, "len": 0.5, "rel": 0.3 },
+    { "src": "kick", "t": 0, "speed": 1, "g": 0.4, "len": 0.25, "rel": 0.16 },
+    { "src": "horn", "t": 0.2, "speed": 1.2, "g": 0.3, "len": 0.18, "rel": 0.05 }
+   ]
+  },
+  "9": {
+   "name": "Scrape",
+   "secs": 0.35,
+   "db": 0,
+   "layers": [
+    { "src": "scrape", "t": 0, "speed": 1, "g": 1, "len": 0.35, "rel": 0.2, "lp": 5000 }
+   ]
+  },
+  "10": {
+   "name": "Low",
+   "secs": 0.6,
+   "db": 0,
+   "layers": [
+    { "src": "balanote", "t": 0, "midi": 69, "g": 0.9, "len": 0.25, "rel": 0.16 },
+    { "src": "balanote", "t": 0.14, "midi": 64, "g": 1, "len": 0.46, "rel": 0.34 }
+   ]
+  },
+  "11": {
+   "name": "Pump",
+   "secs": 1,
+   "db": 0,
+   "layers": [
+    { "src": "pump", "t": 0, "speed": 1, "g": 1, "len": 1, "rel": 0.3 }
+   ]
+  },
+  "12": {
+   "name": "Pumped",
+   "secs": 0.8,
+   "db": -1,
+   "layers": [
+    { "src": "pumped", "t": 0, "speed": 1, "g": 1, "len": 0.8, "rel": 0.5 }
+   ]
+  },
+  "13": {
+   "name": "Empty",
+   "secs": 1.9,
+   "db": 0,
+   "layers": [
+    { "src": "empty", "t": 0, "speed": 1.05, "g": 1, "len": 1.9, "rel": 0.9, "to": 0.5, "glide": 1.8, "hp": 60 }
+   ]
+  },
+  "14": {
+   "name": "Over",
+   "secs": 2.4,
+   "db": -1,
+   "room": 0.3,
+   "layers": [
+    { "src": "koranote", "t": 0, "midi": 81, "g": 0.8, "len": 0.9, "rel": 0.6 },
+    { "src": "koranote", "t": 0.18, "midi": 76, "g": 0.8, "len": 0.9, "rel": 0.6 },
+    { "src": "koranote", "t": 0.36, "midi": 72, "g": 0.8, "len": 0.9, "rel": 0.6 },
+    { "src": "koranote", "t": 0.54, "midi": 74, "g": 0.8, "len": 0.8, "rel": 0.5 },
+    { "src": "koranote", "t": 0.9, "midi": 69, "g": 1, "len": 1.5, "rel": 1 },
+    { "src": "bass", "t": 0.9, "midi": 45, "g": 0.5, "len": 1.4, "rel": 0.9 },
+    { "src": "tama", "t": 0.9, "speed": 0.8, "g": 0.4, "len": 0.4, "rel": 0.3 }
+   ]
+  },
+  "15": {
+   "name": "Paint",
+   "secs": 1,
+   "db": 1,
+   "layers": [
+    { "src": "paint", "t": 0, "speed": 1, "g": 1, "len": 0.36, "rel": 0.12 },
+    { "src": "paint", "t": 0.4, "speed": 1.12, "g": 0.85, "len": 0.36, "rel": 0.14 },
+    { "src": "koranote", "t": 0.1, "midi": 88, "g": 0.35, "len": 0.8, "rel": 0.6 }
+   ]
+  },
+  "16": {
+   "name": "Bang",
+   "secs": 0.5,
+   "db": -1,
+   "layers": [
+    { "src": "bang", "t": 0, "speed": 1, "g": 1, "len": 0.5, "rel": 0.25 }
+   ]
+  },
+  "17": {
+   "name": "Go",
+   "secs": 0.62,
+   "db": 0,
+   "layers": [
+    { "src": "horn", "t": 0, "speed": 1, "g": 1, "len": 0.62, "rel": 0.06 }
+   ]
+  },
+  "20": {
+   "name": "Motor",
+   "secs": 3.2,
+   "loop": true,
+   "db": 0,
+   "layers": [
+    { "src": "motor", "t": 0, "speed": 1, "g": 1, "len": 3.45, "rel": 0.005, "from": 1.2, "hp": 40, "lp": 2800 }
+   ]
+  },
+  "21": {
+   "name": "Squeal",
+   "secs": 2.4,
+   "loop": true,
+   "db": 0,
+   "layers": [
+    { "src": "squeal", "t": 0, "speed": 1, "g": 1, "len": 2.65, "rel": 0.005, "from": 0.9, "hp": 700 }
+   ]
+  }
+ },
+ "music": { "bpm": 112, "key": "", "prompt": "Joyful Senegalese mbalax groove, instrumental, driving sabar hand drums and talking drum from the first bar, bright balafon melody, kora arpeggios, clean highlife electric guitar, round bass, sunny street party in Dakar, steady tempo, 112 BPM" },
+ "why": "Everything in the street is a real thing of the street: a hand on sheet metal, a horn, an old diesel, a fuel pump, coins in a tin, coffee poured from high up. What the player earns is played on the two instruments of the car's radio, the kora and the balafon.",
+ "pick": {
+  "bang": { "file": "bang_1.wav", "at": 0.005 },
+  "board": { "file": "board_3.wav", "at": 0.125 },
+  "horn": { "file": "horn_3.wav", "at": 0.035 },
+  "empty": { "file": "empty_1.wav", "at": 0.385 },
+  "crash": { "file": "crash_2.wav", "at": 0.08 },
+  "bump": { "file": "bump_1.wav" },
+  "mango": { "file": "mango_3.wav", "at": 1.545 },
+  "pump": { "file": "pump_3.wav", "at": 0.795 },
+  "paint": { "file": "paint_1.wav", "at": 0.13 },
+  "scrape": { "file": "scrape_2.wav", "at": 0.005 },
+  "motor": { "file": "motor_1.wav" },
+  "squeal": { "file": "squeal_2.wav" },
+  "coins": { "file": "coins_1.wav", "at": 0.005 }
+ }
+}

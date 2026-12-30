@@ -59,7 +59,7 @@ function check(id) {
   }
   for (const k of Object.keys(r.sounds ?? {})) if (!ref.some((s) => String(s.id) === k)) say(`sound ${k}: the game has no such number`);
   if (!r.sources || Object.keys(r.sources).length < 3) say('at least 3 sources of the game\'s own');
-  if (Object.keys(r.sources ?? {}).length > 9) say('at most 9 sources');
+  if (Object.keys(r.sources ?? {}).length > (r.many ? 24 : 9)) say(`at most 9 sources, 24 with "many": true (a street has more voices than a table)`);
   const used = new Set(Object.values(r.sounds ?? {}).flatMap((o) => (o.layers ?? []).map((l) => l.src))); for (const k of Object.keys(r.sources ?? {})) if (!used.has(k)) say(`source ${k} is never used`);
   return bad.map((b) => `${id}: ${b}`);
 }
